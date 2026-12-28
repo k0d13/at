@@ -1,15 +1,18 @@
+import { Collection } from '@discordjs/collection';
 import { channelMention } from '@discordjs/formatters';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import type {
   APIOverwrite,
   APIThreadMetadata,
   ChannelType,
+  RESTGetAPIChannelMessagesQuery,
   RESTPatchAPIChannelJSONBody,
   RESTPostAPIChannelThreadsJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
 import { PermissionsBitField } from '#/utils/bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Message } from './message.js';
 import { Resource } from './resource.js';
 
 export namespace PartialChannel {
@@ -114,6 +117,27 @@ export class PartialChannel<
     return this.client.channels.fetch(this.id);
   }
 
+  async fetchMessage(id: Snowflake) {
+    const data = await this.client.api.channels.getMessage(this.id, id);
+    return new Message(this.client, { ...data, guild_id: this.guildId });
+  }
+
+  async fetchMessages(query: RESTGetAPIChannelMessagesQuery = {}) {
+    const messages = await this.client.api.channels.getMessages(this.id, query);
+
+    return new Collection(
+      messages.map((data) => {
+        return [data.id, new Message(this.client, { ...data, guild_id: this.guildId })];
+      }),
+    );
+  }
+
+  async send(options: Message.Options) {
+    const data = await this.client.api.channels //
+      .createMessage(this.id, Message['~body'](options));
+    return new Message(this.client, { ...data, guild_id: this.guildId });
+  }
+
   async sendTyping() {
     await this.client.api.channels.showTyping(this.id);
   }
@@ -122,6 +146,11 @@ export class PartialChannel<
     const data = await this.client.api.channels //
       .createThread(this.id, Payload.write(options), undefined, { reason });
     return this.client.channels['~add'](data);
+  }
+
+  async deleteMessages(messages: readonly Message.Resolvable[], reason?: string) {
+    const ids = messages.map((message) => (typeof message === 'string' ? message : message.id));
+    await this.client.api.channels.bulkDeleteMessages(this.id, ids, { reason });
   }
 
   async edit(options: Channel.EditOptions, reason?: string): Promise<Channel> {

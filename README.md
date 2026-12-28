@@ -7,7 +7,7 @@ Bitzer has the client, and a class for everything Discord sends. It keeps nothin
 It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
 > [!WARNING]
-> It is early. It covers users, guilds, members, roles and channels, and only some of each.
+> It is early. It covers users, guilds, members, roles, channels and messages, and only some of each.
 
 | Package                       | What it does                                       |
 | ----------------------------- | -------------------------------------------------- |
@@ -16,6 +16,16 @@ It is named after Bitzer Maloney, a friend of Hairy Maclary.
 ## Using it
 
 The client only speaks REST. Plugins can add events to it.
+
+### Payloads
+
+Anything you send is in camel case, and any part of it can be a builder from `@discordjs/builders`. `client.api` is there for what Bitzer does not cover, and takes Discord's own names.
+
+```ts
+await channel.send({
+  embeds: [{ title: 'Hi', footer: { text: 'Bitzer', iconUrl } }],
+});
+```
 
 ### Images
 
