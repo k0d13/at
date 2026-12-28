@@ -2,9 +2,10 @@
 
 One for each big feature. They all share one `.env`, and each has one way to run it.
 
-| Example                                        | What it shows                          | Try       |
-| ---------------------------------------------- | -------------------------------------- | --------- |
-| [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP | `/colour` |
+| Example                                        | What it shows                          | Try                   |
+| ---------------------------------------------- | -------------------------------------- | --------------------- |
+| [`bitzer-gateway`](./bitzer-gateway)           | Events over the gateway, and caching   | Rename a text channel |
+| [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP | `/colour`             |
 
 ## Setting up
 
@@ -16,7 +17,9 @@ You only need to do this once:
 
 ## Running one
 
-These run as a Cloudflare Worker on your machine. Go to the folder of one, then:
+Go to its folder and run `pnpm start`. That is all for `bitzer-gateway`.
+
+The rest have commands, and run as a Cloudflare Worker on your machine:
 
 1. Run `pnpm register`, and again whenever its commands change. This replaces every global command the application has, so also do it when you switch to another example.
 2. Run `pnpm start`, which prints a temporary public address.

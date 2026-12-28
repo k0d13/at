@@ -1,0 +1,456 @@
+import {
+  type Channel,
+  type Client,
+  Emoji,
+  Entitlement,
+  type Guild,
+  type GuildMember,
+  type Interaction,
+  interactions,
+  Message,
+  PartialBan,
+  PartialChannel,
+  PartialEmoji,
+  PartialGuild,
+  PartialGuildMember,
+  PartialInvite,
+  PartialMessage,
+  PartialRole,
+  PartialScheduledEvent,
+  PartialUser,
+  Payload,
+  type Role,
+  ScheduledEvent,
+  Sticker,
+  type User,
+  VoiceState,
+} from 'bitzer';
+import type { RawEvents } from './events.js';
+
+// Each updates the cache, and returns the arguments listeners get. Events not here give what Discord sent
+export const handlers = {
+  // A new session, so anything could have happened since the last one
+  ready(client, data, loading): [user: User] {
+    const [shard, count] = data.shard ?? [0, 1];
+    const ids = new Set(data.guilds.map((guild) => guild.id));
+    for (const id of ids) loading.add(id);
+
+    // Channels can be cached without their guild
+    const known = new Set(client.guilds.cache.keys());
+    for (const { guildId } of client.channels.cache.values()) {
+      if (guildId) known.add(guildId);
+    }
+
+    for (const id of known) {
+      const mine = Number((BigInt(id) >> 22n) % BigInt(count)) === shard;
+      if (mine && !ids.has(id)) client.guilds['~remove'](id);
+    }
+
+    return [client.users['~add'](data.user)];
+  },
+
+  // Joined is false for guilds it was already in, sent when it connects and after an outage
+  guildCreate(client, data, loading): [guild: Guild | PartialGuild, joined: boolean] {
+    if (data.unavailable) {
+      loading.add(data.id);
+      const outage = { id: data.id, unavailable: true };
+      const cached = client.guilds.cache.get(data.id);
+      return [cached?.['~patch'](outage) ?? new PartialGuild(client, outage), false];
+    }
+
+    const joined = !loading.delete(data.id);
+
+    // Left out of the guild, they would be a second copy that nothing updates
+    const {
+      members,
+      channels,
+      threads,
+      presences: _presences,
+      voice_states: voiceStates,
+      stage_instances: _stageInstances,
+      guild_scheduled_events: _scheduledEvents,
+      soundboard_sounds: _soundboardSounds,
+      ...rest
+    } = data;
+
+    const guild = client.guilds['~add']({ ...rest, unavailable: false });
+    guild.roles['~replace'](data.roles);
+    guild.members['~replace'](members);
+    guild.voiceStates['~replace'](voiceStates.map((state) => ({ ...state, guild_id: data.id })));
+
+    // Channels are kept on the client, so only this guild's can be replaced
+    const all = [...channels, ...threads];
+    const ids = new Set(all.map((channel) => channel.id));
+    for (const channel of client.channels.cache.values()) {
+      const gone = channel.guildId === data.id && !ids.has(channel.id);
+      if (gone) client.channels['~remove'](channel.id);
+    }
+
+    for (const channel of all) client.channels['~add']({ ...channel, guild_id: data.id });
+
+    return [guild, joined];
+  },
+
+  guildUpdate(client, data): [guild: Guild, old?: Guild] {
+    const old = client.guilds.cache.get(data.id)?.['~copy']();
+    return [client.guilds['~add'](data), old];
+  },
+
+  guildDelete(client, data, loading): [guild: Guild | PartialGuild] {
+    if (data.unavailable) {
+      loading.add(data.id);
+      const outage = { id: data.id, unavailable: true };
+      const cached = client.guilds.cache.get(data.id);
+      return [cached?.['~patch'](outage) ?? new PartialGuild(client, outage)];
+    }
+
+    loading.delete(data.id);
+
+    return [client.guilds['~remove'](data.id) ?? new PartialGuild(client, data)];
+  },
+
+  channelCreate(client, data): [channel: Channel] {
+    return [client.channels['~add'](data)];
+  },
+
+  channelUpdate(client, data): [channel: Channel, old?: Channel] {
+    const old = client.channels.cache.get(data.id)?.['~copy']();
+    return [client.channels['~add'](data), old];
+  },
+
+  channelDelete(client, data): [channel: Channel] {
+    const channel = client.channels['~add'](data);
+    client.channels['~remove'](data.id);
+
+    // Its threads go with it, without an event of their own
+    for (const thread of client.channels.cache.values()) {
+      const isInside = thread.parentId === data.id && thread.threadMetadata;
+      if (isInside) client.channels['~remove'](thread.id);
+    }
+
+    return [channel];
+  },
+
+  channelPinsUpdate(client, data): [channel: Channel | PartialChannel] {
+    const { channel_id: id, guild_id, last_pin_timestamp } = data;
+    const cached = client.channels.cache.get(id)?.['~patch']({ last_pin_timestamp });
+    return [cached ?? new PartialChannel(client, { id, guild_id, last_pin_timestamp })];
+  },
+
+  voiceChannelStatusUpdate(client, data): [channel: Channel | PartialChannel, old?: Channel] {
+    const cached = client.channels.cache.get(data.id);
+    const old = cached?.['~copy']();
+    return [cached?.['~patch'](data) ?? new PartialChannel(client, data), old];
+  },
+
+  voiceChannelStartTimeUpdate(client, data): [channel: Channel | PartialChannel, old?: Channel] {
+    const cached = client.channels.cache.get(data.id);
+    const old = cached?.['~copy']();
+    return [cached?.['~patch'](data) ?? new PartialChannel(client, data), old];
+  },
+
+  threadCreate(client, data): [thread: Channel] {
+    return [client.channels['~add'](data)];
+  },
+
+  threadUpdate(client, data): [thread: Channel, old?: Channel] {
+    const old = client.channels.cache.get(data.id)?.['~copy']();
+    return [client.channels['~add'](data), old];
+  },
+
+  threadDelete(client, data): [thread: Channel | PartialChannel] {
+    return [client.channels['~remove'](data.id) ?? new PartialChannel(client, data)];
+  },
+
+  threadListSync(client, data): [data: Payload.Read<RawEvents['threadListSync']>] {
+    for (const thread of data.threads) {
+      client.channels['~add']({ ...thread, guild_id: data.guild_id });
+    }
+
+    return [Payload.read(data)];
+  },
+
+  guildRoleCreate(client, data): [role: Role | PartialRole] {
+    const guild = client.guilds.cache.get(data.guild_id);
+    if (guild) return [guild.roles['~add'](data.role)];
+    return [new PartialRole(client, data.role, new PartialGuild(client, { id: data.guild_id }))];
+  },
+
+  guildRoleUpdate(client, data): [role: Role | PartialRole, old?: Role] {
+    const guild = client.guilds.cache.get(data.guild_id);
+    const old = guild?.roles.cache.get(data.role.id)?.['~copy']();
+    if (guild) return [guild.roles['~add'](data.role), old];
+    return [new PartialRole(client, data.role, new PartialGuild(client, { id: data.guild_id }))];
+  },
+
+  guildRoleDelete(client, data): [role: Role | PartialRole] {
+    const guild = client.guilds.cache.get(data.guild_id);
+    const cached = guild?.roles['~remove'](data.role_id);
+    if (cached) return [cached];
+
+    const partial = guild ?? new PartialGuild(client, { id: data.guild_id });
+    return [new PartialRole(client, { id: data.role_id }, partial)];
+  },
+
+  guildBanAdd(client, data): [ban: PartialBan] {
+    const guild = client.guilds['~get']({ id: data.guild_id });
+    return [new PartialBan(client, { user: data.user }, guild)];
+  },
+
+  guildBanRemove(client, data): [ban: PartialBan] {
+    const guild = client.guilds['~get']({ id: data.guild_id });
+    return [new PartialBan(client, { user: data.user }, guild)];
+  },
+
+  // These have every emoji or sticker the guild now has, not only what changed
+  guildEmojisUpdate(client, data): [guild: Guild | PartialGuild, emojis: Emoji[]] {
+    const guild =
+      client.guilds.cache.get(data.guild_id)?.['~patch']({ emojis: data.emojis }) ??
+      new PartialGuild(client, { id: data.guild_id });
+    return [guild, data.emojis.map((emoji) => new Emoji(client, emoji as Emoji.Data, guild))];
+  },
+
+  guildStickersUpdate(client, data): [guild: Guild | PartialGuild, stickers: Sticker[]] {
+    const guild =
+      client.guilds.cache.get(data.guild_id)?.['~patch']({ stickers: data.stickers }) ??
+      new PartialGuild(client, { id: data.guild_id });
+    return [guild, data.stickers.map((sticker) => new Sticker(client, sticker))];
+  },
+
+  guildMemberAdd(client, { guild_id, ...data }): [member: GuildMember | PartialGuildMember] {
+    const guild = client.guilds.cache.get(guild_id);
+    if (guild) return [guild.members['~add'](data)];
+    client.users['~add'](data.user);
+    return [new PartialGuildMember(client, data, new PartialGuild(client, { id: guild_id }))];
+  },
+
+  guildMemberUpdate(
+    client,
+    { guild_id, ...data },
+  ): [member: GuildMember | PartialGuildMember, old?: GuildMember] {
+    const guild = client.guilds.cache.get(guild_id);
+    const cached = guild?.members.cache.get(data.user.id);
+    // Before the user is patched, or it would have the new one
+    const old = cached?.['~copy']();
+    client.users['~add'](data.user);
+    if (cached) return [cached['~patch'](data), old];
+
+    const partial = guild ?? new PartialGuild(client, { id: guild_id });
+
+    return [new PartialGuildMember(client, data, partial)];
+  },
+
+  guildMemberRemove(client, data): [member: GuildMember | PartialGuildMember] {
+    const guild = client.guilds.cache.get(data.guild_id);
+    const cached = guild?.members['~remove'](data.user.id);
+    if (cached) return [cached];
+
+    const partial = guild ?? new PartialGuild(client, { id: data.guild_id });
+    return [new PartialGuildMember(client, { user: data.user }, partial)];
+  },
+
+  guildMembersChunk(client, data): [data: Payload.Read<RawEvents['guildMembersChunk']>] {
+    const guild = client.guilds.cache.get(data.guild_id);
+    if (guild) for (const member of data.members) guild.members['~add'](member);
+    return [Payload.read(data)];
+  },
+
+  messageCreate(client, data): [message: Message] {
+    return [new Message(client, data)];
+  },
+  messageUpdate(client, data): [message: Message] {
+    return [new Message(client, data)];
+  },
+  messageDelete(client, data): [message: PartialMessage] {
+    return [new PartialMessage(client, data)];
+  },
+
+  messageDeleteBulk(client, data): [messages: PartialMessage[], channel: Channel | PartialChannel] {
+    const { ids, channel_id, guild_id } = data;
+    const channel = client.channels['~get']({ id: channel_id, guild_id });
+    return [ids.map((id) => new PartialMessage(client, { id, channel_id, guild_id })), channel];
+  },
+
+  messageReactionAdd(
+    client,
+    data,
+  ): [emoji: PartialEmoji, message: PartialMessage, user: User | PartialUser] {
+    const { message_id: id, channel_id, guild_id, user_id } = data;
+    const user = client.users['~get']({ id: user_id });
+    const message = new PartialMessage(client, { id, channel_id, guild_id });
+
+    return [new PartialEmoji(client, data.emoji), message, user];
+  },
+
+  messageReactionRemove(
+    client,
+    data,
+  ): [emoji: PartialEmoji, message: PartialMessage, user: User | PartialUser] {
+    const { message_id: id, channel_id, guild_id, user_id } = data;
+    const user = client.users['~get']({ id: user_id });
+    const message = new PartialMessage(client, { id, channel_id, guild_id });
+
+    return [new PartialEmoji(client, data.emoji), message, user];
+  },
+
+  messageReactionRemoveEmoji(client, data): [emoji: PartialEmoji, message: PartialMessage] {
+    const { message_id: id, channel_id, guild_id } = data;
+    const message = new PartialMessage(client, { id, channel_id, guild_id });
+    return [new PartialEmoji(client, data.emoji), message];
+  },
+
+  messageReactionRemoveAll(client, data): [message: PartialMessage] {
+    const { message_id: id, channel_id, guild_id } = data;
+    return [new PartialMessage(client, { id, channel_id, guild_id })];
+  },
+
+  // The answer by its id, as in the poll's answers. Fetch the message for the poll itself
+  messagePollVoteAdd(
+    client,
+    data,
+  ): [answerId: number, message: PartialMessage, user: User | PartialUser] {
+    const { message_id: id, channel_id, guild_id, user_id } = data;
+    const user = client.users['~get']({ id: user_id });
+
+    return [data.answer_id, new PartialMessage(client, { id, channel_id, guild_id }), user];
+  },
+
+  messagePollVoteRemove(
+    client,
+    data,
+  ): [answerId: number, message: PartialMessage, user: User | PartialUser] {
+    const { message_id: id, channel_id, guild_id, user_id } = data;
+    const user = client.users['~get']({ id: user_id });
+
+    return [data.answer_id, new PartialMessage(client, { id, channel_id, guild_id }), user];
+  },
+
+  // The member is only there in guilds
+  typingStart(
+    client,
+    data,
+  ): [
+    channel: Channel | PartialChannel,
+    user: User | PartialUser,
+    member?: GuildMember | PartialGuildMember,
+  ] {
+    const { channel_id, guild_id, user_id, member } = data;
+    const channel = client.channels['~get']({ id: channel_id, guild_id });
+    if (!member || !guild_id) return [channel, client.users['~get']({ id: user_id })];
+
+    const user = client.users['~add'](member.user);
+    const guild = client.guilds.cache.get(guild_id);
+    if (guild) return [channel, user, guild.members['~add'](member)];
+
+    const partial = new PartialGuild(client, { id: guild_id });
+
+    return [channel, user, new PartialGuildMember(client, member, partial)];
+  },
+
+  // Comparing channels tells joining, moving and leaving apart, so needs voice states cached
+  voiceStateUpdate(client, data): [state: VoiceState, old?: VoiceState] {
+    const state = data as VoiceState.Data;
+    const guild = client.guilds.cache.get(state.guild_id);
+    if (data.member) {
+      client.users['~add'](data.member.user);
+      guild?.members['~add'](data.member);
+    }
+
+    if (!guild) return [new VoiceState(client, state)];
+
+    const old = guild.voiceStates.cache.get(data.user_id)?.['~copy']();
+    if (data.channel_id) return [guild.voiceStates['~add'](state), old];
+
+    const left = guild.voiceStates['~remove'](data.user_id);
+
+    return [left?.['~patch'](state) ?? new VoiceState(client, state), old];
+  },
+
+  // Has either an emoji, or a sound that is only in the data, and maybe both
+  voiceChannelEffectSend(
+    client,
+    data,
+  ): [
+    channel: Channel | PartialChannel,
+    user: User | PartialUser,
+    emoji: PartialEmoji | undefined,
+    data: Payload.Read<RawEvents['voiceChannelEffectSend']>,
+  ] {
+    const { channel_id: id, guild_id, user_id, emoji } = data;
+
+    return [
+      client.channels['~get']({ id, guild_id }),
+      client.users['~get']({ id: user_id }),
+      emoji ? new PartialEmoji(client, emoji) : undefined,
+      Payload.read(data),
+    ];
+  },
+
+  guildScheduledEventCreate(client, data): [event: ScheduledEvent] {
+    return [new ScheduledEvent(client, data)];
+  },
+  guildScheduledEventUpdate(client, data): [event: ScheduledEvent] {
+    return [new ScheduledEvent(client, data)];
+  },
+  guildScheduledEventDelete(client, data): [event: ScheduledEvent] {
+    return [new ScheduledEvent(client, data)];
+  },
+
+  guildScheduledEventUserAdd(
+    client,
+    data,
+  ): [event: PartialScheduledEvent, user: User | PartialUser] {
+    const { guild_scheduled_event_id: id, guild_id, user_id } = data;
+    const user = client.users['~get']({ id: user_id });
+
+    return [new PartialScheduledEvent(client, { id, guild_id }), user];
+  },
+
+  guildScheduledEventUserRemove(
+    client,
+    data,
+  ): [event: PartialScheduledEvent, user: User | PartialUser] {
+    const { guild_scheduled_event_id: id, guild_id, user_id } = data;
+    const user = client.users['~get']({ id: user_id });
+
+    return [new PartialScheduledEvent(client, { id, guild_id }), user];
+  },
+
+  inviteCreate(client, data): [invite: PartialInvite] {
+    return [new PartialInvite(client, data)];
+  },
+  inviteDelete(client, data): [invite: PartialInvite] {
+    return [new PartialInvite(client, data)];
+  },
+
+  // Discord only says that some webhook in the channel changed, not which or how
+  webhooksUpdate(client, data): [channel: Channel | PartialChannel] {
+    const cached = client.channels.cache.get(data.channel_id);
+    const partial = { id: data.channel_id, guild_id: data.guild_id };
+    return [cached ?? new PartialChannel(client, partial)];
+  },
+
+  interactionCreate(client, data): [interaction: Interaction] {
+    // Pings are only sent over HTTP
+    const known = data as Interaction.Data;
+    return [new interactions[known.type](client, known)];
+  },
+
+  entitlementCreate(client, data): [entitlement: Entitlement] {
+    return [new Entitlement(client, data)];
+  },
+  entitlementUpdate(client, data): [entitlement: Entitlement] {
+    return [new Entitlement(client, data)];
+  },
+  entitlementDelete(client, data): [entitlement: Entitlement] {
+    return [new Entitlement(client, data)];
+  },
+
+  userUpdate(client, data): [user: User, old?: User] {
+    const old = client.users.cache.get(data.id)?.['~copy']();
+    return [client.users['~add'](data), old];
+  },
+} satisfies {
+  // Loading has the guilds the client is in that Discord has yet to send
+  [K in keyof RawEvents]?: (client: Client, data: RawEvents[K], loading: Set<string>) => unknown[];
+};

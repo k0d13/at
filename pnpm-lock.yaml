@@ -207,6 +207,18 @@ importers:
         specifier: ^7.0.2
         version: 7.1.2
 
+  examples/bitzer-gateway:
+    dependencies:
+      '@bitzer/gateway':
+        specifier: workspace:^
+        version: link:../../packages/bitzer-gateway
+      bitzer:
+        specifier: workspace:^
+        version: link:../../packages/bitzer
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+
   examples/bitzer-interactions:
     dependencies:
       '@bitzer/http':
@@ -246,6 +258,16 @@ importers:
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
+
+  packages/bitzer-gateway:
+    dependencies:
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+    devDependencies:
+      bitzer:
+        specifier: workspace:^
+        version: link:../bitzer
 
   packages/bitzer-http:
     dependencies:
