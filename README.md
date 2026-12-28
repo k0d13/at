@@ -9,6 +9,14 @@ It is named after Bitzer Maloney, a friend of Hairy Maclary.
 > [!WARNING]
 > It is early.
 
+| Package                       | What it does                  |
+| ----------------------------- | ----------------------------- |
+| [`bitzer`](./packages/bitzer) | The client and plugin support |
+
+## Using it
+
+The client only speaks REST. Plugins can add events to it.
+
 ## Development
 
 ```sh

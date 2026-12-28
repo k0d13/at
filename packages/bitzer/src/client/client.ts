@@ -1,0 +1,55 @@
+import { API } from '@discordjs/core/http-only';
+import { DefaultRestOptions, REST } from '@discordjs/rest';
+import { EventEmitter } from '#/utils/event-emitter.js';
+import { Env } from './env.js';
+import type { Plugin } from './plugin.js';
+
+export namespace Client {
+  export type EnvOf<P extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<P>;
+
+  export interface Options<P extends readonly Plugin<any, any>[] = []> {
+    env: Env.Variables<EnvOf<P>>;
+    plugins?: P;
+  }
+}
+
+export class Client<const P extends readonly Plugin<any, any>[] = []> extends EventEmitter<
+  Plugin.EventsOf<P>
+> {
+  readonly env: Env<Client.EnvOf<P>>;
+  readonly rest: REST;
+  readonly api: API;
+  readonly plugins: readonly Plugin<any, any>[];
+  #requests = 0;
+
+  constructor(options: Client.Options<P>) {
+    super();
+    this.env = new Env(options.env);
+    this.rest = new REST({
+      version: '10',
+      // These are timers, which Workers refuses to start outside a request. #sweep does their job
+      hashSweepInterval: 0,
+      handlerSweepInterval: 0,
+      makeRequest: (...request) => {
+        if (++this.#requests % 1000 === 0) this.#sweep();
+        return DefaultRestOptions.makeRequest(...request);
+      },
+    }).setToken(this.env.get('token', true));
+    this.api = new API(this.rest);
+    this.plugins = options.plugins ?? [];
+    for (const plugin of this.plugins) plugin.setup(this);
+  }
+
+  // By its class, so plugins can be made in the options and still be reached
+  plugin<T extends P[number]>(type: new (...args: any[]) => T): T {
+    const plugin = this.plugins.find((plugin) => plugin instanceof type);
+    if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
+    return plugin as T;
+  }
+
+  #sweep() {
+    const oldest = Date.now() - this.rest.options.hashLifetime;
+    this.rest.hashes.sweep(({ lastAccess }) => lastAccess !== -1 && lastAccess < oldest);
+    this.rest.handlers.sweep((handler) => handler.inactive);
+  }
+}
