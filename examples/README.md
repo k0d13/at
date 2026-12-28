@@ -2,10 +2,11 @@
 
 One for each big feature. They all share one `.env`, and each has one way to run it.
 
-| Example                                        | What it shows                          | Try                   |
-| ---------------------------------------------- | -------------------------------------- | --------------------- |
-| [`bitzer-gateway`](./bitzer-gateway)           | Events over the gateway, and caching   | Rename a text channel |
-| [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP | `/colour`             |
+| Example                                        | What it shows                                           | Try                   |
+| ---------------------------------------------- | ------------------------------------------------------- | --------------------- |
+| [`bitzer-gateway`](./bitzer-gateway)           | Events over the gateway, and caching                    | Rename a text channel |
+| [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP, without Maclary | `/colour`             |
+| [`maclary-commands`](./maclary-commands)       | Options and preconditions                               | `/hug`                |
 
 ## Setting up
 

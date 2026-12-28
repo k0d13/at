@@ -238,6 +238,25 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)
 
+  examples/maclary-commands:
+    dependencies:
+      '@bitzer/http':
+        specifier: workspace:^
+        version: link:../../packages/bitzer-http
+      bitzer:
+        specifier: workspace:^
+        version: link:../../packages/bitzer
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+      maclary:
+        specifier: workspace:^
+        version: link:../../packages/maclary
+    devDependencies:
+      wrangler:
+        specifier: ^4.177.0
+        version: 4.177.0(@types/node@26.6.12)
+
   packages/bitzer:
     dependencies:
       '@discordjs/collection':
@@ -281,6 +300,12 @@ importers:
 
   packages/maclary:
     dependencies:
+      '@commander-js/extra-typings':
+        specifier: ^15.1.0
+        version: 15.1.0(commander@15.1.0)
+      commander:
+        specifier: ^15.1.0
+        version: 15.1.0
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -345,6 +370,11 @@ packages:
     peerDependenciesMeta:
       vitest:
         optional: true
+
+  '@commander-js/extra-typings@15.1.0':
+    resolution: {integrity: sha512-FsI7l5tFON52RyyDKyCkvwFl+peHZuP5TZ7AhxbDFGo/5T6KQd4+KE48aJ8jrDSSAQDvZ8hYKX47fmwZ5bGFNw==}
+    peerDependencies:
+      commander: ~15.1.0
 
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
@@ -1308,6 +1338,10 @@ packages:
     resolution: {integrity: sha512-dLitG79d+GV1Nb/VYcCDFivJeK1hiukt9QjRNVOsUtTy1rR1YJsmpGGTZ3qJos+uw7WmWF4wUwBd9jxjocFC2w==}
     engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
 
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
+
   cookie@1.1.1:
     resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
     engines: {node: '>=18'}
@@ -1711,6 +1745,10 @@ snapshots:
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 8.13.1
+
+  '@commander-js/extra-typings@15.1.0(commander@15.1.0)':
+    dependencies:
+      commander: 15.1.0
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -2294,6 +2332,8 @@ snapshots:
   cac@7.1.1: {}
 
   chalk@5.3.0: {}
+
+  commander@15.1.0: {}
 
   cookie@1.1.1: {}
 
