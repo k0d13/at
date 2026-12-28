@@ -1,0 +1,44 @@
+{
+  "name": "@bitzer/http",
+  "version": "0.0.0",
+  "description": "HTTP interactions plugin for bitzer",
+  "keywords": [
+    "bot",
+    "discord",
+    "discord.js"
+  ],
+  "license": "MIT",
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./interactions": {
+      "types": "./dist/interactions.d.mts",
+      "default": "./dist/interactions.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "bitzer": "workspace:^"
+  },
+  "peerDependencies": {
+    "bitzer": "*"
+  }
+}
