@@ -7,7 +7,7 @@ Bitzer has the client, and a class for everything Discord sends. It keeps nothin
 It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
 > [!WARNING]
-> It is early. It covers users, guilds, members, roles, channels, messages, emojis, stickers, polls, invites, webhooks, scheduled events, bans and voice states, and only some of each.
+> It is early. It covers users, guilds, members, roles, channels, messages, emojis, stickers, polls, invites, webhooks, scheduled events, bans, voice states, entitlements and interactions, and only some of each.
 
 | Package                       | What it does                                       |
 | ----------------------------- | -------------------------------------------------- |
@@ -17,14 +17,23 @@ It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
 The client only speaks REST. Plugins can add events to it.
 
+### Reaching the client
+
+Everything Bitzer gives you has the `client` it came from, so there is no need to keep one around:
+
+```ts
+const channel = await interaction.client.channels.fetch(channelId);
+```
+
 ### Payloads
 
 Anything you send is in camel case, and any part of it can be a builder from `@discordjs/builders`. `client.api` is there for what Bitzer does not cover, and takes Discord's own names.
 
 ```ts
-await channel.send({
+await interaction.reply({
   embeds: [{ title: 'Hi', footer: { text: 'Bitzer', iconUrl } }],
   components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
+  flags: MessageFlags.Ephemeral,
 });
 ```
 
