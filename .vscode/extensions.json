@@ -1,7 +1,8 @@
 {
-    "recommendations": [
-        "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
-        "wayou.vscode-todo-highlight"
-    ]
+  "recommendations": [
+    "fanaticpythoner.better-todo-tree",
+    "streetsidesoftware.code-spell-checker",
+    "hverlin.mise-vscode",
+    "oxc.oxc-vscode"
+  ]
 }

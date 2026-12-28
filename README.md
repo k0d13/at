@@ -1,15 +1,20 @@
-<div align="center">
-    <h1><b>Maclary</b></h1><br/>
-    <h1>Maclary</h1><br/>
-    <h3>A framework intended for making the process of creating complex Discord bots easier</h3>
-</div>
+# Bitzer
 
-</div>
+> A Discord framework, built on the discord.js core packages.
 
-<div align="center">
+Bitzer has the client, and a class for everything Discord sends. It keeps nothing between events unless asked, so it suits serverless first.
 
-[![Version](https://img.shields.io/npm/v/maclary?color=red&label=maclary)](https://github.com/maclary/maclary)
-[![Version](https://img.shields.io/npm/v/@maclary/context?color=red&label=@maclary/context)](https://github.com/apteryxxyz/maclary/main/packages/context)
-[![Version](https://img.shields.io/npm/v/@maclary/lists?color=red&label=@maclary/lists)](https://github.com/apteryxxyz/maclary/main/packages/lists)
+It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
-</div>
+> [!WARNING]
+> It is early.
+
+## Development
+
+```sh
+pnpm install
+pnpm build
+pnpm check
+```
+
+Build first: packages import each other through `dist`.

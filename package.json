@@ -1,51 +1,26 @@
 {
-    "name": "maclary",
-    "private": true,
-    "workspaces": [
-        "apps/*",
-        "packages/*",
-        "plugins/*"
-    ],
-    "scripts": {
-        "lint": "lerna run lint",
-        "format": "lerna run format",
-        "docs": "lerna run docs",
-        "build": "lerna run build",
-        "graph": "nx dep-graph",
-        "prepare": "husky install"
-    },
-    "devDependencies": {
-        "@commitlint/cli": "^17.6.1",
-        "@commitlint/config-conventional": "^17.6.1",
-        "@favware/cliff-jumper": "^1.10.0",
-        "@favware/npm-deprecate": "^1.0.7",
-        "@favware/rollup-type-bundler": "^2.0.0",
-        "@rushstack/eslint-patch": "^1.2.0",
-        "@types/node": "^18.16.3",
-        "@typescript-eslint/eslint-plugin": "^5.59.2",
-        "@typescript-eslint/parser": "^5.59.2",
-        "esbuild-plugin-version-injector": "^1.1.0",
-        "eslint": "^8.39.0",
-        "eslint-config-apteryx": "^2.0.6",
-        "eslint-config-prettier": "^8.8.0",
-        "eslint-plugin-import": "^2.27.5",
-        "eslint-plugin-jsdoc": "^39.9.1",
-        "eslint-plugin-n": "^15.7.0",
-        "eslint-plugin-prettier": "^4.2.1",
-        "eslint-plugin-promise": "^6.1.1",
-        "eslint-plugin-sonarjs": "^0.17.0",
-        "eslint-plugin-unicorn": "^45.0.2",
-        "gen-esm-wrapper": "^1.1.3",
-        "husky": "^8.0.3",
-        "lerna": "^6.6.1",
-        "nx": "^15.9.3",
-        "prettier": "^2.8.8",
-        "prettier-config-apteryx": "^2.0.3",
-        "ts-config-apteryx": "^2.0.0",
-        "tsc-alias": "^1.8.6",
-        "tsup": "^6.7.0",
-        "typedoc": "^0.23.28",
-        "typedoc-json-parser": "^7.4.0",
-        "typescript": "^4.9.5"
-    }
+  "name": "root",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "prepare": "lefthook install",
+    "check": "turbo run check",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "build": "turbo run build --filter=\"./packages/*\"",
+    "dev": "turbo watch build --filter=\"./packages/*\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "lefthook": "^2.3.3",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "tsdown": "^0.23.10",
+    "turbo": "^2.11.16",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "pnpm@12.29.0"
 }

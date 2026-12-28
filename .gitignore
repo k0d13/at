@@ -1,5 +1,6 @@
-# Node
+.ignore/
 node_modules/
-
-# Docs
-docs/*.json
+.turbo/
+.wrangler/
+dist/
+.env
