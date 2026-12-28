@@ -12,12 +12,13 @@ They are named after Hairy Maclary and his friend Bitzer Maloney.
 > [!WARNING]
 > Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, preconditions, events and extensions.
 
-| Package                                        | What it does                                        |
-| ---------------------------------------------- | --------------------------------------------------- |
-| [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support  |
-| [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP  |
-| [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket                    |
-| [`maclary`](./packages/maclary)                | The app, commands and actions, and the command line |
+| Package                                              | What it does                                        |
+| ---------------------------------------------------- | --------------------------------------------------- |
+| [`bitzer`](./packages/bitzer)                        | The client, resources, managers and plugin support  |
+| [`@bitzer/http`](./packages/bitzer-http)             | Receives interactions and webhook events over HTTP  |
+| [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket                    |
+| [`maclary`](./packages/maclary)                      | The app, commands and actions, and the command line |
+| [`@maclary/cooldowns`](./packages/maclary-cooldowns) | Cooldowns for commands and actions                  |
 
 There is [an example for each big feature](./examples).
 
@@ -381,6 +382,34 @@ class Timer extends Extension {
 }
 
 const app = new App({ client, commands: [Hug], extensions: [new Timer()] });
+```
+
+#### Cooldowns
+
+With `@maclary/cooldowns`, any command, button, menu or modal can have a `cooldown`, in seconds for each user:
+
+```ts
+class Hug extends Command {
+  name = 'hug';
+  override cooldown = 5;
+}
+
+const app = new App({
+  client,
+  commands: [Hug],
+  extensions: [new Cooldowns({ store: new MemoryStore() })],
+});
+```
+
+`MemoryStore` is for a bot that is one process. Serverless hosts do not share memory between requests, so use a store of your own there, such as this for Redis:
+
+```ts
+class RedisStore implements Cooldowns.Store {
+  async start(key: string, seconds: number) {
+    const started = await redis.set(key, 1, { nx: true, px: Math.ceil(seconds * 1000) });
+    return started ? undefined : new Date(Date.now() + (await redis.pttl(key)));
+  }
+}
 ```
 
 ## Development

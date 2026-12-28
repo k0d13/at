@@ -276,6 +276,25 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)
 
+  examples/maclary-cooldowns:
+    dependencies:
+      '@bitzer/http':
+        specifier: workspace:^
+        version: link:../../packages/bitzer-http
+      '@maclary/cooldowns':
+        specifier: workspace:^
+        version: link:../../packages/maclary-cooldowns
+      bitzer:
+        specifier: workspace:^
+        version: link:../../packages/bitzer
+      maclary:
+        specifier: workspace:^
+        version: link:../../packages/maclary
+    devDependencies:
+      wrangler:
+        specifier: ^4.177.0
+        version: 4.177.0(@types/node@26.6.12)
+
   examples/maclary-events:
     dependencies:
       '@bitzer/gateway':
@@ -347,6 +366,19 @@ importers:
       bitzer:
         specifier: workspace:^
         version: link:../bitzer
+
+  packages/maclary-cooldowns:
+    dependencies:
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+    devDependencies:
+      bitzer:
+        specifier: workspace:^
+        version: link:../bitzer
+      maclary:
+        specifier: workspace:^
+        version: link:../maclary
 
 packages:
 
