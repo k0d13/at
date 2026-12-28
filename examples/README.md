@@ -9,6 +9,7 @@ One for each big feature. They all share one `.env`, and each has one way to run
 | [`maclary-commands`](./maclary-commands)       | Options, autocomplete, subcommands, user commands and preconditions | `/hug`, `/time`, `/random`, or right click a user and look in Apps |
 | [`maclary-actions`](./maclary-actions)         | Buttons, select menus and modals                                    | `/colour`                                                          |
 | [`maclary-events`](./maclary-events)           | Event classes, over the gateway                                     | Make a text channel                                                |
+| [`maclary-cooldowns`](./maclary-cooldowns)     | An extension                                                        | `/cookie` twice                                                    |
 
 ## Setting up
 
