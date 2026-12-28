@@ -12,7 +12,7 @@ It is named after Bitzer Maloney, a friend of Hairy Maclary.
 | Package                                  | What it does                                       |
 | ---------------------------------------- | -------------------------------------------------- |
 | [`bitzer`](./packages/bitzer)            | The client, resources, managers and plugin support |
-| [`@bitzer/http`](./packages/bitzer-http) | Receives interactions over HTTP                    |
+| [`@bitzer/http`](./packages/bitzer-http) | Receives interactions and webhook events over HTTP |
 
 There is [an example for each big feature](./examples).
 
@@ -49,6 +49,8 @@ export default {
 On Cloudflare Workers, create the client inside `fetch` as above. Requests there cannot wait on each other, so sharing one client loses calls that queue behind another request's. Elsewhere one client can be shared.
 
 `handle` needs a `waitUntil` for work that carries on after the response: `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or on a server your own, such as `(work) => work.catch(console.error)`.
+
+`WebhookEvents`, from `@bitzer/http/webhook-events`, is used the same way, on its own URL. Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
 
 ### Reaching the client
 
