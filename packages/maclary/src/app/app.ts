@@ -99,6 +99,38 @@ export class App<const E extends readonly Event.Type[] = []> {
     return this.handle(request, context);
   };
 
+  // On a Node server
+  async listen(port: number, host?: string) {
+    // Imported this way, bundlers for other hosts do not go looking for it
+    const { createServer } = process.getBuiltinModule('node:http');
+    const server = createServer(async (req, res) => {
+      try {
+        const chunks: Uint8Array[] = [];
+        for await (const chunk of req) chunks.push(chunk);
+
+        const request = new Request('http://localhost', {
+          method: 'POST',
+          headers: req.headers as Record<string, string>,
+          body: new Blob(chunks as BlobPart[]),
+        });
+
+        const response = await this.handle(request, {
+          waitUntil: (work) => void work.catch(console.error),
+        });
+
+        res.writeHead(response.status, Object.fromEntries(response.headers));
+        res.end(await response.text());
+      } catch (error) {
+        console.error(error);
+        res.writeHead(500).end();
+      }
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject).listen(port, host, resolve);
+    });
+  }
+
   #attach(client: App.ClientFor<E>) {
     // How a client is made can give the same one again, which already has these listeners
     if (this.#attached.has(client)) return client;

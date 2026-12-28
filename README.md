@@ -212,6 +212,7 @@ That is a whole bot, ready to be a Cloudflare Worker with `nodejs_compat` on. `c
 | -------------------------- | -------------------------------------------------------------------------- |
 | Cloudflare Workers         | `export default app`                                                       |
 | Vercel, Bun, Deno and such | `app.handle(request, { waitUntil })`, with `waitUntil` as for Bitzer above |
+| Node, over HTTP            | `await app.listen(3000)`                                                   |
 | Anything, over the gateway | `await app.start()`, with the `Gateway` plugin                             |
 
 Over HTTP, `Interactions` and `WebhookEvents` can share one URL.
