@@ -12,5 +12,6 @@ export * from './commands/message-command.js';
 export * from './commands/option.js';
 export * from './commands/user-command.js';
 export * from './events/event.js';
+export * from './extensions/extension.js';
 export * from './preconditions/guild-only.js';
 export * from './preconditions/precondition.js';

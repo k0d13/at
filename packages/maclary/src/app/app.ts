@@ -1,6 +1,7 @@
 import type { Client, Guild, Interaction, Plugin } from 'bitzer';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
+import type { Extension } from '../extensions/extension.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 
@@ -12,6 +13,8 @@ export namespace App {
     client: ClientFor<E> | (() => ClientFor<E>);
     commands: readonly CommandType[];
     events?: E;
+    // The first is the outermost, so it runs before the others and finishes after them
+    extensions?: readonly Extension[];
     // What to do when a precondition says no, such as reply. Needed if anything has preconditions
     denied?: Runner.Denied;
   }
@@ -30,19 +33,21 @@ export namespace App {
 
 export class App<const E extends readonly Event.Type[] = []> {
   readonly commands: readonly (Registry.Runnable | CommandGroup)[];
+  readonly #types: readonly App.CommandType[];
   readonly #client: () => App.ClientFor<E>;
   readonly #events: readonly Event.Type[];
   readonly #runner: Runner;
   readonly #attached = new WeakSet<App.ClientFor<E>>();
 
-  constructor({ client, commands, events, denied }: App.Options<E>) {
+  constructor({ client, commands, events, extensions, denied }: App.Options<E>) {
     this.commands = commands.map((type) => new type());
+    this.#types = commands;
     this.#events = events ?? [];
 
     const registry = new Registry(this.commands);
     if (!denied && registry.hasPreconditions)
       throw new Error('An app with preconditions needs denied, to answer when one says no');
-    this.#runner = new Runner(registry, denied);
+    this.#runner = new Runner(registry, extensions ?? [], denied);
 
     if (typeof client === 'function') {
       this.#client = () => this.#attach(client());
@@ -56,16 +61,16 @@ export class App<const E extends readonly Event.Type[] = []> {
     return this.#client().fetchApplication();
   }
 
-  // Every command as Discord is sent it
-  describe() {
-    return this.commands.map((command) => command.toJSON());
+  // Every command as Discord is sent it, with what extensions add
+  async describe(): Promise<Extension.Body[]> {
+    return Promise.all(this.#types.map((type) => this.#runner.describe(() => new type().toJSON())));
   }
 
   // Replaces every command the application has everywhere, or the ones it has in one guild
   async register(guild?: Guild.Resolvable) {
     const application = await this.fetchApplication();
     const manager = guild ? application.commandsIn(guild) : application.commands;
-    await manager.set(this.describe());
+    await manager.set(await this.describe());
   }
 
   // For plugins that keep a connection open, such as the gateway
