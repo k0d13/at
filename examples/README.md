@@ -6,7 +6,7 @@ One for each big feature. They all share one `.env`, and each has one way to run
 | ---------------------------------------------- | ------------------------------------------------------- | --------------------- |
 | [`bitzer-gateway`](./bitzer-gateway)           | Events over the gateway, and caching                    | Rename a text channel |
 | [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP, without Maclary | `/colour`             |
-| [`maclary-commands`](./maclary-commands)       | Options and preconditions                               | `/hug`                |
+| [`maclary-commands`](./maclary-commands)       | Options, autocomplete and preconditions                 | `/hug`, `/time`       |
 | [`maclary-actions`](./maclary-actions)         | Buttons, select menus and modals                        | `/colour`             |
 
 ## Setting up

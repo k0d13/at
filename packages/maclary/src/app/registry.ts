@@ -1,4 +1,9 @@
-import type { CommandInteraction, ComponentInteraction, ModalInteraction } from 'bitzer';
+import type {
+  AutocompleteInteraction,
+  CommandInteraction,
+  ComponentInteraction,
+  ModalInteraction,
+} from 'bitzer';
 import type { Action } from '../actions/action.js';
 import { Modal } from '../actions/modal.js';
 import type { Command } from '../commands/command.js';
@@ -17,7 +22,7 @@ export class Registry {
     return all.some(({ preconditions }) => preconditions.length > 0);
   }
 
-  findCommand(interaction: CommandInteraction) {
+  findCommand(interaction: CommandInteraction | AutocompleteInteraction) {
     return this.#commands.get(interaction.commandName);
   }
 
