@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, buttons, select menus and preconditions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, buttons, select menus, modals and preconditions.
 
 | Package                                        | What it does                                        |
 | ---------------------------------------------- | --------------------------------------------------- |
@@ -227,9 +227,38 @@ maclary deploy src/app.ts --dry-run    # Only show what would change
 
 This replaces the commands already there. `await app.register()` does the same from code, for a bot that would rather do it as it starts.
 
-The state of a button or select menu is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
+The state of a button, select menu or modal is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
 
-List what a command sends in its `actions`, or it will not be answered.
+List what a command sends in its `actions`, or it will not be answered. Actions have `actions` too, such as a button that opens a modal:
+
+```ts
+class Rename extends Button {
+  id = 'rename';
+  label = 'Rename';
+  override state = { tag: String };
+  override actions = [RenameModal];
+
+  async run(interaction: Button.Interaction<Rename>, { tag }: Button.State<Rename>) {
+    // The second part is for anything that differs this time
+    await interaction.showModal(RenameModal.with({ tag }, { fields: { name: { value: tag } } }));
+  }
+}
+
+class RenameModal extends Modal {
+  id = 'rename-modal';
+  title = 'Rename tag';
+  override state = { tag: String };
+  fields = { name: new TextField({ label: 'New name', maxLength: 50 }) };
+
+  async run(
+    interaction: Modal.Interaction<RenameModal>,
+    { name }: Modal.Fields<RenameModal>,
+    { tag }: Modal.State<RenameModal>,
+  ) {
+    await interaction.reply(`Renamed ${tag} to ${name}`);
+  }
+}
+```
 
 Select menus are given what was picked, so a `UserSelect` gets users:
 

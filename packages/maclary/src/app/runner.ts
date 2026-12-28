@@ -24,7 +24,7 @@ export class Runner {
 
       if (await this.#allows(command.preconditions, interaction))
         await command['~handle'](interaction);
-    } else if (interaction.isComponent()) {
+    } else if (interaction.isComponent() || interaction.isModal()) {
       const action = this.#registry.findAction(interaction);
       if (!action) return;
 

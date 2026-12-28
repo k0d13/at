@@ -1,0 +1,13 @@
+import { Interactions } from '@bitzer/http/interactions';
+import { Client } from 'bitzer';
+import { App } from 'maclary';
+import { Colour } from './colour.ts';
+
+export default new App({
+  client: () =>
+    new Client({
+      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
+      plugins: [new Interactions()],
+    }),
+  commands: [Colour],
+});

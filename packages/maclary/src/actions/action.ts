@@ -1,4 +1,4 @@
-import type { ComponentInteraction } from 'bitzer';
+import type { ComponentInteraction, ModalInteraction } from 'bitzer';
 import type { Precondition } from '#/preconditions/precondition.js';
 
 export namespace Action {
@@ -24,7 +24,7 @@ export abstract class Action {
   // Any others that this sends, so that they are answered too
   readonly actions: readonly Action.Type[] = [];
 
-  abstract '~handle'(interaction: ComponentInteraction): Promise<void>;
+  abstract '~handle'(interaction: ComponentInteraction | ModalInteraction): Promise<void>;
 
   '~customId'(state: Record<string, unknown> = {}) {
     const values = Object.keys(this.state).map((key) => this.#pack(String(state[key])));
