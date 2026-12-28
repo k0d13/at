@@ -207,6 +207,25 @@ importers:
         specifier: ^7.0.2
         version: 7.1.2
 
+  examples/bitzer-durable-object:
+    dependencies:
+      '@bitzer/gateway':
+        specifier: workspace:^
+        version: link:../../packages/bitzer-gateway
+      bitzer:
+        specifier: workspace:^
+        version: link:../../packages/bitzer
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261217.1
+        version: 5.20261217.1
+      wrangler:
+        specifier: ^4.177.0
+        version: 4.177.0(@types/node@26.6.12)
+
   examples/bitzer-gateway:
     dependencies:
       '@bitzer/gateway':

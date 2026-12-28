@@ -12,14 +12,14 @@ They are named after Hairy Maclary and his friend Bitzer Maloney.
 > [!WARNING]
 > Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, preconditions, events and extensions.
 
-| Package                                              | What it does                                        |
-| ---------------------------------------------------- | --------------------------------------------------- |
-| [`bitzer`](./packages/bitzer)                        | The client, resources, managers and plugin support  |
-| [`@bitzer/http`](./packages/bitzer-http)             | Receives interactions and webhook events over HTTP  |
-| [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket, or relays them    |
-| [`maclary`](./packages/maclary)                      | The app, commands and actions, and the command line |
-| [`@maclary/cooldowns`](./packages/maclary-cooldowns) | Cooldowns for commands and actions                  |
-| [`@maclary/saykit`](./packages/maclary-saykit)       | Translates commands and actions with SayKit         |
+| Package                                              | What it does                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------- |
+| [`bitzer`](./packages/bitzer)                        | The client, resources, managers and plugin support                   |
+| [`@bitzer/http`](./packages/bitzer-http)             | Receives interactions and webhook events over HTTP                   |
+| [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket, also on Cloudflare, or relays them |
+| [`maclary`](./packages/maclary)                      | The app, commands and actions, and the command line                  |
+| [`@maclary/cooldowns`](./packages/maclary-cooldowns) | Cooldowns for commands and actions                                   |
+| [`@maclary/saykit`](./packages/maclary-saykit)       | Translates commands and actions with SayKit                          |
 
 There is [an example for each big feature](./examples).
 
@@ -82,11 +82,66 @@ await client.plugin(Gateway).connect();
 
 Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
 
+To carry on after a restart and get the events that were missed, give it a `store` that outlasts the process, such as this for Redis:
+
+```ts
+const store: Gateway.Store = {
+  get: async (key) => JSON.parse((await redis.get(key)) ?? 'null'),
+  put: (key, value) => redis.set(key, JSON.stringify(value)),
+  delete: (key) => redis.del(key),
+};
+
+new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
+```
+
+Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again. With a `cache` it starts over instead, to fill it, so events in between are lost.
+
 Add `client.on('error', console.error)` to hear about listeners that throw. Without it, one that does stops the process.
 
 #### Gateway events, serverless
 
-Most events only come over the gateway, which needs something that is always running. That can be a small process anywhere, which relays them to the rest of your bot.
+Most events only come over the gateway, which needs something that is always running. That can be a Durable Object on Cloudflare, or a small process anywhere that relays them.
+
+##### In a Durable Object
+
+`Gateway` also runs in a Cloudflare [Durable Object](https://developers.cloudflare.com/durable-objects), so there is no server to run. The object's storage is already a `store`, and listeners run in there too:
+
+```ts
+import { Gateway } from '@bitzer/gateway';
+import { DurableObject } from 'cloudflare:workers';
+
+export class Bot extends DurableObject {
+  client = new Client({
+    env: { token: process.env.DISCORD_TOKEN },
+    plugins: [new Gateway({ store: this.ctx.storage, intents: GatewayIntentBits.GuildMembers })],
+  });
+
+  // Not called connect, as that is something else on a Durable Object
+  async start() {
+    await this.client.plugin(Gateway).connect();
+    // An object that nothing calls is shut down after a minute or two, so this keeps it going
+    await this.ctx.storage.setAlarm(Date.now() + 30_000);
+  }
+
+  async alarm() {
+    await this.start();
+  }
+}
+
+export default {
+  async scheduled(event, env) {
+    await env.BOT.getByName('bot').start();
+  },
+};
+```
+
+A cron trigger, such as every five minutes, starts it after you deploy and again if it ever stops. The [example](./examples/bitzer-durable-object) has the Wrangler config for it all.
+
+- Cloudflare restarts objects now and then, and when you deploy, which is why it needs the `store`.
+- It is always on, which uses about 10,800 GB-s a day. The free plan has 13,000, so one bot fits if nothing else in your account uses much.
+- An object has 128 MB of memory, so a bot in a lot of servers is better off on one of your own.
+
+##### With a relay
 
 `Relay` sends the events you pick to the rest of your bot, from a process that does nothing else:
 
@@ -245,7 +300,7 @@ That is a whole bot, ready to be a Cloudflare Worker with `nodejs_compat` on. `c
 | Node, over HTTP            | `await app.listen(3000)`                                                   |
 | Anything, over the gateway | `await app.start()`, with the `Gateway` plugin                             |
 
-Over HTTP, `Interactions`, `WebhookEvents` and `RelayedEvents` can share one URL. With `RelayedEvents`, an `Event` works the same on a serverless host as over the gateway.
+Over HTTP, `Interactions`, `WebhookEvents` and `RelayedEvents` can share one URL. With `RelayedEvents`, an `Event` works the same on a serverless host as over the gateway. In a Durable Object, call `app.start()` where Bitzer would call `connect()`.
 
 #### Registering commands
 
