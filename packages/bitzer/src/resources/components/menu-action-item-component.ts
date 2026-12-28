@@ -1,0 +1,25 @@
+import { type APIMenuActionItemComponent, MenuActionItemStyle } from 'discord-api-types/v10';
+import { Component } from './component.js';
+
+export class MenuActionItemComponent extends Component<APIMenuActionItemComponent> {
+  get style() {
+    return this['~data'].style ?? MenuActionItemStyle.Default;
+  }
+  get label() {
+    return this['~data'].label;
+  }
+  get description() {
+    return this['~data'].description;
+  }
+  get disabled() {
+    return this['~data'].disabled ?? false;
+  }
+
+  // One of these, depending on the style
+  get customId() {
+    return 'custom_id' in this['~data'] ? this['~data'].custom_id : undefined;
+  }
+  get url() {
+    return 'url' in this['~data'] ? this['~data'].url : undefined;
+  }
+}

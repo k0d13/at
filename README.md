@@ -24,6 +24,7 @@ Anything you send is in camel case, and any part of it can be a builder from `@d
 ```ts
 await channel.send({
   embeds: [{ title: 'Hi', footer: { text: 'Bitzer', iconUrl } }],
+  components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
 });
 ```
 
