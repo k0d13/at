@@ -9,16 +9,17 @@ It is named after Bitzer Maloney, a friend of Hairy Maclary.
 > [!WARNING]
 > It is early. It covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each.
 
-| Package                                  | What it does                                       |
-| ---------------------------------------- | -------------------------------------------------- |
-| [`bitzer`](./packages/bitzer)            | The client, resources, managers and plugin support |
-| [`@bitzer/http`](./packages/bitzer-http) | Receives interactions and webhook events over HTTP |
+| Package                                        | What it does                                       |
+| ---------------------------------------------- | -------------------------------------------------- |
+| [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support |
+| [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP |
+| [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket                   |
 
 There is [an example for each big feature](./examples).
 
 ## Using it
 
-The client only speaks REST. It gets events from plugins, such as over HTTP.
+The client only speaks REST. It gets events from plugins, over HTTP or the gateway.
 
 ### Events
 
@@ -52,6 +53,31 @@ On Cloudflare Workers, create the client inside `fetch` as above. Requests there
 
 `WebhookEvents`, from `@bitzer/http/webhook-events`, is used the same way, on its own URL. Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
 
+#### Gateway
+
+```ts
+import { Gateway } from '@bitzer/gateway';
+import { Client } from 'bitzer';
+import { GatewayIntentBits } from 'discord-api-types/v10';
+
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+});
+
+client.on('messageCreate', (message) => {
+  console.log(`${message.author.displayName}: ${message.content}`);
+});
+
+await client.plugin(Gateway).connect();
+```
+
+`connect()` is done once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
+
+Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
+
+Add `client.on('error', console.error)` to hear about listeners that throw. Without it, one that does stops the process.
+
 ### Reaching the client
 
 Everything Bitzer gives you has the `client` it came from, so there is no need to keep one around:
@@ -82,6 +108,55 @@ Anything with an image has a method for its URL, which is undefined if there is 
 ```ts
 guild.iconUrl({ size: 256 });
 user.displayAvatarUrl({ extension: 'png' });
+```
+
+### Caching
+
+Nothing is cached unless you ask, and each limit drops whatever Discord mentioned least recently.
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+  cache: { guilds: Infinity, channels: Infinity, roles: Infinity, members: 200, users: 1000 },
+});
+```
+
+Roles, members and `voiceStates` are kept per guild, on the guild, so they need `guilds` too. The gateway keeps them all up to date, as far as its intents allow: without `GuildMembers`, member changes go unseen. With no gateway, a cache only changes when you fetch.
+
+Update events for these also pass the resource as it was, if it was cached:
+
+```ts
+client.on('guildMemberUpdate', (member, old) => {
+  if (old && old.user.username !== member.user.username) console.log('Renamed');
+});
+```
+
+Voice states are worth caching for the same reason, as Discord only says where someone is now:
+
+```ts
+client.on('voiceStateUpdate', (state, old) => {
+  if (state.channel && !old?.channel) console.log(`${state.user} joined ${state.channel}`);
+});
+```
+
+`guildCreate` comes for every server each time the bot connects, so it also says whether the bot just joined:
+
+```ts
+client.on('guildCreate', (guild, joined) => {
+  if (joined) console.log(`Added to ${guild}`);
+});
+```
+
+Embeds and components are classes too, including components v2, and can be sent again as they are:
+
+```ts
+for (const component of message.components ?? []) {
+  if (component instanceof ContainerComponent)
+    console.log(component.accentColor, component.components);
+}
+
+const button = message.resolveComponent('confirm'); // However deep it is
 ```
 
 ## Development
