@@ -29,7 +29,17 @@ export abstract class SelectComponent<
   }
 }
 
-export class StringSelectComponent extends SelectComponent<APIStringSelectComponent> {}
+export class StringSelectComponent extends SelectComponent<APIStringSelectComponent> {
+  get options() {
+    return this['~data'].options.map((option) => ({
+      label: option.label,
+      value: option.value,
+      description: option.description,
+      emoji: this['~emoji'](option.emoji),
+      default: option.default ?? false,
+    }));
+  }
+}
 
 // Discord fills these in, so they only have what was picked to begin with
 export abstract class AutoSelectComponent<

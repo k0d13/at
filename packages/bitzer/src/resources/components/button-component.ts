@@ -8,6 +8,9 @@ export class ButtonComponent extends Component<APIButtonComponent> {
   get label() {
     return 'label' in this['~data'] ? this['~data'].label : undefined;
   }
+  get emoji() {
+    return 'emoji' in this['~data'] ? this['~emoji'](this['~data'].emoji) : undefined;
+  }
   get disabled() {
     return this['~data'].disabled ?? false;
   }
