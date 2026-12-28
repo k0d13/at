@@ -9,6 +9,7 @@ import type {
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
+import { Application } from './application.js';
 import type { PartialGuild } from './guild.js';
 import { Resource } from './resource.js';
 
@@ -18,9 +19,9 @@ export namespace PartialEmoji {
 
 export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> extends Resource<D> {
   // Unknown where the emoji was only used, as it can be from anywhere
-  readonly owner: PartialGuild | undefined;
+  readonly owner: PartialGuild | Application | undefined;
 
-  constructor(client: Client, data: D, owner?: PartialGuild) {
+  constructor(client: Client, data: D, owner?: PartialGuild | Application) {
     super(client, data);
     this.owner = owner;
   }
@@ -79,9 +80,9 @@ export namespace Emoji {
 }
 
 export class Emoji extends PartialEmoji<Emoji.Data> {
-  declare readonly owner: PartialGuild;
+  declare readonly owner: PartialGuild | Application;
 
-  constructor(client: Client, data: Emoji.Data, owner: PartialGuild) {
+  constructor(client: Client, data: Emoji.Data, owner: PartialGuild | Application) {
     super(client, data, owner);
   }
 
@@ -98,5 +99,36 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
   get creator() {
     const { user } = this['~data'];
     return user && this.client.users['~add'](user);
+  }
+
+  override async fetch() {
+    const { api } = this.client;
+    const data =
+      this.owner instanceof Application
+        ? await api.applications.getEmoji(this.owner.id, this.id)
+        : await api.guilds.getEmoji(this.owner.id, this.id);
+    this['~patch'](data as Emoji.Data);
+    return this;
+  }
+
+  // An application's emojis have no roles or audit log
+  async edit(options: Emoji.EditOptions, reason?: string) {
+    const { api } = this.client;
+    const body = Payload.write<RESTPatchAPIGuildEmojiJSONBody>(options);
+    const data =
+      this.owner instanceof Application
+        ? await api.applications.editEmoji(this.owner.id, this.id, body)
+        : await api.guilds.editEmoji(this.owner.id, this.id, body, { reason });
+    this['~patch'](data as Emoji.Data);
+    return this;
+  }
+
+  async delete(reason?: string) {
+    const { api } = this.client;
+    if (this.owner instanceof Application) {
+      await api.applications.deleteEmoji(this.owner.id, this.id);
+    } else {
+      await api.guilds.deleteEmoji(this.owner.id, this.id, { reason });
+    }
   }
 }

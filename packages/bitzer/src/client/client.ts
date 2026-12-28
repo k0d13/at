@@ -4,6 +4,7 @@ import type { Snowflake } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
+import { Application } from '#/resources/application.js';
 import { Invite } from '#/resources/invite.js';
 import { Sticker } from '#/resources/sticker.js';
 import { Webhook } from '#/resources/webhook.js';
@@ -73,6 +74,9 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
     return plugin as T;
   }
 
+  async fetchApplication() {
+    return new Application(this, await this.api.applications.getCurrent());
+  }
   async fetchInvite(code: string) {
     return new Invite(this, await this.api.invites.get(code, { with_counts: true }));
   }
