@@ -14,12 +14,13 @@ import type { Plugin } from './plugin.js';
 export namespace Client {
   export type EnvOf<P extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<P>;
 
-  // The most of each to keep, and none unless asked. Roles and members are per guild
+  // The most of each to keep, and none unless asked. Roles, members and voice states are per guild
   export interface CacheLimits {
     guilds?: number;
     channels?: number;
     roles?: number;
     members?: number;
+    voiceStates?: number;
     users?: number;
   }
 

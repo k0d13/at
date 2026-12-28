@@ -2,6 +2,7 @@ import { Collection } from '@discordjs/collection';
 import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuild,
+  RESTGetAPIGuildBansQuery,
   RESTPatchAPIGuildJSONBody,
   RESTPostAPIGuildChannelJSONBody,
   RESTPostAPIGuildEmojiJSONBody,
@@ -11,7 +12,9 @@ import type {
 } from 'discord-api-types/v10';
 import { GuildMemberManager } from '#/managers/guild-member-manager.js';
 import { RoleManager } from '#/managers/role-manager.js';
+import { VoiceStateManager } from '#/managers/voice-state-manager.js';
 import { Payload } from '#/utils/payload.js';
+import { Ban } from './ban.js';
 import { Emoji } from './emoji.js';
 import { Invite } from './invite.js';
 import { Resource } from './resource.js';
@@ -106,6 +109,18 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
 
   async fetch(): Promise<Guild> {
     return this.client.guilds.fetch(this.id);
+  }
+
+  async fetchBan(user: User.Resolvable) {
+    const id = this.client.users.resolveId(user);
+    const data = await this.client.api.guilds.getMemberBan(this.id, id);
+    return new Ban(this.client, data, this);
+  }
+
+  // Up to 1000 at a time, by user id
+  async fetchBans(query: RESTGetAPIGuildBansQuery = {}) {
+    const bans = await this.client.api.guilds.getMemberBans(this.id, query);
+    return new Collection(bans.map((data) => [data.user.id, new Ban(this.client, data, this)]));
   }
 
   async fetchEmoji(id: Snowflake) {
@@ -211,6 +226,7 @@ export namespace Guild {
 export class Guild extends PartialGuild<Guild.Data> {
   readonly members = new GuildMemberManager(this);
   readonly roles = new RoleManager(this);
+  readonly voiceStates = new VoiceStateManager(this);
 
   get ownerId() {
     return this['~data'].owner_id;
