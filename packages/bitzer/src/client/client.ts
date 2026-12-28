@@ -1,5 +1,6 @@
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
+import { UserManager } from '#/managers/user-manager.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
@@ -7,9 +8,15 @@ import type { Plugin } from './plugin.js';
 export namespace Client {
   export type EnvOf<P extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<P>;
 
+  // The most of each to keep, and none unless asked
+  export interface CacheLimits {
+    users?: number;
+  }
+
   export interface Options<P extends readonly Plugin<any, any>[] = []> {
     env: Env.Variables<EnvOf<P>>;
     plugins?: P;
+    cache?: CacheLimits;
   }
 }
 
@@ -19,7 +26,9 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
   readonly env: Env<Client.EnvOf<P>>;
   readonly rest: REST;
   readonly api: API;
+  readonly users: UserManager;
   readonly plugins: readonly Plugin<any, any>[];
+  readonly '~limits': Client.CacheLimits;
   #requests = 0;
 
   constructor(options: Client.Options<P>) {
@@ -36,6 +45,8 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
       },
     }).setToken(this.env.get('token', true));
     this.api = new API(this.rest);
+    this['~limits'] = options.cache ?? {};
+    this.users = new UserManager(this);
     this.plugins = options.plugins ?? [];
     for (const plugin of this.plugins) plugin.setup(this);
   }
