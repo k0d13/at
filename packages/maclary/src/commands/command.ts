@@ -1,4 +1,4 @@
-import { type CommandInteraction, Payload } from 'bitzer';
+import { type AutocompleteInteraction, type CommandInteraction, Payload } from 'bitzer';
 import {
   ApplicationCommandType,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
@@ -42,5 +42,14 @@ export abstract class Command extends BaseCommand {
       interaction.options.get(name, type, required),
     ]);
     await this.run(interaction, Object.fromEntries(options));
+  }
+
+  async '~autocomplete'(interaction: AutocompleteInteraction) {
+    const { focused } = interaction.options;
+    if (!focused) return;
+
+    const [, option] =
+      Object.entries(this.options).find(([key, { name = key }]) => name === focused.name) ?? [];
+    await option?.['~autocomplete'](interaction, String(focused.value));
   }
 }

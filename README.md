@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, buttons, select menus, modals and preconditions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, autocomplete, buttons, select menus, modals and preconditions.
 
 | Package                                        | What it does                                        |
 | ---------------------------------------------- | --------------------------------------------------- |
@@ -271,6 +271,15 @@ class PickPlayers extends UserSelect {
     await interaction.update({ content: `Playing: ${players.join(', ')}`, components: [] });
   }
 }
+```
+
+Options can suggest as someone types. Preconditions are not checked for this, so do not suggest anything private.
+
+```ts
+new StringOption({
+  description: 'Which colour',
+  autocomplete: (interaction, typed) => colours.filter((name) => name.startsWith(typed)),
+});
 ```
 
 An option is called what its key is, unless it has a `name`.
