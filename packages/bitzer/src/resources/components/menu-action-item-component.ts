@@ -11,6 +11,9 @@ export class MenuActionItemComponent extends Component<APIMenuActionItemComponen
   get description() {
     return this['~data'].description;
   }
+  get emoji() {
+    return this['~emoji'](this['~data'].emoji);
+  }
   get disabled() {
     return this['~data'].disabled ?? false;
   }

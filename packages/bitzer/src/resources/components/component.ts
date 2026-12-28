@@ -1,5 +1,6 @@
-import type { APIMessageComponent } from 'discord-api-types/v10';
+import type { APIMessageComponent, APIMessageComponentEmoji } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { PartialEmoji } from '../emoji.js';
 
 export namespace Component {
   export type Data = APIMessageComponent;
@@ -31,5 +32,11 @@ export class Component<D extends Component.Data = Component.Data> {
 
   get '~children'(): Component[] {
     return [];
+  }
+
+  protected '~emoji'(data: APIMessageComponentEmoji | undefined) {
+    if (!data) return undefined;
+    const { id = null, name = null, animated } = data;
+    return new PartialEmoji(this.client, { id, name, animated });
   }
 }

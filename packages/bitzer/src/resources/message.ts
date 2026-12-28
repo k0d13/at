@@ -14,7 +14,10 @@ import { type BitField, MessageFlagsBitField } from '#/utils/bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Components } from './components/components.js';
 import { Embed } from './embed.js';
+import { type Emoji, PartialEmoji } from './emoji.js';
+import { Poll } from './poll.js';
 import { Resource } from './resource.js';
+import { PartialSticker } from './sticker.js';
 import { User } from './user.js';
 
 export namespace PartialMessage {
@@ -58,6 +61,22 @@ export class PartialMessage<
   }
   get attachments(): Payload.Read<D['attachments']> {
     return Payload.read<D['attachments']>(this['~data'].attachments);
+  }
+  get stickers() {
+    return this['~data'].sticker_items?.map((data) => new PartialSticker(this.client, data));
+  }
+
+  get reactions() {
+    return this['~data'].reactions?.map(({ emoji, count, me }) => ({
+      emoji: new PartialEmoji(this.client, emoji),
+      count,
+      me,
+    }));
+  }
+
+  get poll() {
+    const { poll } = this['~data'];
+    return poll && new Poll(this.client, poll, this);
   }
 
   get mentionedUsers() {
@@ -174,6 +193,24 @@ export class PartialMessage<
     const data = await this.client.api.channels //
       .createThread(this.channelId, Payload.write(options), this.id, { reason });
     return this.client.channels['~add'](data);
+  }
+
+  async react(emoji: Emoji.Resolvable) {
+    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    await this.client.api.channels //
+      .addMessageReaction(this.channelId, this.id, identifier);
+  }
+
+  // The client's own, unless given a user
+  async removeReaction(emoji: Emoji.Resolvable, user?: User.Resolvable) {
+    const { channels } = this.client.api;
+    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    if (user) {
+      const userId = this.client.users.resolveId(user);
+      await channels.deleteUserMessageReaction(this.channelId, this.id, identifier, userId);
+    } else {
+      await channels.deleteOwnMessageReaction(this.channelId, this.id, identifier);
+    }
   }
 
   async clearReactions() {

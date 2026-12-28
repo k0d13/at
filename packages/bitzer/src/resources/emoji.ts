@@ -1,0 +1,102 @@
+import { formatEmoji } from '@discordjs/formatters';
+import type { EmojiURLOptions } from '@discordjs/rest';
+import type {
+  APIEmoji,
+  RESTPatchAPIGuildEmojiJSONBody,
+  RESTPostAPIApplicationEmojiJSONBody,
+  RESTPostAPIGuildEmojiJSONBody,
+  Snowflake,
+} from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
+import { Payload } from '#/utils/payload.js';
+import type { PartialGuild } from './guild.js';
+import { Resource } from './resource.js';
+
+export namespace PartialEmoji {
+  export type Data = APIEmoji;
+}
+
+export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> extends Resource<D> {
+  // Unknown where the emoji was only used, as it can be from anywhere
+  readonly owner: PartialGuild | undefined;
+
+  constructor(client: Client, data: D, owner?: PartialGuild) {
+    super(client, data);
+    this.owner = owner;
+  }
+
+  // A standard emoji has no id, only the character itself
+  get id(): string {
+    return this['~data'].id ?? this['~data'].name ?? '';
+  }
+
+  override toString(): string {
+    const { id, name, animated } = this['~data'];
+    if (!id) return name ?? '';
+    return formatEmoji({ id, name: name ?? '_', animated: animated ?? false });
+  }
+
+  get custom() {
+    return this['~data'].id !== null;
+  }
+
+  // Null if it is custom and has since been deleted
+  get name(): D['name'] {
+    return this['~data'].name;
+  }
+  get animated() {
+    return this['~data'].animated ?? false;
+  }
+
+  // Standard emojis have none, as they are only text
+  imageUrl(options?: EmojiURLOptions) {
+    if (!this.custom) return undefined;
+    return this.client.rest.cdn.emoji(this.id, options ?? { animated: this.animated });
+  }
+
+  // How Discord wants it for reactions
+  get identifier() {
+    return this.custom ? `${this.name ?? '_'}:${this.id}` : this.id;
+  }
+
+  complete(): this is Emoji {
+    return this instanceof Emoji;
+  }
+
+  async fetch(): Promise<Emoji> {
+    if (!this.owner) throw new Error('Only an emoji with a known owner can be fetched');
+    return this.owner.fetchEmoji(this.id);
+  }
+}
+
+export namespace Emoji {
+  export type Data = APIEmoji & { id: Snowflake; name: string };
+  export type Resolvable = string | PartialEmoji;
+  // The image is a data URI, such as data:image/png;base64,...
+  export type Options = Payload.Body<RESTPostAPIGuildEmojiJSONBody>;
+  export type ApplicationOptions = Payload.Body<RESTPostAPIApplicationEmojiJSONBody>;
+  export type EditOptions = Payload.Body<RESTPatchAPIGuildEmojiJSONBody>;
+}
+
+export class Emoji extends PartialEmoji<Emoji.Data> {
+  declare readonly owner: PartialGuild;
+
+  constructor(client: Client, data: Emoji.Data, owner: PartialGuild) {
+    super(client, data, owner);
+  }
+
+  get roleIds() {
+    return this['~data'].roles ?? [];
+  }
+  get managed() {
+    return this['~data'].managed ?? false;
+  }
+  get available() {
+    return this['~data'].available ?? true;
+  }
+
+  get creator() {
+    const { user } = this['~data'];
+    return user && this.client.users['~add'](user);
+  }
+}

@@ -1,16 +1,20 @@
+import { Collection } from '@discordjs/collection';
 import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuild,
   RESTPatchAPIGuildJSONBody,
   RESTPostAPIGuildChannelJSONBody,
+  RESTPostAPIGuildEmojiJSONBody,
   RESTPutAPIGuildBanJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
 import { GuildMemberManager } from '#/managers/guild-member-manager.js';
 import { RoleManager } from '#/managers/role-manager.js';
 import { Payload } from '#/utils/payload.js';
+import { Emoji } from './emoji.js';
 import { Resource } from './resource.js';
 import { PartialRole, Role } from './role.js';
+import { Sticker } from './sticker.js';
 import type { User } from './user.js';
 
 export namespace PartialGuild {
@@ -100,6 +104,21 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return this.client.guilds.fetch(this.id);
   }
 
+  async fetchEmoji(id: Snowflake) {
+    const data = await this.client.api.guilds.getEmoji(this.id, id);
+    return new Emoji(this.client, data as Emoji.Data, this);
+  }
+
+  async fetchEmojis() {
+    const emojis = (await this.client.api.guilds.getEmojis(this.id)) as Emoji.Data[];
+    return new Collection(emojis.map((data) => [data.id, new Emoji(this.client, data, this)]));
+  }
+
+  async fetchStickers() {
+    const stickers = await this.client.api.guilds.getStickers(this.id);
+    return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
+  }
+
   async edit(options: Guild.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .edit(this.id, Payload.write(options), { reason });
@@ -122,6 +141,17 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     const data = await this.client.api.guilds //
       .createRole(this.id, Role['~body'](options), { reason });
     return new PartialRole(this.client, data, this);
+  }
+
+  async createEmoji(options: Emoji.Options, reason?: string) {
+    const body = Payload.write<RESTPostAPIGuildEmojiJSONBody>(options);
+    const data = await this.client.api.guilds.createEmoji(this.id, body, { reason });
+    return new Emoji(this.client, data as Emoji.Data, this);
+  }
+
+  async createSticker(options: Sticker.Options, reason?: string) {
+    const data = await this.client.api.guilds.createSticker(this.id, options, { reason });
+    return new Sticker(this.client, data);
   }
 
   // Works on anyone, including users who are not in the guild
@@ -152,6 +182,17 @@ export class Guild extends PartialGuild<Guild.Data> {
 
   get ownerId() {
     return this['~data'].owner_id;
+  }
+
+  // As of when Discord last sent them, which the gateway keeps up to date
+  get emojis() {
+    const emojis = this['~data'].emojis as Emoji.Data[];
+    return new Collection(emojis.map((data) => [data.id, new Emoji(this.client, data, this)]));
+  }
+
+  get stickers() {
+    const stickers = this['~data'].stickers ?? [];
+    return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
   }
 
   override async fetch() {

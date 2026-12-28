@@ -1,8 +1,10 @@
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
+import type { Snowflake } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
+import { Sticker } from '#/resources/sticker.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
@@ -66,6 +68,10 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
     if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
     return plugin as T;
+  }
+
+  async fetchSticker(id: Snowflake) {
+    return new Sticker(this, await this.api.stickers.get(id));
   }
 
   #sweep() {
