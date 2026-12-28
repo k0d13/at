@@ -1,0 +1,33 @@
+import type { Client } from '#/client/client.js';
+
+export abstract class Resource<D extends object> {
+  readonly client: Client;
+  readonly '~data': D;
+
+  constructor(client: Client, data: D) {
+    this.client = client;
+    // Copied, so patching does not write to an object the caller still holds
+    this['~data'] = { ...data };
+  }
+  '~patch'(data: Partial<D>) {
+    Object.assign(this['~data'], data);
+    return this;
+  }
+  '~copy'(): this {
+    const copy = Object.create(Object.getPrototypeOf(this));
+    return Object.assign(copy, this, { '~data': { ...this['~data'] } });
+  }
+
+  abstract get id(): string;
+  valueOf() {
+    return this.id;
+  }
+  toString() {
+    return this.id;
+  }
+
+  abstract complete(): boolean;
+  partial() {
+    return !this.complete();
+  }
+}

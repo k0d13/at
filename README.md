@@ -7,15 +7,23 @@ Bitzer has the client, and a class for everything Discord sends. It keeps nothin
 It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
 > [!WARNING]
-> It is early.
+> It is early. It only covers users so far.
 
-| Package                       | What it does                  |
-| ----------------------------- | ----------------------------- |
-| [`bitzer`](./packages/bitzer) | The client and plugin support |
+| Package                       | What it does                                       |
+| ----------------------------- | -------------------------------------------------- |
+| [`bitzer`](./packages/bitzer) | The client, resources, managers and plugin support |
 
 ## Using it
 
 The client only speaks REST. Plugins can add events to it.
+
+### Images
+
+Anything with an image has a method for its URL, which is undefined if there is no image. `displayAvatarUrl` always gives one, as Discord has its own for people without:
+
+```ts
+user.displayAvatarUrl({ extension: 'png' });
+```
 
 ## Development
 

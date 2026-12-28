@@ -33,8 +33,11 @@
     "prepack": "pnpm build"
   },
   "dependencies": {
+    "@discordjs/collection": "^2.1.1",
     "@discordjs/core": "^2.8.0",
+    "@discordjs/formatters": "^0.6.2",
     "@discordjs/rest": "^2.6.3",
+    "@sapphire/snowflake": "^4.0.1",
     "discord-api-types": "^0.38.65"
   }
 }
