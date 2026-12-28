@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals and preconditions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, preconditions and events.
 
 | Package                                        | What it does                                        |
 | ---------------------------------------------- | --------------------------------------------------- |
@@ -212,6 +212,7 @@ That is a whole bot, ready to be a Cloudflare Worker with `nodejs_compat` on. `c
 | -------------------------- | -------------------------------------------------------------------------- |
 | Cloudflare Workers         | `export default app`                                                       |
 | Vercel, Bun, Deno and such | `app.handle(request, { waitUntil })`, with `waitUntil` as for Bitzer above |
+| Anything, over the gateway | `await app.start()`, with the `Gateway` plugin                             |
 
 Over HTTP, `Interactions` and `WebhookEvents` can share one URL.
 
@@ -304,6 +305,20 @@ class AccountAge extends UserCommand {
     await interaction.reply(`${user} joined Discord on ${user.createdAt.toDateString()}`);
   }
 }
+```
+
+An `Event` says which plugin it comes from. Its name has to be `readonly`, for TypeScript to know what `run` is given. An app only takes a client that has every event it uses. Not every event has something with a `client` on it, so the event itself has one, as `this.client`.
+
+```ts
+class Welcome extends Event<Gateway> {
+  readonly name = 'guildMemberAdd';
+
+  async run(...[member]: Event.Args<Welcome>) {
+    await member.user.send(`Welcome to ${member.guild}`);
+  }
+}
+
+const app = new App({ client, commands: [Tag, AccountAge], events: [Welcome] });
 ```
 
 A precondition says whether something can run. The app's `denied` is given the one that said no, to answer however you like. Its class is the reason, and it can keep details in fields, as a new one is made for each check:

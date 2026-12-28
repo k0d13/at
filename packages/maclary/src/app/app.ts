@@ -1,33 +1,43 @@
 import type { Client, Guild, Interaction, Plugin } from 'bitzer';
 import type { CommandGroup } from '../commands/command-group.js';
+import type { Event } from '../events/event.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 
 export namespace App {
   export type CommandType = new () => Registry.Runnable | CommandGroup;
 
-  export interface Options {
+  export interface Options<E extends readonly Event.Type[]> {
     // One to share, or how to make one. Workers needs a new one for each request
-    client: ClientFor | (() => ClientFor);
+    client: ClientFor<E> | (() => ClientFor<E>);
     commands: readonly CommandType[];
+    events?: E;
     // What to do when a precondition says no, such as reply. Needed if anything has preconditions
     denied?: Runner.Denied;
   }
 
-  // A client with a plugin for interactions
-  export interface ClientFor extends Pick<Client, 'plugins' | 'fetchApplication'> {
-    on: (event: 'interactionCreate', listener: (interaction: Interaction) => unknown) => void;
+  // A client with plugins for interactions and each event. As a method, on would allow one without
+  export interface ClientFor<E extends readonly Event.Type[]> extends Pick<
+    Client,
+    'plugins' | 'fetchApplication'
+  > {
+    on: (
+      event: 'interactionCreate' | InstanceType<E[number]>['name'],
+      listener: (...args: any[]) => unknown,
+    ) => void;
   }
 }
 
-export class App {
+export class App<const E extends readonly Event.Type[] = []> {
   readonly commands: readonly (Registry.Runnable | CommandGroup)[];
-  readonly #client: () => App.ClientFor;
+  readonly #client: () => App.ClientFor<E>;
+  readonly #events: readonly Event.Type[];
   readonly #runner: Runner;
-  readonly #attached = new WeakSet<App.ClientFor>();
+  readonly #attached = new WeakSet<App.ClientFor<E>>();
 
-  constructor({ client, commands, denied }: App.Options) {
+  constructor({ client, commands, events, denied }: App.Options<E>) {
     this.commands = commands.map((type) => new type());
+    this.#events = events ?? [];
 
     const registry = new Registry(this.commands);
     if (!denied && registry.hasPreconditions)
@@ -58,6 +68,13 @@ export class App {
     await manager.set(this.describe());
   }
 
+  // For plugins that keep a connection open, such as the gateway
+  async start() {
+    const plugins = this.#client().plugins.filter((plugin) => plugin.connect);
+    if (!plugins.length) throw new Error('The client has no plugin to connect, such as Gateway');
+    await Promise.all(plugins.map((plugin) => plugin.connect?.()));
+  }
+
   // For plugins that get requests, such as Interactions
   async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
     const { plugins } = this.#client();
@@ -82,13 +99,17 @@ export class App {
     return this.handle(request, context);
   };
 
-  #attach(client: App.ClientFor) {
-    // How a client is made can give the same one again, which already has this listener
+  #attach(client: App.ClientFor<E>) {
+    // How a client is made can give the same one again, which already has these listeners
     if (this.#attached.has(client)) return client;
 
     this.#attached.add(client);
 
-    client.on('interactionCreate', (interaction) => this.#runner.run(interaction));
+    client.on('interactionCreate', (interaction: Interaction) => this.#runner.run(interaction));
+    for (const type of this.#events) {
+      const event = new type(client);
+      client.on(event.name, (...args) => event.run(...args));
+    }
 
     return client;
   }

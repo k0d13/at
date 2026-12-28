@@ -8,6 +8,7 @@ One for each big feature. They all share one `.env`, and each has one way to run
 | [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP, without Maclary             | `/colour`                                                          |
 | [`maclary-commands`](./maclary-commands)       | Options, autocomplete, subcommands, user commands and preconditions | `/hug`, `/time`, `/random`, or right click a user and look in Apps |
 | [`maclary-actions`](./maclary-actions)         | Buttons, select menus and modals                                    | `/colour`                                                          |
+| [`maclary-events`](./maclary-events)           | Event classes, over the gateway                                     | Make a text channel                                                |
 
 ## Setting up
 
@@ -19,7 +20,7 @@ You only need to do this once:
 
 ## Running one
 
-Go to its folder and run `pnpm start`. That is all for `bitzer-gateway`.
+Go to its folder and run `pnpm start`. That is all for `bitzer-gateway` and `maclary-events`.
 
 The rest have commands, and run as a Cloudflare Worker on your machine:
 
