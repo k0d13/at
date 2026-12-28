@@ -23,7 +23,7 @@ export abstract class BaseCommand {
   readonly integrationTypes: readonly ApplicationIntegrationType[] | undefined;
   readonly nsfw: boolean | undefined;
   readonly preconditions: readonly Precondition.Type[] = [];
-  // The buttons and menus this sends, so that they are answered
+  // The buttons, menus and modals this sends, so that they are answered
   readonly actions: readonly Action.Type[] = [];
 
   protected get '~settings'() {

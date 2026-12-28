@@ -1,5 +1,6 @@
-import type { CommandInteraction, ComponentInteraction } from 'bitzer';
+import type { CommandInteraction, ComponentInteraction, ModalInteraction } from 'bitzer';
 import type { Action } from '../actions/action.js';
+import { Modal } from '../actions/modal.js';
 import type { Command } from '../commands/command.js';
 
 // Every command and action an app has, to find the one that was used
@@ -20,8 +21,9 @@ export class Registry {
     return this.#commands.get(interaction.commandName);
   }
 
-  findAction(interaction: ComponentInteraction) {
-    return this.#actions.get(interaction.customId.split(':', 1)[0]!);
+  findAction(interaction: ComponentInteraction | ModalInteraction) {
+    const action = this.#actions.get(interaction.customId.split(':', 1)[0]!);
+    return action instanceof Modal === interaction.isModal() ? action : undefined;
   }
 
   #addCommand(command: Command) {
