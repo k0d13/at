@@ -1,5 +1,9 @@
 import { type Client, Payload, Plugin } from 'bitzer';
-import { type GatewayDispatchPayload, type GatewayIntentBits } from 'discord-api-types/v10';
+import {
+  GatewayDispatchEvents,
+  type GatewayDispatchPayload,
+  type GatewayIntentBits,
+} from 'discord-api-types/v10';
 import { names, type RawEvents } from './events.js';
 import { GatewayInfo } from './gateway-info.js';
 import { handlers } from './handlers.js';
@@ -15,6 +19,8 @@ export namespace Gateway {
     error: [error: unknown];
   };
 
+  export type Forward = (event: keyof RawEvents, data: unknown) => Promise<void>;
+
   export interface Options {
     intents: GatewayIntentBits | 0;
   }
@@ -23,6 +29,7 @@ export namespace Gateway {
 export class Gateway extends Plugin<Gateway.Events, 'token'> {
   readonly #options: Gateway.Options;
   readonly #loading = new Set<string>();
+  readonly #forwards: Gateway.Forward[] = [];
   #client?: Client<[Gateway]>;
   #shards: readonly Shard[] = [];
   #starting: Promise<readonly Shard[]> | undefined;
@@ -60,6 +67,11 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = false;
   }
 
+  // For plugins that pass events on as Discord sent them, such as a relay
+  '~forward'(forward: Gateway.Forward) {
+    this.#forwards.push(forward);
+  }
+
   async #start(client: Client<[Gateway]>) {
     const info = new GatewayInfo(client);
     const { shards: count } = await info.fetch();
@@ -91,6 +103,13 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     const name = names.get(payload.t);
     // Discord sends some events it does not document
     if (!name) return;
+
+    // The guilds it is already in come each time it connects, and are only of use to a cache
+    const isLoading =
+      payload.t === GatewayDispatchEvents.GuildCreate && this.#loading.has(payload.d.id);
+    if (!isLoading)
+      for (const forward of this.#forwards)
+        void forward(name, payload.d).catch((error) => this.#fail(client, error));
 
     try {
       // Before emitting, so listeners see the cache as it is after the event

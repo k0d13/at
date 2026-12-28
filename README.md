@@ -16,7 +16,7 @@ They are named after Hairy Maclary and his friend Bitzer Maloney.
 | ---------------------------------------------------- | --------------------------------------------------- |
 | [`bitzer`](./packages/bitzer)                        | The client, resources, managers and plugin support  |
 | [`@bitzer/http`](./packages/bitzer-http)             | Receives interactions and webhook events over HTTP  |
-| [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket                    |
+| [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket, or relays them    |
 | [`maclary`](./packages/maclary)                      | The app, commands and actions, and the command line |
 | [`@maclary/cooldowns`](./packages/maclary-cooldowns) | Cooldowns for commands and actions                  |
 | [`@maclary/saykit`](./packages/maclary-saykit)       | Translates commands and actions with SayKit         |
@@ -83,6 +83,34 @@ await client.plugin(Gateway).connect();
 Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
 
 Add `client.on('error', console.error)` to hear about listeners that throw. Without it, one that does stops the process.
+
+#### Gateway events, serverless
+
+Most events only come over the gateway, which needs something that is always running. That can be a small process anywhere, which relays them to the rest of your bot.
+
+`Relay` sends the events you pick to the rest of your bot, from a process that does nothing else:
+
+```ts
+import { Gateway } from '@bitzer/gateway';
+import { Relay } from '@bitzer/gateway/relay';
+
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
+  plugins: [
+    new Gateway({ intents: GatewayIntentBits.GuildMembers }),
+    new Relay({ url: 'https://bot.example.com', events: ['guildMemberAdd'] }),
+  ],
+});
+
+client.on('error', console.error); // Such as when an event could not be sent
+await client.plugin(Gateway).connect();
+```
+
+The bot receives them with the `RelayedEvents` plugin, also from `@bitzer/gateway/relay`, and the same `relaySecret`, which can be anything long and random. Listeners get what they would from the gateway.
+
+- An event is tried four times, over about 20 seconds, if the bot cannot be reached or has a server error. After that it is lost, so do not rely on getting every one.
+- Events can arrive out of order, and now and then twice.
+- `guildCreate` is only sent for servers the bot has just joined.
 
 ### Reaching the client
 
@@ -217,7 +245,7 @@ That is a whole bot, ready to be a Cloudflare Worker with `nodejs_compat` on. `c
 | Node, over HTTP            | `await app.listen(3000)`                                                   |
 | Anything, over the gateway | `await app.start()`, with the `Gateway` plugin                             |
 
-Over HTTP, `Interactions` and `WebhookEvents` can share one URL.
+Over HTTP, `Interactions`, `WebhookEvents` and `RelayedEvents` can share one URL. With `RelayedEvents`, an `Event` works the same on a serverless host as over the gateway.
 
 #### Registering commands
 
