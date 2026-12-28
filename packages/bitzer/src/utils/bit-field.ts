@@ -1,10 +1,15 @@
-import { type UserFlags } from 'discord-api-types/v10';
+import {
+  type GuildMemberFlags,
+  PermissionFlagsBits,
+  type RoleFlags,
+  type UserFlags,
+} from 'discord-api-types/v10';
 
 export namespace BitField {
   export type Resolvable<B extends number | bigint> = B | BitField<B> | readonly Resolvable<B>[];
 }
 
-// B is the enum its flags come from
+// B is the enum its flags come from, or bigint for permissions as they are not one
 export class BitField<B extends number | bigint> {
   readonly #value: bigint;
 
@@ -14,6 +19,11 @@ export class BitField<B extends number | bigint> {
 
   valueOf() {
     return this.#value;
+  }
+
+  // As Discord takes permissions, which are too big for a number
+  toJSON() {
+    return this.#value.toString();
   }
 
   has(...bits: BitField.Resolvable<B>[]) {
@@ -43,5 +53,16 @@ export class BitField<B extends number | bigint> {
     throw new TypeError(`Invalid bit field value: ${String(bits)}`);
   }
 }
+
+export class GuildMemberFlagsBitField extends BitField<GuildMemberFlags> {}
+
+export class PermissionsBitField extends BitField<bigint> {
+  // Administrators can do everything
+  override has(...bits: BitField.Resolvable<bigint>[]) {
+    return super.has(PermissionFlagsBits.Administrator) || super.has(...bits);
+  }
+}
+
+export class RoleFlagsBitField extends BitField<RoleFlags> {}
 
 export class UserFlagsBitField extends BitField<UserFlags> {}

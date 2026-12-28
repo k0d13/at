@@ -1,0 +1,166 @@
+import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
+import type {
+  APIGuild,
+  RESTPatchAPIGuildJSONBody,
+  RESTPostAPIGuildChannelJSONBody,
+  RESTPutAPIGuildBanJSONBody,
+  Snowflake,
+} from 'discord-api-types/v10';
+import { GuildMemberManager } from '#/managers/guild-member-manager.js';
+import { RoleManager } from '#/managers/role-manager.js';
+import { Payload } from '#/utils/payload.js';
+import { Resource } from './resource.js';
+import { PartialRole, Role } from './role.js';
+import type { User } from './user.js';
+
+export namespace PartialGuild {
+  export type Data = Pick<APIGuild, 'id'> & Partial<Guild.Data>;
+}
+
+export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> extends Resource<D> {
+  get id() {
+    return this['~data'].id;
+  }
+  override toString() {
+    return this['~data'].name ?? this.id;
+  }
+
+  // During an outage, as opposed to the client no longer being in it
+  get unavailable() {
+    return this['~data'].unavailable ?? false;
+  }
+  get name(): D['name'] {
+    return this['~data'].name;
+  }
+  get icon(): D['icon'] {
+    return this['~data'].icon;
+  }
+
+  iconUrl(options?: ImageURLOptions) {
+    const hash = this['~data'].icon;
+    return hash ? this.client.rest.cdn.icon(this.id, hash, options) : undefined;
+  }
+
+  get splash(): D['splash'] {
+    return this['~data'].splash;
+  }
+
+  splashUrl(options?: BaseImageURLOptions) {
+    const hash = this['~data'].splash;
+    return hash ? this.client.rest.cdn.splash(this.id, hash, options) : undefined;
+  }
+
+  get discoverySplash(): D['discovery_splash'] {
+    return this['~data'].discovery_splash;
+  }
+
+  discoverySplashUrl(options?: BaseImageURLOptions) {
+    const hash = this['~data'].discovery_splash;
+    return hash ? this.client.rest.cdn.discoverySplash(this.id, hash, options) : undefined;
+  }
+
+  get banner(): D['banner'] {
+    return this['~data'].banner;
+  }
+
+  bannerUrl(options?: ImageURLOptions) {
+    const hash = this['~data'].banner;
+    return hash ? this.client.rest.cdn.banner(this.id, hash, options) : undefined;
+  }
+
+  get description(): D['description'] {
+    return this['~data'].description;
+  }
+  get features(): D['features'] {
+    return this['~data'].features;
+  }
+  get verificationLevel(): D['verification_level'] {
+    return this['~data'].verification_level;
+  }
+
+  // The language it is set to, for guilds with the Community feature
+  get preferredLocale(): D['preferred_locale'] {
+    return this['~data'].preferred_locale;
+  }
+  get boostTier(): D['premium_tier'] {
+    return this['~data'].premium_tier;
+  }
+  get boostCount(): D['premium_subscription_count'] {
+    return this['~data'].premium_subscription_count;
+  }
+  get vanityUrlCode(): D['vanity_url_code'] {
+    return this['~data'].vanity_url_code;
+  }
+
+  complete(): this is Guild {
+    return this instanceof Guild;
+  }
+
+  async fetch(): Promise<Guild> {
+    return this.client.guilds.fetch(this.id);
+  }
+
+  async edit(options: Guild.EditOptions, reason?: string) {
+    const data = await this.client.api.guilds //
+      .edit(this.id, Payload.write(options), { reason });
+    this['~patch'](data as Partial<D>);
+    return this;
+  }
+
+  async leave() {
+    await this.client.api.users.leaveGuild(this.id);
+    this.client.guilds['~remove'](this.id);
+  }
+
+  async createRole(options: Role.Options = {}, reason?: string): Promise<PartialRole> {
+    const data = await this.client.api.guilds //
+      .createRole(this.id, Role['~body'](options), { reason });
+    return new PartialRole(this.client, data, this);
+  }
+
+  // Works on anyone, including users who are not in the guild
+  async ban(user: User.Resolvable, options: Guild.BanOptions = {}, reason?: string) {
+    const id = this.client.users.resolveId(user);
+    await this.client.api.guilds //
+      .banUser(this.id, id, Payload.write<RESTPutAPIGuildBanJSONBody>(options), { reason });
+    if (this.complete()) this.members['~remove'](id);
+  }
+
+  async unban(user: User.Resolvable, reason?: string) {
+    const id = this.client.users.resolveId(user);
+    await this.client.api.guilds.unbanUser(this.id, id, { reason });
+  }
+}
+
+export namespace Guild {
+  export type Data = APIGuild & { unavailable?: boolean };
+  export type Resolvable = Snowflake | PartialGuild;
+  export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
+  export type ChannelOptions = Payload.Write<RESTPostAPIGuildChannelJSONBody>;
+  export type BanOptions = Payload.Body<Pick<RESTPutAPIGuildBanJSONBody, 'delete_message_seconds'>>;
+}
+
+export class Guild extends PartialGuild<Guild.Data> {
+  readonly members = new GuildMemberManager(this);
+  readonly roles = new RoleManager(this);
+
+  get ownerId() {
+    return this['~data'].owner_id;
+  }
+
+  override async fetch() {
+    const data = await this.client.api.guilds.get(this.id);
+    this['~patch'](data);
+    return this;
+  }
+
+  async fetchOwner() {
+    return this.client.users.fetch(this.ownerId);
+  }
+
+  override async createRole(options: Role.Options = {}, reason?: string) {
+    const data = await this.client.api.guilds //
+      .createRole(this.id, Role['~body'](options), { reason });
+    return this.roles['~add'](data);
+  }
+}
