@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, buttons and preconditions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, buttons, select menus and preconditions.
 
 | Package                                        | What it does                                        |
 | ---------------------------------------------- | --------------------------------------------------- |
@@ -227,9 +227,22 @@ maclary deploy src/app.ts --dry-run    # Only show what would change
 
 This replaces the commands already there. `await app.register()` does the same from code, for a bot that would rather do it as it starts.
 
-The state of a button is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
+The state of a button or select menu is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
 
 List what a command sends in its `actions`, or it will not be answered.
+
+Select menus are given what was picked, so a `UserSelect` gets users:
+
+```ts
+class PickPlayers extends UserSelect {
+  id = 'pick-players';
+  override maxValues = 5;
+
+  async run(interaction: UserSelect.Interaction<PickPlayers>, players: User[]) {
+    await interaction.update({ content: `Playing: ${players.join(', ')}`, components: [] });
+  }
+}
+```
 
 An option is called what its key is, unless it has a `name`.
 
