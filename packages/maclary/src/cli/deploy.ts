@@ -62,7 +62,7 @@ export const deploy = new Command('deploy')
         return `${name} (${ApplicationCommandType[type].toLowerCase()})`;
       };
 
-      const commands = app.describe();
+      const commands = await app.describe();
       const after = commands.map(label);
       const before = (await manager.fetch())
         // Setting commands leaves this one alone

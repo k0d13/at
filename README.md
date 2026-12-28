@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, preconditions and events.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, preconditions, events and extensions.
 
 | Package                                        | What it does                                        |
 | ---------------------------------------------- | --------------------------------------------------- |
@@ -362,6 +362,26 @@ class Ban extends Command {
 ```
 
 `integrationTypes` and `nsfw` work the same way. Discord takes these for a whole command, so set them on a group and not on what is in it.
+
+### Extensions
+
+An `Extension` adds to every command and action in an app. `prepare` runs around everything, including preconditions and autocomplete. `wrap` runs around only the command or action, once its preconditions pass. `describe` runs around how a command is registered. Here is one that times them:
+
+```ts
+class Timer extends Extension {
+  override async wrap(
+    interaction: RepliableInteraction,
+    target: Extension.Target,
+    next: () => Promise<void>,
+  ) {
+    const start = Date.now();
+    await next();
+    console.log(`${target.constructor.name} took ${Date.now() - start} ms`);
+  }
+}
+
+const app = new App({ client, commands: [Hug], extensions: [new Timer()] });
+```
 
 ## Development
 
