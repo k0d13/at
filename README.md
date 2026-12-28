@@ -1,23 +1,27 @@
-# Bitzer
+# Bitzer and Maclary
 
-> A Discord framework, built on the discord.js core packages.
+> Two Discord frameworks, built on the discord.js core packages.
 
-Bitzer has the client, and a class for everything Discord sends. It keeps nothing between events unless asked, so it suits serverless first.
+- **Bitzer** talks to Discord. It has the client, and a class for everything Discord sends.
+- **Maclary** is for what your bot does. Each command is a class, with preconditions for who can use them.
 
-It is named after Bitzer Maloney, a friend of Hairy Maclary.
+Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neither keeps anything between events unless asked, so they suit serverless first.
+
+They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> It is early. It covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands and preconditions.
 
 | Package                                        | What it does                                       |
 | ---------------------------------------------- | -------------------------------------------------- |
 | [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support |
 | [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP |
 | [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket                   |
+| [`maclary`](./packages/maclary)                | The app and commands                               |
 
 There is [an example for each big feature](./examples).
 
-## Using it
+## Bitzer
 
 The client only speaks REST. It gets events from plugins, over HTTP or the gateway.
 
@@ -158,6 +162,88 @@ for (const component of message.components ?? []) {
 
 const button = message.resolveComponent('confirm'); // However deep it is
 ```
+
+## Maclary
+
+```ts
+import { Interactions } from '@bitzer/http/interactions';
+import { Client } from 'bitzer';
+import { App, Command, UserOption } from 'maclary';
+
+class Hug extends Command {
+  name = 'hug';
+  description = 'Hug someone';
+  override options = { who: new UserOption({ description: 'Who to hug', required: true }) };
+
+  async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
+    await interaction.reply(`Hugs ${who}`);
+  }
+}
+
+export default new App({
+  client: () =>
+    new Client({
+      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
+      plugins: [new Interactions()],
+    }),
+  commands: [Hug],
+});
+```
+
+That is a whole bot, ready to be a Cloudflare Worker with `nodejs_compat` on. `client` makes a client for each request, which Workers needs. Anywhere else it can also be a client you already have, to share it.
+
+| To run it on               | Use                                                                        |
+| -------------------------- | -------------------------------------------------------------------------- |
+| Cloudflare Workers         | `export default app`                                                       |
+| Vercel, Bun, Deno and such | `app.handle(request, { waitUntil })`, with `waitUntil` as for Bitzer above |
+
+Over HTTP, `Interactions` and `WebhookEvents` can share one URL.
+
+#### Registering commands
+
+Discord has to be told about commands whenever they change. `await app.register()` replaces the commands already there.
+
+An option is called what its key is, unless it has a `name`.
+
+A precondition says whether something can run. The app's `denied` is given the one that said no, to answer however you like. Its class is the reason, and it can keep details in fields, as a new one is made for each check:
+
+```ts
+class OwnerOnly extends Precondition {
+  check(interaction: RepliableInteraction) {
+    return interaction.user.id === ownerId;
+  }
+}
+
+class Ban extends Command {
+  name = 'ban';
+  override preconditions = [OwnerOnly];
+}
+
+const app = new App({
+  client,
+  commands: [Ban],
+  async denied(interaction, by) {
+    if (by instanceof OwnerOnly) return interaction.reply('Only my owner can use this');
+    await interaction.reply('You cannot use this');
+  },
+});
+```
+
+- An app with preconditions has to have `denied`, or making it throws. Maclary says nothing by itself.
+- A precondition can say what an interaction is known to have after it. `GuildOnly` does for `guild` and `member`.
+
+Discord can also hide a command from people. A server's admins can change who sees it, so use a precondition too for a rule they should not change:
+
+```ts
+class Ban extends Command {
+  name = 'ban';
+  description = 'Ban someone';
+  override defaultMemberPermissions = PermissionFlagsBits.BanMembers;
+  override contexts = [InteractionContextType.Guild];
+}
+```
+
+`integrationTypes` and `nsfw` work the same way.
 
 ## Development
 
