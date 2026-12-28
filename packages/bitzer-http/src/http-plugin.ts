@@ -1,0 +1,52 @@
+import { type Client, type EventEmitter, Plugin } from 'bitzer';
+
+// Discord signs what it sends over HTTP, and checks that anything unsigned is turned away
+export abstract class HttpPlugin<E extends EventEmitter.Events> extends Plugin<E, 'publicKey'> {
+  #client?: Client<readonly Plugin<E, 'publicKey'>[]>;
+  #key?: Promise<CryptoKey>;
+
+  setup(client: Client<readonly Plugin<E, 'publicKey'>[]>) {
+    this.#client = client;
+  }
+
+  abstract override accepts(data: object): boolean;
+
+  override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
+    if (!this.#client) throw new Error('Add this plugin to a client before handling requests');
+
+    const body = await request.text();
+    if (!(await this.#verify(this.#client, request.headers, body)))
+      return new Response(null, { status: 401 });
+
+    return this.receive(this.#client, JSON.parse(body), context);
+  }
+
+  protected abstract receive(
+    client: Client<readonly Plugin<E, 'publicKey'>[]>,
+    data: unknown,
+    context: Plugin.RequestContext,
+  ): Promise<Response>;
+
+  async #verify(client: Client<readonly Plugin<E, 'publicKey'>[]>, headers: Headers, body: string) {
+    const signature = headers.get('x-signature-ed25519');
+    const timestamp = headers.get('x-signature-timestamp');
+    if (!signature || !timestamp) return false;
+
+    this.#key ??= crypto.subtle.importKey(
+      'raw',
+      this.#bytes(client.env.get('publicKey', true)),
+      'Ed25519',
+      false,
+      ['verify'],
+    );
+
+    const key = await this.#key;
+    const signed = new TextEncoder().encode(timestamp + body);
+    // Some runtimes throw on a signature of the wrong length
+    return crypto.subtle.verify('Ed25519', key, this.#bytes(signature), signed).catch(() => false);
+  }
+
+  #bytes(hex: string) {
+    return Uint8Array.from(hex.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16));
+  }
+}
