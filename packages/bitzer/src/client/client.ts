@@ -1,5 +1,6 @@
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
+import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Env } from './env.js';
@@ -8,8 +9,11 @@ import type { Plugin } from './plugin.js';
 export namespace Client {
   export type EnvOf<P extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<P>;
 
-  // The most of each to keep, and none unless asked
+  // The most of each to keep, and none unless asked. Roles and members are per guild
   export interface CacheLimits {
+    guilds?: number;
+    roles?: number;
+    members?: number;
     users?: number;
   }
 
@@ -26,6 +30,7 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
   readonly env: Env<Client.EnvOf<P>>;
   readonly rest: REST;
   readonly api: API;
+  readonly guilds: GuildManager;
   readonly users: UserManager;
   readonly plugins: readonly Plugin<any, any>[];
   readonly '~limits': Client.CacheLimits;
@@ -46,6 +51,7 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
     }).setToken(this.env.get('token', true));
     this.api = new API(this.rest);
     this['~limits'] = options.cache ?? {};
+    this.guilds = new GuildManager(this);
     this.users = new UserManager(this);
     this.plugins = options.plugins ?? [];
     for (const plugin of this.plugins) plugin.setup(this);

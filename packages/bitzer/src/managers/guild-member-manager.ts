@@ -1,0 +1,56 @@
+import { Collection } from '@discordjs/collection';
+import type { APIGuildMember, Snowflake } from 'discord-api-types/v10';
+import { GuildMember, PartialGuildMember } from '#/resources/guild-member.js';
+import type { Guild } from '#/resources/guild.js';
+import { Manager } from './manager.js';
+
+export namespace GuildMemberManager {
+  export interface FetchOptions {
+    limit?: number;
+  }
+}
+
+export class GuildMemberManager extends Manager<GuildMember, PartialGuildMember> {
+  readonly '~guild': Guild;
+
+  constructor(guild: Guild) {
+    super(guild.client, guild.client['~limits'].members);
+    this['~guild'] = guild;
+  }
+
+  protected '~idOf'(data: APIGuildMember) {
+    return data.user.id;
+  }
+  protected '~create'(data: APIGuildMember) {
+    return new GuildMember(this.client, data, this['~guild']);
+  }
+
+  fetch(resolvable: GuildMember.Resolvable): Promise<GuildMember>;
+  fetch(options?: GuildMemberManager.FetchOptions): Promise<Collection<Snowflake, GuildMember>>;
+  async fetch(target: GuildMember.Resolvable | GuildMemberManager.FetchOptions = {}) {
+    if (typeof target === 'string' || target instanceof PartialGuildMember) {
+      const id = this.resolveId(target);
+      return this['~add'](await this.client.api.guilds.getMember(this['~guild'].id, id));
+    }
+
+    return this.#fetchMany(target);
+  }
+
+  async #fetchMany({ limit = Infinity }: GuildMemberManager.FetchOptions) {
+    const members = new Collection<Snowflake, GuildMember>();
+
+    while (members.size < limit) {
+      // Discord gives no more than this at once
+      const size = Math.min(limit - members.size, 1000);
+      const page = await this.client.api.guilds.getMembers(this['~guild'].id, {
+        limit: size,
+        after: members.lastKey(),
+      });
+
+      for (const data of page) members.set(data.user.id, this['~add'](data));
+      if (page.length < size) break;
+    }
+
+    return members;
+  }
+}
