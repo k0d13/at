@@ -22,6 +22,8 @@ export namespace Shard {
     count: number;
     intents: number;
     info: GatewayInfo;
+    // To carry on from, if there is one
+    session: Session | undefined;
     onDispatch(payload: GatewayDispatchPayload): void;
     onError(error: unknown): void;
     // Discord turned it away, and would again
@@ -57,6 +59,11 @@ export class Shard {
   constructor(client: Client, options: Shard.Options) {
     this.#client = client;
     this.#options = options;
+    this.#session = options.session;
+  }
+
+  get session() {
+    return this.#session;
   }
 
   // Done once it has been ready, or is closed
@@ -70,12 +77,12 @@ export class Shard {
     await this.#started.promise;
   }
 
-  // For good, so Discord shows the bot as offline
-  close() {
+  // For good. Unless the session is kept, Discord shows the bot as offline
+  close(keepSession = false) {
     this.#isClosed = true;
     this.#started.resolve();
     clearTimeout(this.#reopen);
-    this.#drop(false);
+    this.#drop(keepSession);
   }
 
   async #connect() {

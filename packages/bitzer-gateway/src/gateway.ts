@@ -21,8 +21,23 @@ export namespace Gateway {
 
   export type Forward = (event: keyof RawEvents, data: unknown) => Promise<void>;
 
+  // Somewhere that outlasts the process, such as Redis, or the storage of a Durable Object
+  export interface Store {
+    get(key: string): Promise<unknown>;
+    put(key: string, value: unknown): Promise<unknown>;
+    delete(key: string): Promise<unknown>;
+  }
+
   export interface Options {
     intents: GatewayIntentBits | 0;
+    // With one, a restarted bot carries on from where it was, and gets the events it missed
+    store?: Store;
+  }
+
+  // What it keeps in the store
+  export interface Saved {
+    intents: number;
+    sessions: (Shard.Session | undefined)[];
   }
 }
 
@@ -33,6 +48,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   #client?: Client<[Gateway]>;
   #shards: readonly Shard[] = [];
   #starting: Promise<readonly Shard[]> | undefined;
+  #saving: ReturnType<typeof setInterval> | undefined;
   #refusal: Error | undefined;
   #isConnected = false;
 
@@ -60,9 +76,13 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = true;
   }
 
+  // With a store, connecting again later still carries on from here
   async destroy() {
     await this.#starting?.catch(() => {});
-    for (const shard of this.#shards) shard.close();
+    clearInterval(this.#saving);
+    for (const shard of this.#shards) shard.close(this.#options.store !== undefined);
+
+    await this.#save();
     this.#shards = [];
     this.#isConnected = false;
   }
@@ -74,7 +94,14 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
   async #start(client: Client<[Gateway]>) {
     const info = new GatewayInfo(client);
-    const { shards: count } = await info.fetch();
+    const saved = await this.#load(client);
+    const count = saved?.sessions.length ?? (await info.fetch()).shards;
+
+    // Now and then and not for every event, as writing could be slow or cost something
+    if (this.#options.store)
+      this.#saving = setInterval(() => {
+        this.#save().catch((error) => this.#fail(client, error));
+      }, 30_000);
 
     return Array.from({ length: count }, (_, id) => {
       return new Shard(client, {
@@ -82,6 +109,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
         count,
         info,
         intents: this.#options.intents,
+        session: saved?.sessions[id],
         onDispatch: (payload) => void this.#dispatch(client, payload),
         onError: (error) => void this.#fail(client, error),
         onRefused: (error) => void this.#refuse(client, error),
@@ -92,11 +120,32 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   // Trying again without changing anything would only use up the bot's new sessions
   async #refuse(client: Client<[Gateway]>, error: Error) {
     this.#refusal = error;
+    clearInterval(this.#saving);
     for (const shard of this.#shards) shard.close();
     this.#shards = [];
 
+    await this.#options.store?.delete('gateway');
     // Before that, connect throws it
     if (this.#isConnected) await this.#fail(client, error);
+  }
+
+  async #load(client: Client<[Gateway]>) {
+    // A cache starts out empty, and Discord only fills it for a new session
+    const isCaching = Object.values(client['~limits']).some((limit) => limit > 0);
+    if (isCaching) return undefined;
+
+    const saved = (await this.#options.store?.get('gateway')) as Gateway.Saved | undefined;
+    // A session keeps the intents it began with, so new ones need a new session
+    return saved?.intents === this.#options.intents ? saved : undefined;
+  }
+
+  async #save() {
+    const { store } = this.#options;
+    if (!store || !this.#shards.length) return;
+
+    const sessions = this.#shards.map((shard) => shard.session);
+    const saved: Gateway.Saved = { intents: this.#options.intents, sessions };
+    await store.put('gateway', saved);
   }
 
   async #dispatch(client: Client<[Gateway]>, payload: GatewayDispatchPayload) {
@@ -110,6 +159,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     if (!isLoading)
       for (const forward of this.#forwards)
         void forward(name, payload.d).catch((error) => this.#fail(client, error));
+
+    // A new session, which makes the saved one useless
+    if (name === 'ready') void this.#save().catch((error) => this.#fail(client, error));
 
     try {
       // Before emitting, so listeners see the cache as it is after the event
