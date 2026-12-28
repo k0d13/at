@@ -26,6 +26,7 @@ export abstract class BaseCommand {
   // The buttons, menus and modals this sends, so that they are answered
   readonly actions: readonly Action.Type[] = [];
 
+  // Discord only takes these for a whole command, so they do nothing on one in a group
   protected get '~settings'() {
     const { defaultMemberPermissions: permissions, contexts, integrationTypes, nsfw } = this;
     const isRestricted = permissions !== undefined;

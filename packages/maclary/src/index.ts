@@ -6,6 +6,7 @@ export * from './actions/modal.js';
 export * from './actions/select-menu.js';
 export * from './app/app.js';
 export * from './commands/base-command.js';
+export * from './commands/command-group.js';
 export * from './commands/command.js';
 export * from './commands/option.js';
 export * from './preconditions/guild-only.js';

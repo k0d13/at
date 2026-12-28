@@ -19,13 +19,14 @@ export class Runner {
   // Anything not from this app is left for other listeners
   async run(interaction: Interaction) {
     if (interaction.isCommand()) {
-      const command = this.#registry.findCommand(interaction);
-      if (!command) return;
+      const handler = this.#registry.findCommand(interaction);
+      if (!handler) return;
 
-      if (await this.#allows(command.preconditions, interaction))
-        await command['~handle'](interaction);
+      const { command, preconditions } = handler;
+      if (await this.#allows(preconditions, interaction)) await command['~handle'](interaction);
     } else if (interaction.isAutocomplete()) {
-      await this.#registry.findCommand(interaction)?.['~autocomplete'](interaction);
+      const handler = this.#registry.findCommand(interaction);
+      await handler?.command['~autocomplete'](interaction);
     } else if (interaction.isComponent() || interaction.isModal()) {
       const action = this.#registry.findAction(interaction);
       if (!action) return;
@@ -36,7 +37,8 @@ export class Runner {
   }
 
   async #allows(types: readonly Precondition.Type[], interaction: RepliableInteraction) {
-    for (const type of types) {
+    // A command can repeat one from its group, to have what it proves
+    for (const type of new Set(types)) {
       const precondition = new type();
       if (await precondition.check(interaction)) continue;
 

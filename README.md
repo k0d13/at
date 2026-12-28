@@ -284,6 +284,16 @@ new StringOption({
 
 An option is called what its key is, unless it has a `name`.
 
+A `CommandGroup` holds subcommands, which are ordinary commands, or other groups one deep. Its preconditions are checked before theirs.
+
+```ts
+class Tag extends CommandGroup {
+  name = 'tag';
+  description = 'Manage tags';
+  commands = [TagShow, TagCreate];
+}
+```
+
 A precondition says whether something can run. The app's `denied` is given the one that said no, to answer however you like. Its class is the reason, and it can keep details in fields, as a new one is made for each check:
 
 ```ts
@@ -323,7 +333,7 @@ class Ban extends Command {
 }
 ```
 
-`integrationTypes` and `nsfw` work the same way.
+`integrationTypes` and `nsfw` work the same way. Discord takes these for a whole command, so set them on a group and not on what is in it.
 
 ## Development
 
