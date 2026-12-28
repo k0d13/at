@@ -1,0 +1,29 @@
+{
+  "name": "@maclary/saykit-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "extract": "saykit extract",
+    "build": "tsdown",
+    "start": "wrangler dev --tunnel --env-file ../.env",
+    "register": "tsdown && maclary deploy dist/index.mjs --env-file ../.env"
+  },
+  "dependencies": {
+    "@bitzer/http": "workspace:^",
+    "@discordjs/formatters": "^0.6.2",
+    "@maclary/cooldowns": "workspace:^",
+    "@maclary/saykit": "workspace:^",
+    "bitzer": "workspace:^",
+    "discord-api-types": "^0.38.65",
+    "maclary": "workspace:^",
+    "saykit": "^0.14.1"
+  },
+  "devDependencies": {
+    "@saykit/config": "^0.14.1",
+    "@saykit/format-json": "^0.14.1",
+    "@saykit/transform-js": "^0.14.1",
+    "unplugin-saykit": "^0.14.1",
+    "wrangler": "^4.177.0"
+  }
+}

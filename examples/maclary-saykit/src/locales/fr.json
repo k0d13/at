@@ -1,0 +1,16 @@
+{
+  "1_i_Dv": "qui",
+  "6JaDwI": "comment",
+  "7RAPQI": "Faire un câlin à quelqu’un",
+  "bIbz6d": "Prochain câlin possible {0}",
+  "dLTo22": "Rendre le câlin",
+  "Dw0QOV": "câlin",
+  "FgoIPM": "{0, select,\n  gently {{user} fait un câlin tout doux à {who}}\n  tightly {{user} serre très fort {who} dans ses bras}\n  other {{user} fait un câlin à {who}}\n}",
+  "MmY12_": "À qui faire un câlin",
+  "nqECSB": "{0} et {1} se font un câlin",
+  "q-91Dx": "Très fort",
+  "sSLSet": "Les câlins ne se font que sur un serveur",
+  "tM7L4V": "Ce câlin n’était pas pour vous",
+  "x-IXCy": "Tout doux",
+  "yHOe3X": "Quel genre de câlin"
+}

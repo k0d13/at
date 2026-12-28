@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maclary-saykit-example",
+  "main": "dist/index.mjs",
+  // SayKit has to compile the messages first
+  "build": { "command": "pnpm build", "watch_dir": "src" },
+  "compatibility_date": "2026-12-17",
+  // For process.env and AsyncLocalStorage
+  "compatibility_flags": ["nodejs_compat"],
+  "secrets": { "required": ["DISCORD_TOKEN", "DISCORD_PUBLIC_KEY"] },
+}

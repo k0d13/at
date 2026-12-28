@@ -10,6 +10,7 @@ One for each big feature. They all share one `.env`, and each has one way to run
 | [`maclary-actions`](./maclary-actions)         | Buttons, select menus and modals                                    | `/colour`                                                          |
 | [`maclary-events`](./maclary-events)           | Event classes, over the gateway                                     | Make a text channel                                                |
 | [`maclary-cooldowns`](./maclary-cooldowns)     | An extension                                                        | `/cookie` twice                                                    |
+| [`maclary-saykit`](./maclary-saykit)           | Translations                                                        | `/hug`, with your Discord in French                                |
 
 ## Setting up
 
@@ -28,3 +29,5 @@ The rest have commands, and run as a Cloudflare Worker on your machine:
 1. Run `pnpm register`, and again whenever its commands change. This replaces every global command the application has, so also do it when you switch to another example.
 2. Run `pnpm start`, which prints a temporary public address.
 3. In the developer portal, set that address as the Interactions Endpoint URL. It is a new one each time you start.
+
+After changing any text in `maclary-saykit`, run `pnpm extract` and translate what is new in `src/locales/fr.json`.
