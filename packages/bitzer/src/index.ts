@@ -1,6 +1,7 @@
 export * from './client/client.js';
 export * from './client/env.js';
 export * from './client/plugin.js';
+export * from './managers/application-command-manager.js';
 export * from './managers/channel-manager.js';
 export * from './managers/guild-manager.js';
 export * from './managers/guild-member-manager.js';
@@ -8,6 +9,8 @@ export * from './managers/manager.js';
 export * from './managers/role-manager.js';
 export * from './managers/user-manager.js';
 export * from './managers/voice-state-manager.js';
+export * from './resources/application-command.js';
+export * from './resources/application.js';
 export * from './resources/ban.js';
 export * from './resources/channel.js';
 export * from './resources/components/action-row-component.js';

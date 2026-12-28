@@ -7,7 +7,7 @@ Bitzer has the client, and a class for everything Discord sends. It keeps nothin
 It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
 > [!WARNING]
-> It is early. It covers users, guilds, members, roles, channels, messages, emojis, stickers, polls, invites, webhooks, scheduled events, bans, voice states, entitlements and interactions, and only some of each.
+> It is early. It covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each.
 
 | Package                       | What it does                                       |
 | ----------------------------- | -------------------------------------------------- |
@@ -35,6 +35,9 @@ await interaction.reply({
   components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
   flags: MessageFlags.Ephemeral,
 });
+
+const application = await client.fetchApplication();
+await application.commands.create(new SlashCommandBuilder().setName('hi').setDescription('Say hi'));
 ```
 
 ### Images

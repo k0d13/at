@@ -1,0 +1,84 @@
+import { Collection } from '@discordjs/collection';
+import type { BaseImageURLOptions } from '@discordjs/rest';
+import type {
+  APIApplication,
+  RESTPostAPIApplicationEmojiJSONBody,
+  Snowflake,
+} from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
+import { ApplicationCommandManager } from '#/managers/application-command-manager.js';
+import { Payload } from '#/utils/payload.js';
+import { Emoji } from './emoji.js';
+import type { Guild } from './guild.js';
+import { Resource } from './resource.js';
+
+export class Application extends Resource<APIApplication> {
+  readonly commands: ApplicationCommandManager;
+
+  constructor(client: Client, data: APIApplication) {
+    super(client, data);
+    this.commands = new ApplicationCommandManager(this);
+  }
+
+  get id() {
+    return this['~data'].id;
+  }
+  override toString() {
+    return this.name;
+  }
+
+  get name() {
+    return this['~data'].name;
+  }
+  get icon() {
+    return this['~data'].icon;
+  }
+
+  iconUrl(options?: BaseImageURLOptions) {
+    const hash = this['~data'].icon;
+    return hash ? this.client.rest.cdn.appIcon(this.id, hash, options) : undefined;
+  }
+
+  get description() {
+    return this['~data'].description;
+  }
+
+  // While this is set, the gateway gets no interactions
+  get interactionsEndpointUrl() {
+    return this['~data'].interactions_endpoint_url ?? undefined;
+  }
+  get guildCount() {
+    return this['~data'].approximate_guild_count;
+  }
+
+  complete() {
+    return true;
+  }
+
+  async fetch() {
+    const data = await this.client.api.applications.getCurrent();
+    this['~patch'](data);
+    return this;
+  }
+
+  async fetchEmoji(id: Snowflake) {
+    const data = await this.client.api.applications.getEmoji(this.id, id);
+    return new Emoji(this.client, data, this);
+  }
+
+  async fetchEmojis() {
+    const { items } = await this.client.api.applications.getEmojis(this.id);
+    return new Collection(items.map((data) => [data.id, new Emoji(this.client, data, this)]));
+  }
+
+  async createEmoji(options: Emoji.ApplicationOptions) {
+    const body = Payload.write<RESTPostAPIApplicationEmojiJSONBody>(options);
+    const data = await this.client.api.applications.createEmoji(this.id, body);
+    return new Emoji(this.client, data, this);
+  }
+
+  // Commands only in one guild, which are separate from the ones everywhere
+  commandsIn(guild: Guild.Resolvable) {
+    return new ApplicationCommandManager(this, this.client.guilds.resolveId(guild));
+  }
+}
