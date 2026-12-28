@@ -14,6 +14,13 @@ export class GuildManager extends Manager<Guild, PartialGuild> {
     return new Guild(this.client, data);
   }
 
+  // Channels are kept on the client, so do not go with their guild by themselves
+  override '~remove'(id: string) {
+    for (const channel of this.client.channels.cache.values())
+      if (channel.guildId === id) this.client.channels['~remove'](channel.id);
+    return super['~remove'](id);
+  }
+
   // The cached one, or else a partial of what is known
   '~get'(data: PartialGuild.Data): Guild | PartialGuild {
     return this.cache.get(data.id) ?? new PartialGuild(this.client, data);

@@ -92,6 +92,11 @@ export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends 
   async fetch(): Promise<User> {
     return this.client.users.fetch(this.id);
   }
+
+  async createDM() {
+    const data = await this.client.api.users.createDM(this.id);
+    return this.client.channels['~add'](data);
+  }
 }
 
 export namespace User {

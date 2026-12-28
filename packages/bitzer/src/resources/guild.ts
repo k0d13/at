@@ -112,6 +112,12 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     this.client.guilds['~remove'](this.id);
   }
 
+  async createChannel(options: Guild.ChannelOptions, reason?: string) {
+    const data = await this.client.api.guilds //
+      .createChannel(this.id, Payload.write(options), { reason });
+    return this.client.channels['~add'](data);
+  }
+
   async createRole(options: Role.Options = {}, reason?: string): Promise<PartialRole> {
     const data = await this.client.api.guilds //
       .createRole(this.id, Role['~body'](options), { reason });
@@ -152,6 +158,11 @@ export class Guild extends PartialGuild<Guild.Data> {
     const data = await this.client.api.guilds.get(this.id);
     this['~patch'](data);
     return this;
+  }
+
+  async fetchChannels() {
+    const data = await this.client.api.guilds.getChannels(this.id);
+    return data.map((channel) => this.client.channels['~add']({ ...channel, guild_id: this.id }));
   }
 
   async fetchOwner() {
