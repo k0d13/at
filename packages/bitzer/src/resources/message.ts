@@ -19,6 +19,7 @@ import { Poll } from './poll.js';
 import { Resource } from './resource.js';
 import { PartialSticker } from './sticker.js';
 import { User } from './user.js';
+import { PartialWebhook } from './webhook.js';
 
 export namespace PartialMessage {
   export type Data = Pick<APIMessage, 'id' | 'channel_id'> & Partial<Message.Data>;
@@ -105,6 +106,12 @@ export class PartialMessage<
       channel_id: message_reference.channel_id,
       guild_id: message_reference.guild_id,
     });
+  }
+
+  // Also set on replies to interactions, where it is the application's id
+  get webhook() {
+    const id = this['~data'].webhook_id;
+    return id ? new PartialWebhook(this.client, { id }) : undefined;
   }
 
   get pinned(): D['pinned'] {

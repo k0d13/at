@@ -4,7 +4,9 @@ import type { Snowflake } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
+import { Invite } from '#/resources/invite.js';
 import { Sticker } from '#/resources/sticker.js';
+import { Webhook } from '#/resources/webhook.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
@@ -70,8 +72,15 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
     return plugin as T;
   }
 
+  async fetchInvite(code: string) {
+    return new Invite(this, await this.api.invites.get(code, { with_counts: true }));
+  }
   async fetchSticker(id: Snowflake) {
     return new Sticker(this, await this.api.stickers.get(id));
+  }
+  // With its token, this works for any webhook. Without, the client needs to manage it
+  async fetchWebhook(id: Snowflake, token?: string) {
+    return new Webhook(this, await this.api.webhooks.get(id, { token }));
   }
 
   #sweep() {

@@ -5,6 +5,7 @@ import type {
   RESTPatchAPIGuildJSONBody,
   RESTPostAPIGuildChannelJSONBody,
   RESTPostAPIGuildEmojiJSONBody,
+  RESTPostAPIGuildScheduledEventJSONBody,
   RESTPutAPIGuildBanJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
@@ -12,10 +13,13 @@ import { GuildMemberManager } from '#/managers/guild-member-manager.js';
 import { RoleManager } from '#/managers/role-manager.js';
 import { Payload } from '#/utils/payload.js';
 import { Emoji } from './emoji.js';
+import { Invite } from './invite.js';
 import { Resource } from './resource.js';
 import { PartialRole, Role } from './role.js';
+import { ScheduledEvent } from './scheduled-event.js';
 import { Sticker } from './sticker.js';
 import type { User } from './user.js';
+import { Webhook } from './webhook.js';
 
 export namespace PartialGuild {
   export type Data = Pick<APIGuild, 'id'> & Partial<Guild.Data>;
@@ -119,6 +123,28 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
   }
 
+  async fetchScheduledEvent(id: Snowflake) {
+    const data = await this.client.api.guilds //
+      .getScheduledEvent(this.id, id, { with_user_count: true });
+    return new ScheduledEvent(this.client, data);
+  }
+
+  async fetchScheduledEvents() {
+    const events = await this.client.api.guilds //
+      .getScheduledEvents(this.id, { with_user_count: true });
+    return new Collection(events.map((data) => [data.id, new ScheduledEvent(this.client, data)]));
+  }
+
+  async fetchInvites() {
+    const invites = await this.client.api.guilds.getInvites(this.id);
+    return new Collection(invites.map((data) => [data.code, new Invite(this.client, data)]));
+  }
+
+  async fetchWebhooks() {
+    const webhooks = await this.client.api.guilds.getWebhooks(this.id);
+    return new Collection(webhooks.map((data) => [data.id, new Webhook(this.client, data)]));
+  }
+
   async edit(options: Guild.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .edit(this.id, Payload.write(options), { reason });
@@ -147,6 +173,12 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     const body = Payload.write<RESTPostAPIGuildEmojiJSONBody>(options);
     const data = await this.client.api.guilds.createEmoji(this.id, body, { reason });
     return new Emoji(this.client, data as Emoji.Data, this);
+  }
+
+  async createScheduledEvent(options: ScheduledEvent.Options, reason?: string) {
+    const body = Payload.write<RESTPostAPIGuildScheduledEventJSONBody>(options);
+    const data = await this.client.api.guilds.createScheduledEvent(this.id, body, { reason });
+    return new ScheduledEvent(this.client, data);
   }
 
   async createSticker(options: Sticker.Options, reason?: string) {

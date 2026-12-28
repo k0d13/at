@@ -7,13 +7,17 @@ import type {
   ChannelType,
   RESTGetAPIChannelMessagesQuery,
   RESTPatchAPIChannelJSONBody,
+  RESTPostAPIChannelInviteJSONBody,
   RESTPostAPIChannelThreadsJSONBody,
+  RESTPostAPIChannelWebhookJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
 import { PermissionsBitField } from '#/utils/bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Invite } from './invite.js';
 import { Message } from './message.js';
 import { Resource } from './resource.js';
+import { Webhook } from './webhook.js';
 
 export namespace PartialChannel {
   export type Data = Pick<Channel.Data, 'id'> & Partial<Channel.Data>;
@@ -132,6 +136,16 @@ export class PartialChannel<
     );
   }
 
+  async fetchInvites() {
+    const invites = await this.client.api.channels.getInvites(this.id);
+    return new Collection(invites.map((data) => [data.code, new Invite(this.client, data)]));
+  }
+
+  async fetchWebhooks() {
+    const webhooks = await this.client.api.channels.getWebhooks(this.id);
+    return new Collection(webhooks.map((data) => [data.id, new Webhook(this.client, data)]));
+  }
+
   async send(options: Message.Options) {
     const data = await this.client.api.channels //
       .createMessage(this.id, Message['~body'](options));
@@ -146,6 +160,18 @@ export class PartialChannel<
     const data = await this.client.api.channels //
       .createThread(this.id, Payload.write(options), undefined, { reason });
     return this.client.channels['~add'](data);
+  }
+
+  async createInvite(options: Invite.Options = {}, reason?: string) {
+    const body = Payload.write<RESTPostAPIChannelInviteJSONBody>(options);
+    const data = await this.client.api.channels.createInvite(this.id, body, { reason });
+    return new Invite(this.client, data);
+  }
+
+  async createWebhook(options: Webhook.Options, reason?: string) {
+    const body = Payload.write<RESTPostAPIChannelWebhookJSONBody>(options);
+    const data = await this.client.api.channels.createWebhook(this.id, body, { reason });
+    return new Webhook(this.client, data);
   }
 
   async deleteMessages(messages: readonly Message.Resolvable[], reason?: string) {
