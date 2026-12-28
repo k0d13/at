@@ -279,6 +279,16 @@ importers:
         specifier: workspace:^
         version: link:../bitzer
 
+  packages/maclary:
+    dependencies:
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+    devDependencies:
+      bitzer:
+        specifier: workspace:^
+        version: link:../bitzer
+
 packages:
 
   '@cloudflare/kv-asset-handler@0.5.1':
