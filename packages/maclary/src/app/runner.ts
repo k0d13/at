@@ -1,4 +1,5 @@
 import type { Interaction, RepliableInteraction } from 'bitzer';
+import { Command } from '../commands/command.js';
 import type { Precondition } from '../preconditions/precondition.js';
 import type { Registry } from './registry.js';
 
@@ -25,8 +26,8 @@ export class Runner {
       const { command, preconditions } = handler;
       if (await this.#allows(preconditions, interaction)) await command['~handle'](interaction);
     } else if (interaction.isAutocomplete()) {
-      const handler = this.#registry.findCommand(interaction);
-      await handler?.command['~autocomplete'](interaction);
+      const command = this.#registry.findCommand(interaction)?.command;
+      if (command instanceof Command) await command['~autocomplete'](interaction);
     } else if (interaction.isComponent() || interaction.isModal()) {
       const action = this.#registry.findAction(interaction);
       if (!action) return;

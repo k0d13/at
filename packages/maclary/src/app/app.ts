@@ -1,11 +1,10 @@
 import type { Client, Guild, Interaction, Plugin } from 'bitzer';
 import type { CommandGroup } from '../commands/command-group.js';
-import type { Command } from '../commands/command.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 
 export namespace App {
-  export type CommandType = new () => Command | CommandGroup;
+  export type CommandType = new () => Registry.Runnable | CommandGroup;
 
   export interface Options {
     // One to share, or how to make one. Workers needs a new one for each request
@@ -22,7 +21,7 @@ export namespace App {
 }
 
 export class App {
-  readonly commands: readonly (Command | CommandGroup)[];
+  readonly commands: readonly (Registry.Runnable | CommandGroup)[];
   readonly #client: () => App.ClientFor;
   readonly #runner: Runner;
   readonly #attached = new WeakSet<App.ClientFor>();

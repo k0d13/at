@@ -50,7 +50,17 @@ export const deploy = new Command('deploy')
       const application = await app.fetchApplication();
       const manager = guild ? application.commandsIn(guild) : application.commands;
 
-      const label = ({ name }: { name: string }) => `/${name}`;
+      // A slash command and a right click one can share a name
+      const label = ({
+        type = ApplicationCommandType.ChatInput,
+        name,
+      }: {
+        type?: ApplicationCommandType;
+        name: string;
+      }) => {
+        if (type === ApplicationCommandType.ChatInput) return `/${name}`;
+        return `${name} (${ApplicationCommandType[type].toLowerCase()})`;
+      };
 
       const commands = app.describe();
       const after = commands.map(label);

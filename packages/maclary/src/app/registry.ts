@@ -4,15 +4,19 @@ import type {
   ComponentInteraction,
   ModalInteraction,
 } from 'bitzer';
+import { ApplicationCommandType } from 'discord-api-types/v10';
 import type { Action } from '../actions/action.js';
 import { Modal } from '../actions/modal.js';
 import { CommandGroup } from '../commands/command-group.js';
 import type { Command } from '../commands/command.js';
+import type { MessageCommand } from '../commands/message-command.js';
+import type { UserCommand } from '../commands/user-command.js';
 import type { Precondition } from '../preconditions/precondition.js';
 
 export namespace Registry {
+  export type Runnable = Command | UserCommand | MessageCommand;
   export interface Handler {
-    command: Command;
+    command: Runnable;
     // With those of the groups it is in
     preconditions: readonly Precondition.Type[];
   }
@@ -23,7 +27,7 @@ export class Registry {
   readonly #commands = new Map<string, Registry.Handler>();
   readonly #actions = new Map<string, Action>();
 
-  constructor(commands: readonly (Command | CommandGroup)[]) {
+  constructor(commands: readonly (Registry.Runnable | CommandGroup)[]) {
     for (const command of commands) this.#addCommand(command);
   }
 
@@ -34,7 +38,10 @@ export class Registry {
 
   findCommand(interaction: CommandInteraction | AutocompleteInteraction) {
     const { commandName, options } = interaction;
-    const path = [commandName, options.group, options.subcommand];
+    const type = interaction.isCommand()
+      ? interaction.commandType
+      : ApplicationCommandType.ChatInput;
+    const path = [type, commandName, options.group, options.subcommand];
     return this.#commands.get(path.filter(Boolean).join(' '));
   }
 
@@ -43,10 +50,10 @@ export class Registry {
     return action instanceof Modal === interaction.isModal() ? action : undefined;
   }
 
-  // Each is kept by its full name, such as "tag roles add"
+  // Each is kept by its type and full name, such as "1 tag roles add"
   #addCommand(
-    command: Command | CommandGroup,
-    path: readonly string[] = [],
+    command: Registry.Runnable | CommandGroup,
+    path: readonly string[] = [String(command.type)],
     inherited: readonly Precondition.Type[] = [],
   ) {
     const name = [...path, command.name];
@@ -54,7 +61,7 @@ export class Registry {
     for (const type of command.actions) this.#addAction(new type());
 
     if (command instanceof CommandGroup) {
-      if (name.length > 2)
+      if (name.length > 3)
         throw new Error(`Command group ${command.name} is too deep, as groups only go one deep`);
       for (const type of command.commands) this.#addCommand(new type(), name, preconditions);
       return;
