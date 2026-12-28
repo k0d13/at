@@ -7,7 +7,7 @@ Bitzer has the client, and a class for everything Discord sends. It keeps nothin
 It is named after Bitzer Maloney, a friend of Hairy Maclary.
 
 > [!WARNING]
-> It is early. It covers users, guilds, members, roles, channels, messages, emojis, stickers and polls, and only some of each.
+> It is early. It covers users, guilds, members, roles, channels, messages, emojis, stickers, polls, invites, webhooks and scheduled events, and only some of each.
 
 | Package                       | What it does                                       |
 | ----------------------------- | -------------------------------------------------- |
