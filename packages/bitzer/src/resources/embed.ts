@@ -1,6 +1,7 @@
 import { type APIEmbed, EmbedType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
+import { ContainerComponent } from './components/container-component.js';
 
 export class Embed {
   readonly client: Client;
@@ -71,5 +72,11 @@ export class Embed {
   }
   get audio() {
     return Payload.read(this['~data'].audio);
+  }
+
+  get components() {
+    return (this['~data'].components ?? []).map(
+      (data) => new ContainerComponent(this.client, data),
+    );
   }
 }

@@ -3,6 +3,7 @@ import type { RawFile } from '@discordjs/rest';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import {
   type APIMessage,
+  type APIMessageTopLevelComponent,
   ChannelType,
   type MessageFlags,
   type RESTPostAPIChannelThreadsJSONBody,
@@ -11,6 +12,7 @@ import {
 import type { Client } from '#/client/client.js';
 import { type BitField, MessageFlagsBitField } from '#/utils/bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Components } from './components/components.js';
 import { Embed } from './embed.js';
 import { Resource } from './resource.js';
 import { User } from './user.js';
@@ -51,6 +53,9 @@ export class PartialMessage<
     return embeds as Embed[] | Extract<D['embeds'], undefined>;
   }
 
+  get components(): Components.Of<APIMessageTopLevelComponent>[] | undefined {
+    return this['~data'].components?.map((data) => Components.create(this.client, data));
+  }
   get attachments(): Payload.Read<D['attachments']> {
     return Payload.read<D['attachments']>(this['~data'].attachments);
   }
@@ -122,6 +127,11 @@ export class PartialMessage<
     const isDM = type === ChannelType.DM || type === ChannelType.GroupDM;
     const place = this.guildId ?? guildId ?? (isDM ? '@me' : undefined);
     return place && `https://discord.com/channels/${place}/${this.channelId}/${this.id}`;
+  }
+
+  // The one with this custom id, such as a button, wherever in the message it is
+  resolveComponent(customId: string) {
+    return Components.resolve(this.components ?? [], customId);
   }
 
   complete(): this is Message {
@@ -199,6 +209,9 @@ export class Message extends PartialMessage<Message.Data> {
     return this.content;
   }
 
+  override get components() {
+    return super.components ?? [];
+  }
   get flags() {
     return new MessageFlagsBitField(this['~data'].flags);
   }
