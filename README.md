@@ -418,21 +418,26 @@ class OwnerOnly extends Precondition {
 
 class Ban extends Command {
   name = 'ban';
-  override preconditions = [OwnerOnly];
+  override preconditions = [
+    UserPermissions.with(PermissionFlagsBits.BanMembers),
+    BotPermissions.with(PermissionFlagsBits.BanMembers),
+  ];
 }
 
 const app = new App({
   client,
   commands: [Ban],
   async denied(interaction, by) {
-    if (by instanceof OwnerOnly) return interaction.reply('Only my owner can use this');
+    if (by instanceof UserPermissions) return interaction.reply(`You need ${by.missing}`);
+    if (by instanceof BotPermissions) return interaction.reply(`I need ${by.missing}`);
     await interaction.reply('You cannot use this');
   },
 });
 ```
 
 - An app with preconditions has to have `denied`, or making it throws. Maclary says nothing by itself.
-- A precondition can say what an interaction is known to have after it. `GuildOnly` does for `guild` and `member`.
+- `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher, so Discord can still refuse to ban someone above the bot.
+- A precondition can say what an interaction is known to have after it. `GuildOnly` and `UserPermissions` do for `guild` and `member`, as neither passes outside of a server.
 - Actions do not get the preconditions of the command that sent them, so give them their own if not everyone should press them.
 
 Discord can also hide a command from people. A server's admins can change who sees it, so use a precondition too for a rule they should not change:

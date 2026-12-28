@@ -64,6 +64,28 @@ export class PermissionsBitField extends BitField<bigint> {
   override has(...bits: BitField.Resolvable<bigint>[]) {
     return super.has(PermissionFlagsBits.Administrator) || super.has(...bits);
   }
+
+  missing(...bits: BitField.Resolvable<bigint>[]) {
+    return this.has(...bits)
+      ? new PermissionsBitField()
+      : new PermissionsBitField(bits).remove(this);
+  }
+
+  // For people to read, such as "Ban Members, Manage Server"
+  override toString() {
+    // Some have an old name too, which comes first, so the new one replaces it
+    const names = new Map(Object.entries(PermissionFlagsBits).map(([name, bit]) => [bit, name]));
+
+    return [...names]
+      .filter(([bit]) => super.has(bit))
+      .map(([, name]) => {
+        return name
+          .replace('ModerateMembers', 'TimeoutMembers')
+          .replace('Guild', 'Server')
+          .replace(/(?<=[a-z])(?=[A-Z])|(?=[A-Z][a-z])\B/g, ' ');
+      })
+      .join(', ');
+  }
 }
 
 export class RoleFlagsBitField extends BitField<RoleFlags> {}
