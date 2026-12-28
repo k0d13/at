@@ -3,21 +3,21 @@
 > Two Discord frameworks, built on the discord.js core packages.
 
 - **Bitzer** talks to Discord. It has the client, and a class for everything Discord sends.
-- **Maclary** is for what your bot does. Each command is a class, with preconditions for who can use them.
+- **Maclary** is for what your bot does. Each command and button is a class, with preconditions for who can use them.
 
 Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neither keeps anything between events unless asked, so they suit serverless first.
 
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands and preconditions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, buttons and preconditions.
 
-| Package                                        | What it does                                       |
-| ---------------------------------------------- | -------------------------------------------------- |
-| [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support |
-| [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP |
-| [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket                   |
-| [`maclary`](./packages/maclary)                | The app and commands, and the command line         |
+| Package                                        | What it does                                        |
+| ---------------------------------------------- | --------------------------------------------------- |
+| [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support  |
+| [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP  |
+| [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket                    |
+| [`maclary`](./packages/maclary)                | The app, commands and actions, and the command line |
 
 There is [an example for each big feature](./examples).
 
@@ -168,15 +168,31 @@ const button = message.resolveComponent('confirm'); // However deep it is
 ```ts
 import { Interactions } from '@bitzer/http/interactions';
 import { Client } from 'bitzer';
-import { App, Command, UserOption } from 'maclary';
+import { ComponentType } from 'discord-api-types/v10';
+import { App, Button, Command, UserOption } from 'maclary';
 
 class Hug extends Command {
   name = 'hug';
   description = 'Hug someone';
   override options = { who: new UserOption({ description: 'Who to hug', required: true }) };
+  override actions = [HugBack];
 
   async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
-    await interaction.reply(`Hugs ${who}`);
+    const button = HugBack.with({ from: interaction.user.id });
+    await interaction.reply({
+      content: `Hugs ${who}`,
+      components: [{ type: ComponentType.ActionRow, components: [button] }],
+    });
+  }
+}
+
+class HugBack extends Button {
+  id = 'hug-back';
+  label = 'Hug back';
+  override state = { from: String };
+
+  async run(interaction: Button.Interaction<HugBack>, { from }: Button.State<HugBack>) {
+    await interaction.update({ content: `Hugged <@${from}> back`, components: [] });
   }
 }
 
@@ -211,6 +227,10 @@ maclary deploy src/app.ts --dry-run    # Only show what would change
 
 This replaces the commands already there. `await app.register()` does the same from code, for a bot that would rather do it as it starts.
 
+The state of a button is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
+
+List what a command sends in its `actions`, or it will not be answered.
+
 An option is called what its key is, unless it has a `name`.
 
 A precondition says whether something can run. The app's `denied` is given the one that said no, to answer however you like. Its class is the reason, and it can keep details in fields, as a new one is made for each check:
@@ -239,6 +259,7 @@ const app = new App({
 
 - An app with preconditions has to have `denied`, or making it throws. Maclary says nothing by itself.
 - A precondition can say what an interaction is known to have after it. `GuildOnly` does for `guild` and `member`.
+- Actions do not get the preconditions of the command that sent them, so give them their own if not everyone should press them.
 
 Discord can also hide a command from people. A server's admins can change who sees it, so use a precondition too for a rule they should not change:
 

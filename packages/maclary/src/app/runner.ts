@@ -18,13 +18,19 @@ export class Runner {
 
   // Anything not from this app is left for other listeners
   async run(interaction: Interaction) {
-    if (!interaction.isCommand()) return;
+    if (interaction.isCommand()) {
+      const command = this.#registry.findCommand(interaction);
+      if (!command) return;
 
-    const command = this.#registry.findCommand(interaction);
-    if (!command) return;
+      if (await this.#allows(command.preconditions, interaction))
+        await command['~handle'](interaction);
+    } else if (interaction.isComponent()) {
+      const action = this.#registry.findAction(interaction);
+      if (!action) return;
 
-    if (await this.#allows(command.preconditions, interaction))
-      await command['~handle'](interaction);
+      if (await this.#allows(action.preconditions, interaction))
+        await action['~handle'](interaction);
+    }
   }
 
   async #allows(types: readonly Precondition.Type[], interaction: RepliableInteraction) {

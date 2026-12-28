@@ -5,6 +5,7 @@ import type {
   InteractionContextType,
   RESTPostAPIApplicationCommandsJSONBody,
 } from 'discord-api-types/v10';
+import type { Action } from '#/actions/action.js';
 import type { Precondition } from '#/preconditions/precondition.js';
 
 export namespace BaseCommand {
@@ -22,6 +23,8 @@ export abstract class BaseCommand {
   readonly integrationTypes: readonly ApplicationIntegrationType[] | undefined;
   readonly nsfw: boolean | undefined;
   readonly preconditions: readonly Precondition.Type[] = [];
+  // The buttons this sends, so that they are answered
+  readonly actions: readonly Action.Type[] = [];
 
   protected get '~settings'() {
     const { defaultMemberPermissions: permissions, contexts, integrationTypes, nsfw } = this;
