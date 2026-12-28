@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash commands, autocomplete, buttons, select menus, modals and preconditions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals and preconditions.
 
 | Package                                        | What it does                                        |
 | ---------------------------------------------- | --------------------------------------------------- |
@@ -291,6 +291,18 @@ class Tag extends CommandGroup {
   name = 'tag';
   description = 'Manage tags';
   commands = [TagShow, TagCreate];
+}
+```
+
+A `UserCommand` or `MessageCommand` is used by right clicking one:
+
+```ts
+class AccountAge extends UserCommand {
+  name = 'Account age';
+
+  async run(interaction: UserCommand.Interaction<AccountAge>, user: User) {
+    await interaction.reply(`${user} joined Discord on ${user.createdAt.toDateString()}`);
+  }
 }
 ```
 

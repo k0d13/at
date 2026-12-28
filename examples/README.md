@@ -2,12 +2,12 @@
 
 One for each big feature. They all share one `.env`, and each has one way to run it.
 
-| Example                                        | What it shows                                           | Try                        |
-| ---------------------------------------------- | ------------------------------------------------------- | -------------------------- |
-| [`bitzer-gateway`](./bitzer-gateway)           | Events over the gateway, and caching                    | Rename a text channel      |
-| [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP, without Maclary | `/colour`                  |
-| [`maclary-commands`](./maclary-commands)       | Options, autocomplete, subcommands and preconditions    | `/hug`, `/time`, `/random` |
-| [`maclary-actions`](./maclary-actions)         | Buttons, select menus and modals                        | `/colour`                  |
+| Example                                        | What it shows                                                       | Try                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`bitzer-gateway`](./bitzer-gateway)           | Events over the gateway, and caching                                | Rename a text channel                                              |
+| [`bitzer-interactions`](./bitzer-interactions) | Commands, buttons and modals over HTTP, without Maclary             | `/colour`                                                          |
+| [`maclary-commands`](./maclary-commands)       | Options, autocomplete, subcommands, user commands and preconditions | `/hug`, `/time`, `/random`, or right click a user and look in Apps |
+| [`maclary-actions`](./maclary-actions)         | Buttons, select menus and modals                                    | `/colour`                                                          |
 
 ## Setting up
 

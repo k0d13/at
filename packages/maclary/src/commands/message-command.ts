@@ -1,0 +1,26 @@
+import type { CommandInteraction, Message } from 'bitzer';
+import {
+  ApplicationCommandType,
+  type RESTPostAPIContextMenuApplicationCommandsJSONBody,
+} from 'discord-api-types/v10';
+import { BaseCommand } from './base-command.js';
+
+export namespace MessageCommand {
+  // What run is given, for a command to say with its own class
+  export type Interaction<C extends MessageCommand> = CommandInteraction & BaseCommand.Proof<C>;
+}
+
+// Used by right clicking a message
+export abstract class MessageCommand extends BaseCommand {
+  readonly type = ApplicationCommandType.Message;
+
+  toJSON(): RESTPostAPIContextMenuApplicationCommandsJSONBody {
+    return { type: this.type, name: this.name, ...this['~settings'] };
+  }
+
+  abstract run(interaction: CommandInteraction, message: Message): unknown;
+
+  async '~handle'(interaction: CommandInteraction) {
+    await this.run(interaction, interaction.targetMessage!);
+  }
+}
