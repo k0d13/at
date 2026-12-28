@@ -1,0 +1,50 @@
+{
+  "name": "@maclary/saykit",
+  "version": "0.0.0",
+  "description": "Translate maclary commands and actions with saykit",
+  "keywords": [
+    "bot",
+    "discord",
+    "i18n",
+    "maclary",
+    "saykit"
+  ],
+  "license": "MIT",
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "bitzer": "workspace:^",
+    "maclary": "workspace:^",
+    "saykit": "^0.14.1"
+  },
+  "peerDependencies": {
+    "bitzer": "*",
+    "maclary": "*",
+    "saykit": ">=0.14.1"
+  }
+}

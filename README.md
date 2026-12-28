@@ -19,6 +19,7 @@ They are named after Hairy Maclary and his friend Bitzer Maloney.
 | [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket                    |
 | [`maclary`](./packages/maclary)                      | The app, commands and actions, and the command line |
 | [`@maclary/cooldowns`](./packages/maclary-cooldowns) | Cooldowns for commands and actions                  |
+| [`@maclary/saykit`](./packages/maclary-saykit)       | Translates commands and actions with SayKit         |
 
 There is [an example for each big feature](./examples).
 
@@ -411,6 +412,45 @@ class RedisStore implements Cooldowns.Store {
   }
 }
 ```
+
+#### Translations
+
+With `@maclary/saykit`, anything a bot says can be written with [SayKit](https://saykit.js.org), including the names of commands:
+
+```ts
+// i18n.ts
+export const catalogue = createCatalogue({ en, fr });
+export const scope = createScope(new AsyncLocalStorage());
+export const { say } = scope;
+```
+
+```ts
+class Hug extends Command {
+  name = say`hug`;
+  description = say`Hug someone`;
+  override options = {
+    who: new UserOption({ name: say`who`, description: say`Who to hug`, required: true }),
+  };
+
+  async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
+    await interaction.reply(say`${interaction.user} hugs ${who}`);
+  }
+}
+
+const app = new App({
+  client,
+  commands: [Hug],
+  extensions: [new SayKit({ catalogue, scope })],
+});
+```
+
+Commands are registered in every language, and replies are in the language of whoever used it. Put `SayKit` first, so that other extensions can use `say` too.
+
+- `say` works in the fields of commands, actions and their options, in methods, and in `denied`.
+- Keep mentions whole, as `${user}` or `${userMention(id)}`. SayKit puts invisible marks around each value, which break one written as `<@${id}>`.
+- For something the whole server reads, get its language with `const say = catalogue.locale(catalogue.match(interaction.guildLocale))`.
+
+SayKit compiles your code, so build it first and give `maclary deploy` the built file. [The example](./examples/maclary-saykit) is set up for this.
 
 ## Development
 
