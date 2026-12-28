@@ -1,5 +1,6 @@
 import {
   type GuildMemberFlags,
+  type MessageFlags,
   PermissionFlagsBits,
   type RoleFlags,
   type UserFlags,
@@ -55,6 +56,8 @@ export class BitField<B extends number | bigint> {
 }
 
 export class GuildMemberFlagsBitField extends BitField<GuildMemberFlags> {}
+
+export class MessageFlagsBitField extends BitField<MessageFlags> {}
 
 export class PermissionsBitField extends BitField<bigint> {
   // Administrators can do everything
