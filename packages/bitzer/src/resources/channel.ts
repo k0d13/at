@@ -1,0 +1,177 @@
+import { channelMention } from '@discordjs/formatters';
+import { DiscordSnowflake } from '@sapphire/snowflake';
+import type {
+  APIOverwrite,
+  APIThreadMetadata,
+  ChannelType,
+  RESTPatchAPIChannelJSONBody,
+  RESTPostAPIChannelThreadsJSONBody,
+  Snowflake,
+} from 'discord-api-types/v10';
+import { PermissionsBitField } from '#/utils/bit-field.js';
+import { Payload } from '#/utils/payload.js';
+import { Resource } from './resource.js';
+
+export namespace PartialChannel {
+  export type Data = Pick<Channel.Data, 'id'> & Partial<Channel.Data>;
+}
+
+export class PartialChannel<
+  D extends PartialChannel.Data = PartialChannel.Data,
+> extends Resource<D> {
+  get id() {
+    return this['~data'].id;
+  }
+  override toString() {
+    return channelMention(this.id);
+  }
+
+  get type(): D['type'] {
+    return this['~data'].type;
+  }
+  get name(): D['name'] {
+    return this['~data'].name;
+  }
+  get topic(): D['topic'] {
+    return this['~data'].topic;
+  }
+  get position(): D['position'] {
+    return this['~data'].position;
+  }
+  get nsfw(): D['nsfw'] {
+    return this['~data'].nsfw;
+  }
+  get slowmode(): D['rate_limit_per_user'] {
+    return this['~data'].rate_limit_per_user;
+  }
+
+  // What roles and members can do here, where it differs from the rest of the guild
+  get permissionOverwrites() {
+    return this['~data'].permission_overwrites?.map(({ id, type, allow, deny }) => ({
+      id,
+      type,
+      allow: new PermissionsBitField(BigInt(allow)),
+      deny: new PermissionsBitField(BigInt(deny)),
+    }));
+  }
+
+  get threadMetadata(): Payload.Read<D['thread_metadata']> {
+    return Payload.read<D['thread_metadata']>(this['~data'].thread_metadata);
+  }
+
+  get lastPinAt() {
+    const pinned = this['~data'].last_pin_timestamp;
+    return pinned ? new Date(pinned) : undefined;
+  }
+
+  // Both only from the gateway, for voice channels
+  get status(): D['status'] {
+    return this['~data'].status;
+  }
+
+  get voiceStartedAt() {
+    const started = this['~data'].voice_start_time;
+    return started ? new Date(started * 1000) : undefined;
+  }
+
+  get ownerId(): D['owner_id'] {
+    return this['~data'].owner_id;
+  }
+  get lastMessageId(): D['last_message_id'] {
+    return this['~data'].last_message_id;
+  }
+  get parentId(): D['parent_id'] {
+    return this['~data'].parent_id;
+  }
+  get guildId(): D['guild_id'] {
+    return this['~data'].guild_id;
+  }
+
+  get parent(): PartialChannel | undefined {
+    const { parent_id: id, guild_id } = this['~data'];
+    if (!id) return undefined;
+    return this.client.channels['~get']({ id, guild_id });
+  }
+
+  get guild() {
+    const id = this['~data'].guild_id;
+    if (!id) return undefined;
+    return this.client.guilds['~get']({ id });
+  }
+
+  get createdTimestamp() {
+    return DiscordSnowflake.timestampFrom(this.id);
+  }
+  get createdAt() {
+    return new Date(this.createdTimestamp);
+  }
+
+  complete(): this is Channel {
+    return this instanceof Channel;
+  }
+
+  async fetch(): Promise<Channel> {
+    return this.client.channels.fetch(this.id);
+  }
+
+  async sendTyping() {
+    await this.client.api.channels.showTyping(this.id);
+  }
+
+  async startThread(options: Channel.ThreadOptions, reason?: string) {
+    const data = await this.client.api.channels //
+      .createThread(this.id, Payload.write(options), undefined, { reason });
+    return this.client.channels['~add'](data);
+  }
+
+  async edit(options: Channel.EditOptions, reason?: string): Promise<Channel> {
+    const data = await this.client.api.channels //
+      .edit(this.id, Payload.write(options), { reason });
+    return this.client.channels['~add'](data);
+  }
+
+  async delete(reason?: string) {
+    await this.client.api.channels.delete(this.id, { reason });
+    this.client.channels['~remove'](this.id);
+  }
+}
+
+export namespace Channel {
+  // Every kind of channel in one, as Discord does: which fields are there depends on the type
+  export interface Data {
+    id: Snowflake;
+    type: ChannelType;
+    name?: string | null;
+    topic?: string | null;
+    position?: number;
+    nsfw?: boolean;
+    rate_limit_per_user?: number;
+    permission_overwrites?: APIOverwrite[];
+    thread_metadata?: APIThreadMetadata;
+    owner_id?: Snowflake;
+    last_message_id?: Snowflake | null;
+    parent_id?: Snowflake | null;
+    guild_id?: Snowflake;
+    last_pin_timestamp?: string | null;
+    status?: string | null;
+    voice_start_time?: number | null;
+  }
+  export type Resolvable = Snowflake | PartialChannel;
+  export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody>;
+  export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;
+}
+
+export class Channel extends PartialChannel<Channel.Data> {
+  override async fetch() {
+    const data = await this.client.api.channels.get(this.id);
+    this['~patch'](data);
+    return this;
+  }
+
+  override async edit(options: Channel.EditOptions, reason?: string) {
+    const data = await this.client.api.channels //
+      .edit(this.id, Payload.write(options), { reason });
+    this['~patch'](data);
+    return this;
+  }
+}
