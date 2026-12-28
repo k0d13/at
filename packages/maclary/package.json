@@ -8,6 +8,9 @@
     "discord.js"
   ],
   "license": "MIT",
+  "bin": {
+    "maclary": "./dist/cli.mjs"
+  },
   "files": [
     "dist",
     "!dist/**/*.map"
@@ -33,6 +36,8 @@
     "prepack": "pnpm build"
   },
   "dependencies": {
+    "@commander-js/extra-typings": "^15.1.0",
+    "commander": "^15.1.0",
     "discord-api-types": "^0.38.65"
   },
   "devDependencies": {
@@ -40,5 +45,8 @@
   },
   "peerDependencies": {
     "bitzer": "*"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

@@ -17,7 +17,7 @@ They are named after Hairy Maclary and his friend Bitzer Maloney.
 | [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support |
 | [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP |
 | [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket                   |
-| [`maclary`](./packages/maclary)                | The app and commands                               |
+| [`maclary`](./packages/maclary)                | The app and commands, and the command line         |
 
 There is [an example for each big feature](./examples).
 
@@ -201,7 +201,15 @@ Over HTTP, `Interactions` and `WebhookEvents` can share one URL.
 
 #### Registering commands
 
-Discord has to be told about commands whenever they change. `await app.register()` replaces the commands already there.
+Discord has to be told about commands whenever they change. `maclary deploy` reads the app from the file that exports it, and the token from `.env`:
+
+```sh
+maclary deploy src/app.ts
+maclary deploy src/app.ts --guild 1234 # Only in one server, for testing
+maclary deploy src/app.ts --dry-run    # Only show what would change
+```
+
+This replaces the commands already there. `await app.register()` does the same from code, for a bot that would rather do it as it starts.
 
 An option is called what its key is, unless it has a `name`.
 
