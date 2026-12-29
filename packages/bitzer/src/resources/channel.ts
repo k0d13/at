@@ -1,27 +1,33 @@
 import { Collection } from '@discordjs/collection';
 import type { StartForumThreadOptions } from '@discordjs/core/http-only';
 import { channelMention } from '@discordjs/formatters';
+import { makeURLSearchParams } from '@discordjs/rest';
 import { DiscordSnowflake } from '@sapphire/snowflake';
-import type {
-  APIGuildForumTag,
-  APIOverwrite,
-  APIThreadMetadata,
-  ChannelType,
-  RESTGetAPIChannelMessagesQuery,
-  RESTPatchAPIChannelJSONBody,
-  RESTPostAPIChannelInviteJSONBody,
-  RESTPostAPIChannelThreadsJSONBody,
-  RESTPostAPIChannelWebhookJSONBody,
-  Snowflake,
+import {
+  type APIGuildForumTag,
+  type APIOverwrite,
+  type APIThreadMetadata,
+  type ChannelType,
+  OverwriteType,
+  type RESTGetAPIChannelMessagesPinsResult,
+  type RESTGetAPIChannelMessagesQuery,
+  type RESTPatchAPIChannelJSONBody,
+  type RESTPostAPIChannelInviteJSONBody,
+  type RESTPostAPIChannelThreadsJSONBody,
+  type RESTPostAPIChannelWebhookJSONBody,
+  Routes,
+  type Snowflake,
 } from 'discord-api-types/v10';
-import { PermissionsBitField } from '#/utils/bit-field.js';
+import { type BitField, PermissionsBitField } from '#/utils/bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import type { PartialGuildMember } from './guild-member.js';
 import { Invite } from './invite.js';
 import { Message } from './message.js';
 import { Resource } from './resource.js';
+import { PartialRole } from './role.js';
 import { ThreadMember } from './thread-member.js';
-import type { User } from './user.js';
-import { Webhook } from './webhook.js';
+import type { PartialUser, User } from './user.js';
+import { PartialWebhook, Webhook } from './webhook.js';
 
 export namespace PartialChannel {
   export type Data = Pick<Channel.Data, 'id'> & Partial<Channel.Data>;
@@ -148,6 +154,19 @@ export class PartialChannel<
     );
   }
 
+  // Up to 50 at a time, from the last pinned
+  async fetchPins({ before, limit }: Channel.PinsOptions = {}) {
+    const query = makeURLSearchParams({ before: before?.toISOString(), limit });
+    const { items } = (await this.client.rest.get(Routes.channelMessagesPins(this.id), {
+      query,
+    })) as RESTGetAPIChannelMessagesPinsResult;
+
+    return items.map(({ message, pinned_at }) => ({
+      message: new Message(this.client, { ...message, guild_id: this.guildId }),
+      pinnedAt: new Date(pinned_at),
+    }));
+  }
+
   async fetchInvites() {
     const invites = await this.client.api.channels.getInvites(this.id);
     return new Collection(invites.map((data) => [data.code, new Invite(this.client, data)]));
@@ -235,6 +254,35 @@ export class PartialChannel<
     return new Webhook(this.client, data);
   }
 
+  // Sends what this announcement channel publishes to another channel too, through a webhook
+  async follow(into: Channel.Resolvable, reason?: string) {
+    const target = this.client.channels.resolveId(into);
+    const { webhook_id: id } = await this.client.api.channels //
+      .followAnnouncements(this.id, target, { reason });
+    return new PartialWebhook(this.client, { id });
+  }
+
+  // Replaces what was set for them. Anything in neither list is as it is for the rest of the guild
+  async setPermissions(
+    target: Channel.PermissionTarget,
+    { allow = [], deny = [] }: Channel.PermissionOptions,
+    reason?: string,
+  ) {
+    const type = target instanceof PartialRole ? OverwriteType.Role : OverwriteType.Member;
+    const body = {
+      type,
+      allow: PermissionsBitField.resolve(allow).toString(),
+      deny: PermissionsBitField.resolve(deny).toString(),
+    };
+
+    await this.client.api.channels.editPermissionOverwrite(this.id, target.id, body, { reason });
+  }
+
+  async clearPermissions(target: Snowflake | Channel.PermissionTarget, reason?: string) {
+    const id = typeof target === 'string' ? target : target.id;
+    await this.client.api.channels.deletePermissionOverwrite(this.id, id, { reason });
+  }
+
   async deleteMessages(messages: readonly Message.Resolvable[], reason?: string) {
     const ids = messages.map((message) => (typeof message === 'string' ? message : message.id));
     await this.client.api.channels.bulkDeleteMessages(this.id, ids, { reason });
@@ -276,10 +324,22 @@ export namespace Channel {
   }
   export type Resolvable = Snowflake | PartialChannel;
   export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody>;
+  export type PermissionTarget = PartialRole | PartialGuildMember | PartialUser;
+
+  export interface PermissionOptions {
+    allow?: BitField.Resolvable<bigint>;
+    deny?: BitField.Resolvable<bigint>;
+  }
+
   export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;
   export type PostOptions = Payload.Body<Omit<StartForumThreadOptions, 'message'>> & {
     message: Message.With<StartForumThreadOptions['message']>;
   };
+
+  export interface PinsOptions {
+    before?: Date;
+    limit?: number;
+  }
 
   export interface ArchivedThreadsOptions {
     isPrivate?: boolean;

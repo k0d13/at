@@ -191,6 +191,27 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return this.client.channels['~add'](data);
   }
 
+  // Only the ones that move need to be given
+  async moveChannels(moves: readonly Guild.ChannelMove[], reason?: string) {
+    const body = moves.map(({ channel, position, parent, syncPermissions }) => ({
+      id: this.client.channels.resolveId(channel),
+      position,
+      parent_id: parent && this.client.channels.resolveId(parent),
+      lock_permissions: syncPermissions,
+    }));
+    await this.client.api.guilds.setChannelPositions(this.id, body, { reason });
+  }
+
+  async moveRoles(moves: readonly Guild.RoleMove[], reason?: string) {
+    const body = moves.map(({ role, position }) => ({
+      id: typeof role === 'string' ? role : role.id,
+      position,
+    }));
+
+    const roles = await this.client.api.guilds.setRolePositions(this.id, body, { reason });
+    if (this.complete()) this.roles['~replace'](roles);
+  }
+
   async createRole(options: Role.Options = {}, reason?: string): Promise<PartialRole> {
     const data = await this.client.api.guilds //
       .createRole(this.id, Role['~body'](options), { reason });
@@ -233,6 +254,18 @@ export namespace Guild {
   export type Resolvable = Snowflake | PartialGuild;
   export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
   export type ChannelOptions = Payload.Write<RESTPostAPIGuildChannelJSONBody>;
+  export interface ChannelMove {
+    channel: Channel.Resolvable;
+    position?: number;
+    // A category to put it in, or null to take it out of one
+    parent?: Channel.Resolvable | null;
+    syncPermissions?: boolean;
+  }
+  export interface RoleMove {
+    role: Role.Resolvable;
+    position: number;
+  }
+
   export type BanOptions = Payload.Body<Pick<RESTPutAPIGuildBanJSONBody, 'delete_message_seconds'>>;
 }
 
