@@ -1,5 +1,5 @@
 ---
-'@bitzer/gateway': minor
+'@athere/gateway': minor
 ---
 
 Receive events over the gateway, with sharding and automatic reconnects

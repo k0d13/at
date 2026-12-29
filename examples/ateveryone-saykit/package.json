@@ -1,0 +1,28 @@
+{
+  "name": "@ateveryone/saykit-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "extract": "saykit extract",
+    "build": "tsdown",
+    "start": "wrangler dev --tunnel --env-file ../.env",
+    "register": "tsdown && ateveryone deploy dist/index.mjs --env-file ../.env"
+  },
+  "dependencies": {
+    "@ateveryone/saykit": "workspace:^",
+    "@athere/http": "workspace:^",
+    "@discordjs/formatters": "^0.6.2",
+    "ateveryone": "workspace:^",
+    "athere": "workspace:^",
+    "discord-api-types": "^0.38.65",
+    "saykit": "^0.14.1"
+  },
+  "devDependencies": {
+    "@saykit/config": "^0.14.1",
+    "@saykit/format-json": "^0.14.1",
+    "@saykit/transform-js": "^0.14.1",
+    "unplugin-saykit": "^0.14.1",
+    "wrangler": "^4.177.0"
+  }
+}

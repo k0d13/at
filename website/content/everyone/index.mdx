@@ -1,0 +1,68 @@
+---
+title: Introduction
+description: 'What @everyone is, and when to use it'
+---
+
+@everyone is for what your bot does. Each command, button and event is a class, and the app finds the right one to run:
+
+```ts
+class Hi extends Command {
+  name = 'hi';
+  description = 'Say hi';
+
+  async run(interaction: Command.Interaction<Hi>) {
+    await interaction.reply(`Hi ${interaction.user}`);
+  }
+}
+```
+
+- **Types from your class.** Options, state and modal fields are typed from where you wrote them.
+- **Buttons that remember.** What a button is for travels [inside it](/everyone/actions#state), so there is no database to set up.
+- **One command to register.** `ateveryone deploy` tells Discord about everything in your app.
+- **Runs anywhere.** Cloudflare Workers, Vercel, Bun, Deno and Node, over HTTP or the gateway.
+
+<Callout type="warn">
+  It is early, and not on npm yet. Until then, [clone the
+  repository](https://github.com/k0d13/bitzer-maclary) and try it in its
+  [examples](/everyone/examples). Anything can change.
+</Callout>
+
+## Packages
+
+| Package              | What it has                                             |
+| -------------------- | ------------------------------------------------------- |
+| `ateveryone`         | The app, commands and everything around them, and a CLI |
+| `@ateveryone/saykit` | [Translations](/everyone/translations), with SayKit     |
+
+In code it is `ateveryone`, as npm keeps `@` for scopes. You also need `discord-api-types`, for enums such as `ButtonStyle`, and an ES module project.
+
+## The client underneath
+
+An app runs on a client from [@here](/here). That is what `interaction`, `guild` and `channel` come from, so its docs have what you can do with them, such as [messages](/here/messages) and [members](/here/members). `athere` is installed beside `ateveryone`, with a plugin for where events come from.
+
+For a script, or a bot with one or two commands, @here by itself may be all you need.
+
+## Where to next?
+
+<Cards>
+  <Card
+    title="Quickstart"
+    href="/everyone/quickstart"
+    description="Make a bot with a command and a button."
+  />
+  <Card
+    title="Commands"
+    href="/everyone/commands"
+    description="Options, autocomplete and subcommands."
+  />
+  <Card
+    title="Actions"
+    href="/everyone/actions"
+    description="Buttons, select menus and what they remember."
+  />
+  <Card
+    title="Examples"
+    href="/everyone/examples"
+    description="A bot to run for each big feature."
+  />
+</Cards>

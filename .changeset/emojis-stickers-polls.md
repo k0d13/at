@@ -1,5 +1,5 @@
 ---
-'bitzer': minor
+'athere': minor
 ---
 
 Add custom emojis, stickers and polls

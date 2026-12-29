@@ -1,0 +1,71 @@
+---
+title: Hosting
+description: Run an app on Workers, Vercel, Bun, Deno or Node
+---
+
+| To run it on               | Use                                  |
+| -------------------------- | ------------------------------------ |
+| Cloudflare Workers         | `export default app`                 |
+| Vercel, Bun, Deno and such | `app.handle(request, { waitUntil })` |
+| Node, over HTTP            | `await app.listen(3000)`             |
+| Anything, over the gateway | `await app.start()`                  |
+
+Which of these you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/here/events#which-one-you-need).
+
+You can change your mind later, as commands and events stay the same.
+
+## Cloudflare Workers
+
+```ts
+export default app;
+```
+
+Turn on `nodejs_compat`, and give the app a function that makes a client, not a client. Requests on Workers cannot wait on each other, so a shared client loses calls.
+
+## Vercel
+
+```ts title="api/discord.ts"
+import { waitUntil } from '@vercel/functions';
+import app from '../src/app.ts';
+
+export const POST = (request: Request) => app.handle(request, { waitUntil });
+```
+
+## Bun and Deno
+
+Both serve requests as they are, and stay on, so `waitUntil` only has to catch errors:
+
+```ts
+const context = { waitUntil: (work: Promise<unknown>) => void work.catch(console.error) };
+
+Bun.serve({ port: 3000, fetch: (request) => app.handle(request, context) });
+```
+
+With Deno, it is `Deno.serve((request) => app.handle(request, context))`.
+
+## Node
+
+Over HTTP, `listen` serves the app with nothing in front of it:
+
+```ts
+await app.listen(3000);
+```
+
+## Over the gateway
+
+Give the client the [`Gateway`](/here/gateway) plugin, and start the app:
+
+```ts
+client.on(Gateway.Events.Error, console.error);
+await app.start();
+```
+
+In a [Durable Object](/here/durable-objects), call `app.start()` where @here would call `connect()`.
+
+## A few gateway events
+
+With [`RelayedEvents`](/here/relay), a serverless app gets the gateway events you pick. An `Event` class works the same for them.
+
+## Several plugins on one address
+
+`app.handle` gives each request to the plugin it is for, so interactions, webhook events and relayed events can share a URL.

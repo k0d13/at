@@ -1,0 +1,59 @@
+---
+title: Writing a plugin
+description: Bring your own events to a client
+---
+
+A plugin says which events it adds and which env variables it needs, and a client with it has both. `setup` is called as the client is made:
+
+```ts
+import { type Client, Plugin } from 'athere';
+
+type Events = { tick: [at: Date] };
+
+export class Ticker extends Plugin<Events> {
+  #client?: Client<readonly Plugin<Events>[]>;
+
+  setup(client: Client<readonly Plugin<Events>[]>) {
+    this.#client = client;
+  }
+
+  override async connect() {
+    setInterval(() => void this.#client?.emit('tick', new Date()), 60_000);
+  }
+}
+```
+
+A plugin that keeps something open has `connect`, as here. One that gets requests has `handle`, and `accepts` to say which are its own when several share a URL.
+
+Use it like any other. The client now has a `tick` event, with its type:
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Ticker()],
+});
+
+client.on('tick', (at) => console.log(at.toISOString()));
+await client.plugin(Ticker).connect();
+```
+
+## Needing a variable
+
+The second type says which `env` variables a plugin needs. A client cannot be made without them:
+
+```ts
+export class Votes extends Plugin<{ vote: [userId: string] }, 'votesSecret'> {}
+```
+
+## Getting requests
+
+| Method                     | What it is for                                                          |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `handle(request, context)` | Answers a request. Check who sent it first                              |
+| `accepts(data)`            | Says whether a request's body is for this plugin, so it can share a URL |
+
+Pass work that carries on after the response to `context.waitUntil`, or a serverless host cuts it off. `client.emit` waits for every listener, so it is what to pass.
+
+## With @everyone
+
+In an [app](/everyone/app), `app.start()` calls `connect` on every plugin that has it, and `app.handle` finds the one whose `accepts` says yes. An `Event<Ticker>` works too.

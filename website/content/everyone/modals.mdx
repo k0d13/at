@@ -1,0 +1,68 @@
+---
+title: Modals
+description: Ask for more than fits in an option
+---
+
+A modal is a form. It opens from a command or a button, and is an [action](/everyone/actions) like the rest, so list it in `actions`.
+
+```ts
+class Rename extends Button {
+  id = 'rename';
+  label = 'Rename';
+  override state = { tag: String };
+  override actions = [RenameModal];
+
+  async run(interaction: Button.Interaction<Rename>, { tag }: Button.State<Rename>) {
+    // The second part is for anything that differs this time
+    await interaction.showModal(RenameModal.with({ tag }, { fields: { name: { value: tag } } }));
+  }
+}
+
+class RenameModal extends Modal {
+  id = 'rename-modal';
+  title = 'Rename tag';
+  override state = { tag: String };
+  fields = { name: new TextField({ label: 'New name', maxLength: 50 }) };
+
+  async run(
+    interaction: Modal.Interaction<RenameModal>,
+    { name }: Modal.Fields<RenameModal>,
+    { tag }: Modal.State<RenameModal>,
+  ) {
+    await interaction.reply(`Renamed ${tag} to ${name}`);
+  }
+}
+```
+
+`run` gets the fields first, then the state.
+
+## Fields
+
+| Class                    | What `run` gets                       |
+| ------------------------ | ------------------------------------- |
+| `TextField`              | `string`                              |
+| `StringSelectField`      | The values picked, from its `choices` |
+| `UserSelectField`        | Users                                 |
+| `RoleSelectField`        | Roles                                 |
+| `ChannelSelectField`     | Channels                              |
+| `MentionableSelectField` | Users and roles                       |
+| `FileField`              | The attachments uploaded              |
+| `CheckboxField`          | `boolean`                             |
+| `CheckboxGroupField`     | The values ticked, from its `choices` |
+| `RadioField`             | The value picked, from its `choices`  |
+| `ColorField`             | A number, as an embed takes           |
+
+Unlike options, fields have to be filled in unless `required` is `false`. For a bigger text box, set `style` to `TextInputStyle.Paragraph`.
+
+Discord has colour pickers in preview, so your bot may not be able to use that one yet.
+
+## Checking what was sent
+
+There is no way to keep a modal open, so reply with what was wrong:
+
+```ts
+if (!/^#?[\da-f]{6}$/i.test(hex)) {
+  await interaction.reply({ content: 'That is not a hex code', flags: MessageFlags.Ephemeral });
+  return;
+}
+```

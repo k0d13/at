@@ -1,0 +1,49 @@
+---
+title: Members and roles
+description: Find people in a server, and change what they have
+---
+
+```ts
+const member = await guild.members.fetch(userId);
+await member.addRole(role, 'Asked nicely');
+await member.edit({ nick: 'Biscuit' });
+```
+
+A `User` is someone on Discord, and a `GuildMember` is them in one server. `member.user` goes from one to the other.
+
+## Finding people
+
+```ts
+const [first] = (await guild.members.search('bis')).values();
+const everyone = await guild.members.fetch();
+```
+
+`search` looks at the start of usernames and nicknames, and gives one unless you set a `limit`. `fetch` with no id gets everyone, 1,000 at a time, and needs the `GuildMembers` intent turned on in the developer portal.
+
+## Names
+
+`displayName` is what Discord shows: a nickname, or else a display name, or else the username. Put a user or member in a string to mention them:
+
+```ts
+await channel.send(`Welcome ${member}`);
+```
+
+## Roles
+
+```ts
+const role = await guild.createRole({ name: 'Regulars', hoist: true });
+await member.addRole(role);
+await member.removeRole(role);
+```
+
+A bot can only give out roles below its own highest one.
+
+## Sending someone away
+
+```ts
+await member.timeout(new Date(Date.now() + 60_000), 'Calm down');
+await member.kick('Rule 3');
+await member.ban({}, 'Rule 3 again');
+```
+
+There is more in [moderation](/here/moderation).

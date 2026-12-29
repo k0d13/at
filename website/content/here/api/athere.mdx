@@ -1,0 +1,101 @@
+---
+title: athere
+description: API reference for the client and structures
+---
+
+```ts
+import { Client, Plugin } from 'athere';
+```
+
+import { TypeTable } from 'fumadocs-ui/components/type-table';
+
+## `Client`
+
+<TypeTable
+  type={{
+    env: {
+      description: 'The token, and whatever else the plugins need.',
+      type: 'Env.Variables',
+      required: true,
+    },
+    plugins: {
+      description: 'Where events come from, and other additions.',
+      type: 'Plugin[]',
+      default: '[]',
+    },
+    cache: {
+      description: 'The most of each thing to keep. Nothing is, unless asked.',
+      type: 'Client.CacheLimits',
+      default: '{}',
+    },
+  }}
+/>
+
+| Member                               | What it is                                        |
+| ------------------------------------ | ------------------------------------------------- |
+| `guilds`, `channels`, `users`        | Managers, each with `fetch` and `cache`           |
+| `api`                                | Every route Discord has, with its own names       |
+| `rest`                               | The REST client behind `api`                      |
+| `env.get(name, required?)`           | A variable it was made with                       |
+| `plugin(Class)`                      | The plugin of that class. Throws if there is none |
+| `on`, `once`, `off`, `listenerCount` | [Listening](/here/events#listening)               |
+| `emit(event, ...args)`               | Calls every listener, and waits for them          |
+| `fetchApplication()`                 | The application, with its commands and products   |
+| `fetchMe()`, `editMe(options)`       | The bot's own user                                |
+| `fetchGuilds(options?)`              | The servers it is in, up to 200 at a time         |
+| `fetchInvite(code)`                  | An invite, with member counts                     |
+| `fetchSticker(id)`                   | A sticker                                         |
+| `fetchSoundboardSounds()`            | The sounds everyone has                           |
+| `fetchWebhook(id, token?)`           | A webhook. With its token, any works              |
+
+### `Client.CacheLimits`
+
+`guilds`, `channels` and `users` are for the whole client. `roles`, `members` and `voiceStates` are for each server, and need `guilds`. See [caching](/here/caching).
+
+## `Plugin`
+
+`Plugin<Events, EnvNames>` is extended by anything that adds to a client. See [writing a plugin](/here/plugins).
+
+| Method                      | When it is called                             |
+| --------------------------- | --------------------------------------------- |
+| `setup(client)`             | As the client is made                         |
+| `connect?()`                | By `app.start()`, or by you                   |
+| `handle?(request, context)` | By `app.handle()`, or by you                  |
+| `accepts?(data)`            | By `app.handle()`, to find whose a request is |
+
+## Structures
+
+Each has a `client`, and `fetch()` to get it again. In a string, those that can be mentioned are.
+
+| Class                | Methods                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Guild`              | `edit`, `editMe`, `leave`, `ban`, `banMany`, `unban`, `prune`, `moveChannels`, `moveRoles`, `editVoiceState`, and `fetch…` and `create…` for what is in it |
+| `GuildMember`        | `edit`, `addRole`, `removeRole`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`                                                    |
+| `User`               | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                    |
+| `Message`            | `reply`, `edit`, `delete`, `react`, `removeReaction`, `clearReactions`, `fetchReactionUsers`, `pin`, `unpin`, `publish`, `startThread`, `resolveComponent` |
+| `TextChannel`        | `send`, `sendTyping`, `fetchMessage`, `fetchMessages`, `fetchPins`, `deleteMessages`                                                                       |
+| `GuildChannel`       | `edit`, `delete`, `setPermissions`, `clearPermissions`                                                                                                     |
+| `GuildForumChannel`  | `createPost`, `fetchArchivedThreads`                                                                                                                       |
+| `ThreadChannel`      | `join`, `leave`, `addMember`, `removeMember`, `fetchMembers`                                                                                               |
+| `Webhook`            | `send`, `edit`, `delete`, `fetchMessage`, `editMessage`, `deleteMessage`                                                                                   |
+| `Application`        | `edit`, `commands`, `commandsIn`, `fetchProducts`, `fetchEntitlements`, `createTestEntitlement`, `createEmoji`, `fetchEmoji`, `fetchEmojis`                |
+| `ApplicationCommand` | `edit`, `delete`                                                                                                                                           |
+
+There are also classes for roles, emojis, stickers, polls, invites, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, auto moderation rules, products, subscriptions and entitlements, and for each kind of component.
+
+## Interactions
+
+See [answering](/here/interactions#answering) for what each method does.
+
+| Class                     | Methods                                                             |
+| ------------------------- | ------------------------------------------------------------------- |
+| `CommandInteraction`      | `reply`, `deferReply`, `showModal`, `options.get`, `options.member` |
+| `ComponentInteraction`    | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal`         |
+| `ModalInteraction`        | `reply`, `deferReply`, `update`, `deferUpdate`                      |
+| `AutocompleteInteraction` | `respond`                                                           |
+
+All but `AutocompleteInteraction` have `editReply`, `deleteReply`, `fetchReply` and `followUp`.
+
+## Bit fields
+
+`PermissionsBitField`, `MessageFlagsBitField` and the others have `has(flags)` and `missing(flags)`. Wherever one is taken, so is a flag or a list of flags.

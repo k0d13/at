@@ -1,0 +1,19 @@
+{
+  "name": "@athere/interactions-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "register": "node --env-file=../.env src/register.ts",
+    "start": "wrangler dev --tunnel --env-file ../.env"
+  },
+  "dependencies": {
+    "@athere/http": "workspace:^",
+    "@discordjs/builders": "^1.16.0",
+    "athere": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

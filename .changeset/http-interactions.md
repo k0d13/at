@@ -1,5 +1,5 @@
 ---
-'@bitzer/http': minor
+'@athere/http': minor
 ---
 
 Receive interactions over HTTP, so bots can run on serverless hosts

@@ -1,0 +1,52 @@
+---
+title: Middlewares
+description: Run something around commands and actions
+---
+
+A middleware runs around a command or action. It calls `next` to carry on, and can do anything before or after that. Without calling it, nothing after it runs:
+
+```ts
+class OwnerOnly extends Middleware {
+  async run(interaction: RepliableInteraction, next: Middleware.Next) {
+    if (interaction.user.id === ownerId) return next();
+    await interaction.reply('Only my owner can use this');
+  }
+}
+
+class Restart extends Command {
+  name = 'restart';
+  override middlewares = [OwnerOnly];
+}
+```
+
+They run in the order they are listed. A new one is made for each use, so it can keep things in fields. `run` is also given the command or action that was used, as its third argument.
+
+## Order
+
+1. The app's middlewares
+2. Those of the group a command is in
+3. The command's own
+
+Each group or command runs its own in the order they are listed. Actions only get the app's and their own, not those of the command that sent them.
+
+## For the whole app
+
+An app can have middlewares too, which run around every command and action, before any of their own. Here is one that times them:
+
+```ts
+class Timer extends Middleware {
+  async run(_: RepliableInteraction, next: Middleware.Next, target: Middleware.Target) {
+    const start = Date.now();
+    await next();
+    console.log(`${target.constructor.name} took ${Date.now() - start} ms`);
+  }
+}
+
+const app = new App({ client, commands: [Ban], middlewares: [Timer] });
+```
+
+## Saying what is known
+
+A middleware can say what an interaction is known to have after it. `Middleware<{ guild: Guild }>` means `interaction.guild` is a `Guild` in every command that lists it, so `run` has no need to check.
+
+For who can use a command, see [permissions](/everyone/permissions). For limiting how often, see [cooldowns](/everyone/cooldowns).

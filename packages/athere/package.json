@@ -1,0 +1,43 @@
+{
+  "name": "athere",
+  "version": "0.0.0",
+  "description": "@here, a Discord API framework built on the discord.js core packages",
+  "keywords": [
+    "bot",
+    "discord",
+    "discord.js"
+  ],
+  "license": "MIT",
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "@discordjs/collection": "^2.1.1",
+    "@discordjs/core": "^2.8.0",
+    "@discordjs/formatters": "^0.6.2",
+    "@discordjs/rest": "^2.6.3",
+    "@sapphire/snowflake": "^4.0.1",
+    "discord-api-types": "^0.38.65"
+  }
+}

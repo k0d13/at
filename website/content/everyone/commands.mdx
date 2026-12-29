@@ -1,0 +1,105 @@
+---
+title: Commands
+description: Slash commands, subcommands and right click commands
+---
+
+A command is a class with a name, a description and something to run:
+
+```ts
+class Dice extends Command {
+  name = 'dice';
+  description = 'Roll a dice';
+  override options = {
+    sides: new IntegerOption({ description: 'How many sides, or 6', minValue: 2, maxValue: 100 }),
+  };
+
+  async run(interaction: Command.Interaction<Dice>, { sides = 6 }: Command.Options<Dice>) {
+    await interaction.reply(`You rolled ${Math.ceil(Math.random() * sides)}`);
+  }
+}
+```
+
+One of each command is made for the whole app, so do not keep anything about a single use on it.
+
+## Options
+
+An option is called what its key is, unless it has a `name`. It can be undefined unless it is `required`.
+
+| Class               | What `run` gets               |
+| ------------------- | ----------------------------- |
+| `StringOption`      | `string`                      |
+| `IntegerOption`     | `number`, a whole one         |
+| `NumberOption`      | `number`                      |
+| `BooleanOption`     | `boolean`                     |
+| `UserOption`        | `User`                        |
+| `ChannelOption`     | `Channel`                     |
+| `RoleOption`        | `PartialRole`                 |
+| `MentionableOption` | `User` or `PartialRole`       |
+| `AttachmentOption`  | An attachment, with its `url` |
+
+They take the limits Discord has, such as `minValue` for numbers, `maxLength` for text and `channelTypes` for channels. To give a fixed list, use `choices`:
+
+```ts
+new StringOption({
+  description: 'How to hug them',
+  choices: ['Gently', { name: 'Very tightly', value: 'tight' }],
+});
+```
+
+## Autocomplete
+
+Options can suggest as someone types. Middlewares do not run around this, so do not suggest anything private.
+
+```ts
+new StringOption({
+  description: 'Which colour',
+  autocomplete: (interaction, typed) => colours.filter((name) => name.startsWith(typed)),
+});
+```
+
+What is typed does not have to be one of the suggestions, so check it.
+
+Only the first 25 are shown.
+
+## Subcommands
+
+A `CommandGroup` holds subcommands, which are ordinary commands, or other groups one deep. Its middlewares run before theirs.
+
+```ts
+class Tag extends CommandGroup {
+  name = 'tag';
+  description = 'Manage tags';
+  commands = [TagShow, TagCreate];
+}
+```
+
+## Right click commands
+
+A `UserCommand` or `MessageCommand` is used by right clicking one:
+
+```ts
+class AccountAge extends UserCommand {
+  name = 'Account age';
+
+  async run(interaction: UserCommand.Interaction<AccountAge>, user: User) {
+    await interaction.reply(`${user} joined Discord on ${user.createdAt.toDateString()}`);
+  }
+}
+```
+
+A `MessageCommand` is given the message in place of the user. Their names can have spaces and capitals.
+
+## Who sees a command
+
+Discord can also keep a command to servers with `contexts`, or hide it from people with `defaultMemberPermissions`. A server's admins can change who sees it, so use a middleware too for a rule they should not change:
+
+```ts
+class Ban extends Command {
+  name = 'ban';
+  description = 'Ban someone';
+  override defaultMemberPermissions = PermissionFlagsBits.BanMembers;
+  override contexts = [InteractionContextType.Guild];
+}
+```
+
+`integrationTypes` and `nsfw` work the same way. Discord takes these for a whole command, so set them on a group and not on what is in it.

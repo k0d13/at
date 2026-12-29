@@ -1,5 +1,5 @@
 ---
-'bitzer': minor
+'athere': minor
 ---
 
 Add stages, soundboards and voice controls for members

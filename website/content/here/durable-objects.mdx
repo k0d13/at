@@ -1,0 +1,66 @@
+---
+title: Durable Objects
+description: Keep the gateway open on Cloudflare, with no server
+---
+
+`Gateway` also runs in a Cloudflare [Durable Object](https://developers.cloudflare.com/durable-objects), so there is no server to run. The object's storage is already a `store`, and listeners run in there too:
+
+```ts
+import { Gateway } from '@athere/gateway';
+import { Client } from 'athere';
+import { DurableObject } from 'cloudflare:workers';
+import { GatewayIntentBits } from 'discord-api-types/v10';
+
+export class Bot extends DurableObject {
+  client = new Client({
+    env: { token: process.env.DISCORD_TOKEN },
+    plugins: [new Gateway({ store: this.ctx.storage, intents: GatewayIntentBits.GuildMembers })],
+  });
+
+  // Not called connect, as that is something else on a Durable Object
+  async start() {
+    await this.client.plugin(Gateway).connect();
+    // An object that nothing calls is shut down after a minute or two, so this keeps it going
+    await this.ctx.storage.setAlarm(Date.now() + 30_000);
+  }
+
+  async alarm() {
+    await this.start();
+  }
+}
+
+export default {
+  async scheduled(event, env) {
+    await env.BOT.getByName('bot').start();
+  },
+};
+```
+
+A cron trigger, such as every five minutes, starts it after you deploy and again if it ever stops. The [example](https://github.com/k0d13/bitzer-maclary/tree/main/examples/athere-durable-object) has the Wrangler config for it all.
+
+- Cloudflare restarts objects now and then, and when you deploy, which is why it needs the `store`.
+- It is always on, which uses about 10,800 GB-s a day. The free plan has 13,000, so one bot fits if nothing else in your account uses much.
+- An object has 128 MB of memory, so a bot in a lot of servers is better off on one of your own.
+
+## Wrangler config
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "my-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // For process.env
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "BOT", "class_name": "Bot" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bot"] }],
+  // Starts the bot once deployed, and again if it ever stops
+  "triggers": { "crons": ["*/5 * * * *"] },
+}
+```
+
+Schedules do not run on your machine. With `wrangler dev`, open `/cdn-cgi/handler/scheduled` to start it yourself.
+
+<Callout>
+  Set the alarm after `connect()`, not before. Then a bot that Discord refuses does not try again
+  every 30 seconds.
+</Callout>
