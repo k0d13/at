@@ -9,12 +9,14 @@ import {
   type Guild,
   type GuildMember,
   GuildVoiceChannel,
+  Integration,
   Interaction,
   Message,
   PartialBan,
   PartialEmoji,
   PartialGuild,
   PartialGuildMember,
+  PartialIntegration,
   PartialInvite,
   PartialMessage,
   PartialRole,
@@ -511,6 +513,21 @@ export const handlers = {
     const user = client.users['~get']({ id: user_id });
 
     return [new PartialScheduledEvent(client, { id, guild_id }), user];
+  },
+
+  [Events.IntegrationCreate](client, { guild_id: id, ...data }): [integration: Integration] {
+    return [new Integration(client, data, client.guilds['~get']({ id }))];
+  },
+  [Events.IntegrationUpdate](client, { guild_id: id, ...data }): [integration: Integration] {
+    return [new Integration(client, data, client.guilds['~get']({ id }))];
+  },
+  [Events.IntegrationDelete](client, { guild_id: id, ...data }): [integration: PartialIntegration] {
+    return [new PartialIntegration(client, data, client.guilds['~get']({ id }))];
+  },
+
+  // Discord only says that some integration in the guild changed, not which or how
+  [Events.GuildIntegrationsUpdate](client, { guild_id: id }): [guild: Guild | PartialGuild] {
+    return [client.guilds['~get']({ id })];
   },
 
   [Events.InviteCreate](client, data): [invite: PartialInvite] {
