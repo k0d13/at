@@ -316,12 +316,12 @@ importers:
       '@bitzer/http':
         specifier: workspace:^
         version: link:../../packages/bitzer-http
-      '@maclary/cooldowns':
-        specifier: workspace:^
-        version: link:../../packages/maclary-cooldowns
       bitzer:
         specifier: workspace:^
         version: link:../../packages/bitzer
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
       maclary:
         specifier: workspace:^
         version: link:../../packages/maclary
@@ -353,9 +353,6 @@ importers:
       '@discordjs/formatters':
         specifier: ^0.6.2
         version: 0.6.2
-      '@maclary/cooldowns':
-        specifier: workspace:^
-        version: link:../../packages/maclary-cooldowns
       '@maclary/saykit':
         specifier: workspace:^
         version: link:../../packages/maclary-saykit
@@ -444,19 +441,6 @@ importers:
       bitzer:
         specifier: workspace:^
         version: link:../bitzer
-
-  packages/maclary-cooldowns:
-    dependencies:
-      discord-api-types:
-        specifier: ^0.38.65
-        version: 0.38.65
-    devDependencies:
-      bitzer:
-        specifier: workspace:^
-        version: link:../bitzer
-      maclary:
-        specifier: workspace:^
-        version: link:../maclary
 
   packages/maclary-saykit:
     dependencies:

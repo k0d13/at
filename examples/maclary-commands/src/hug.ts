@@ -1,4 +1,5 @@
-import { Command, GuildOnly, StringOption, UserOption } from 'maclary';
+import { InteractionContextType } from 'discord-api-types/v10';
+import { Command, StringOption, UserOption } from 'maclary';
 
 export class Hug extends Command {
   name = 'hug';
@@ -7,7 +8,7 @@ export class Hug extends Command {
     who: new UserOption({ description: 'Who to hug', required: true }),
     note: new StringOption({ description: 'Something to say', maxLength: 200 }),
   };
-  override preconditions = [GuildOnly];
+  override contexts = [InteractionContextType.Guild];
 
   async run(interaction: Command.Interaction<Hug>, { who, note }: Command.Options<Hug>) {
     await interaction.reply(`${interaction.user} hugs ${who}${note ? `: ${note}` : ''}`);

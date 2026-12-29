@@ -1,7 +1,7 @@
 {
   "name": "maclary",
   "version": "0.0.0",
-  "description": "Discord bot framework for commands, actions and preconditions, built on bitzer",
+  "description": "Discord bot framework for commands, actions and middlewares, built on bitzer",
   "keywords": [
     "bot",
     "discord",
