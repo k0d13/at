@@ -44,15 +44,18 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 ## What it prints
 
-It lists every command, with `+` for new ones and `-` for ones that go:
+It lists every command, with `+` for new ones, `~` for ones that changed and `-` for ones that go:
 
 ```
 Biscuit, in every server
   + /hug
-    /cookie
+  ~ /cookie
+    /bake
   - /old
-Registered 2 commands
+Registered 3 commands
 ```
+
+A change is to anything Discord is told, such as a description, an option or a translation. One with a new name is listed as a new command, and the old one as gone.
 
 A [linked role](/everyone/linked-roles) has a line for each thing it can ask for, such as `+ Cookies (linked role)`. Discord only takes those everywhere, so they are left out with `--guild`.
 

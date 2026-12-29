@@ -2,8 +2,10 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { styleText } from 'node:util';
 import { Command } from '@commander-js/extra-typings';
-import { ApplicationCommandType } from 'discord-api-types/v10';
+import { Payload } from 'atsomeone';
+import { ApplicationCommandType, ApplicationIntegrationType } from 'discord-api-types/v10';
 import { AppFile } from './app-file.js';
+import { Registration } from './registration.js';
 import { WranglerConfig } from './wrangler-config.js';
 
 export const deploy = new Command('deploy')
@@ -45,21 +47,41 @@ export const deploy = new Command('deploy')
       const hasLinkedRole = linkedRole !== undefined && !guild;
       const requirement = ({ name }: { name: string }) => `${name} (linked role)`;
 
-      const after = commands.map(label);
-      const before = (await manager.fetch())
+      // What Discord uses for a command that does not say
+      const installs = application['~data'].integration_types_config;
+      const integration_types = installs
+        ? Object.keys(installs).map(Number)
+        : [ApplicationIntegrationType.GuildInstall];
+      // These do nothing on a command in one server
+      const ignored = guild && { contexts: undefined, integration_types: undefined };
+
+      const after = new Map<string, object>();
+      for (const command of commands) {
+        const types = command.integration_types ?? integration_types;
+        after.set(label(command), { ...command, integration_types: types, ...ignored });
+      }
+
+      const before = new Map<string, object>();
+      for (const command of (await manager.fetch()).values()) {
         // Setting commands leaves this one alone
-        .filter((command) => command.type !== ApplicationCommandType.PrimaryEntryPoint)
-        .map(label);
+        if (command.type === ApplicationCommandType.PrimaryEntryPoint) continue;
+        before.set(label(command), { ...command['~data'], ...ignored });
+      }
 
       if (hasLinkedRole) {
-        after.push(...linkedRole.map(requirement));
-        before.push(...(await application.fetchRoleConnectionMetadata()).map(requirement));
+        for (const item of linkedRole) after.set(requirement(item), item);
+        for (const item of await application.fetchRoleConnectionMetadata())
+          before.set(requirement(item), Payload.write<object>(item));
       }
 
       console.log(`${application.name}, ${guild ? `in server ${guild}` : 'in every server'}`);
-      for (const name of new Set([...after, ...before])) {
-        if (!before.includes(name)) console.log(styleText('green', `  + ${name}`));
-        else if (!after.includes(name)) console.log(styleText('red', `  - ${name}`));
+      for (const name of new Set([...after.keys(), ...before.keys()])) {
+        const ours = after.get(name);
+        const theirs = before.get(name);
+        if (!theirs) console.log(styleText('green', `  + ${name}`));
+        else if (!ours) console.log(styleText('red', `  - ${name}`));
+        else if (!Registration.isSame(ours, theirs))
+          console.log(styleText('yellow', `  ~ ${name}`));
         else console.log(`    ${name}`);
       }
 

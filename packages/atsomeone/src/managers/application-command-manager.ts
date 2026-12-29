@@ -50,9 +50,11 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
       return this['~add'](data);
     }
 
+    // Discord leaves out localizations unless asked
+    const query = { with_localizations: true };
     const commands = guildId
-      ? await applicationCommands.getGuildCommands(id, guildId)
-      : await applicationCommands.getGlobalCommands(id);
+      ? await applicationCommands.getGuildCommands(id, guildId, query)
+      : await applicationCommands.getGlobalCommands(id, query);
 
     return this.#collect(commands);
   }
