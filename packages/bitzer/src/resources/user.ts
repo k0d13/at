@@ -2,7 +2,7 @@ import { userMention } from '@discordjs/formatters';
 import { calculateUserDefaultAvatarIndex, type ImageURLOptions } from '@discordjs/rest';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
-import { UserFlagsBitField } from '#/utils/bit-field.js';
+import { UserFlagsBitField } from '#/utils/bit-fields/user-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import type { Message } from './message.js';
 import { Resource } from './resource.js';

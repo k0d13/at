@@ -1,7 +1,7 @@
 import type { ModalInteraction, Payload } from 'bitzer';
 import type { APIModalInteractionResponseCallbackData } from 'discord-api-types/v10';
 import { Action } from './action.js';
-import type { Field } from './field.js';
+import type { Field } from './fields/field.js';
 
 export namespace Modal {
   // What run is given, for a modal to say with its own class

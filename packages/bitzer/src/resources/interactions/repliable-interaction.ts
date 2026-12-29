@@ -4,7 +4,8 @@ import type {
   EditInteractionResponseOptions,
 } from '@discordjs/core/http-only';
 import type { MessageFlags, Snowflake } from 'discord-api-types/v10';
-import { type BitField, MessageFlagsBitField } from '#/utils/bit-field.js';
+import type { BitField } from '#/utils/bit-fields/bit-field.js';
+import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Message } from '../message.js';
 import { Interaction } from './interaction.js';
 

@@ -19,7 +19,8 @@ import {
   Routes,
   type Snowflake,
 } from 'discord-api-types/v10';
-import { type BitField, PermissionsBitField } from '#/utils/bit-field.js';
+import type { BitField } from '#/utils/bit-fields/bit-field.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import type { PartialGuildMember } from './guild-member.js';
 import { Invite } from './invite.js';

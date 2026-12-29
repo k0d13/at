@@ -2,24 +2,22 @@ import { type APIMessageComponent, ComponentType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { ActionRowComponent } from './action-row-component.js';
 import { ButtonComponent } from './button-component.js';
+import { ChannelSelectComponent } from './channel-select-component.js';
 import { CollapsibleComponent } from './collapsible-component.js';
 import { Component } from './component.js';
 import { ContainerComponent } from './container-component.js';
 import { FileComponent } from './file-component.js';
 import { MediaGalleryComponent } from './media-gallery-component.js';
+import { MentionableSelectComponent } from './mentionable-select-component.js';
 import { MenuActionItemComponent } from './menu-action-item-component.js';
 import { OverflowMenuComponent } from './overflow-menu-component.js';
+import { RoleSelectComponent } from './role-select-component.js';
 import { SectionComponent } from './section-component.js';
-import {
-  ChannelSelectComponent,
-  MentionableSelectComponent,
-  RoleSelectComponent,
-  StringSelectComponent,
-  UserSelectComponent,
-} from './select-component.js';
 import { SeparatorComponent } from './separator-component.js';
+import { StringSelectComponent } from './string-select-component.js';
 import { TextDisplayComponent } from './text-display-component.js';
 import { ThumbnailComponent } from './thumbnail-component.js';
+import { UserSelectComponent } from './user-select-component.js';
 
 export namespace Components {
   export interface Types {

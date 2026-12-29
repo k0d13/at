@@ -5,7 +5,7 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { GuildMemberFlagsBitField } from '#/utils/bit-field.js';
+import { GuildMemberFlagsBitField } from '#/utils/bit-fields/guild-member-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import type { Guild, PartialGuild } from './guild.js';
 import { Resource } from './resource.js';
