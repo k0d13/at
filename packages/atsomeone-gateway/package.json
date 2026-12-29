@@ -5,7 +5,13 @@
   "keywords": [
     "bot",
     "discord",
-    "discord.js"
+    "discord-bot",
+    "discord.js",
+    "durable-objects",
+    "gateway",
+    "typescript",
+    "voice",
+    "websocket"
   ],
   "homepage": "https://github.com/k0d13/at/tree/main/packages/atsomeone-gateway#readme",
   "bugs": {

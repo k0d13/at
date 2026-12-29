@@ -2,9 +2,12 @@ import { ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createHighlighter } from 'shiki';
+import { JsonLd } from '@/components/json-ld';
 import { Wordmark } from '@/components/logo';
 import { Mention, withMentions } from '@/components/mention';
-import type { Name } from '@/lib/frameworks';
+import { frameworks, type Name, names } from '@/lib/frameworks';
+import { createMetadata, siteName, siteUrl } from '@/lib/site';
+import { homeImage } from '@/lib/source';
 
 const HERE_EXAMPLE = `const { InteractionCreate } = Interactions.Events;
 
@@ -61,9 +64,17 @@ const comparison = [
 
 const highlighter = await createHighlighter({ themes: ['github-dark'], langs: ['ts'] });
 
+const description =
+  'Make Discord bots in TypeScript, serverless or on a server. @someone is a typed Discord API client, and @everyone makes each command and button a class.';
+
 export const metadata: Metadata = {
-  title: '@someone and @everyone',
-  description: 'Two Discord frameworks for TypeScript, serverless first.',
+  ...createMetadata({
+    title: 'Discord bot frameworks for TypeScript - @someone and @everyone',
+    description,
+    url: '/',
+    image: homeImage.url,
+  }),
+  keywords: [...new Set(names.flatMap((name) => frameworks[name].keywords))],
 };
 
 function Example({ code }: { code: string }) {
@@ -84,6 +95,15 @@ function Example({ code }: { code: string }) {
 export default function HomePage() {
   return (
     <div>
+      <JsonLd
+        data={{
+          '@type': 'WebSite',
+          name: siteName,
+          alternateName: ['atsomeone', 'ateveryone'],
+          description,
+          url: siteUrl.href,
+        }}
+      />
       <section className="mx-auto w-full max-w-[76rem] space-y-3 px-4 py-12 sm:px-6 lg:px-10 lg:py-14">
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Two Discord frameworks for TypeScript

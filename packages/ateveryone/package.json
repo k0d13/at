@@ -4,8 +4,15 @@
   "description": "@everyone, a Discord bot framework for commands, actions and middlewares, built on @someone",
   "keywords": [
     "bot",
+    "cloudflare-workers",
     "discord",
-    "discord.js"
+    "discord-bot",
+    "discord-bot-framework",
+    "discord.js",
+    "framework",
+    "serverless",
+    "slash-commands",
+    "typescript"
   ],
   "homepage": "https://github.com/k0d13/at/tree/main/packages/ateveryone#readme",
   "bugs": {

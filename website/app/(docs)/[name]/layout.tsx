@@ -1,6 +1,5 @@
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { ArrowRight } from 'lucide-react';
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Icon, Wordmark } from '@/components/logo';
@@ -64,12 +63,4 @@ export default async function Layout({ children, params }: LayoutProps<'/[name]'
       {children}
     </DocsLayout>
   );
-}
-
-export async function generateMetadata({ params }: LayoutProps<'/[name]'>): Promise<Metadata> {
-  const { name } = await params;
-  if (!isName(name)) return {};
-  const { title } = frameworks[name];
-
-  return { title: { template: `%s - ${title}`, default: title } };
 }

@@ -1,4 +1,4 @@
-import type { Root } from 'fumadocs-core/page-tree';
+import { flattenTree, type Root } from 'fumadocs-core/page-tree';
 import { type InferPageType, loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
@@ -7,13 +7,20 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 import { withMentions } from '@/components/mention';
 import { frameworks, type Name } from './frameworks';
 import { rehypeMentions } from './mentions';
+import { siteUrl } from './site';
 
 // You can customise Zod schemas for frontmatter and `meta.json` here
 // see https://fumadocs.dev/docs/mdx/collections
+const text = pageSchema.shape.title.unwrap();
+
 const docs = defineDocs({
   dir: 'content',
   docs: {
-    schema: pageSchema,
+    schema: pageSchema.extend({
+      // For search results, where a page is seen without the others around it
+      metaTitle: text,
+      metaDescription: text,
+    }),
     mdxOptions: applyMdxPreset({ rehypePlugins: [rehypeMentions] }),
   },
   meta: {
@@ -46,8 +53,16 @@ export function getTree(name: Name): Root {
   return { $id: name, name: frameworks[name].title, children: folder.children };
 }
 
+/** The pages of one framework, in the order of its sidebar. */
+export function getPages(name: Name) {
+  const pages = new Map(source.getPages().map((page) => [page.url, page]));
+  return flattenTree(getTree(name).children).map(({ url }) => pages.get(url)!);
+}
+
+export const homeImage = { segments: ['image.png'], url: '/og/image.png' };
+
 export function getPageImage(page: InferPageType<typeof source>) {
-  const segments = [...page.slugs, 'image.webp'];
+  const segments = [...page.slugs, 'image.png'];
 
   return {
     segments,
@@ -58,7 +73,11 @@ export function getPageImage(page: InferPageType<typeof source>) {
 export async function getLLMText(page: InferPageType<typeof source>) {
   const processed = await page.data.getText('processed');
 
-  return `# ${page.data.title}
+  const { title } = frameworks[page.slugs[0] as Name];
+
+  return `# ${page.data.title} - ${title}
+
+${new URL(page.url, siteUrl)}
 
 ${processed}`;
 }

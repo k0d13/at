@@ -46,7 +46,7 @@ export default {
 
 In the developer portal, set its address as the Interactions Endpoint URL. Discord tries it before saving, so it has to be running.
 
-It needs a `waitUntil` from wherever it runs, which on Workers is `ctx`. See [where it runs](../../website/content/someone/http.mdx) for the others.
+It needs a `waitUntil` from wherever it runs, which on Workers is `ctx`. See [where it runs](../../website/content/someone/http-interactions.mdx) for the others.
 
 ## Webhook events
 
@@ -99,4 +99,4 @@ Each plugin takes requests at any address, so they can share one. To give one it
 
 ## Documentation
 
-[HTTP interactions](../../website/content/someone/http.mdx) · [Webhook events](../../website/content/someone/webhook-events.mdx) · [OAuth2](../../website/content/someone/oauth2.mdx) · [Linked roles](../../website/content/someone/linked-roles.mdx) · [API reference](../../website/content/someone/api/http.mdx) · [Example](../../examples/atsomeone-interactions)
+[HTTP interactions](../../website/content/someone/http-interactions.mdx) · [Webhook events](../../website/content/someone/webhook-events.mdx) · [OAuth2](../../website/content/someone/oauth2.mdx) · [Linked roles](../../website/content/someone/linked-roles.mdx) · [API reference](../../website/content/someone/api/http.mdx) · [Example](../../examples/atsomeone-interactions)

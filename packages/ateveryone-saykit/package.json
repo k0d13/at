@@ -6,8 +6,12 @@
     "ateveryone",
     "bot",
     "discord",
+    "discord-bot",
     "i18n",
-    "saykit"
+    "localization",
+    "saykit",
+    "translation",
+    "typescript"
   ],
   "homepage": "https://github.com/k0d13/at/tree/main/packages/ateveryone-saykit#readme",
   "bugs": {

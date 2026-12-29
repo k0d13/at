@@ -1,38 +1,32 @@
-import { generate as DefaultImage } from 'fumadocs-ui/og/takumi';
 import { notFound } from 'next/navigation';
 import { ImageResponse } from 'takumi-js/response';
-import { Icon } from '@/components/logo';
+import { HomeImage, PageImage } from '@/components/social-image';
 import { isName } from '@/lib/frameworks';
-import { getPageImage, source } from '@/lib/source';
+import { imageSize } from '@/lib/site';
+import { getPageImage, homeImage, source } from '@/lib/source';
 
 export const revalidate = false;
 
 export async function GET(_req: Request, { params }: RouteContext<'/og/[...slug]'>) {
   const { slug } = await params;
+  // Not every app that shows links can show WebP
+  const options = { ...imageSize, format: 'png' } as const;
+  if (slug.join('/') === homeImage.segments.join('/')) {
+    return new ImageResponse(<HomeImage />, options);
+  }
+
   const page = source.getPage(slug.slice(0, -1));
   const [name] = slug;
   if (!page || !isName(name)) notFound();
 
+  const { title = '', description } = page.data;
   return new ImageResponse(
-    <DefaultImage
-      title={page.data.title}
-      description={page.data.description}
-      icon={<Icon name={name} width={64} height={64} />}
-      site={name}
-      primaryColor={name === 'someone' ? 'rgba(255,197,61,0.3)' : 'rgba(92,200,255,0.3)'}
-      primaryTextColor={name === 'someone' ? '#ffc53d' : '#5cc8ff'}
-    />,
-    {
-      width: 1200,
-      height: 630,
-      format: 'webp',
-    },
+    <PageImage name={name} title={title} description={description} />,
+    options,
   );
 }
 
 export function generateStaticParams() {
-  return source.getPages().map((page) => ({
-    lang: page.locale,
-    slug: getPageImage(page).segments,
-  }));
+  const images = [homeImage, ...source.getPages().map(getPageImage)];
+  return images.map(({ segments }) => ({ slug: segments }));
 }

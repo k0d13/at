@@ -3,9 +3,15 @@
   "version": "0.0.0",
   "description": "@someone, a Discord API framework built on the discord.js core packages",
   "keywords": [
+    "api",
     "bot",
+    "cloudflare-workers",
     "discord",
-    "discord.js"
+    "discord-api",
+    "discord-bot",
+    "discord.js",
+    "serverless",
+    "typescript"
   ],
   "homepage": "https://github.com/k0d13/at/tree/main/packages/atsomeone#readme",
   "bugs": {

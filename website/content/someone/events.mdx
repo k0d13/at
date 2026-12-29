@@ -1,6 +1,8 @@
 ---
 title: Events
 description: Listen for things, wherever they come from
+metaTitle: 'Listen for Discord events in TypeScript'
+metaDescription: 'Listen for Discord events with the same client.on, whether they come over HTTP, webhooks, the gateway or a relay. See which one your bot needs.'
 ---
 
 The client gets events from plugins. `client.on` is the same for all of them, so a listener does not care which one is behind it.
@@ -23,12 +25,12 @@ A client only has the events of its plugins, so TypeScript stops you listening f
 
 ## Which one you need
 
-| Plugin                                     | From                             | For                                     |
-| ------------------------------------------ | -------------------------------- | --------------------------------------- |
-| [`Interactions`](/someone/http)            | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
-| [`WebhookEvents`](/someone/webhook-events) | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
-| [`Gateway`](/someone/gateway)              | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
-| [`RelayedEvents`](/someone/relay)          | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
+| Plugin                                       | From                             | For                                     |
+| -------------------------------------------- | -------------------------------- | --------------------------------------- |
+| [`Interactions`](/someone/http-interactions) | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
+| [`WebhookEvents`](/someone/webhook-events)   | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
+| [`Gateway`](/someone/gateway)                | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
+| [`RelayedEvents`](/someone/relay)            | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
 
 Each has the names of its events, such as `Gateway.Events`. Several can be on one client.
 
@@ -78,4 +80,4 @@ It depends on the plugin, as each has someone else to tell:
 | `Gateway`       | `Gateway.Events.Error` is emitted, or the process stops if nothing listens for it    |
 | `RelayedEvents` | `waitUntil` is given the error, and the event is not sent again                      |
 
-To write a plugin of your own, see the [guide](/someone/plugins).
+To write a plugin of your own, see the [guide](/someone/custom-plugins).

@@ -1,6 +1,8 @@
 ---
 title: Tasks
 description: Run something on a schedule
+metaTitle: 'Scheduled tasks for Discord bots'
+metaDescription: 'Run Discord bot tasks on a cron schedule in TypeScript, on your own server, with Cloudflare Workers cron triggers or on Vercel.'
 ---
 
 A `Task` runs by itself, such as every minute or every morning. It says when, as a [cron expression](https://crontab.guru), and has a `client` to do things with:
@@ -60,7 +62,7 @@ Exporting the app is enough for the code, but Cloudflare has to know the schedul
 }
 ```
 
-Cloudflare says nothing about a task that is not listed. [`ateveryone deploy`](/everyone/registering) does, if it is run from the folder with the config.
+Cloudflare says nothing about a task that is not listed. [`ateveryone deploy`](/everyone/command-registration) does, if it is run from the folder with the config.
 
 Schedules do not run on your machine. With `wrangler dev`, open this to run a task yourself, with its schedule at the end:
 

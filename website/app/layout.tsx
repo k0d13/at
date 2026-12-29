@@ -1,11 +1,18 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
+import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import Search from '@/components/search';
+import { siteName, siteUrl } from '@/lib/site';
 
 const inter = Inter({
   subsets: ['latin'],
 });
+
+export const metadata: Metadata = {
+  metadataBase: siteUrl,
+  applicationName: siteName,
+};
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (

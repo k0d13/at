@@ -1,6 +1,8 @@
 ---
 title: Quickstart
 description: Make a bot that answers a command, on Cloudflare Workers
+metaTitle: 'Make a serverless Discord bot in TypeScript'
+metaDescription: 'Make a Discord bot with a slash command in TypeScript, run it on your machine, then deploy it to Cloudflare Workers with no server to look after.'
 ---
 
 You will make a bot with a `/hug` command. It runs on your machine to start with, and can be deployed as it is.
@@ -116,7 +118,7 @@ await application.commands.set([
 node --env-file=.env src/register.ts
 ```
 
-With @everyone, a command is one class, and [`ateveryone deploy`](/everyone/registering) tells Discord about it from that.
+With @everyone, a command is one class, and [`ateveryone deploy`](/everyone/command-registration) tells Discord about it from that.
 
 </Step>
 

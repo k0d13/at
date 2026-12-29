@@ -69,5 +69,5 @@ Nothing is cached unless you ask, and anything @someone does not cover is on `cl
 
 - [Quickstart](../../website/content/someone/quickstart.mdx), then [the client](../../website/content/someone/client.mdx) and [events](../../website/content/someone/events.mdx)
 - What you can do: [interactions](../../website/content/someone/interactions.mdx), [messages](../../website/content/someone/messages.mdx), [channels](../../website/content/someone/channels.mdx), [members](../../website/content/someone/members.mdx), [servers](../../website/content/someone/servers.mdx), [moderation](../../website/content/someone/moderation.mdx) and [products](../../website/content/someone/products.mdx)
-- [Caching](../../website/content/someone/caching.mdx) and [writing a plugin](../../website/content/someone/plugins.mdx)
+- [Caching](../../website/content/someone/caching.mdx) and [writing a plugin](../../website/content/someone/custom-plugins.mdx)
 - [API reference](../../website/content/someone/api/atsomeone.mdx)

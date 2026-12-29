@@ -60,7 +60,10 @@ export function Icon({ name, ...props }: { name: Name } & Omit<SVGProps<SVGSVGEl
   );
 }
 
-export function Wordmark({ name, className }: { name: Name; className?: string }) {
+export function Wordmark({
+  name,
+  ...props
+}: { name: Name } & Omit<SVGProps<SVGSVGElement>, 'name'>) {
   let x = 136;
   const word = [...name].map((letter, index) => {
     const { path, width } = letters[letter as keyof typeof letters];
@@ -70,13 +73,7 @@ export function Wordmark({ name, className }: { name: Name; className?: string }
   });
 
   return (
-    <svg
-      viewBox={`14 12 ${x - 28} 104`}
-      role="img"
-      aria-label={`@${name}`}
-      className={className}
-      {...pen}
-    >
+    <svg viewBox={`12 12 ${x - 26} 104`} role="img" aria-label={`@${name}`} {...pen} {...props}>
       <Mark name={name} />
       {word}
     </svg>

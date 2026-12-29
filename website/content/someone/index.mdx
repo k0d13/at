@@ -1,6 +1,8 @@
 ---
 title: Introduction
 description: 'What @someone is, and when to use it'
+metaTitle: '@someone, a Discord API framework for TypeScript'
+metaDescription: '@someone (atsomeone on npm) is a typed Discord client for TypeScript. Take events over HTTP, webhooks or the gateway, serverless or on a server of your own.'
 ---
 
 @someone talks to Discord. It has a client, and a class for everything Discord sends. You listen for something, then do something about it:
@@ -30,7 +32,7 @@ It runs on this same client, and makes each command, button and event a class. Y
 | Package              | What it has                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `atsomeone`          | The client, and everything Discord sends                                                                    |
-| `@atsomeone/http`    | [Interactions](/someone/http) and [webhook events](/someone/webhook-events), as requests                    |
+| `@atsomeone/http`    | [Interactions](/someone/http-interactions) and [webhook events](/someone/webhook-events), as requests       |
 | `@atsomeone/gateway` | [The gateway](/someone/gateway), [voice](/someone/voice), and a [relay](/someone/relay) to a serverless bot |
 
 In code it is `atsomeone`, as npm keeps `@` for scopes. You also need `discord-api-types`, for enums such as `ChannelType`, and an ES module project.

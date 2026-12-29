@@ -1,6 +1,8 @@
 ---
 title: Events
 description: A class for each thing to listen for
+metaTitle: 'Discord event classes'
+metaDescription: 'Handle Discord events as TypeScript classes, such as welcoming new members, from the gateway, a relay or webhooks.'
 ---
 
 An `Event` says which plugin it comes from. Its name has to be `readonly`, for TypeScript to know what `run` is given. An app only takes a client that has every event it uses. Not every event has something with a `client` on it, so the event itself has one, as `this.client`.

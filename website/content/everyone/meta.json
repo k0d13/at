@@ -18,7 +18,7 @@
     "linked-roles",
     "extensions",
     "---Deployment---",
-    "registering",
+    "command-registration",
     "hosting",
     "---API reference---",
     "...api"

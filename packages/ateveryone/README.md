@@ -15,7 +15,7 @@
 - [Middlewares](../../website/content/everyone/middlewares.mdx), which run around commands and actions
 - [Linked roles](../../website/content/everyone/linked-roles.mdx), for servers to give to people who link their account
 - [Extensions](../../website/content/everyone/extensions.mdx), which change a whole app, such as by [translating it](../ateveryone-saykit)
-- `ateveryone deploy`, to [register commands and linked roles](../../website/content/everyone/registering.mdx)
+- `ateveryone deploy`, to [register commands and linked roles](../../website/content/everyone/command-registration.mdx)
 
 ## Install
 
@@ -80,5 +80,5 @@ ateveryone deploy src/app.ts --guild 1234 # Only in one server, for testing
 - [Quickstart](../../website/content/everyone/quickstart.mdx), then [the app](../../website/content/everyone/app.mdx)
 - [Modals](../../website/content/everyone/modals.mdx), [permissions](../../website/content/everyone/permissions.mdx) and [cooldowns](../../website/content/everyone/cooldowns.mdx)
 - [Hosting](../../website/content/everyone/hosting.mdx)
-- [API reference](../../website/content/everyone/api/ateveryone.mdx) and [registering commands](../../website/content/everyone/registering.mdx)
+- [API reference](../../website/content/everyone/api/ateveryone.mdx) and [registering commands](../../website/content/everyone/command-registration.mdx)
 - [Examples](../../examples)

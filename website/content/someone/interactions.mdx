@@ -1,6 +1,8 @@
 ---
 title: Interactions
 description: Answer commands, buttons, menus and modals
+metaTitle: 'Answer slash commands, buttons and modals'
+metaDescription: 'Answer Discord slash commands, buttons, select menus, modals and autocomplete in TypeScript, with deferred replies, follow-ups and ephemeral messages.'
 ---
 
 An interaction is someone using something of your bot's. Discord gives you three seconds to answer. There is one event for every kind, so check which it is:
@@ -67,7 +69,7 @@ const application = await client.fetchApplication();
 await application.commands.set([new SlashCommandBuilder().setName('hi').setDescription('Say hi')]);
 ```
 
-`set` replaces every command, while `create` adds or replaces one. For the commands of one server, use `application.commandsIn(guildId)` in place of `application.commands`. With @everyone, [`ateveryone deploy`](/everyone/registering) does this from your classes.
+`set` replaces every command, while `create` adds or replaces one. For the commands of one server, use `application.commandsIn(guildId)` in place of `application.commands`. With @everyone, [`ateveryone deploy`](/everyone/command-registration) does this from your classes.
 
 ## Who and where
 

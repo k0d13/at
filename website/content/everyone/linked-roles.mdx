@@ -1,6 +1,8 @@
 ---
 title: Linked roles
 description: Let servers give a role to people who have done something with your app
+metaTitle: 'Discord linked roles as a class'
+metaDescription: 'Add Discord linked roles to a TypeScript bot with one class: what servers can ask for, logging in with OAuth2, and keeping people up to date.'
 ---
 
 A server's admins can make a role that people only get if they log in with your app and meet what is asked. A `LinkedRole` says what they can ask for:
@@ -58,7 +60,7 @@ Then, in the developer portal, put the app's address in two places:
 - **OAuth2 > Redirects**
 - **General Information > Linked Roles Verification URL**
 
-[`ateveryone deploy`](/everyone/registering) registers what can be asked for, along with your commands.
+[`ateveryone deploy`](/everyone/command-registration) registers what can be asked for, along with your commands.
 
 ## When someone links
 
