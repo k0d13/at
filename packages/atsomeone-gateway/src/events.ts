@@ -1,5 +1,6 @@
 import {
   AuditLogEntry,
+  AutoModerationExecution,
   AutoModerationRule,
   type BaseChannel,
   type Channel,
@@ -259,6 +260,11 @@ export const handlers = {
   },
   [Events.AutoModerationRuleDelete](client, data): [rule: AutoModerationRule] {
     return [new AutoModerationRule(client, data)];
+  },
+
+  // One for each action of the rule
+  [Events.AutoModerationActionExecution](client, data): [execution: AutoModerationExecution] {
+    return [new AutoModerationExecution(client, data)];
   },
 
   // These have every emoji or sticker the guild now has, not only what changed

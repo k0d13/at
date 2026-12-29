@@ -13,6 +13,7 @@ export * from './structures/application-command.js';
 export * from './structures/application.js';
 export * from './structures/audit-log-entry.js';
 export * from './structures/authorization.js';
+export * from './structures/auto-moderation-execution.js';
 export * from './structures/auto-moderation-rule.js';
 export * from './structures/ban.js';
 export * from './structures/base-snowflake.js';

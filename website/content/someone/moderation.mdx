@@ -56,6 +56,20 @@ await guild.createAutoModerationRule({
 });
 ```
 
+Over the gateway, `AutoModerationActionExecution` says when someone sets a rule off, once for each of its actions. It needs the `AutoModerationExecution` intent, and the bot to be able to manage the server:
+
+```ts
+client.on(Gateway.Events.AutoModerationActionExecution, async (execution) => {
+  if (execution.action.type !== AutoModerationActionType.BlockMessage) return;
+
+  const rule = await execution.rule.fetch();
+  console.log(`${rule} blocked a message for ${execution.matchedKeyword}`);
+  await execution.member.timeout(new Date(Date.now() + 10 * 60 * 1000), `Set off ${rule}`);
+});
+```
+
+`channel` is where it was, and `message` is what they sent, which there is none of if it was blocked. For an alert, `alert` is the message Discord sent. `content` and `matchedContent` are empty without the `MessageContent` intent.
+
 ## Clearing out members
 
 ```ts
