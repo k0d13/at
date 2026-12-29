@@ -206,6 +206,18 @@ const open = await guild.fetchActiveThreads();
 const old = await channel.fetchArchivedThreads({ limit: 10 });
 ```
 
+### Permissions in a channel
+
+`setPermissions` replaces what a role or member can do in one channel. Anything in neither list stays as it is for the rest of the server:
+
+```ts
+await channel.setPermissions(role, {
+  allow: PermissionFlagsBits.ViewChannel,
+  deny: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.AddReactions],
+});
+await channel.clearPermissions(role);
+```
+
 ### Images
 
 Anything with an image has a method for its URL, which is undefined if there is no image. `displayAvatarUrl` always gives one, as Discord has its own for people without:

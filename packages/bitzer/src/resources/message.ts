@@ -1,3 +1,4 @@
+import { Collection } from '@discordjs/collection';
 import type { CreateMessageOptions, EditMessageOptions } from '@discordjs/core/http-only';
 import type { RawFile } from '@discordjs/rest';
 import { DiscordSnowflake } from '@sapphire/snowflake';
@@ -6,6 +7,7 @@ import {
   type APIMessageTopLevelComponent,
   ChannelType,
   type MessageFlags,
+  type RESTGetAPIChannelMessageReactionUsersQuery,
   type RESTPostAPIChannelThreadsJSONBody,
   type Snowflake,
 } from 'discord-api-types/v10';
@@ -170,6 +172,17 @@ export class PartialMessage<
     return new Message(this.client, { ...data, guild_id: this.guildId });
   }
 
+  // Who reacted with an emoji, up to 100 at a time, by user id
+  async fetchReactions(
+    emoji: Emoji.Resolvable,
+    query: RESTGetAPIChannelMessageReactionUsersQuery = {},
+  ) {
+    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    const users = await this.client.api.channels //
+      .getMessageReactions(this.channelId, this.id, identifier, query);
+    return new Collection(users.map((data) => [data.id, this.client.users['~add'](data)]));
+  }
+
   async reply(options: Message.Options) {
     const body = Message['~body']<CreateMessageOptions>(options);
     const data = await this.client.api.channels.createMessage(this.channelId, {
@@ -196,6 +209,11 @@ export class PartialMessage<
     await this.client.api.channels.unpinMessage(this.channelId, this.id);
   }
 
+  // From an announcement channel, to every channel that follows it
+  async publish() {
+    await this.client.api.channels.crosspostMessage(this.channelId, this.id);
+  }
+
   async startThread(options: Message.ThreadOptions, reason?: string) {
     const data = await this.client.api.channels //
       .createThread(this.channelId, Payload.write(options), this.id, { reason });
@@ -220,8 +238,13 @@ export class PartialMessage<
     }
   }
 
-  async clearReactions() {
-    await this.client.api.channels.deleteAllMessageReactions(this.channelId, this.id);
+  // Everyone's, of one emoji or of them all
+  async clearReactions(emoji?: Emoji.Resolvable) {
+    const { channels } = this.client.api;
+    if (!emoji) return channels.deleteAllMessageReactions(this.channelId, this.id);
+
+    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    await channels.deleteAllMessageReactionsForEmoji(this.channelId, this.id, identifier);
   }
 }
 
