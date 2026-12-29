@@ -1,0 +1,86 @@
+---
+title: Servers
+description: Welcome people, and look after a server's settings
+---
+
+Discord calls a server a guild, and so does @someone. The rest of this page has a `guild`, such as from `client.guilds.fetch(id)`.
+
+```ts
+await guild.edit({ name: 'Biscuit fans' }, 'New name');
+```
+
+## Welcoming people
+
+The welcome screen is what new members see first, and onboarding is what they are asked:
+
+```ts
+await guild.editWelcomeScreen({
+  enabled: true,
+  description: 'All about biscuits',
+  welcomeChannels: [
+    { channelId: rules.id, description: 'Read these', emojiId: null, emojiName: '📜' },
+  ],
+});
+
+const onboarding = await guild.fetchOnboarding();
+for (const { title, options } of onboarding.prompts) console.log(title, options.length);
+await onboarding.edit({ defaultChannelIds: [rules.id, chat.id] });
+```
+
+When editing onboarding, `prompts` replaces every prompt there is, so include the ones to keep.
+
+## Invites for certain people
+
+An invite can be for only some users:
+
+```ts
+const invite = await channel.createInvite({ targetUserIds: [user.id] });
+await invite.addTargetUsers([friend]);
+const ids = await invite.fetchTargetUserIds();
+```
+
+`guild.fetchVanityUrl()` gives the server's own code, if it has one, and how often it was used.
+
+## Templates
+
+A template is a copy of a server's settings, roles and channels, which anyone with the link can start a new server from:
+
+```ts
+const template = await guild.createTemplate({ name: 'Biscuit fans' });
+console.log(template.url);
+if (template.outdated) await template.sync();
+```
+
+`client.fetchTemplate(code)` gets one from any server.
+
+## Integrations
+
+These are the bots and other services connected to a server. Deleting one kicks its bot:
+
+```ts
+const integrations = await guild.fetchIntegrations();
+await integrations.find(({ name }) => name === 'Old bot')?.delete('Not used');
+```
+
+Over the gateway, `IntegrationCreate`, `IntegrationUpdate` and `IntegrationDelete` give each one as it changes, with the `GuildIntegrations` intent. A deleted one only has its id, and its `applicationId` if it was a bot:
+
+```ts
+client.on(Gateway.Events.IntegrationDelete, (integration) => {
+  console.log(`${integration.applicationId} left ${integration.guild}`);
+});
+```
+
+## The widget and preview
+
+```ts
+await guild.editWidgetSettings({ enabled: true, channelId: chat.id });
+const { presenceCount } = await guild.fetchWidget();
+const image = guild.widgetImageUrl();
+```
+
+A preview is what anyone can see of a server in Discovery, even if the bot is not in it:
+
+```ts
+const preview = await client.guilds.fetchPreview(guildId);
+console.log(preview.name, preview.memberCount);
+```

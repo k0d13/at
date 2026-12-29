@@ -58,6 +58,22 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
   }
 
   /**
+   * Fetch who can use each command, and where, by command id.
+   *
+   * Only has what the guild's admins have changed. What is under the application's own id is for
+   * every command without its own.
+   *
+   * @throws If these are the global commands, as permissions are per guild
+   */
+  async fetchPermissions() {
+    if (!this.guildId) throw new Error('Command permissions can only be fetched for a guild');
+
+    const commands = await this.client.api.applicationCommands //
+      .getGuildCommandsPermissions(this.#application.id, this.guildId);
+    return new Collection(commands.map(({ id, permissions }) => [id, Payload.read(permissions)]));
+  }
+
+  /**
    * Create a command.
    *
    * Replaces a command of the same name and type, and leaves the rest alone.

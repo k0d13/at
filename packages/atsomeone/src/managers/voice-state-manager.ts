@@ -27,4 +27,10 @@ export class VoiceStateManager extends BaseManager<VoiceState, VoiceState> {
     const data = await this.client.api.voice.getUserVoiceState(this.#guild.id, id);
     return this['~add']({ ...data, guild_id: this.#guild.id });
   }
+
+  /** Fetch the client's own voice state. */
+  async fetchMe() {
+    const data = await this.client.api.voice.getVoiceState(this.#guild.id);
+    return this['~add']({ ...data, guild_id: this.#guild.id });
+  }
 }

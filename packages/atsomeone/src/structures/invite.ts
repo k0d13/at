@@ -1,12 +1,16 @@
-import type {
-  APIExtendedInvite,
-  APIInvite,
-  RESTPostAPIChannelInviteJSONBody,
-  Snowflake,
+import {
+  type APIExtendedInvite,
+  type APIInvite,
+  type RESTPostAPIChannelInviteJSONBody,
+  type RESTPostAPIInviteTargetUsersBulkAddJSONBody,
+  type RESTPostAPIInviteTargetUsersBulkDeleteJSONBody,
+  Routes,
+  type Snowflake,
 } from 'discord-api-types/v10';
-import type { Payload } from '#/utils/payload.js';
+import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
 import { ScheduledEvent } from './scheduled-event.js';
+import type { User } from './user.js';
 
 export namespace PartialInvite {
   /** What Discord sends of a partial invite. */
@@ -94,6 +98,35 @@ export class PartialInvite<
   /** Fetch the whole invite, with member counts. */
   async fetch(): Promise<Invite> {
     return this.client.fetchInvite(this.code);
+  }
+
+  /** Fetch the ids of the only users who can accept it, for an invite made for certain users. */
+  async fetchTargetUserIds(): Promise<Snowflake[]> {
+    // A CSV file, with a header and then an id on each line
+    const file = await this.client.api.invites.getTargetUsers(this.code);
+    const lines = new TextDecoder().decode(file).split(/\r?\n/);
+    return lines.filter((line) => /^\d+$/.test(line));
+  }
+
+  /** Fetch how far Discord is with the users the invite was given, as many take it a while. */
+  async fetchTargetUsersStatus() {
+    return Payload.read(await this.client.api.invites.getTargetUsersJobStatus(this.code));
+  }
+
+  /** Let more users accept it, up to 1000 at a time. */
+  async addTargetUsers(users: readonly User.Resolvable[]) {
+    const body: RESTPostAPIInviteTargetUsersBulkAddJSONBody = {
+      user_ids: users.map((user) => Base['~resolveId'](user)),
+    };
+    await this.client.rest.post(Routes.inviteTargetUsersBulkAdd(this.code), { body });
+  }
+
+  /** Stop users from accepting it, up to 1000 at a time. */
+  async removeTargetUsers(users: readonly User.Resolvable[]) {
+    const body: RESTPostAPIInviteTargetUsersBulkDeleteJSONBody = {
+      user_ids: users.map((user) => Base['~resolveId'](user)),
+    };
+    await this.client.rest.post(Routes.inviteTargetUsersBulkDelete(this.code), { body });
   }
 
   /**

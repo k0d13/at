@@ -217,14 +217,18 @@ export class PartialMessage<
     await this.client.api.channels.deleteMessage(this.channelId, this.id);
   }
 
-  /** Pin the message in its channel. */
-  async pin() {
-    await this.client.api.channels.pinMessage(this.channelId, this.id);
+  /**
+   * Pin the message in its channel.
+   *
+   * @param reason Shown in the audit log
+   */
+  async pin(reason?: string) {
+    await this.client.api.channels.pinMessage(this.channelId, this.id, { reason });
   }
 
   /** Unpin the message. */
-  async unpin() {
-    await this.client.api.channels.unpinMessage(this.channelId, this.id);
+  async unpin(reason?: string) {
+    await this.client.api.channels.unpinMessage(this.channelId, this.id, { reason });
   }
 
   /** Publish a message in an announcement channel to every channel that follows it. */

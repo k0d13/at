@@ -1,5 +1,5 @@
 import { Collection } from '@discordjs/collection';
-import type { ChannelType } from 'discord-api-types/v10';
+import type { ChannelType, Snowflake } from 'discord-api-types/v10';
 import type { Channel } from './channel.js';
 import { GuildChildChannel } from './guild-child-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
@@ -11,6 +11,14 @@ export namespace GuildThreadedChannel {
     private?: boolean;
     /** Only threads archived before this */
     before?: Date;
+    /** The most to get, up to 100 */
+    limit?: number;
+  }
+
+  /** Which of the archived threads the client is in to get. */
+  export interface JoinedThreadsOptions {
+    /** Only threads with an id before this */
+    before?: Snowflake;
     /** The most to get, up to 100 */
     limit?: number;
   }
@@ -39,6 +47,22 @@ export abstract class GuildThreadedChannel<
         before: before?.toISOString(),
         limit,
       });
+
+    return new Collection(
+      threads.map((data) => {
+        return [data.id, this.client.channels['~add'](data as Channel.Data) as ThreadChannel];
+      }),
+    );
+  }
+
+  /**
+   * Fetch the private archived threads the client is in, by id, from the newest.
+   *
+   * Unlike the rest of the private ones, this does not need permission to manage threads.
+   */
+  async fetchJoinedArchivedThreads(options: GuildThreadedChannel.JoinedThreadsOptions = {}) {
+    const { threads } = await this.client.api.channels //
+      .getJoinedPrivateArchivedThreads(this.id, options);
 
     return new Collection(
       threads.map((data) => {

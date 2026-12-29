@@ -6,6 +6,7 @@ import {
   EntitlementOwnerType,
   type RESTPatchCurrentApplicationJSONBody,
   type RESTPostAPIApplicationEmojiJSONBody,
+  type RESTPutAPIApplicationRoleConnectionMetadataJSONBody,
   type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
@@ -22,6 +23,10 @@ import type { PartialUser, User } from './user.js';
 export namespace Application {
   /** What can be changed about the application. */
   export type EditOptions = Payload.Body<RESTPatchCurrentApplicationJSONBody>;
+
+  /** Something that a guild can require for a linked role. */
+  export type RoleConnectionMetadata =
+    Payload.Body<RESTPutAPIApplicationRoleConnectionMetadataJSONBody>[number];
 
   /** Which entitlements to get. */
   export interface EntitlementsOptions {
@@ -128,6 +133,11 @@ export class Application extends BaseSnowflake<APIApplication> {
     );
   }
 
+  /** Fetch what guilds can require for a linked role. */
+  async fetchRoleConnectionMetadata() {
+    return Payload.read(await this.client.api.roleConnections.getMetadataRecords(this.id));
+  }
+
   /** Change the application. */
   async edit(options: Application.EditOptions) {
     const body = Payload.write<RESTPatchCurrentApplicationJSONBody>(options);
@@ -140,6 +150,13 @@ export class Application extends BaseSnowflake<APIApplication> {
     const body = Payload.write<RESTPostAPIApplicationEmojiJSONBody>(options);
     const data = await this.client.api.applications.createEmoji(this.id, body);
     return new Emoji(this.client, data, this);
+  }
+
+  /** Replace what guilds can require for a linked role, with up to 5 records. */
+  async setRoleConnectionMetadata(records: readonly Application.RoleConnectionMetadata[]) {
+    const body = records.map((record) => Payload.write(record));
+    const data = await this.client.api.roleConnections.updateMetadataRecords(this.id, body);
+    return Payload.read(data);
   }
 
   /** Give a user or guild a test entitlement, to try a subscription without paying. */

@@ -32,4 +32,14 @@ export class GuildManager extends BaseManager<Guild, PartialGuild> {
   async fetch(resolvable: Guild.Resolvable) {
     return this['~add'](await this.client.api.guilds.get(Base['~resolveId'](resolvable)));
   }
+
+  /**
+   * Fetch what anyone can see of a guild, with member counts.
+   *
+   * The client does not have to be in the guild if it can be found in Discovery.
+   */
+  async fetchPreview(resolvable: Guild.Resolvable) {
+    const data = await this.client.api.guilds.getPreview(Base['~resolveId'](resolvable));
+    return new PartialGuild(this.client, data);
+  }
 }

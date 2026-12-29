@@ -70,7 +70,7 @@ user.displayAvatarUrl({ extension: 'png' });
 
 ## What it does not cover
 
-`client.api` is the API from `@discordjs/core`, with every route Discord has. It takes and gives Discord's own names, in snake case:
+`client.api` is the API from `@discordjs/core`, for routes with no method of their own, such as those that need a user's OAuth2 token. It takes and gives Discord's own names, in snake case:
 
 ```ts
 await client.api.channels.edit(channelId, { rate_limit_per_user: 5 });

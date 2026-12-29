@@ -1,6 +1,6 @@
 ---
 title: Moderation
-description: Bans, the audit log and auto moderation
+description: Bans, raids, searching messages, the audit log and auto moderation
 ---
 
 ## Bans
@@ -12,6 +12,26 @@ const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
 ```
 
 `banMany` takes many at once, and says which could not be banned.
+
+## Raids
+
+Stop invites, and direct messages between members, for up to 24 hours:
+
+```ts
+const until = new Date(Date.now() + 60 * 60 * 1000);
+await guild.editIncidentActions({ invitesDisabledUntil: until, dmsDisabledUntil: until });
+```
+
+Null turns one back on.
+
+## Searching messages
+
+```ts
+const found = await guild.searchMessages({ content: 'free nitro', authors: [user] });
+if (found) console.log(`${found.total} in all, starting with ${found.messages.first()?.url}`);
+```
+
+It gives up to 25 at a time, and `offset` skips to the next ones. The result is undefined while Discord is still indexing the server, so try again a little later. The bot needs the `MessageContent` intent turned on in the developer portal.
 
 ## The audit log
 

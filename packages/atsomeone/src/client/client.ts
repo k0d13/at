@@ -10,8 +10,10 @@ import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { Application } from '#/structures/application.js';
+import { GuildTemplate } from '#/structures/guild-template.js';
 import { Invite } from '#/structures/invite.js';
 import { SoundboardSound } from '#/structures/soundboard-sound.js';
+import { StickerPack } from '#/structures/sticker-pack.js';
 import { Sticker } from '#/structures/sticker.js';
 import { Webhook } from '#/structures/webhook.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
@@ -153,15 +155,36 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     return new Invite(this, await this.api.invites.get(code, { with_counts: true }));
   }
 
+  /** Fetch a guild template by its code. */
+  async fetchTemplate(code: string) {
+    return new GuildTemplate(this, await this.api.guilds.getTemplate(code));
+  }
+
   /** Fetch a sticker by its id. */
   async fetchSticker(id: Snowflake) {
     return new Sticker(this, await this.api.stickers.get(id));
+  }
+
+  /** Fetch a pack of Discord's own stickers. */
+  async fetchStickerPack(id: Snowflake) {
+    return new StickerPack(this, await this.api.stickers.getStickerPack(id));
+  }
+
+  /** Fetch every pack of Discord's own stickers, by id. */
+  async fetchStickerPacks() {
+    const { sticker_packs: packs } = await this.api.stickers.getStickers();
+    return new Collection(packs.map((data) => [data.id, new StickerPack(this, data)]));
   }
 
   /** Fetch the soundboard sounds everyone has, by id. */
   async fetchSoundboardSounds() {
     const sounds = await this.api.soundboardSounds.getSoundboardDefaultSounds();
     return new Collection(sounds.map((data) => [data.sound_id, new SoundboardSound(this, data)]));
+  }
+
+  /** Fetch the regions a voice channel can be set to. A guild may have more of its own. */
+  async fetchVoiceRegions() {
+    return Payload.read(await this.api.voice.getVoiceRegions());
   }
 
   /**
