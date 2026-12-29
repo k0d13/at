@@ -16,7 +16,7 @@ export namespace Event {
  * @example
  * ```ts
  * class Welcome extends Event<Gateway> {
- *   readonly name = 'guildMemberAdd';
+ *   readonly name = Gateway.Events.GuildMemberAdd;
  *
  *   async run(...[member]: Event.Args<Welcome>) {
  *     await member.user.send(`Welcome to ${member.guild}`);

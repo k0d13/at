@@ -12,11 +12,11 @@ export class Bot extends DurableObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
 
-    this.client.on('error', console.error);
-    this.client.on('ready', (user) => {
+    this.client.on(Gateway.Events.Error, console.error);
+    this.client.on(Gateway.Events.Ready, (user) => {
       console.log(`Ready as ${user.username}, try making a channel`);
     });
-    this.client.on('channelCreate', async (channel) => {
+    this.client.on(Gateway.Events.ChannelCreate, async (channel) => {
       if (channel.type === ChannelType.GuildText) await channel.send('First!');
     });
   }

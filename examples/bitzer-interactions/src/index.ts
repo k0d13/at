@@ -10,7 +10,7 @@ export default {
       plugins: [new Interactions()],
     });
 
-    client.on('interactionCreate', onInteraction);
+    client.on(Interactions.Events.InteractionCreate, onInteraction);
 
     return client.plugin(Interactions).handle(request, ctx);
   },

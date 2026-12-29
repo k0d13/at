@@ -9,7 +9,7 @@ export default {
       plugins: [new RelayedEvents()],
     });
 
-    client.on('channelCreate', async (channel) => {
+    client.on(RelayedEvents.Events.ChannelCreate, async (channel) => {
       if (channel.type === ChannelType.GuildText) await channel.send('First!');
     });
 

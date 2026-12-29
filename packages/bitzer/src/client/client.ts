@@ -70,7 +70,7 @@ export namespace Client {
  *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
  * });
  *
- * client.on('messageCreate', (message) => {
+ * client.on(Gateway.Events.MessageCreate, (message) => {
  *   console.log(`${message.author.displayName}: ${message.content}`);
  * });
  *

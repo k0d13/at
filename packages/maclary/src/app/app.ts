@@ -1,4 +1,5 @@
 import type { Client, Guild, Interaction, Plugin } from 'bitzer';
+import { GatewayDispatchEvents } from 'discord-api-types/v10';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
 import type { Extension } from '../extensions/extension.js';
@@ -30,7 +31,7 @@ export namespace App {
     'plugins' | 'fetchApplication'
   > {
     on: (
-      event: 'interactionCreate' | InstanceType<Events[number]>['name'],
+      event: GatewayDispatchEvents.InteractionCreate | InstanceType<Events[number]>['name'],
       listener: (...args: any[]) => unknown,
     ) => void;
   }
@@ -168,7 +169,9 @@ export class App<const Events extends readonly Event.Type[] = []> {
 
     this.#attached.add(client);
 
-    client.on('interactionCreate', (interaction: Interaction) => this.#runner.run(interaction));
+    client.on(GatewayDispatchEvents.InteractionCreate, (interaction: Interaction) =>
+      this.#runner.run(interaction),
+    );
     for (const type of this.#events) {
       const event = new type(client);
       client.on(event.name, (...args) => event.run(...args));

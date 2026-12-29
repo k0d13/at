@@ -1,25 +1,17 @@
 import { type Client, Payload, Plugin } from 'bitzer';
-import {
-  GatewayDispatchEvents,
-  type GatewayDispatchPayload,
-  type GatewayIntentBits,
-} from 'discord-api-types/v10';
-import { names, type RawEvents } from './events.js';
+import type { GatewayDispatchPayload, GatewayIntentBits } from 'discord-api-types/v10';
+import { Events, handlers, type RawEvents } from './events.js';
 import { GatewayInfo } from './gateway-info.js';
-import { handlers } from './handlers.js';
 import { Shard } from './shard.js';
 
 export namespace Gateway {
-  /** The events the gateway adds to a client. */
+  /** What listeners get for each event the gateway adds to a client. */
   export type Events = {
     [Name in keyof RawEvents]: Name extends keyof typeof handlers
       ? ReturnType<(typeof handlers)[Name]>
       : [data: Payload.Read<RawEvents[Name]>];
   } & {
-    /**
-     * From a listener that threw, or the connection. Without a listener for it, these are thrown
-     */
-    error: [error: unknown];
+    [Events.Error]: [error: unknown];
   };
 
   /** Passes an event on as Discord sent it. */
@@ -63,6 +55,9 @@ export namespace Gateway {
  * ```
  */
 export class Gateway extends Plugin<Gateway.Events, 'token'> {
+  /** The events the gateway adds to a client, for `client.on`. */
+  static readonly Events = Events;
+
   readonly #options: Gateway.Options;
   readonly #loading = new Set<string>();
   readonly #forwards: Gateway.Forward[] = [];
@@ -171,33 +166,28 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   }
 
   async #dispatch(client: Client<[Gateway]>, payload: GatewayDispatchPayload) {
-    const name = names.get(payload.t);
-    // Discord sends some events it does not document
-    if (!name) return;
-
     // The guilds it is already in come each time it connects, and are only of use to a cache
-    const isLoading =
-      payload.t === GatewayDispatchEvents.GuildCreate && this.#loading.has(payload.d.id);
+    const isLoading = payload.t === Events.GuildCreate && this.#loading.has(payload.d.id);
     if (!isLoading)
       for (const forward of this.#forwards)
-        void forward(name, payload.d).catch((error) => this.#fail(client, error));
+        void forward(payload.t, payload.d).catch((error) => this.#fail(client, error));
 
     // A new session, which makes the saved one useless
-    if (name === 'ready') void this.#save().catch((error) => this.#fail(client, error));
+    if (payload.t === Events.Ready) void this.#save().catch((error) => this.#fail(client, error));
 
     try {
       // Before emitting, so listeners see the cache as it is after the event
-      const handler = Reflect.get(handlers, name);
-      if (handler) await client.emit(name, ...handler(client, payload.d, this.#loading));
-      else if (client.listenerCount(name))
-        await client.emit(name, ...([Payload.read(payload.d)] as any));
+      const handler = Reflect.get(handlers, payload.t);
+      if (handler) await client.emit(payload.t, ...handler(client, payload.d, this.#loading));
+      else if (client.listenerCount(payload.t))
+        await client.emit(payload.t, ...([Payload.read(payload.d)] as any));
     } catch (error) {
       await this.#fail(client, error);
     }
   }
 
   async #fail(client: Client<[Gateway]>, error: unknown) {
-    if (!client.listenerCount('error')) throw error;
-    await client.emit('error', error);
+    if (!client.listenerCount(Events.Error)) throw error;
+    await client.emit(Events.Error, error);
   }
 }

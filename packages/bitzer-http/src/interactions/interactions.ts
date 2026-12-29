@@ -1,14 +1,15 @@
 import { type Client, Interaction, type Plugin } from 'bitzer';
 import {
   type APIInteraction,
+  GatewayDispatchEvents,
   InteractionResponseType,
   InteractionType,
 } from 'discord-api-types/v10';
 import { HttpPlugin } from '#/http-plugin.js';
 
 export namespace Interactions {
-  /** The event this adds to a client. */
-  export type Events = { interactionCreate: [interaction: Interaction] };
+  /** What listeners get for the event this adds to a client. */
+  export type Events = { [GatewayDispatchEvents.InteractionCreate]: [interaction: Interaction] };
 }
 
 /**
@@ -23,7 +24,7 @@ export namespace Interactions {
  *   plugins: [new Interactions()],
  * });
  *
- * client.on('interactionCreate', async (interaction) => {
+ * client.on(Interactions.Events.InteractionCreate, async (interaction) => {
  *   if (interaction.isCommand()) await interaction.reply(`Hi ${interaction.user}`);
  * });
  *
@@ -31,6 +32,11 @@ export namespace Interactions {
  * ```
  */
 export class Interactions extends HttpPlugin<Interactions.Events> {
+  /** The event this adds to a client, for `client.on`. It is the same one as the gateway's. */
+  static readonly Events = {
+    InteractionCreate: GatewayDispatchEvents.InteractionCreate,
+  } as const;
+
   override accepts(data: object) {
     return 'token' in data;
   }
@@ -45,7 +51,7 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
 
     const interaction = Interaction.create(client, data);
     const listeners = client
-      .emit('interactionCreate', interaction)
+      .emit(Interactions.Events.InteractionCreate, interaction)
       .then(() => interaction['~response']);
     context.waitUntil(listeners);
 
