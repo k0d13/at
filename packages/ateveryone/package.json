@@ -1,7 +1,7 @@
 {
   "name": "ateveryone",
   "version": "0.0.0",
-  "description": "@everyone, a Discord bot framework for commands, actions and middlewares, built on @here",
+  "description": "@everyone, a Discord bot framework for commands, actions and middlewares, built on @someone",
   "keywords": [
     "bot",
     "discord",
@@ -50,10 +50,10 @@
     "discord-api-types": "^0.38.65"
   },
   "devDependencies": {
-    "athere": "workspace:^"
+    "atsomeone": "workspace:^"
   },
   "peerDependencies": {
-    "athere": "*"
+    "atsomeone": "*"
   },
   "engines": {
     "node": ">=22.18"

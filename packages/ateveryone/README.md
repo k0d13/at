@@ -6,7 +6,7 @@
 
 > A Discord bot framework with a class for each command, button and event.
 
-@everyone is for what your bot does. It runs on a client from [@here](../athere), over HTTP or the gateway.
+@everyone is for what your bot does. It runs on a client from [@someone](../atsomeone), over HTTP or the gateway.
 
 - [Commands](../../website/content/everyone/commands.mdx), with typed options, autocomplete and subcommands
 - [Actions](../../website/content/everyone/actions.mdx): the buttons, select menus and modals a command sends
@@ -18,17 +18,17 @@
 ## Install
 
 ```sh
-pnpm add ateveryone athere @athere/http discord-api-types
+pnpm add ateveryone atsomeone @atsomeone/http discord-api-types
 ```
 
-For a bot that uses the gateway, swap `@athere/http` for [`@athere/gateway`](../athere-gateway).
+For a bot that uses the gateway, swap `@atsomeone/http` for [`@atsomeone/gateway`](../atsomeone-gateway).
 
 ## Usage
 
 ```ts
-import { Interactions } from '@athere/http/interactions';
+import { Interactions } from '@atsomeone/http/interactions';
 import { App, Button, Command, UserOption } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 
 class Hug extends Command {

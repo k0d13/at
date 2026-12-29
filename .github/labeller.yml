@@ -14,17 +14,17 @@
   - changed-files:
       - any-glob-to-any-file: ['packages/**/*.test.ts']
 
-'package: athere':
+'package: atsomeone':
   - changed-files:
-      - any-glob-to-any-file: ['packages/athere/**']
+      - any-glob-to-any-file: ['packages/atsomeone/**']
 
-'package: @athere/http':
+'package: @atsomeone/http':
   - changed-files:
-      - any-glob-to-any-file: ['packages/athere-http/**']
+      - any-glob-to-any-file: ['packages/atsomeone-http/**']
 
-'package: @athere/gateway':
+'package: @atsomeone/gateway':
   - changed-files:
-      - any-glob-to-any-file: ['packages/athere-gateway/**']
+      - any-glob-to-any-file: ['packages/atsomeone-gateway/**']
 
 'package: ateveryone':
   - changed-files:

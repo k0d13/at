@@ -18,15 +18,15 @@ flag_management:
     carryforward: true
 
 flags:
-  athere:
+  atsomeone:
     paths:
-      - packages/athere/
-  athere-http:
+      - packages/atsomeone/
+  atsomeone-http:
     paths:
-      - packages/athere-http/
-  athere-gateway:
+      - packages/atsomeone-http/
+  atsomeone-gateway:
     paths:
-      - packages/athere-gateway/
+      - packages/atsomeone-gateway/
   ateveryone:
     paths:
       - packages/ateveryone/
@@ -45,15 +45,15 @@ component_management:
         target: auto
         informational: true
   individual_components:
-    - component_id: athere
-      name: athere
-      paths: [packages/athere/**]
-    - component_id: athere-http
-      name: athere-http
-      paths: [packages/athere-http/**]
-    - component_id: athere-gateway
-      name: athere-gateway
-      paths: [packages/athere-gateway/**]
+    - component_id: atsomeone
+      name: atsomeone
+      paths: [packages/atsomeone/**]
+    - component_id: atsomeone-http
+      name: atsomeone-http
+      paths: [packages/atsomeone-http/**]
+    - component_id: atsomeone-gateway
+      name: atsomeone-gateway
+      paths: [packages/atsomeone-gateway/**]
     - component_id: ateveryone
       name: ateveryone
       paths: [packages/ateveryone/**]

@@ -8,9 +8,9 @@
     "start": "wrangler dev --tunnel --env-file ../.env"
   },
   "dependencies": {
-    "@athere/http": "workspace:^",
+    "@atsomeone/http": "workspace:^",
     "ateveryone": "workspace:^",
-    "athere": "workspace:^",
+    "atsomeone": "workspace:^",
     "discord-api-types": "^0.38.65"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 import { UserCommand } from 'ateveryone';
-import type { User } from 'athere';
+import type { User } from 'atsomeone';
 import { MessageFlags } from 'discord-api-types/v10';
 
 export class AccountAge extends UserCommand {

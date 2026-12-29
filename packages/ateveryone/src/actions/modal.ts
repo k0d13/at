@@ -1,4 +1,4 @@
-import type { ModalInteraction, Payload } from 'athere';
+import type { ModalInteraction, Payload } from 'atsomeone';
 import type { APIModalInteractionResponseCallbackData } from 'discord-api-types/v10';
 import { BaseAction } from './base-action.js';
 import type { BaseField } from './fields/base-field.js';

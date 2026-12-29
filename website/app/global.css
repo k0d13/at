@@ -4,7 +4,7 @@
 
 :root {
   --ink: #17181c;
-  --here: #3fd68a;
+  --someone: #3fd68a;
   --everyone: #ffc53d;
   --color-fd-primary: #0a7441;
   --color-fd-primary-foreground: #ffffff;
@@ -15,7 +15,7 @@
   --color-fd-primary-foreground: #17181c;
 }
 
-/* The docs of @here use the green above */
+/* The docs of @someone use the green above */
 .docs-everyone {
   --color-fd-primary: #855800;
 }

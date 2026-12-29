@@ -1,4 +1,4 @@
-import type { CommandInteraction, User } from 'athere';
+import type { CommandInteraction, User } from 'atsomeone';
 import {
   ApplicationCommandType,
   type RESTPostAPIContextMenuApplicationCommandsJSONBody,

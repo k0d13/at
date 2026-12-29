@@ -1,4 +1,4 @@
-import type { Channel, ComponentInteraction, Payload } from 'athere';
+import type { Channel, ComponentInteraction, Payload } from 'atsomeone';
 import {
   type APISelectMenuComponent,
   type ChannelType,

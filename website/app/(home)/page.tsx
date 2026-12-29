@@ -37,8 +37,8 @@ const EVERYONE_EXAMPLE = `class Hug extends Command {
 
 const halves = [
   {
-    name: 'here',
-    background: 'bg-(--here)',
+    name: 'someone',
+    background: 'bg-(--someone)',
     description: 'Talks to Discord. A client, and a class for everything Discord sends.',
     code: HERE_EXAMPLE,
   },
@@ -54,14 +54,14 @@ const comparison = [
   ['You write', 'Listeners, with client.on', 'A class for each command, button and event'],
   ['Commands', 'Registered from your own code', 'Registered with ateveryone deploy'],
   ['Buttons and modals', 'Matched by you, by custom id', 'Matched for you, with typed state'],
-  ['Runs on', 'Workers, Vercel, Bun, Deno and Node', 'The same, on an @here client'],
+  ['Runs on', 'Workers, Vercel, Bun, Deno and Node', 'The same, on an @someone client'],
   ['Good for', 'Scripts, small bots, your own framework', 'Bots with more than a few commands'],
 ];
 
 const highlighter = await createHighlighter({ themes: ['github-dark'], langs: ['ts'] });
 
 export const metadata: Metadata = {
-  title: '@here and @everyone',
+  title: '@someone and @everyone',
   description: 'Two Discord frameworks for TypeScript, serverless first.',
 };
 
@@ -96,7 +96,7 @@ export default function HomePage() {
         {halves.map(({ name, background, description, code }) => (
           <div
             key={name}
-            className={`flex min-w-0 flex-col px-4 py-12 sm:px-6 lg:px-10 lg:py-16 ${background} ${name === 'here' ? 'lg:items-end' : ''}`}
+            className={`flex min-w-0 flex-col px-4 py-12 sm:px-6 lg:px-10 lg:py-16 ${background} ${name === 'someone' ? 'lg:items-end' : ''}`}
           >
             <div className="flex w-full min-w-0 flex-col gap-7 lg:max-w-[33rem]">
               <h2>
@@ -127,8 +127,8 @@ export default function HomePage() {
         <div className="max-w-2xl space-y-3">
           <h2 className="text-3xl font-semibold tracking-tight">Which one to use</h2>
           <p className="text-fd-muted-foreground">
-            Both bots above do the same thing. You can start with @here and add @everyone later, as
-            the client stays the same.
+            Both bots above do the same thing. You can start with @someone and add @everyone later,
+            as the client stays the same.
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -137,7 +137,7 @@ export default function HomePage() {
               <tr className="border-b">
                 <td />
                 <th scope="col" className="py-3 pe-6 font-semibold">
-                  @here
+                  @someone
                 </th>
                 <th scope="col" className="py-3 font-semibold">
                   @everyone

@@ -1,4 +1,4 @@
-import type { ModalInteraction, PartialRole } from 'athere';
+import type { ModalInteraction, PartialRole } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 

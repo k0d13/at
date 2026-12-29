@@ -1,0 +1,65 @@
+---
+title: '@atsomeone/gateway'
+description: API reference for the gateway and relay
+---
+
+```ts
+import { Gateway } from '@atsomeone/gateway';
+import { Relay, RelayedEvents } from '@atsomeone/gateway/relay';
+```
+
+import { TypeTable } from 'fumadocs-ui/components/type-table';
+
+## `Gateway`
+
+<TypeTable
+  type={{
+    intents: {
+      description: 'Which events Discord should send.',
+      type: 'GatewayIntentBits | 0',
+      required: true,
+    },
+    store: {
+      description: 'Somewhere that outlasts the process, to carry on from after a restart.',
+      type: 'Gateway.Store',
+    },
+  }}
+/>
+
+| Member           | What it is                                                         |
+| ---------------- | ------------------------------------------------------------------ |
+| `Gateway.Events` | Every event, and `Error` for listeners that throw                  |
+| `connect()`      | Connects, and is done once ready. Does nothing if it already is    |
+| `destroy()`      | Disconnects. With a `store`, connecting later carries on from here |
+
+### `Gateway.Store`
+
+`get(key)`, `put(key, value)` and `delete(key)`, all with promises. The storage of a Durable Object is one already.
+
+## `Relay`
+
+Goes on the same client as a `Gateway`, and needs `relaySecret` in its `env`.
+
+<TypeTable
+  type={{
+    url: {
+      description: 'Where the bot with RelayedEvents is.',
+      type: 'string | URL',
+      required: true,
+    },
+    events: {
+      description: 'Only these are sent, as each one is a request.',
+      type: 'string[]',
+      required: true,
+    },
+  }}
+/>
+
+## `RelayedEvents`
+
+Takes no options, and needs the same `relaySecret`.
+
+| Member                     | What it is                                              |
+| -------------------------- | ------------------------------------------------------- |
+| `RelayedEvents.Events`     | The gateway's events, but for `Error`                   |
+| `handle(request, context)` | Answers a relay with 204, or 401 if the secret is wrong |

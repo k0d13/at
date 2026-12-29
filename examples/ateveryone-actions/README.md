@@ -30,4 +30,4 @@ Then try `/colour`.
 
 `OpenCustom.with({ from: name })` puts the colour in the button's custom id, and `run` gets it back as `from`. Nothing is stored, so the button still works after the bot restarts. It is not secret, and has room for 100 characters.
 
-Further reading: [actions](../../website/content/everyone/actions.mdx). For the same idea without @everyone, see [`athere-interactions`](../athere-interactions).
+Further reading: [actions](../../website/content/everyone/actions.mdx). For the same idea without @everyone, see [`atsomeone-interactions`](../atsomeone-interactions).

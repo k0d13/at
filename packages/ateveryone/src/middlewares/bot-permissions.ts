@@ -1,4 +1,4 @@
-import { type BitField, PermissionsBitField, type RepliableInteraction } from 'athere';
+import { type BitField, PermissionsBitField, type RepliableInteraction } from 'atsomeone';
 import { Middleware } from './middleware.js';
 
 /**

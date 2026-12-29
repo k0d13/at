@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       nav={{
         title: (
           <span className="flex overflow-hidden rounded-md text-(--ink)">
-            <Icon name="here" className="size-7 bg-(--here) p-0.5" />
+            <Icon name="someone" className="size-7 bg-(--someone) p-0.5" />
             <Icon name="everyone" className="size-7 bg-(--everyone) p-0.5" />
             <span className="sr-only">Home</span>
           </span>

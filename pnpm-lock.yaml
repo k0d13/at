@@ -224,15 +224,15 @@ importers:
 
   examples/ateveryone-actions:
     dependencies:
-      '@athere/http':
+      '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/athere-http
+        version: link:../../packages/atsomeone-http
       ateveryone:
         specifier: workspace:^
         version: link:../../packages/ateveryone
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -243,15 +243,15 @@ importers:
 
   examples/ateveryone-commands:
     dependencies:
-      '@athere/http':
+      '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/athere-http
+        version: link:../../packages/atsomeone-http
       ateveryone:
         specifier: workspace:^
         version: link:../../packages/ateveryone
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -262,15 +262,15 @@ importers:
 
   examples/ateveryone-cooldowns:
     dependencies:
-      '@athere/http':
+      '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/athere-http
+        version: link:../../packages/atsomeone-http
       ateveryone:
         specifier: workspace:^
         version: link:../../packages/ateveryone
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -281,15 +281,15 @@ importers:
 
   examples/ateveryone-events:
     dependencies:
-      '@athere/gateway':
+      '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/athere-gateway
+        version: link:../../packages/atsomeone-gateway
       ateveryone:
         specifier: workspace:^
         version: link:../../packages/ateveryone
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -299,18 +299,18 @@ importers:
       '@ateveryone/saykit':
         specifier: workspace:^
         version: link:../../packages/ateveryone-saykit
-      '@athere/http':
+      '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/athere-http
+        version: link:../../packages/atsomeone-http
       '@discordjs/formatters':
         specifier: ^0.6.2
         version: 0.6.2
       ateveryone:
         specifier: workspace:^
         version: link:../../packages/ateveryone
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -334,14 +334,14 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/athere-durable-object:
+  examples/atsomeone-durable-object:
     dependencies:
-      '@athere/gateway':
+      '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/athere-gateway
-      athere:
+        version: link:../../packages/atsomeone-gateway
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -353,29 +353,29 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/athere-gateway:
+  examples/atsomeone-gateway:
     dependencies:
-      '@athere/gateway':
+      '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/athere-gateway
-      athere:
+        version: link:../../packages/atsomeone-gateway
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
 
-  examples/athere-interactions:
+  examples/atsomeone-interactions:
     dependencies:
-      '@athere/http':
+      '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/athere-http
+        version: link:../../packages/atsomeone-http
       '@discordjs/builders':
         specifier: ^1.16.0
         version: 1.16.0
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -384,14 +384,14 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/athere-relay:
+  examples/atsomeone-relay:
     dependencies:
-      '@athere/gateway':
+      '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/athere-gateway
-      athere:
+        version: link:../../packages/atsomeone-gateway
+      atsomeone:
         specifier: workspace:^
-        version: link:../../packages/athere
+        version: link:../../packages/atsomeone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -412,9 +412,9 @@ importers:
         specifier: ^0.38.65
         version: 0.38.65
     devDependencies:
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../athere
+        version: link:../atsomeone
 
   packages/ateveryone-saykit:
     dependencies:
@@ -425,14 +425,14 @@ importers:
       ateveryone:
         specifier: workspace:^
         version: link:../ateveryone
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../athere
+        version: link:../atsomeone
       saykit:
         specifier: ^0.14.1
         version: 0.14.1
 
-  packages/athere:
+  packages/atsomeone:
     dependencies:
       '@discordjs/collection':
         specifier: ^2.1.1
@@ -453,25 +453,25 @@ importers:
         specifier: ^0.38.65
         version: 0.38.65
 
-  packages/athere-gateway:
+  packages/atsomeone-gateway:
     dependencies:
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
     devDependencies:
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../athere
+        version: link:../atsomeone
 
-  packages/athere-http:
+  packages/atsomeone-http:
     dependencies:
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
     devDependencies:
-      athere:
+      atsomeone:
         specifier: workspace:^
-        version: link:../athere
+        version: link:../atsomeone
 
   website:
     dependencies:

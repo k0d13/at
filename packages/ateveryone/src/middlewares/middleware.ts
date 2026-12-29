@@ -1,4 +1,4 @@
-import type { RepliableInteraction } from 'athere';
+import type { RepliableInteraction } from 'atsomeone';
 import type { BaseAction } from '#/actions/base-action.js';
 import type { Command } from '#/commands/command.js';
 import type { MessageCommand } from '#/commands/message-command.js';

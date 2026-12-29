@@ -1,4 +1,4 @@
-import { type AutocompleteInteraction, type CommandInteraction, Payload } from 'athere';
+import { type AutocompleteInteraction, type CommandInteraction, Payload } from 'atsomeone';
 import {
   ApplicationCommandType,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,

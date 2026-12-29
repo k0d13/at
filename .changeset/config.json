@@ -2,7 +2,9 @@
   "$schema": "../node_modules/@changesets/config/schema.json",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["athere", "@athere/http", "@athere/gateway", "ateveryone", "@ateveryone/saykit"]],
+  "fixed": [
+    ["atsomeone", "@atsomeone/http", "@atsomeone/gateway", "ateveryone", "@ateveryone/saykit"]
+  ],
   "privatePackages": {
     "tag": false,
     "version": false

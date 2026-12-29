@@ -27,7 +27,7 @@ DISCORD_PUBLIC_KEY=
 ### Install
 
 ```sh
-pnpm add ateveryone athere @athere/http discord-api-types
+pnpm add ateveryone atsomeone @atsomeone/http discord-api-types
 pnpm add -D wrangler
 ```
 
@@ -80,9 +80,9 @@ The button remembers who sent the hug, with nothing stored. `state` says what to
 An app has every command, and a client to run them on:
 
 ```ts title="src/app.ts"
-import { Interactions } from '@athere/http/interactions';
+import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { Hug } from './hug.ts';
 
 export default new App({

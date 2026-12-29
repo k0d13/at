@@ -1,0 +1,18 @@
+---
+title: Selling things
+description: Products, and who has bought them
+---
+
+```ts
+const application = await client.fetchApplication();
+const products = await application.fetchProducts();
+const bought = await application.fetchEntitlements({ user, excludeEnded: true });
+
+// As if they had bought it, to try things out without paying
+const test = await application.createTestEntitlement(products.first()!, user);
+await test.delete();
+```
+
+To hear about purchases as they happen, use [webhook events](/someone/webhook-events) or the gateway. Both have `EntitlementCreate`, `EntitlementUpdate` and `EntitlementDelete`.
+
+What someone has bought also comes with every interaction, as `interaction.entitlements`.

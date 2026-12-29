@@ -1,6 +1,6 @@
-import { Interactions } from '@athere/http/interactions';
+import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { AccountAge } from './account-age.ts';
 import { Hug } from './hug.ts';
 import { Random } from './random.ts';

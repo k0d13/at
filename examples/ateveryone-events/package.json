@@ -7,9 +7,9 @@
     "start": "node --env-file=../.env src/index.ts"
   },
   "dependencies": {
-    "@athere/gateway": "workspace:^",
+    "@atsomeone/gateway": "workspace:^",
     "ateveryone": "workspace:^",
-    "athere": "workspace:^",
+    "atsomeone": "workspace:^",
     "discord-api-types": "^0.38.65"
   }
 }

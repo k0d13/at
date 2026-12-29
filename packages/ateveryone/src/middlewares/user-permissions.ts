@@ -6,7 +6,7 @@ import {
   type PartialGuildMember,
   PermissionsBitField,
   type RepliableInteraction,
-} from 'athere';
+} from 'atsomeone';
 import { Middleware } from './middleware.js';
 
 export namespace UserPermissions {

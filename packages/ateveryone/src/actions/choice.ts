@@ -1,4 +1,4 @@
-import type { Payload } from 'athere';
+import type { Payload } from 'atsomeone';
 import type { APISelectMenuOption } from 'discord-api-types/v10';
 
 export namespace Choice {

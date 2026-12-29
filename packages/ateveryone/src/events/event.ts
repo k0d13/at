@@ -1,4 +1,4 @@
-import type { Client, Plugin } from 'athere';
+import type { Client, Plugin } from 'atsomeone';
 
 export namespace Event {
   /** What `events` takes: an event class. */

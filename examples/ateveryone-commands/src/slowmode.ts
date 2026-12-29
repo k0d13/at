@@ -1,5 +1,5 @@
 import { BotPermissions, Command, IntegerOption, UserPermissions } from 'ateveryone';
-import type { RepliableInteraction } from 'athere';
+import type { RepliableInteraction } from 'atsomeone';
 import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
 export class Slowmode extends Command {

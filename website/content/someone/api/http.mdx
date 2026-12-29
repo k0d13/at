@@ -1,0 +1,38 @@
+---
+title: '@atsomeone/http'
+description: API reference for the HTTP plugins
+---
+
+```ts
+import { Interactions } from '@atsomeone/http/interactions';
+import { WebhookEvents } from '@atsomeone/http/webhook-events';
+```
+
+There is no root export. Both plugins take no options, and need `publicKey` in the client's `env`.
+
+## `Interactions`
+
+| Member                     | What it is                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `Interactions.Events`      | Only `InteractionCreate`, the same as the gateway has                         |
+| `handle(request, context)` | Answers a request from Discord. Throws if no listener answers the interaction |
+
+## `WebhookEvents`
+
+| Member                     | What it is                                              |
+| -------------------------- | ------------------------------------------------------- |
+| `WebhookEvents.Events`     | The [events](/someone/webhook-events) it has            |
+| `handle(request, context)` | Answers once every listener is done. Throws if one does |
+
+## The context
+
+`context` only needs `waitUntil(work)`. See [where it runs](/someone/http#where-it-runs) for each host's.
+
+## Responses
+
+| Status | Meaning                                     |
+| ------ | ------------------------------------------- |
+| 200    | Discord was checking that the address works |
+| 202    | An interaction was answered                 |
+| 204    | A webhook event was handled                 |
+| 401    | Discord did not sign the request            |

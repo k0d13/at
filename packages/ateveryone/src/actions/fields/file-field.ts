@@ -1,4 +1,4 @@
-import type { CommandOptions, ModalInteraction } from 'athere';
+import type { CommandOptions, ModalInteraction } from 'atsomeone';
 import { type ApplicationCommandOptionType, ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 

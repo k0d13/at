@@ -9,12 +9,12 @@ pnpm --filter website dev
 
 ## Two sets of docs
 
-@here and @everyone each have their own docs, at `/here` and `/everyone`, with their own sidebar, colour and search. A page belongs to one of them. If both need it, put it where the code is and link to it from the other.
+@someone and @everyone each have their own docs, at `/someone` and `/everyone`, with their own sidebar, colour and search. A page belongs to one of them. If both need it, put it where the code is and link to it from the other.
 
 ## Edit a page
 
 1. Find it under [content](./content). Each starts with a title and description.
-2. For a new page, add its file name, without `.mdx`, to the `meta.json` next to it, under the heading it suits. Its address follows its path under `content`, such as `/here/channels`.
+2. For a new page, add its file name, without `.mdx`, to the `meta.json` next to it, under the heading it suits. Its address follows its path under `content`, such as `/someone/channels`.
 3. Run `pnpm --filter website types:check` and `pnpm --filter website build` before publishing.
 
 ## Where things are
