@@ -1,16 +1,17 @@
 import {
   AuditLogEntry,
   AutoModerationRule,
+  type BaseChannel,
   type Channel,
   type Client,
   Emoji,
   Entitlement,
   type Guild,
   type GuildMember,
+  GuildVoiceChannel,
   Interaction,
   Message,
   PartialBan,
-  PartialChannel,
   PartialEmoji,
   PartialGuild,
   PartialGuildMember,
@@ -27,9 +28,12 @@ import {
   StageInstance,
   Sticker,
   Subscription,
+  type TextChannel,
+  ThreadChannel,
   type User,
   VoiceState,
 } from 'bitzer';
+import { ChannelType } from 'discord-api-types/v10';
 import type { RawEvents } from './events.js';
 
 // Each updates the cache, and returns the arguments listeners get. Events not here give what Discord sent
@@ -114,57 +118,67 @@ export const handlers = {
     return [client.guilds['~remove'](data.id) ?? new PartialGuild(client, data)];
   },
 
-  channelCreate(client, data): [channel: Channel] {
-    return [client.channels['~add'](data)];
+  channelCreate(client, data): [channel: Channel.Guild] {
+    return [client.channels['~add'](data) as Channel.Guild];
   },
 
-  channelUpdate(client, data): [channel: Channel, old?: Channel] {
-    const old = client.channels.cache.get(data.id)?.['~copy']();
-    return [client.channels['~add'](data), old];
+  channelUpdate(client, data): [channel: Channel.Guild, old?: Channel.Guild] {
+    const old = client.channels.cache.get(data.id)?.['~copy']() as Channel.Guild | undefined;
+    return [client.channels['~add'](data) as Channel.Guild, old];
   },
 
-  channelDelete(client, data): [channel: Channel] {
-    const channel = client.channels['~add'](data);
+  channelDelete(client, data): [channel: Channel.Guild] {
+    const channel = client.channels['~add'](data) as Channel.Guild;
     client.channels['~remove'](data.id);
 
     // Its threads go with it, without an event of their own
     for (const thread of client.channels.cache.values()) {
-      const isInside = thread.parentId === data.id && thread.threadMetadata;
+      const isInside = thread instanceof ThreadChannel && thread.parentId === data.id;
       if (isInside) client.channels['~remove'](thread.id);
     }
 
     return [channel];
   },
 
-  channelPinsUpdate(client, data): [channel: Channel | PartialChannel] {
+  channelPinsUpdate(client, data): [channel: Channel.Text | TextChannel<undefined>] {
     const { channel_id: id, guild_id, last_pin_timestamp } = data;
-    const cached = client.channels.cache.get(id)?.['~patch']({ last_pin_timestamp });
-    return [cached ?? new PartialChannel(client, { id, guild_id, last_pin_timestamp })];
+    const channel = client.channels['~getText']({ id, guild_id });
+    channel['~patch']({ last_pin_timestamp });
+    return [channel];
   },
 
-  voiceChannelStatusUpdate(client, data): [channel: Channel | PartialChannel, old?: Channel] {
-    const cached = client.channels.cache.get(data.id);
+  voiceChannelStatusUpdate(client, data): [channel: GuildVoiceChannel, old?: GuildVoiceChannel] {
+    const cached = client.channels.cache.get(data.id) as GuildVoiceChannel | undefined;
     const old = cached?.['~copy']();
-    return [cached?.['~patch'](data) ?? new PartialChannel(client, data), old];
+    const type = ChannelType.GuildVoice;
+    return [
+      cached?.['~patch'](data) ?? new GuildVoiceChannel(client, { ...data, type }, false),
+      old,
+    ];
   },
 
-  voiceChannelStartTimeUpdate(client, data): [channel: Channel | PartialChannel, old?: Channel] {
-    const cached = client.channels.cache.get(data.id);
+  voiceChannelStartTimeUpdate(client, data): [channel: GuildVoiceChannel, old?: GuildVoiceChannel] {
+    const cached = client.channels.cache.get(data.id) as GuildVoiceChannel | undefined;
     const old = cached?.['~copy']();
-    return [cached?.['~patch'](data) ?? new PartialChannel(client, data), old];
+    const type = ChannelType.GuildVoice;
+    return [
+      cached?.['~patch'](data) ?? new GuildVoiceChannel(client, { ...data, type }, false),
+      old,
+    ];
   },
 
-  threadCreate(client, data): [thread: Channel] {
-    return [client.channels['~add'](data)];
+  threadCreate(client, data): [thread: ThreadChannel] {
+    return [client.channels['~add'](data) as ThreadChannel];
   },
 
-  threadUpdate(client, data): [thread: Channel, old?: Channel] {
-    const old = client.channels.cache.get(data.id)?.['~copy']();
-    return [client.channels['~add'](data), old];
+  threadUpdate(client, data): [thread: ThreadChannel, old?: ThreadChannel] {
+    const old = client.channels.cache.get(data.id)?.['~copy']() as ThreadChannel | undefined;
+    return [client.channels['~add'](data) as ThreadChannel, old];
   },
 
-  threadDelete(client, data): [thread: Channel | PartialChannel] {
-    return [client.channels['~remove'](data.id) ?? new PartialChannel(client, data)];
+  threadDelete(client, data): [thread: ThreadChannel] {
+    const cached = client.channels['~remove'](data.id) as ThreadChannel | undefined;
+    return [cached ?? new ThreadChannel(client, data, false)];
   },
 
   threadListSync(client, data): [data: Payload.Read<RawEvents['threadListSync']>] {
@@ -284,9 +298,12 @@ export const handlers = {
     return [new PartialMessage(client, data)];
   },
 
-  messageDeleteBulk(client, data): [messages: PartialMessage[], channel: Channel | PartialChannel] {
+  messageDeleteBulk(
+    client,
+    data,
+  ): [messages: PartialMessage[], channel: Channel.Text | TextChannel<undefined>] {
     const { ids, channel_id, guild_id } = data;
-    const channel = client.channels['~get']({ id: channel_id, guild_id });
+    const channel = client.channels['~getText']({ id: channel_id, guild_id });
     return [ids.map((id) => new PartialMessage(client, { id, channel_id, guild_id })), channel];
   },
 
@@ -349,12 +366,12 @@ export const handlers = {
     client,
     data,
   ): [
-    channel: Channel | PartialChannel,
+    channel: Channel.Text | TextChannel<undefined>,
     user: User | PartialUser,
     member?: GuildMember | PartialGuildMember,
   ] {
     const { channel_id, guild_id, user_id, member } = data;
-    const channel = client.channels['~get']({ id: channel_id, guild_id });
+    const channel = client.channels['~getText']({ id: channel_id, guild_id });
     if (!member || !guild_id) return [channel, client.users['~get']({ id: user_id })];
 
     const user = client.users['~add'](member.user);
@@ -390,7 +407,7 @@ export const handlers = {
     client,
     data,
   ): [
-    channel: Channel | PartialChannel,
+    channel: Channel.Voice | TextChannel<undefined>,
     user: User | PartialUser,
     emoji: PartialEmoji | undefined,
     data: Payload.Read<RawEvents['voiceChannelEffectSend']>,
@@ -398,7 +415,7 @@ export const handlers = {
     const { channel_id: id, guild_id, user_id, emoji } = data;
 
     return [
-      client.channels['~get']({ id, guild_id }),
+      client.channels['~getText']<Channel.Voice>({ id, guild_id }),
       client.users['~get']({ id: user_id }),
       emoji ? new PartialEmoji(client, emoji) : undefined,
       Payload.read(data),
@@ -472,10 +489,9 @@ export const handlers = {
   },
 
   // Discord only says that some webhook in the channel changed, not which or how
-  webhooksUpdate(client, data): [channel: Channel | PartialChannel] {
-    const cached = client.channels.cache.get(data.channel_id);
-    const partial = { id: data.channel_id, guild_id: data.guild_id };
-    return [cached ?? new PartialChannel(client, partial)];
+  webhooksUpdate(client, data): [channel: Channel | BaseChannel<undefined>] {
+    const { channel_id: id, guild_id } = data;
+    return [client.channels['~get']({ id, guild_id })];
   },
 
   interactionCreate(client, data): [interaction: Interaction] {

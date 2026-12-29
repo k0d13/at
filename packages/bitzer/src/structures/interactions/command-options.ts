@@ -5,7 +5,7 @@ import {
   ApplicationCommandOptionType,
 } from 'discord-api-types/v10';
 import type { Payload } from '#/utils/payload.js';
-import type { PartialChannel } from '../channel.js';
+import type { Channel } from '../channels/channel.js';
 import type { PartialRole } from '../role.js';
 import type { User } from '../user.js';
 import type { Resolved } from './resolved.js';
@@ -19,7 +19,7 @@ export namespace CommandOptions {
     [ApplicationCommandOptionType.Boolean]: boolean;
     [ApplicationCommandOptionType.User]: User;
     [ApplicationCommandOptionType.Role]: PartialRole;
-    [ApplicationCommandOptionType.Channel]: PartialChannel;
+    [ApplicationCommandOptionType.Channel]: Channel;
     [ApplicationCommandOptionType.Mentionable]: User | PartialRole;
     [ApplicationCommandOptionType.Attachment]: Payload.Read<APIAttachment>;
   }

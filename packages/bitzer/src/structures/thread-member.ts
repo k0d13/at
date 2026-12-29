@@ -1,16 +1,16 @@
 import type { APIThreadMember } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Base } from './base.js';
-import type { PartialChannel } from './channel.js';
+import type { ThreadChannel } from './channels/thread-channel.js';
 
 export namespace ThreadMember {
   export type Data = APIThreadMember & Required<Pick<APIThreadMember, 'user_id'>>;
 }
 
 export class ThreadMember extends Base<ThreadMember.Data> {
-  readonly thread: PartialChannel;
+  readonly thread: ThreadChannel;
 
-  constructor(client: Client, data: ThreadMember.Data, thread: PartialChannel) {
+  constructor(client: Client, data: ThreadMember.Data, thread: ThreadChannel) {
     super(client, data);
     this.thread = thread;
   }

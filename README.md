@@ -189,9 +189,26 @@ const application = await client.fetchApplication();
 await application.commands.create(new SlashCommandBuilder().setName('hi').setDescription('Say hi'));
 ```
 
+### Kinds of channels
+
+Each kind of channel has its own class, such as `GuildTextChannel`, `GuildForumChannel` and `ThreadChannel`, with only what it can do. Checking its type narrows it down:
+
+```ts
+const channel = await client.channels.fetch(channelId);
+if (channel.type === ChannelType.GuildText) await channel.startThread({ name: 'Questions' });
+if (channel.type === ChannelType.GuildVoice) console.log(channel.status);
+```
+
+Channels that come with an interaction have their class already, though maybe not every field. Where Discord only gives an id, such as `message.channel`, you get a plain `TextChannel` unless it is cached. That can still send, and `fetch` gives its real class:
+
+```ts
+await message.channel.send('Hi');
+const full = await message.channel.fetch();
+```
+
 ### Posts and threads
 
-Threads are channels too, and so are the posts of a forum:
+The posts of a forum are threads:
 
 ```ts
 const post = await forum.createPost({
@@ -244,10 +261,10 @@ await stage.edit({ topic: 'Only questions' });
 await stage.delete(); // Ends it
 
 const sounds = await guild.fetchSoundboardSounds();
-await channel.playSound(sounds.first()!);
+await voice.playSound(sounds.first()!);
 ```
 
-The bot has to be in the voice channel to play a sound, which Bitzer does not do by itself.
+Only voice channels can play sounds, and the bot has to be in there, which Bitzer does not do by itself.
 
 ### The bot itself
 
