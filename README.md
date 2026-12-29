@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, overflow menus, modals, middlewares, events and extensions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, stages, soundboards, voice states, audit logs, auto moderation, products, subscriptions, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, overflow menus, modals, middlewares, events and extensions.
 
 | Package                                        | What it does                                                         |
 | ---------------------------------------------- | -------------------------------------------------------------------- |
@@ -257,6 +257,18 @@ await client.editMe({ username: 'Bitzer' });
 await guild.editMe({ nick: 'Bitzer Maloney' }); // Only in one server
 
 const guilds = await client.fetchGuilds(); // Up to 200 at a time
+```
+
+### Selling things
+
+```ts
+const application = await client.fetchApplication();
+const products = await application.fetchProducts();
+const bought = await application.fetchEntitlements({ user, excludeEnded: true });
+
+// As if they had bought it, to try things out without paying
+const test = await application.createTestEntitlement(products.first()!, user);
+await test.delete();
 ```
 
 ### Images

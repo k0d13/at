@@ -27,6 +27,7 @@ import {
   SoundboardSound,
   StageInstance,
   Sticker,
+  Subscription,
   type User,
   VoiceState,
 } from 'bitzer';
@@ -492,6 +493,16 @@ export const handlers = {
   },
   entitlementDelete(client, data): [entitlement: Entitlement] {
     return [new Entitlement(client, data)];
+  },
+
+  subscriptionCreate(client, data): [subscription: Subscription] {
+    return [new Subscription(client, data)];
+  },
+  subscriptionUpdate(client, data): [subscription: Subscription] {
+    return [new Subscription(client, data)];
+  },
+  subscriptionDelete(client, data): [subscription: Subscription] {
+    return [new Subscription(client, data)];
   },
 
   userUpdate(client, data): [user: User, old?: User] {

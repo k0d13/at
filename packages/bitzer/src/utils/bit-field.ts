@@ -3,6 +3,7 @@ import {
   type MessageFlags,
   PermissionFlagsBits,
   type RoleFlags,
+  type SKUFlags,
   type UserFlags,
 } from 'discord-api-types/v10';
 
@@ -89,5 +90,7 @@ export class PermissionsBitField extends BitField<bigint> {
 }
 
 export class RoleFlagsBitField extends BitField<RoleFlags> {}
+
+export class SkuFlagsBitField extends BitField<SKUFlags> {}
 
 export class UserFlagsBitField extends BitField<UserFlags> {}

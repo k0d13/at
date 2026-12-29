@@ -55,6 +55,12 @@ export class Entitlement extends Resource<APIEntitlement> {
     return this;
   }
 
+  // Only for ones made with createTestEntitlement
+  async delete() {
+    await this.client.api.monetization //
+      .deleteTestEntitlement(this.applicationId, this.id);
+  }
+
   async consume() {
     await this.client.api.monetization //
       .consumeEntitlement(this.applicationId, this.id);
