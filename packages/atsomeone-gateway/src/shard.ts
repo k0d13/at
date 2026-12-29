@@ -7,6 +7,7 @@ import {
   type GatewayPresenceUpdateData,
   type GatewayReceivePayload,
   type GatewaySendPayload,
+  type Snowflake,
 } from 'discord-api-types/v10';
 import type { GatewayInfo } from './gateway-info.js';
 
@@ -65,8 +66,21 @@ export class Shard {
     this.#session = options.session;
   }
 
+  get id() {
+    return this.#options.id;
+  }
+
+  get count() {
+    return this.#options.count;
+  }
+
   get session() {
     return this.#session;
+  }
+
+  // Whether it is the one that a guild is on
+  has(guildId: Snowflake) {
+    return (BigInt(guildId) >> 22n) % BigInt(this.count) === BigInt(this.id);
   }
 
   // Done once it has been ready, or is closed
@@ -123,8 +137,8 @@ export class Shard {
   }
 
   async #findUrl() {
-    const { info } = this.#options;
-    if (!this.#session) return (await info.takeTurn()).url;
+    const { id, info } = this.#options;
+    if (!this.#session) return (await info.takeTurn(id)).url;
     return this.#session.url ?? (await info.fetch()).url;
   }
 

@@ -86,7 +86,23 @@ Discord only waits a few minutes, and after a crash the last 30 seconds of event
 
 ## Big bots
 
-Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
+Bots in more than 2,500 servers need several connections, called shards. It opens them by itself, as many as Discord suggests.
+
+When one process is no longer enough, `shards` splits them between several:
+
+```ts
+new Gateway({
+  intents: GatewayIntentBits.Guilds,
+  shards: { count: 4, ids: [0, 1] }, // And [2, 3] in the other process
+});
+```
+
+`count` is how many there are in all, and has to be the same everywhere. Every id from 0 up to it has to run in exactly one process.
+
+- **Start them one after another**, each once `connect()` is done in the last. Discord limits how many shards can log in at once, and processes cannot see each other's.
+- Each process only gets events for its own servers, and only caches those. Direct messages all go to shard 0.
+- `client.setPresence` only changes the shards it is called on, and [voice channels](/someone/voice) can only be joined from the process that has their server.
+- They can all share a `store`, as each shard is saved on its own. To change `count`, stop them all first.
 
 ## Voice
 

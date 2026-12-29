@@ -6,7 +6,7 @@ export class GatewayInfo {
   readonly #client: Client;
   #info: APIGatewayBotInfo | undefined;
   #expiresAt = 0;
-  #nextTurn = 0;
+  readonly #nextTurns = new Map<number, number>();
 
   constructor(client: Client) {
     this.#client = client;
@@ -21,8 +21,8 @@ export class GatewayInfo {
     return this.#info;
   }
 
-  // Waits until a new session can be started
-  async takeTurn() {
+  // Waits until a shard can start a new session
+  async takeTurn(shardId: number) {
     const info = await this.fetch();
     const limit = info.session_start_limit;
 
@@ -33,9 +33,11 @@ export class GatewayInfo {
     }
     limit.remaining--;
 
-    // It also only allows so many every five seconds, so this leaves a little more
-    const turn = Math.max(Date.now(), this.#nextTurn);
-    this.#nextTurn = turn + 5500 / limit.max_concurrency;
+    // It also puts shards in groups, and allows one from each every five seconds. This leaves a
+    // little more
+    const group = shardId % limit.max_concurrency;
+    const turn = Math.max(Date.now(), this.#nextTurns.get(group) ?? 0);
+    this.#nextTurns.set(group, turn + 5500);
     await new Promise((resolve) => setTimeout(resolve, turn - Date.now()));
     return info;
   }

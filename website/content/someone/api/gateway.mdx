@@ -28,6 +28,10 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       description: 'How the bot shows up in member lists, until setPresence changes it.',
       type: 'Gateway.Presence',
     },
+    shards: {
+      description: 'Which shards to run, all that Discord suggests unless given.',
+      type: 'Gateway.Shards',
+    },
   }}
 />
 
@@ -41,6 +45,10 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 ### `Gateway.Presence`
 
 Can have a `status`, which is online unless given, and an `activity` with a `type`, `name`, `state` and `url`.
+
+### `Gateway.Shards`
+
+`count` is how many shards the bot has in all, and `ids` are the ones to run in this process, counting from 0.
 
 ### `Gateway.Store`
 

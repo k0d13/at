@@ -53,6 +53,14 @@ export namespace Gateway {
     activity?: GatewayActivityUpdateData;
   }
 
+  /** The part of a bot's shards that one process runs. */
+  export interface Shards {
+    /** How many the bot has in all, the same in every process */
+    count: number;
+    /** The ones to run here, counting from 0 */
+    ids: readonly number[];
+  }
+
   /** How to connect to the gateway. */
   export interface Options {
     /** Which events Discord should send */
@@ -61,19 +69,23 @@ export namespace Gateway {
     store?: Store;
     /** How the bot shows up in member lists, until `setPresence` changes it */
     presence?: Presence;
+    /** Which shards to run, all that Discord suggests unless given */
+    shards?: Shards;
   }
 
-  /** What the gateway keeps in the store. */
+  /** What the gateway keeps in the store for each shard. */
   export interface Saved {
-    /** The intents the sessions began with */
+    /** The intents the session began with */
     intents: number;
-    /** One for each shard, in order */
-    sessions: (Shard.Session | undefined)[];
+    /** How many shards the bot had */
+    count: number;
+    /** What to carry on from, if it had got that far */
+    session: Shard.Session | undefined;
   }
 }
 
 /**
- * Receives events over a WebSocket, with as many shards as Discord suggests.
+ * Receives events over a WebSocket, with as many shards as Discord suggests unless told which.
  *
  * @example
  * ```ts
@@ -100,10 +112,21 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   #isConnected = false;
   #presence: Gateway.Presence | undefined;
 
+  /** @throws If `shards` has no ids, or one that is repeated or not below the count */
   constructor(options: Gateway.Options) {
     super();
+    if (options.shards) Gateway.#check(options.shards);
     this.#options = options;
     this.#presence = options.presence;
+  }
+
+  static #check({ count, ids }: Gateway.Shards) {
+    if (!ids.length) throw new Error('Give the gateway at least one shard to run');
+    if (new Set(ids).size !== ids.length) throw new Error('Each shard can only be run once');
+
+    const wrong = ids.find((id) => !Number.isInteger(id) || id < 0 || id >= count);
+    if (wrong !== undefined)
+      throw new Error(`There is no shard ${wrong}, as they go from 0 to ${count - 1}`);
   }
 
   /** Attach to a client, which calls this as it is made. */
@@ -151,10 +174,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     return this.#options.intents;
   }
 
-  // Each guild is on one shard. False if that one is not connected
+  // Each guild is on one shard. False if that one is not connected, or not run here
   '~send'(guildId: Snowflake, payload: GatewaySendPayload) {
-    const id = Number((BigInt(guildId) >> 22n) % BigInt(this.#shards.length || 1));
-    return this.#shards[id]?.send(payload) ?? false;
+    return this.#shards.find((shard) => shard.has(guildId))?.send(payload) ?? false;
   }
 
   // For plugins that pass events on as Discord sent them, such as a relay
@@ -164,8 +186,8 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
   async #start(client: Client<[Gateway]>) {
     const info = new GatewayInfo(client);
-    const saved = await this.#load(client);
-    const count = saved?.sessions.length ?? (await info.fetch()).shards;
+    const { count, ids } = this.#options.shards ?? (await this.#findShards(client, info));
+    const saved = await Promise.all(ids.map((id) => this.#load(client, id)));
 
     // Now and then and not for every event, as writing could be slow or cost something
     if (this.#options.store)
@@ -173,19 +195,28 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
         this.#save().catch((error) => this['~fail'](error));
       }, 30_000);
 
-    return Array.from({ length: count }, (_, id) => {
-      return new Shard(client, {
+    return ids.map((id, index) => {
+      const last = saved[index];
+      const shard: Shard = new Shard(client, {
         id,
         count,
         info,
         intents: this.#options.intents,
-        session: saved?.sessions[id],
+        // A session only has the guilds its shard had then
+        session: last?.count === count ? last.session : undefined,
         presence: () => this.#presence && this.#writePresence(this.#presence),
-        onDispatch: (payload) => void this.#dispatch(client, payload),
+        onDispatch: (payload) => void this.#dispatch(client, shard, payload),
         onError: (error) => void this['~fail'](error),
         onRefused: (error) => void this.#refuse(client, error),
       });
+      return shard;
     });
+  }
+
+  // As many as last time if there are sessions to carry on, as Discord could suggest more by now
+  async #findShards(client: Client<[Gateway]>, info: GatewayInfo): Promise<Gateway.Shards> {
+    const count = (await this.#load(client, 0))?.count ?? (await info.fetch()).shards;
+    return { count, ids: Array.from({ length: count }, (_, id) => id) };
   }
 
   #writePresence({ status = PresenceUpdateStatus.Online, activity }: Gateway.Presence) {
@@ -196,35 +227,45 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   async #refuse(client: Client<[Gateway]>, error: Error) {
     this.#refusal = error;
     clearInterval(this.#saving);
-    for (const shard of this.#shards) shard.close();
+    const shards = this.#shards;
     this.#shards = [];
+    for (const shard of shards) shard.close();
 
-    await this.#options.store?.delete('gateway');
+    const { store } = this.#options;
+    if (store) await Promise.all(shards.map((shard) => store.delete(this.#keyOf(shard.id))));
     // Before that, connect throws it
     if (this.#isConnected) await this['~fail'](error);
   }
 
-  async #load(client: Client<[Gateway]>) {
+  // One each, so processes can share a store, and a shard can move between them
+  #keyOf(id: number) {
+    return `gateway:${id}`;
+  }
+
+  async #load(client: Client<[Gateway]>, id: number) {
     // A cache starts out empty, and Discord only fills it for a new session. Never with messages
     const { messages: _messages, ...filled } = client['~limits'];
     const isCaching = Object.values(filled).some((limit) => limit > 0);
     if (isCaching) return undefined;
 
-    const saved = (await this.#options.store?.get('gateway')) as Gateway.Saved | undefined;
+    const saved = (await this.#options.store?.get(this.#keyOf(id))) as Gateway.Saved | undefined;
     // A session keeps the intents it began with, so new ones need a new session
     return saved?.intents === this.#options.intents ? saved : undefined;
   }
 
-  async #save() {
-    const { store } = this.#options;
-    if (!store || !this.#shards.length) return;
+  async #save(shards = this.#shards) {
+    const { store, intents } = this.#options;
+    if (!store) return;
 
-    const sessions = this.#shards.map((shard) => shard.session);
-    const saved: Gateway.Saved = { intents: this.#options.intents, sessions };
-    await store.put('gateway', saved);
+    await Promise.all(
+      shards.map(({ id, count, session }) => {
+        const saved: Gateway.Saved = { intents, count, session };
+        return store.put(this.#keyOf(id), saved);
+      }),
+    );
   }
 
-  async #dispatch(client: Client<[Gateway]>, payload: GatewayDispatchPayload) {
+  async #dispatch(client: Client<[Gateway]>, shard: Shard, payload: GatewayDispatchPayload) {
     // The guilds it is already in come each time it connects, and are only of use to a cache
     const isLoading = payload.t === Events.GuildCreate && this.#loading.has(payload.d.id);
     if (!isLoading)
@@ -232,7 +273,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
         void forward(payload.t, payload.d).catch((error) => this['~fail'](error));
 
     // A new session, which makes the saved one useless
-    if (payload.t === Events.Ready) void this.#save().catch((error) => this['~fail'](error));
+    if (payload.t === Events.Ready) void this.#save([shard]).catch((error) => this['~fail'](error));
 
     try {
       // Before emitting, so listeners see the cache as it is after the event
