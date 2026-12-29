@@ -1,0 +1,35 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { App } from './app.js';
+
+/**
+ * Make what a Node server calls for each request, from an app.
+ *
+ * @example
+ * ```ts
+ * createServer(toNodeHandler(app)).listen(3000);
+ * ```
+ */
+export function toNodeHandler(app: Pick<App, 'fetch'>) {
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of req) chunks.push(chunk);
+
+      const { method, url, headers } = req;
+      const request = new Request(new URL(url!, `http://${headers.host ?? 'localhost'}`), {
+        method,
+        headers: headers as Record<string, string>,
+        // Not even an empty one is allowed for GET
+        body: chunks.length ? new Blob(chunks as BlobPart[]) : null,
+      });
+
+      const response = await app.fetch(request);
+
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      res.end(await response.text());
+    } catch (error) {
+      console.error(error);
+      res.writeHead(500).end();
+    }
+  };
+}

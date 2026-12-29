@@ -14,7 +14,7 @@ export namespace App {
 
   /** What an app is made of. */
   export interface Options<Events extends readonly Event.Type[]> {
-    /** A client to share, or how to make one. Workers needs a new one for each request */
+    /** A client to share, or how to make one. Some hosts need a new one for each request */
     client: ClientFor<Events> | (() => ClientFor<Events>);
     /** Every command and command group of the app */
     commands: readonly CommandType[];
@@ -38,6 +38,15 @@ export namespace App {
       listener: (...args: any[]) => unknown,
     ) => void;
   }
+
+  /** What hosts call on the default export of a file. Some give an `env` before the `context`. */
+  export interface DefaultExport {
+    /** Answer a request */
+    fetch: {
+      (request: Request, context?: Plugin.RequestContext): Promise<Response>;
+      (request: Request, env: unknown, context: Plugin.RequestContext): Promise<Response>;
+    };
+  }
 }
 
 /**
@@ -55,7 +64,7 @@ export namespace App {
  * });
  * ```
  */
-export class App<const Events extends readonly Event.Type[] = []> {
+export class App<const Events extends readonly Event.Type[] = []> implements App.DefaultExport {
   readonly #types: readonly App.CommandType[];
   readonly #client: () => App.ClientFor<Events>;
   readonly #events: readonly Event.Type[];
@@ -127,10 +136,16 @@ export class App<const Events extends readonly Event.Type[] = []> {
   /**
    * Answer a request with the plugin that takes it, such as `Interactions`.
    *
+   * Serverless hosts need `context`, or they cut off work that is not done by the response.
+   *
    * @returns A 400 response if no plugin takes it, or it has a body that is not a JSON object
    * @throws If the client has no plugin for requests
    */
-  async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
+  readonly fetch: App.DefaultExport['fetch'] = async (
+    request: Request,
+    envOrContext?: unknown,
+    context?: Plugin.RequestContext,
+  ) => {
     const { plugins } = this.#client();
     if (!plugins.some((plugin) => plugin.handle)) {
       throw new Error('The client has no plugin for requests, such as Interactions');
@@ -146,47 +161,19 @@ export class App<const Events extends readonly Event.Type[] = []> {
 
     // It checks who sent the request, so nothing here can be trusted yet
     const plugin = plugins.find((plugin) => plugin.accepts?.(data, request));
+    if (!plugin?.handle) return new Response(null, { status: 400 });
 
-    return plugin?.handle?.(request, context) ?? new Response(null, { status: 400 });
-  }
-
-  /** `handle` as Workers calls it, so an app can be what a worker exports. */
-  readonly fetch = (request: Request, _env: unknown, context: Plugin.RequestContext) => {
-    return this.handle(request, context);
+    return plugin.handle(request, this.#contextOf(envOrContext, context));
   };
 
-  /** Serve `handle` on a Node server, resolving once it is listening. */
-  async listen(port: number, host?: string) {
-    // Imported this way, bundlers for other hosts do not go looking for it
-    const { createServer } = process.getBuiltinModule('node:http');
-    const server = createServer(async (req, res) => {
-      try {
-        const chunks: Uint8Array[] = [];
-        for await (const chunk of req) chunks.push(chunk);
+  // A host that gives none stays on after the response, so only errors need catching
+  #contextOf(envOrContext: unknown, context?: Plugin.RequestContext): Plugin.RequestContext {
+    if (context) return context;
 
-        const { method, url, headers } = req;
-        const request = new Request(new URL(url!, `http://${headers.host ?? 'localhost'}`), {
-          method,
-          headers: headers as Record<string, string>,
-          // Not even an empty one is allowed for GET
-          body: chunks.length ? new Blob(chunks as BlobPart[]) : null,
-        });
+    const given = envOrContext as Partial<Plugin.RequestContext> | undefined;
+    if (typeof given?.waitUntil === 'function') return given as Plugin.RequestContext;
 
-        const response = await this.handle(request, {
-          waitUntil: (work) => void work.catch(console.error),
-        });
-
-        res.writeHead(response.status, Object.fromEntries(response.headers));
-        res.end(await response.text());
-      } catch (error) {
-        console.error(error);
-        res.writeHead(500).end();
-      }
-    });
-
-    await new Promise<void>((resolve, reject) => {
-      server.once('error', reject).listen(port, host, resolve);
-    });
+    return { waitUntil: (work) => void work.catch(console.error) };
   }
 
   #attach(client: App.ClientFor<Events>) {

@@ -60,12 +60,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 `Plugin<Events, EnvNames>` is extended by anything that adds to a client. See [writing a plugin](/someone/plugins).
 
-| Method                      | When it is called                             |
-| --------------------------- | --------------------------------------------- |
-| `setup(client)`             | As the client is made                         |
-| `connect?()`                | By `app.start()`, or by you                   |
-| `handle?(request, context)` | By `app.handle()`, or by you                  |
-| `accepts?(data, request)`   | By `app.handle()`, to find whose a request is |
+| Method                      | When it is called                            |
+| --------------------------- | -------------------------------------------- |
+| `setup(client)`             | As the client is made                        |
+| `connect?()`                | By `app.start()`, or by you                  |
+| `handle?(request, context)` | By `app.fetch()`, or by you                  |
+| `accepts?(data, request)`   | By `app.fetch()`, to find whose a request is |
 
 ## Structures
 

@@ -1,57 +1,61 @@
 ---
 title: Hosting
-description: Run an app on Workers, Vercel, Bun, Deno or Node
+description: Run an app on Node, Bun, Deno, Workers or Vercel
 ---
 
-| To run it on               | Use                                  |
-| -------------------------- | ------------------------------------ |
-| Cloudflare Workers         | `export default app`                 |
-| Vercel, Bun, Deno and such | `app.handle(request, { waitUntil })` |
-| Node, over HTTP            | `await app.listen(3000)`             |
-| Anything, over the gateway | `await app.start()`                  |
+| To run it on                  | Use                                 |
+| ----------------------------- | ----------------------------------- |
+| Bun, Deno, Cloudflare Workers | `export default app`                |
+| Vercel, Netlify and such      | `app.fetch(request, { waitUntil })` |
+| Node, over HTTP               | `createServer(toNodeHandler(app))`  |
+| Anything, over the gateway    | `await app.start()`                 |
 
 Which of these you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/someone/events#which-one-you-need).
 
 You can change your mind later, as commands and events stay the same.
 
-## Cloudflare Workers
+## Bun and Deno
+
+Both serve a file that exports the app, with `bun src/app.ts` and `deno serve src/app.ts`:
 
 ```ts
 export default app;
 ```
 
-Turn on `nodejs_compat`, and give the app a function that makes a client, not a client. Requests on Workers cannot wait on each other, so a shared client loses calls.
+To start a server yourself, give it `app.fetch`:
 
-## Vercel
+```ts
+Bun.serve({ port: 3000, fetch: (request) => app.fetch(request) });
+```
+
+## Node
+
+Over HTTP, `toNodeHandler` makes what a Node server calls for each request:
+
+```ts
+import { createServer } from 'node:http';
+import { toNodeHandler } from 'ateveryone/node';
+import app from './app.ts';
+
+createServer(toNodeHandler(app)).listen(3000);
+```
+
+## Cloudflare Workers
+
+Export the app here too, and turn on `nodejs_compat`. Give the app a function that makes a client, not a client. Requests on Workers cannot wait on each other, so a shared client loses calls.
+
+## Vercel and other serverless hosts
 
 ```ts title="api/discord.ts"
 import { waitUntil } from '@vercel/functions';
 import app from '../src/app.ts';
 
-export const POST = (request: Request) => app.handle(request, { waitUntil });
+export const POST = (request: Request) => app.fetch(request, { waitUntil });
 ```
+
+Vercel can stop once it has a response, so `waitUntil` tells it what is still running. Any other serverless host needs its own, such as the `context` that Netlify gives.
 
 People [logging in](/someone/oauth2) come with `GET`, so export the same as `GET` for that, from a file at its path.
-
-## Bun and Deno
-
-Both serve requests as they are, and stay on, so `waitUntil` only has to catch errors:
-
-```ts
-const context = { waitUntil: (work: Promise<unknown>) => void work.catch(console.error) };
-
-Bun.serve({ port: 3000, fetch: (request) => app.handle(request, context) });
-```
-
-With Deno, it is `Deno.serve((request) => app.handle(request, context))`.
-
-## Node
-
-Over HTTP, `listen` serves the app with nothing in front of it:
-
-```ts
-await app.listen(3000);
-```
 
 ## Over the gateway
 
@@ -70,22 +74,22 @@ With [`RelayedEvents`](/someone/relay), a serverless app gets the gateway events
 
 ## In a project you already have
 
-Send the address you want to `app.handle`, and everything else stays yours. In Next.js, that is a file where you want it to be:
+Send the address you want to `app.fetch`, and everything else stays yours. In Next.js, that is a file where you want it to be:
 
 ```ts title="app/some/deep/path/route.ts"
-const handle = (request: Request) => app.handle(request, { waitUntil });
+const handle = (request: Request) => app.fetch(request, { waitUntil });
 export { handle as GET, handle as POST };
 ```
 
 `GET` is only for people [logging in](/someone/oauth2). With Hono, it is a route:
 
 ```ts
-site.all('/some/deep/path', (c) => app.handle(c.req.raw, c.executionCtx));
+site.all('/some/deep/path', (c) => app.fetch(c.req.raw, c.executionCtx));
 ```
 
 ## Paths
 
-`app.handle` gives each request to the plugin it is for, so they can all share one address, wherever it is. To give one its own, pass it the whole path:
+`app.fetch` gives each request to the plugin it is for, so they can all share one address, wherever it is. To give one its own, pass it the whole path:
 
 ```ts
 plugins: [

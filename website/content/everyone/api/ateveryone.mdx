@@ -13,13 +13,13 @@ See [the app](/everyone/app) for its options.
 
 | Method                     | What it does                                                          |
 | -------------------------- | --------------------------------------------------------------------- |
-| `fetch`                    | `handle` as Workers calls it, so an app can be what a worker exports  |
-| `handle(request, context)` | Gives a request to the plugin it is for. Answers 400 if there is none |
-| `listen(port, host?)`      | Serves `handle` on a Node server                                      |
+| `fetch(request, context?)` | Gives a request to the plugin it is for. Answers 400 if there is none |
 | `start()`                  | Connects the plugins that keep a connection open                      |
 | `register(guild?)`         | Replaces the commands Discord has, and the linked role if everywhere  |
 | `describe()`               | Gives everything Discord is sent to register the app                  |
 | `fetchApplication()`       | Fetches the application of the bot                                    |
+
+`context` has the `waitUntil` of a serverless host. It can also come after an `env`, as some hosts give one.
 
 ## Commands
 
@@ -101,3 +101,7 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 | ----------------------------- | -------------------------------------------------- |
 | `prepare?(interaction, next)` | Everything, including middlewares and autocomplete |
 | `describe?(next)`             | How the app is registered                          |
+
+## `toNodeHandler(app)`
+
+From `ateveryone/node`. Makes what Node's `createServer` takes, so an app can answer its requests.

@@ -32,7 +32,7 @@ export default new App({
 
 ## The client
 
-Give it a function that makes a client, and there is one for each request, which Cloudflare Workers needs. Anywhere else it can also be a client you already have, to share it:
+Give it a function that makes a client, and there is one for each request, which some hosts [need](/everyone/hosting#cloudflare-workers). Anywhere else it can also be a client you already have, to share it:
 
 ```ts
 const client = new Client({
