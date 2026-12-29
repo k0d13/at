@@ -17,8 +17,8 @@ See [the app](/everyone/app) for its options.
 | `handle(request, context)` | Gives a request to the plugin it is for. Answers 400 if there is none |
 | `listen(port, host?)`      | Serves `handle` on a Node server                                      |
 | `start()`                  | Connects the plugins that keep a connection open                      |
-| `register(guild?)`         | Replaces the commands Discord has                                     |
-| `describe()`               | Gives every command as Discord is sent it                             |
+| `register(guild?)`         | Replaces the commands Discord has, and the linked role if everywhere  |
+| `describe()`               | Gives everything Discord is sent to register the app                  |
 | `fetchApplication()`       | Fetches the application of the bot                                    |
 
 ## Commands
@@ -58,6 +58,16 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 | `OverflowItem`                     | `label`, `description`, `emoji`, `style` and `run(interaction, state)`        |
 | `Modal`                            | `title`, `fields` and `run(interaction, fields, state)`                       |
 
+## `LinkedRole`
+
+| Member                                         | What it is                                               |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| `platform`                                     | What you are called                                      |
+| `requirements`                                 | What a server can ask for                                |
+| `static set(authorization, values, username?)` | Says what a user has, typed as `LinkedRole.Values<Self>` |
+
+`IntegerRequirement`, `DateRequirement` and `BooleanRequirement` take a `name`, a `description` and how to compare, as `type`.
+
 ## `Event<Source>`
 
 | Member         | What it is                                               |
@@ -83,4 +93,4 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 | Method                        | Runs around                                        |
 | ----------------------------- | -------------------------------------------------- |
 | `prepare?(interaction, next)` | Everything, including middlewares and autocomplete |
-| `describe?(next)`             | How a command is registered                        |
+| `describe?(next)`             | How the app is registered                          |

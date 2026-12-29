@@ -37,7 +37,7 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
     InteractionCreate: GatewayDispatchEvents.InteractionCreate,
   } as const;
 
-  override accepts(data: object) {
+  protected recognises(data: object) {
     return 'token' in data;
   }
 

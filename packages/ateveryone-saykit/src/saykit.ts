@@ -16,7 +16,7 @@ export namespace SayKit {
 }
 
 /**
- * Registers commands in every language, and answers in that of whoever used them.
+ * Registers commands and linked roles in every language, and answers in that of whoever used them.
  *
  * @example
  * ```ts
@@ -45,7 +45,7 @@ export class SayKit extends Extension {
     scope.use(catalogue.locale(catalogue.locales[0]));
   }
 
-  override async describe(next: () => Promise<Extension.Body>) {
+  override async describe(next: () => Promise<Extension.Description>) {
     const [first] = this.#catalogue.locales;
     const body = await this.#scope.run(this.#catalogue.locale(first), next);
     for (const locale of Object.values(Locale)) {
@@ -64,8 +64,13 @@ export class SayKit extends Extension {
     await this.#scope.run(await this.#catalogue.load(locale), next);
   }
 
-  // Both are the same command, so everything in one is in the same place in the other
+  // Both are the same app, so everything in one is in the same place in the other
   #localise(body: any, translated: any, locale: Locale) {
+    if (Array.isArray(body)) {
+      body.forEach((child, index) => this.#localise(child, translated[index], locale));
+      return;
+    }
+
     for (const key of ['name', 'description']) {
       if (body[key] === translated[key]) continue;
 
@@ -75,10 +80,8 @@ export class SayKit extends Extension {
       };
     }
 
-    for (const key of ['options', 'choices']) {
-      body[key]?.forEach((child: any, index: number) => {
-        this.#localise(child, translated[key][index], locale);
-      });
+    for (const key of ['commands', 'linkedRole', 'options', 'choices']) {
+      if (body[key]) this.#localise(body[key], translated[key], locale);
     }
   }
 }

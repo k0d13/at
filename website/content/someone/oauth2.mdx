@@ -1,0 +1,95 @@
+---
+title: Logging in
+description: Have people log in with Discord, and act for them
+---
+
+Some things need a user to agree first, such as [linked roles](/everyone/linked-roles). The `OAuth2` plugin sends people to Discord to log in, and gives you an event when they come back:
+
+```ts
+import { OAuth2 } from '@atsomeone/http/oauth2';
+import { Client } from 'atsomeone';
+import { OAuth2Scopes } from 'discord-api-types/v10';
+
+const client = new Client({
+  env: {
+    token: process.env.DISCORD_TOKEN,
+    clientId: process.env.DISCORD_CLIENT_ID,
+    clientSecret: process.env.DISCORD_CLIENT_SECRET,
+  },
+  plugins: [new OAuth2({ scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
+});
+
+client.on(OAuth2.Events.Authorize, async (user, authorization) => {
+  await db.set(user.id, authorization.toJSON());
+});
+
+const response = await client.plugin(OAuth2).handle(request);
+```
+
+People log in by opening the address you handle this at, and Discord sends them back to the same one. In the developer portal, add it under **OAuth2 > Redirects**, such as `https://example.com/login`. If it has no path, leave the `/` off the end.
+
+| Option     | What it is                                                                     |
+| ---------- | ------------------------------------------------------------------------------ |
+| `path`     | The only [path](/everyone/hosting#paths) to take, in an app. Any, unless given |
+| `scopes`   | What to ask for. Who they are is always asked                                  |
+| `redirect` | Where they end up after, whether they agreed or not. Discord, unless given     |
+
+They are sent on once every listener is done. If someone says no, there is no event.
+
+The address comes from the request. If there is a proxy in front of yours, it has to keep the host and path as they are, and send `X-Forwarded-Proto`.
+
+## Acting for them later
+
+An `Authorization` is what someone agreed to. Keep what its `toJSON()` gives somewhere safe, as anyone with it can act for them too. To use it again, make one from that:
+
+```ts
+import { Authorization } from 'atsomeone';
+
+const authorization = new Authorization(client, await db.get(userId));
+
+if (authorization.expired) {
+  await authorization.refresh();
+  await db.set(userId, authorization.toJSON()); // The ones from before may stop working
+}
+```
+
+`refresh()` throws if they have since removed your app, so that is when to forget them. The [`ApplicationDeauthorized`](/someone/webhook-events) webhook event says so too.
+
+| Method                                            | What it does                           |
+| ------------------------------------------------- | -------------------------------------- |
+| `fetchUser()`                                     | Fetches who it is for                  |
+| `setRoleConnection(connection)`                   | Says what they have, for a linked role |
+| `fetchRoleConnection()`, `deleteRoleConnection()` | Gets or deletes that                   |
+| `revoke()`                                        | Gives up the tokens                    |
+
+For anything else they agreed to, `authorization.api` is Discord's API as them, with its own names:
+
+```ts
+const guilds = await authorization.api.users.getGuilds();
+```
+
+## Linked roles
+
+With @everyone, [a class](/everyone/linked-roles) does this for you. Without, say what servers can ask for once, then what each person has:
+
+```ts
+import { ApplicationRoleConnectionMetadataType } from 'discord-api-types/v10';
+
+const application = await client.fetchApplication();
+await application.setRoleConnectionMetadata([
+  {
+    key: 'cookies',
+    name: 'Cookies',
+    description: 'Cookies baked, at least',
+    type: ApplicationRoleConnectionMetadataType.IntegerGreaterThanOrEqual,
+  },
+]);
+
+await authorization.setRoleConnection({
+  platformName: 'Biscuit Club',
+  platformUsername: 'biscuit',
+  metadata: { cookies: 12 },
+});
+```
+
+A value can be a number, a boolean, a `Date` or a string.

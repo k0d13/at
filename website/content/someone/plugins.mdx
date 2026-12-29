@@ -47,10 +47,10 @@ export class Votes extends Plugin<{ vote: [userId: string] }, 'votesSecret'> {}
 
 ## Getting requests
 
-| Method                     | What it is for                                                          |
-| -------------------------- | ----------------------------------------------------------------------- |
-| `handle(request, context)` | Answers a request. Check who sent it first                              |
-| `accepts(data)`            | Says whether a request's body is for this plugin, so it can share a URL |
+| Method                     | What it is for                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `handle(request, context)` | Answers a request. Check who sent it first                                                                     |
+| `accepts(data, request)`   | Says whether a request is for this plugin, so it can share a URL. `data` is its body, which is empty for `GET` |
 
 Pass work that carries on after the response to `context.waitUntil`, or a serverless host cuts it off. `client.emit` waits for every listener, so it is what to pass.
 

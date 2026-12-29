@@ -12,6 +12,7 @@
     "---Getting events---",
     "http",
     "webhook-events",
+    "oauth2",
     "gateway",
     "durable-objects",
     "relay",

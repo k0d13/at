@@ -152,6 +152,7 @@ To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
 | [`ateveryone-actions`](./examples/ateveryone-actions)             | Cloudflare Workers | Buttons, select menus and modals                   |
 | [`ateveryone-events`](./examples/ateveryone-events)               | Node               | Event classes                                      |
 | [`ateveryone-cooldowns`](./examples/ateveryone-cooldowns)         | Cloudflare Workers | Writing a middleware                               |
+| [`ateveryone-linked-roles`](./examples/ateveryone-linked-roles)   | Cloudflare Workers | A role for people who link their account           |
 | [`ateveryone-saykit`](./examples/ateveryone-saykit)               | Cloudflare Workers | A bot in English and French                        |
 
 ## Packages

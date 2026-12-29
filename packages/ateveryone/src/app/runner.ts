@@ -42,8 +42,8 @@ export class Runner {
     }
   }
 
-  async describe(make: () => Extension.Body) {
-    return this.#wrap<Extension, Extension.Body>(
+  async describe(make: () => Extension.Description) {
+    return this.#wrap<Extension, Extension.Description>(
       this.#extensions,
       async () => make(),
       (extension, next) => (extension.describe ? extension.describe(next) : next()),

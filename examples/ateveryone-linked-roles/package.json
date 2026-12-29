@@ -1,0 +1,20 @@
+{
+  "name": "@ateveryone/linked-roles-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "register": "ateveryone deploy src/index.ts --env-file ../.env",
+    "start": "wrangler dev --tunnel --env-file ../.env"
+  },
+  "dependencies": {
+    "@atsomeone/http": "workspace:^",
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "wrangler": "^4.177.0"
+  }
+}

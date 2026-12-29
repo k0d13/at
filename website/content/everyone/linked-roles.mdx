@@ -1,0 +1,98 @@
+---
+title: Linked roles
+description: Let servers give a role to people who have done something with your app
+---
+
+A server's admins can make a role that people only get if they log in with your app and meet what is asked. A `LinkedRole` says what they can ask for:
+
+```ts title="src/baker.ts"
+import { BooleanRequirement, DateRequirement, IntegerRequirement, LinkedRole } from 'ateveryone';
+
+export class Baker extends LinkedRole {
+  platform = 'Biscuit Club';
+  requirements = {
+    cookies: new IntegerRequirement({ name: 'Cookies', description: 'Cookies baked, at least' }),
+    firstBaked: new DateRequirement({
+      name: 'Days baking',
+      description: 'Days since their first cookie, at least',
+    }),
+    master: new BooleanRequirement({ name: 'Master', description: 'Has baked 10 cookies' }),
+  };
+}
+```
+
+An app can have one, with up to 5 requirements. The admins pick which to use, and the number for each.
+
+| Requirement          | Met when someone's value is | Others, as its `type`                                       |
+| -------------------- | --------------------------- | ----------------------------------------------------------- |
+| `IntegerRequirement` | At least the number picked  | `IntegerLessThanOrEqual`, `IntegerEqual`, `IntegerNotEqual` |
+| `DateRequirement`    | At least that many days ago | `DatetimeGreaterThanOrEqual`, for at most that many         |
+| `BooleanRequirement` | True                        | `BooleanNotEqual`, for false                                |
+
+The types are from `ApplicationRoleConnectionMetadataType`.
+
+## Set it up
+
+Give it to the app, along with the [`OAuth2`](/someone/oauth2) plugin for people to log in with:
+
+```ts title="src/app.ts"
+export default new App({
+  client: () =>
+    new Client({
+      env: {
+        token: process.env.DISCORD_TOKEN,
+        publicKey: process.env.DISCORD_PUBLIC_KEY,
+        clientId: process.env.DISCORD_CLIENT_ID,
+        clientSecret: process.env.DISCORD_CLIENT_SECRET,
+      },
+      plugins: [new Interactions(), new OAuth2({ scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
+    }),
+  commands: [Bake],
+  events: [Link],
+  linkedRole: Baker,
+});
+```
+
+Then, in the developer portal, put the app's address in two places:
+
+- **OAuth2 > Redirects**
+- **General Information > Linked Roles Verification URL**
+
+[`ateveryone deploy`](/everyone/registering) registers what can be asked for, along with your commands.
+
+## When someone links
+
+They log in, and the app gets an event. Say what they have with `set`, which takes a value for each requirement:
+
+```ts
+class Link extends Event<OAuth2> {
+  readonly name = OAuth2.Events.Authorize;
+
+  async run(...[user, authorization]: Event.Args<Link>) {
+    await db.set(user.id, authorization.toJSON());
+    await Baker.set(
+      authorization,
+      { cookies: 12, firstBaked: new Date('2026-01-01'), master: true },
+      user.username,
+    );
+  }
+}
+```
+
+The last is what they are called on your platform. `undefined` is for something they have no value for.
+
+## When something changes
+
+Discord only knows what you last said, so say it again. This takes the user's own tokens, not the bot's, which is why they are kept above:
+
+```ts
+const authorization = new Authorization(client, await db.get(user.id));
+if (authorization.expired) {
+  await authorization.refresh();
+  await db.set(user.id, authorization.toJSON());
+}
+
+await Baker.set(authorization, { cookies: 13, firstBaked, master: true }, user.username);
+```
+
+There is a bot with all of this to run, in the [linked roles example](https://github.com/k0d13/at/tree/main/examples/ateveryone-linked-roles).

@@ -30,7 +30,7 @@ export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
   static readonly Events = Events;
 
   // Interactions have an application id too, but these never have a token
-  override accepts(data: object) {
+  protected recognises(data: object) {
     return 'application_id' in data && !('token' in data);
   }
 

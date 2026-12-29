@@ -13,13 +13,14 @@ One for each big feature, each with one way to run it. They all share one `.env`
 
 ## With @everyone
 
-| Example                                          | Read it for                                        | Try                                     |
-| ------------------------------------------------ | -------------------------------------------------- | --------------------------------------- |
-| [`ateveryone-commands`](./ateveryone-commands)   | Options, autocomplete, subcommands and permissions | `/hug`, `/time`, `/random`, `/slowmode` |
-| [`ateveryone-actions`](./ateveryone-actions)     | Buttons, select menus and modals                   | `/colour`                               |
-| [`ateveryone-events`](./ateveryone-events)       | Event classes, over the gateway                    | Make a text channel                     |
-| [`ateveryone-cooldowns`](./ateveryone-cooldowns) | A middleware of your own                           | `/cookie` twice                         |
-| [`ateveryone-saykit`](./ateveryone-saykit)       | Translations                                       | `/hug`, with your Discord in French     |
+| Example                                                | Read it for                                        | Try                                     |
+| ------------------------------------------------------ | -------------------------------------------------- | --------------------------------------- |
+| [`ateveryone-commands`](./ateveryone-commands)         | Options, autocomplete, subcommands and permissions | `/hug`, `/time`, `/random`, `/slowmode` |
+| [`ateveryone-actions`](./ateveryone-actions)           | Buttons, select menus and modals                   | `/colour`                               |
+| [`ateveryone-events`](./ateveryone-events)             | Event classes, over the gateway                    | Make a text channel                     |
+| [`ateveryone-cooldowns`](./ateveryone-cooldowns)       | A middleware of your own                           | `/cookie` twice                         |
+| [`ateveryone-linked-roles`](./ateveryone-linked-roles) | Linked roles, and people logging in                | `/bake`, then link your account         |
+| [`ateveryone-saykit`](./ateveryone-saykit)             | Translations                                       | `/hug`, with your Discord in French     |
 
 ## Setting up
 

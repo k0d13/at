@@ -1,18 +1,35 @@
 import { type Client, type EventEmitter, Plugin } from 'atsomeone';
 
+export namespace HttpPlugin {
+  /** Where to receive requests. */
+  export interface Options {
+    /** The only path to take requests from, such as `/discord`. Any, unless given */
+    path?: `/${string}`;
+  }
+}
+
 /** Receives what Discord signs and sends over HTTP, turning away anything it did not sign. */
 export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plugin<
   Events,
   'publicKey'
 > {
+  readonly #options: HttpPlugin.Options;
   #client?: Client<readonly Plugin<Events, 'publicKey'>[]>;
   #key?: Promise<CryptoKey>;
+
+  constructor(options: HttpPlugin.Options = {}) {
+    super();
+    this.#options = options;
+  }
 
   setup(client: Client<readonly Plugin<Events, 'publicKey'>[]>) {
     this.#client = client;
   }
 
-  abstract override accepts(data: object): boolean;
+  override accepts(data: object, request: Request) {
+    const { path = new URL(request.url).pathname } = this.#options;
+    return new URL(request.url).pathname === path && this.recognises(data);
+  }
 
   override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
     if (!this.#client) throw new Error('Add this plugin to a client before handling requests');
@@ -23,6 +40,8 @@ export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plu
 
     return this.receive(this.#client, JSON.parse(body), context);
   }
+
+  protected abstract recognises(data: object): boolean;
 
   protected abstract receive(
     client: Client<readonly Plugin<Events, 'publicKey'>[]>,

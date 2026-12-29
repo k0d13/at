@@ -24,6 +24,7 @@ pnpm add atsomeone discord-api-types
 | ---------------------------------------------------------- | -------------------------------- | --------------------------------------- |
 | [`Interactions`](../atsomeone-http#interactions)           | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
 | [`WebhookEvents`](../atsomeone-http#webhook-events)        | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
+| [`OAuth2`](../atsomeone-http#logging-in)                   | `@atsomeone/http/oauth2`         | People logging in with Discord          |
 | [`Gateway`](../atsomeone-gateway)                          | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
 | [`RelayedEvents`](../../website/content/someone/relay.mdx) | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
 

@@ -70,20 +70,23 @@ user.displayAvatarUrl({ extension: 'png' });
 
 ## What it does not cover
 
-`client.api` is the API from `@discordjs/core`, for routes with no method of their own, such as those that need a user's OAuth2 token. It takes and gives Discord's own names, in snake case:
+`client.api` is the API from `@discordjs/core`, for routes with no method of their own. It takes and gives Discord's own names, in snake case:
 
 ```ts
 await client.api.channels.edit(channelId, { rate_limit_per_user: 5 });
 ```
 
+It acts as the bot. To act as a user, have them [log in](/someone/oauth2).
+
 ## Environment variables
 
 `env` takes the token, and whatever the client's plugins need. They are kept private, so logging a client does not print them.
 
-| In `env`      | From                                  | Needed by                       |
-| ------------- | ------------------------------------- | ------------------------------- |
-| `token`       | **Bot** in the developer portal       | Everything                      |
-| `publicKey`   | **General Information** in the portal | `Interactions`, `WebhookEvents` |
-| `relaySecret` | You, as anything long and random      | `Relay`, `RelayedEvents`        |
+| In `env`                   | From                                  | Needed by                       |
+| -------------------------- | ------------------------------------- | ------------------------------- |
+| `token`                    | **Bot** in the developer portal       | Everything                      |
+| `publicKey`                | **General Information** in the portal | `Interactions`, `WebhookEvents` |
+| `clientId`, `clientSecret` | **OAuth2** in the portal              | `OAuth2`                        |
+| `relaySecret`              | You, as anything long and random      | `Relay`, `RelayedEvents`        |
 
 TypeScript tells you if one is missing. If one is unset when the bot runs, it throws with its name.

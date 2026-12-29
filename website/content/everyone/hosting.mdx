@@ -31,6 +31,8 @@ import app from '../src/app.ts';
 export const POST = (request: Request) => app.handle(request, { waitUntil });
 ```
 
+People [logging in](/someone/oauth2) come with `GET`, so export the same as `GET` for that, from a file at its path.
+
 ## Bun and Deno
 
 Both serve requests as they are, and stay on, so `waitUntil` only has to catch errors:
@@ -66,6 +68,30 @@ In a [Durable Object](/someone/durable-objects), call `app.start()` where @someo
 
 With [`RelayedEvents`](/someone/relay), a serverless app gets the gateway events you pick. An `Event` class works the same for them.
 
-## Several plugins on one address
+## In a project you already have
 
-`app.handle` gives each request to the plugin it is for, so interactions, webhook events and relayed events can share a URL.
+Send the address you want to `app.handle`, and everything else stays yours. In Next.js, that is a file where you want it to be:
+
+```ts title="app/some/deep/path/route.ts"
+const handle = (request: Request) => app.handle(request, { waitUntil });
+export { handle as GET, handle as POST };
+```
+
+`GET` is only for people [logging in](/someone/oauth2). With Hono, it is a route:
+
+```ts
+site.all('/some/deep/path', (c) => app.handle(c.req.raw, c.executionCtx));
+```
+
+## Paths
+
+`app.handle` gives each request to the plugin it is for, so they can all share one address, wherever it is. To give one its own, pass it the whole path:
+
+```ts
+plugins: [
+  new Interactions({ path: '/discord/interactions' }),
+  new OAuth2({ path: '/discord/login' }),
+],
+```
+
+Without a path, `OAuth2` takes every `GET` request the app gets, so opening its address in a browser starts logging in.

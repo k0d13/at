@@ -37,11 +37,12 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
   abstract setup(client: Client<readonly Plugin<Events, Name>[]>): void;
 
   /**
-   * Whether a request with this body is for this plugin.
+   * Whether a request is for this plugin, by its body or anything else about it.
    *
-   * For plugins that get events from requests. One URL can be for several of them.
+   * For plugins that get events from requests. One URL can be for several of them. `data` is empty
+   * for a `GET` request, as those have no body.
    */
-  accepts?(data: object): boolean;
+  accepts?(data: object, request: Request): boolean;
 
   /** Respond to a request from Discord or a relay. */
   handle?(request: Request, context: Plugin.RequestContext): Promise<Response>;

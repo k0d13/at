@@ -7,6 +7,12 @@ import { Signer } from './signer.js';
 export namespace RelayedEvents {
   /** What listeners get for each event, the same as from the gateway. */
   export type Events = Omit<Gateway.Events, typeof Events.Error>;
+
+  /** Where to receive requests. */
+  export interface Options {
+    /** The only path to take requests from, such as `/relay`. Any, unless given */
+    path?: `/${string}`;
+  }
 }
 
 /**
@@ -28,16 +34,23 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
   /** The events a relay can send, for `client.on`. These are the gateway's, but for its errors. */
   static readonly Events = GatewayDispatchEvents;
 
+  readonly #options: RelayedEvents.Options;
   #client?: Client<[RelayedEvents]>;
   #signer?: Signer;
+
+  constructor(options: RelayedEvents.Options = {}) {
+    super();
+    this.#options = options;
+  }
 
   /** Attach to a client, which calls this as it is made. */
   setup(client: Client<[RelayedEvents]>) {
     this.#client = client;
   }
 
-  override accepts(data: object) {
-    return 'relayed' in data;
+  override accepts(data: object, request: Request) {
+    const { path = new URL(request.url).pathname } = this.#options;
+    return new URL(request.url).pathname === path && 'relayed' in data;
   }
 
   override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {

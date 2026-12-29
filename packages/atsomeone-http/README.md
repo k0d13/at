@@ -4,14 +4,15 @@
 
 # @atsomeone/http
 
-> Interactions and webhook events over HTTP, for [@someone](../atsomeone).
+> Interactions, webhook events and logging in over HTTP, for [@someone](../atsomeone).
 
-Discord can send a bot its interactions as requests, so it only has to run when someone uses it. This has a plugin for those, and one for webhook events. Both check that a request is signed by Discord, and answer 401 if it is not.
+Discord can send a bot its interactions as requests, so it only has to run when someone uses it. This has a plugin for those, and one for webhook events. Both check that a request is signed by Discord, and answer 401 if it is not. A third has people log in with Discord.
 
 There is no root export, so import the one you need:
 
 - `@atsomeone/http/interactions` has `Interactions`, for commands, buttons, select menus and modals.
 - `@atsomeone/http/webhook-events` has `WebhookEvents`, for installs and purchases.
+- `@atsomeone/http/oauth2` has `OAuth2`, for people logging in.
 
 ## Install
 
@@ -19,7 +20,7 @@ There is no root export, so import the one you need:
 pnpm add atsomeone @atsomeone/http
 ```
 
-Both need `publicKey` in the client's `env`, next to `token`. It is on the front page of your application in the [developer portal](https://discord.com/developers/applications).
+The first two need `publicKey` in the client's `env`, next to `token`. It is on the front page of your application in the [developer portal](https://discord.com/developers/applications).
 
 ## Interactions
 
@@ -69,6 +70,33 @@ It has a `handle` like the one above. In the developer portal, set the address u
 
 Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
 
+## Logging in
+
+```ts
+import { OAuth2 } from '@atsomeone/http/oauth2';
+import { Client } from 'atsomeone';
+import { OAuth2Scopes } from 'discord-api-types/v10';
+
+const client = new Client({
+  env: {
+    token: process.env.DISCORD_TOKEN,
+    clientId: process.env.DISCORD_CLIENT_ID,
+    clientSecret: process.env.DISCORD_CLIENT_SECRET,
+  },
+  plugins: [new OAuth2({ scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
+});
+
+client.on(OAuth2.Events.Authorize, async (user, authorization) => {
+  await db.set(user.id, authorization.toJSON());
+});
+```
+
+It has a `handle` too, which takes only the request. In the developer portal, add its address under **OAuth2 > Redirects**.
+
+## Paths
+
+Each plugin takes requests at any address, so they can share one. To give one its own, pass a path, such as `new Interactions({ path: '/interactions' })`.
+
 ## Documentation
 
-[Interactions over HTTP](../../website/content/someone/http.mdx) · [Webhook events](../../website/content/someone/webhook-events.mdx) · [API reference](../../website/content/someone/api/http.mdx) · [Example](../../examples/atsomeone-interactions)
+[Interactions over HTTP](../../website/content/someone/http.mdx) · [Webhook events](../../website/content/someone/webhook-events.mdx) · [Logging in](../../website/content/someone/oauth2.mdx) · [API reference](../../website/content/someone/api/http.mdx) · [Example](../../examples/atsomeone-interactions)

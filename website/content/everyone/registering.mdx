@@ -9,7 +9,7 @@ Discord has to be told about commands before anyone can use them, and again when
 pnpm ateveryone deploy src/app.ts
 ```
 
-This replaces every command already there, so ones you deleted go too.
+This replaces every command already there, so ones you deleted go too. If the app has a [linked role](/everyone/linked-roles), it does the same for what that can ask for.
 
 ## Options
 
@@ -24,7 +24,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 <TypeTable
   type={{
     '--guild, -g': {
-      description: 'Only register them in the server with this id, such as for testing.',
+      description: 'Only register commands, in the server with this id, such as for testing.',
       type: 'string',
     },
     '--env-file, -e': {
@@ -52,6 +52,8 @@ Biscuit, in every server
 Registered 2 commands
 ```
 
+A [linked role](/everyone/linked-roles) has a line for each thing it can ask for, such as `+ Cookies (linked role)`. Discord only takes those everywhere, so they are left out with `--guild`.
+
 ## What it can load
 
 It needs Node 22.18 or later, and reads:
@@ -73,7 +75,7 @@ await application.commandsIn(guildId).set([]);
 For a bot that would rather do it as it starts:
 
 ```ts
-await app.register(); // Everywhere
+await app.register(); // Everywhere, with any linked role
 await app.register(guildId); // In one server
 await app.describe(); // What Discord would be sent
 ```

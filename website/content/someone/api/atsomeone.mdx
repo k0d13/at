@@ -64,7 +64,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `setup(client)`             | As the client is made                         |
 | `connect?()`                | By `app.start()`, or by you                   |
 | `handle?(request, context)` | By `app.handle()`, or by you                  |
-| `accepts?(data)`            | By `app.handle()`, to find whose a request is |
+| `accepts?(data, request)`   | By `app.handle()`, to find whose a request is |
 
 ## Structures
 
@@ -85,6 +85,7 @@ Each has a `client`, and `fetch()` to get it again. In a string, those that can 
 | `Invite`             | `delete`, `addTargetUsers`, `removeTargetUsers`, `fetchTargetUserIds`, `fetchTargetUsersStatus`                                                                                                                                                                                    |
 | `GuildTemplate`      | `edit`, `sync`, `delete`                                                                                                                                                                                                                                                           |
 | `Application`        | `edit`, `commands`, `commandsIn`, `fetchProducts`, `fetchEntitlements`, `createTestEntitlement`, `createEmoji`, `fetchEmoji`, `fetchEmojis`, `fetchRoleConnectionMetadata`, `setRoleConnectionMetadata`                                                                            |
+| `Authorization`      | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                                                                                     |
 | `ApplicationCommand` | `edit`, `delete`                                                                                                                                                                                                                                                                   |
 
 There are also classes for roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, auto moderation rules, products, subscriptions and entitlements, and for each kind of component.

@@ -294,6 +294,28 @@ importers:
         specifier: ^0.38.65
         version: 0.38.65
 
+  examples/ateveryone-linked-roles:
+    dependencies:
+      '@atsomeone/http':
+        specifier: workspace:^
+        version: link:../../packages/atsomeone-http
+      ateveryone:
+        specifier: workspace:^
+        version: link:../../packages/ateveryone
+      atsomeone:
+        specifier: workspace:^
+        version: link:../../packages/atsomeone
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261217.1
+        version: 5.20261217.1
+      wrangler:
+        specifier: ^4.177.0
+        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
+
   examples/ateveryone-saykit:
     dependencies:
       '@ateveryone/saykit':

@@ -9,9 +9,9 @@ import { ApplicationCommandType } from 'discord-api-types/v10';
 import type { App } from '#/app/app.js';
 
 export const deploy = new Command('deploy')
-  .description('Register the commands of an app with Discord, replacing the ones already there')
+  .description('Register the commands and linked role of an app, replacing the ones already there')
   .argument('[file]', 'the file that has the app as its default export', 'src/app.ts')
-  .option('-g, --guild <id>', 'only register them in one server, such as for testing')
+  .option('-g, --guild <id>', 'only register commands, in one server, such as for testing')
   .option('-e, --env-file <file>', 'where to read environment variables from', '.env')
   .option('-d, --dry-run', 'show what would change, without changing it', false)
   .action(async (file, { guild, envFile, dryRun }, command) => {
@@ -62,12 +62,21 @@ export const deploy = new Command('deploy')
         return `${name} (${ApplicationCommandType[type].toLowerCase()})`;
       };
 
-      const commands = await app.describe();
+      const { commands, linkedRole } = await app.describe();
+      // Discord only takes a linked role everywhere
+      const hasLinkedRole = linkedRole !== undefined && !guild;
+      const requirement = ({ name }: { name: string }) => `${name} (linked role)`;
+
       const after = commands.map(label);
       const before = (await manager.fetch())
         // Setting commands leaves this one alone
         .filter((command) => command.type !== ApplicationCommandType.PrimaryEntryPoint)
         .map(label);
+
+      if (hasLinkedRole) {
+        after.push(...linkedRole.map(requirement));
+        before.push(...(await application.fetchRoleConnectionMetadata()).map(requirement));
+      }
 
       console.log(`${application.name}, ${guild ? `in server ${guild}` : 'in every server'}`);
       for (const name of after) {
@@ -81,8 +90,9 @@ export const deploy = new Command('deploy')
 
       if (dryRun) return console.log('Nothing was changed, as this was a dry run');
 
-      await manager.set(commands);
-      console.log(`Registered ${after.length} command${after.length === 1 ? '' : 's'}`);
+      await app.register(guild);
+      const count = `${commands.length} command${commands.length === 1 ? '' : 's'}`;
+      console.log(`Registered ${count}${hasLinkedRole ? ' and a linked role' : ''}`);
     } catch (error) {
       command.error(error instanceof Error ? error.message : String(error));
     }

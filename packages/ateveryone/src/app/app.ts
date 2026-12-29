@@ -3,6 +3,7 @@ import { GatewayDispatchEvents } from 'discord-api-types/v10';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
 import type { Extension } from '../extensions/extension.js';
+import type { LinkedRole } from '../linked-roles/linked-role.js';
 import type { Middleware } from '../middlewares/middleware.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
@@ -21,6 +22,8 @@ export namespace App {
     events?: Events;
     /** The first is the outermost, so it runs before the others and finishes after them */
     extensions?: readonly Extension[];
+    /** What servers can ask of people for a linked role */
+    linkedRole?: LinkedRole.Type;
     /** Run around every command and action, before any of their own */
     middlewares?: readonly Middleware.Type[];
   }
@@ -56,12 +59,21 @@ export class App<const Events extends readonly Event.Type[] = []> {
   readonly #types: readonly App.CommandType[];
   readonly #client: () => App.ClientFor<Events>;
   readonly #events: readonly Event.Type[];
+  readonly #linkedRole: LinkedRole.Type | undefined;
   readonly #runner: Runner;
   readonly #attached = new WeakSet<App.ClientFor<Events>>();
 
-  constructor({ client, commands, events, extensions, middlewares }: App.Options<Events>) {
+  constructor({
+    client,
+    commands,
+    events,
+    extensions,
+    linkedRole,
+    middlewares,
+  }: App.Options<Events>) {
     this.#types = commands;
     this.#events = events ?? [];
+    this.#linkedRole = linkedRole;
 
     const registry = new Registry(commands.map((type) => new type()));
     this.#runner = new Runner(registry, extensions ?? [], middlewares ?? []);
@@ -79,16 +91,26 @@ export class App<const Events extends readonly Event.Type[] = []> {
     return this.#client().fetchApplication();
   }
 
-  /** Get every command as Discord is sent it, with what extensions add. */
-  async describe(): Promise<Extension.Body[]> {
-    return Promise.all(this.#types.map((type) => this.#runner.describe(() => new type().toJSON())));
+  /** Get everything Discord is sent to register the app, with what extensions add. */
+  async describe(): Promise<Extension.Description> {
+    return this.#runner.describe(() => ({
+      commands: this.#types.map((type) => new type().toJSON()),
+      linkedRole: this.#linkedRole && new this.#linkedRole().toJSON(),
+    }));
   }
 
-  /** Replace every command the application has everywhere, or the ones it has in one guild. */
+  /**
+   * Replace what the application has registered everywhere, or the commands it has in one guild.
+   *
+   * Discord only takes a linked role everywhere.
+   */
   async register(guild?: Guild.Resolvable) {
     const application = await this.fetchApplication();
+    const { commands, linkedRole } = await this.describe();
+
     const manager = guild ? application.commandsIn(guild) : application.commands;
-    await manager.set(await this.describe());
+    await manager.set(commands);
+    if (linkedRole && !guild) await application.setRoleConnectionMetadata(linkedRole);
   }
 
   /**
@@ -105,7 +127,7 @@ export class App<const Events extends readonly Event.Type[] = []> {
   /**
    * Answer a request with the plugin that takes it, such as `Interactions`.
    *
-   * @returns A 400 response if the body is not a JSON object or no plugin takes it
+   * @returns A 400 response if no plugin takes it, or it has a body that is not a JSON object
    * @throws If the client has no plugin for requests
    */
   async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
@@ -114,14 +136,16 @@ export class App<const Events extends readonly Event.Type[] = []> {
       throw new Error('The client has no plugin for requests, such as Interactions');
     }
 
-    const data = await request
-      .clone()
-      .json()
-      .catch(() => undefined);
+    const data = request.body
+      ? await request
+          .clone()
+          .json()
+          .catch(() => undefined)
+      : {};
     if (typeof data !== 'object' || !data) return new Response(null, { status: 400 });
 
     // It checks who sent the request, so nothing here can be trusted yet
-    const plugin = plugins.find((plugin) => plugin.accepts?.(data));
+    const plugin = plugins.find((plugin) => plugin.accepts?.(data, request));
 
     return plugin?.handle?.(request, context) ?? new Response(null, { status: 400 });
   }
@@ -140,10 +164,12 @@ export class App<const Events extends readonly Event.Type[] = []> {
         const chunks: Uint8Array[] = [];
         for await (const chunk of req) chunks.push(chunk);
 
-        const request = new Request('http://localhost', {
-          method: 'POST',
-          headers: req.headers as Record<string, string>,
-          body: new Blob(chunks as BlobPart[]),
+        const { method, url, headers } = req;
+        const request = new Request(new URL(url!, `http://${headers.host ?? 'localhost'}`), {
+          method,
+          headers: headers as Record<string, string>,
+          // Not even an empty one is allowed for GET
+          body: chunks.length ? new Blob(chunks as BlobPart[]) : null,
         });
 
         const response = await this.handle(request, {

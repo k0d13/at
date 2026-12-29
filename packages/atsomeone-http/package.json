@@ -1,7 +1,7 @@
 {
   "name": "@atsomeone/http",
   "version": "0.0.0",
-  "description": "HTTP interactions and webhook events plugins for @someone",
+  "description": "HTTP interactions, webhook events and OAuth2 plugins for @someone",
   "keywords": [
     "bot",
     "discord",
@@ -30,6 +30,10 @@
     "./interactions": {
       "types": "./dist/interactions.d.mts",
       "default": "./dist/interactions.mjs"
+    },
+    "./oauth2": {
+      "types": "./dist/oauth2.d.mts",
+      "default": "./dist/oauth2.mjs"
     },
     "./webhook-events": {
       "types": "./dist/webhook-events.d.mts",
