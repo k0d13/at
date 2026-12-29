@@ -1,12 +1,9 @@
 import { existsSync } from 'node:fs';
-import { registerHooks } from 'node:module';
-import { resolve } from 'node:path';
 import { loadEnvFile } from 'node:process';
-import { pathToFileURL } from 'node:url';
 import { styleText } from 'node:util';
 import { Command } from '@commander-js/extra-typings';
 import { ApplicationCommandType } from 'discord-api-types/v10';
-import type { App } from '#/app/app.js';
+import { AppFile } from './app-file.js';
 
 export const deploy = new Command('deploy')
   .description('Register the commands and linked role of an app, replacing the ones already there')
@@ -23,28 +20,8 @@ export const deploy = new Command('deploy')
 
     if (!existsSync(file)) command.error(`There is no file at ${file}, so say where the app is`);
 
-    // These only exist inside Workers, so an app that imports one would not load. Nothing in it is
-    // run here, so it only needs the names to be there, and env for the token
-    const exports = ['DurableObject', 'RpcStub', 'RpcTarget', 'WorkerEntrypoint'];
-    const standIn = [
-      'export const { env } = process;',
-      ...[...exports, 'WorkflowEntrypoint'].map((name) => `export class ${name} {}`),
-      'export const connect = undefined, exports = {}, waitUntil = undefined;',
-    ].join('');
-    registerHooks({
-      resolve: (specifier, context, next) =>
-        specifier.startsWith('cloudflare:')
-          ? { url: `data:text/javascript,${encodeURIComponent(standIn)}`, shortCircuit: true }
-          : next(specifier, context),
-    });
-
-    const module: { default?: App } = await import(pathToFileURL(resolve(file)).href);
-    const app = module.default;
-
-    // Not instanceof, as the app can come from another copy of ateveryone
-    if (!app?.describe || !app.fetchApplication) {
-      return command.error(`${file} needs to have an app as its default export`);
-    }
+    const app = await new AppFile(file).load();
+    if (!app) return command.error(`${file} needs to have an app as its default export`);
 
     try {
       const application = await app.fetchApplication();
@@ -79,20 +56,19 @@ export const deploy = new Command('deploy')
       }
 
       console.log(`${application.name}, ${guild ? `in server ${guild}` : 'in every server'}`);
-      for (const name of after) {
-        const isNew = !before.includes(name);
-        console.log(isNew ? styleText('green', `  + ${name}`) : `    ${name}`);
-      }
-      for (const name of before) {
-        const isGone = !after.includes(name);
-        if (isGone) console.log(styleText('red', `  - ${name}`));
+      for (const name of new Set([...after, ...before])) {
+        if (!before.includes(name)) console.log(styleText('green', `  + ${name}`));
+        else if (!after.includes(name)) console.log(styleText('red', `  - ${name}`));
+        else console.log(`    ${name}`);
       }
 
-      if (dryRun) return console.log('Nothing was changed, as this was a dry run');
-
-      await app.register(guild);
-      const count = `${commands.length} command${commands.length === 1 ? '' : 's'}`;
-      console.log(`Registered ${count}${hasLinkedRole ? ' and a linked role' : ''}`);
+      if (dryRun) {
+        console.log('Nothing was changed, as this was a dry run');
+      } else {
+        await app.register(guild);
+        const count = `${commands.length} command${commands.length === 1 ? '' : 's'}`;
+        console.log(`Registered ${count}${hasLinkedRole ? ' and a linked role' : ''}`);
+      }
     } catch (error) {
       command.error(error instanceof Error ? error.message : String(error));
     }
