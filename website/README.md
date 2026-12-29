@@ -17,6 +17,8 @@ pnpm --filter website dev
 2. For a new page, add its file name, without `.mdx`, to the `meta.json` next to it, under the heading it suits. Its address follows its path under `content`, such as `/someone/channels`.
 3. Run `pnpm --filter website types:check` and `pnpm --filter website build` before publishing.
 
+Write @someone and @everyone as they are here. The site gives each its own @ and colour, other than in code.
+
 ## Where things are
 
 - [Content loader](./lib/source.ts) finds the pages.

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Icon, Wordmark } from '@/components/logo';
+import { Mention } from '@/components/mention';
 import { frameworks, isName, type Name } from '@/lib/frameworks';
 import { baseOptions } from '@/lib/layout.shared';
 import { getTree } from '@/lib/source';
@@ -11,7 +12,7 @@ import { getTree } from '@/lib/source';
 const backgrounds = { someone: 'bg-(--someone)', everyone: 'bg-(--everyone)' };
 
 function OtherDocs({ name }: { name: Name }) {
-  const { title, tagline } = frameworks[name];
+  const { tagline } = frameworks[name];
 
   return (
     <Link
@@ -23,7 +24,9 @@ function OtherDocs({ name }: { name: Name }) {
         className={`size-8 shrink-0 rounded-md p-1 text-(--ink) ${backgrounds[name]}`}
       />
       <span className="flex flex-col">
-        <span className="font-medium">Go to {title}</span>
+        <span className="font-medium">
+          Go to <Mention name={name} />
+        </span>
         <span className="text-xs text-fd-muted-foreground">{tagline}</span>
       </span>
       <ArrowRight className="ms-auto size-4 text-fd-muted-foreground transition-transform group-hover:translate-x-0.5" />

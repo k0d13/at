@@ -1,7 +1,8 @@
 import { generate as DefaultImage } from 'fumadocs-ui/og/takumi';
 import { notFound } from 'next/navigation';
 import { ImageResponse } from 'takumi-js/response';
-import { frameworks, isName } from '@/lib/frameworks';
+import { Icon } from '@/components/logo';
+import { isName } from '@/lib/frameworks';
 import { getPageImage, source } from '@/lib/source';
 
 export const revalidate = false;
@@ -16,7 +17,8 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/[...slug]
     <DefaultImage
       title={page.data.title}
       description={page.data.description}
-      site={frameworks[name].title}
+      icon={<Icon name={name} width={64} height={64} />}
+      site={name}
       primaryColor={name === 'someone' ? 'rgba(255,197,61,0.3)' : 'rgba(92,200,255,0.3)'}
       primaryTextColor={name === 'someone' ? '#ffc53d' : '#5cc8ff'}
     />,

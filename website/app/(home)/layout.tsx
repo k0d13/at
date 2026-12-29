@@ -1,7 +1,8 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/logo';
-import { frameworks, names } from '@/lib/frameworks';
+import { Mention } from '@/components/mention';
+import { names } from '@/lib/frameworks';
 import { baseOptions } from '@/lib/layout.shared';
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -18,9 +19,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         ),
       }}
       links={names.map((name) => ({
-        text: frameworks[name].title,
+        text: <Mention name={name} />,
         url: `/${name}`,
-        icon: <Icon name={name} />,
       }))}
     >
       {children}

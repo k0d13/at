@@ -2,8 +2,10 @@ import type { Root } from 'fumadocs-core/page-tree';
 import { type InferPageType, loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { frameworks, type Name } from './frameworks';
+import { rehypeMentions } from './mentions';
 
 // You can customise Zod schemas for frontmatter and `meta.json` here
 // see https://fumadocs.dev/docs/mdx/collections
@@ -11,6 +13,7 @@ const docs = defineDocs({
   dir: 'content',
   docs: {
     schema: pageSchema,
+    mdxOptions: applyMdxPreset({ rehypePlugins: [rehypeMentions] }),
   },
   meta: {
     schema: metaSchema,

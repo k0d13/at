@@ -10,6 +10,7 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
+import { withMentions } from '@/components/mention';
 import { gitConfig } from '@/lib/layout.shared';
 import { getPageImage, source } from '@/lib/source';
 
@@ -21,9 +22,12 @@ export default async function Page({ params }: PageProps<'/[name]/[[...slug]]'>)
   const { body: MDX, toc } = await page.data.load();
 
   return (
-    <DocsPage toc={toc} full={page.data.full}>
+    <DocsPage
+      toc={toc.map((item) => ({ ...item, title: withMentions(item.title) }))}
+      full={page.data.full}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+      <DocsDescription className="mb-0">{withMentions(page.data.description)}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">
         <MarkdownCopyButton markdownUrl={`${page.url}.mdx`} />
         <ViewOptionsPopover

@@ -11,22 +11,35 @@ html {
   --ink: #17181c;
   --someone: #ffc53d;
   --everyone: #5cc8ff;
-  --color-fd-primary: #855800;
+  /* The same two, to be read as text */
+  --someone-text: #855800;
+  --everyone-text: #00639b;
+  --color-fd-primary: var(--someone-text);
   --color-fd-primary-foreground: #ffffff;
 }
 
 .dark {
-  --color-fd-primary: #ffc53d;
+  --someone-text: var(--someone);
+  --everyone-text: var(--everyone);
   --color-fd-primary-foreground: #17181c;
 }
 
 /* The docs of @someone use the yellow above */
 .docs-everyone {
-  --color-fd-primary: #00639b;
+  --color-fd-primary: var(--everyone-text);
 }
 
-.dark .docs-everyone {
-  --color-fd-primary: #5cc8ff;
+/* A link is underlined in the colour of the docs it goes to, or of the text if to neither */
+.prose a[href^='/someone'] {
+  text-decoration-color: var(--someone-text);
+}
+
+.prose a[href^='/everyone'] {
+  text-decoration-color: var(--everyone-text);
+}
+
+.prose a[href^='http'] {
+  text-decoration-color: var(--color-fd-foreground);
 }
 
 /*

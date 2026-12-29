@@ -1,3 +1,4 @@
+import type { SVGProps } from 'react';
 import type { Name } from '@/lib/frameworks';
 
 const letters = {
@@ -51,9 +52,9 @@ const pen = {
   strokeLinejoin: 'round',
 } as const;
 
-export function Icon({ name, className }: { name: Name; className?: string }) {
+export function Icon({ name, ...props }: { name: Name } & Omit<SVGProps<SVGSVGElement>, 'name'>) {
   return (
-    <svg viewBox="12 12 104 104" aria-hidden className={className} {...pen}>
+    <svg viewBox="12 12 104 104" aria-hidden {...pen} {...props}>
       <Mark name={name} />
     </svg>
   );

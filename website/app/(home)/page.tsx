@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createHighlighter } from 'shiki';
 import { Wordmark } from '@/components/logo';
+import { Mention, withMentions } from '@/components/mention';
 import type { Name } from '@/lib/frameworks';
 
 const HERE_EXAMPLE = `const { InteractionCreate } = Interactions.Events;
@@ -127,8 +128,8 @@ export default function HomePage() {
         <div className="max-w-2xl space-y-3">
           <h2 className="text-3xl font-semibold tracking-tight">Which one to use</h2>
           <p className="text-fd-muted-foreground">
-            Both bots above do the same thing. You can start with @someone and add @everyone later,
-            as the client stays the same.
+            Both bots above do the same thing. You can start with <Mention name="someone" /> and add{' '}
+            <Mention name="everyone" /> later, as the client stays the same.
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -137,10 +138,10 @@ export default function HomePage() {
               <tr className="border-b">
                 <td />
                 <th scope="col" className="py-3 pe-6 font-semibold">
-                  @someone
+                  <Mention name="someone" />
                 </th>
                 <th scope="col" className="py-3 font-semibold">
-                  @everyone
+                  <Mention name="everyone" />
                 </th>
               </tr>
             </thead>
@@ -150,8 +151,8 @@ export default function HomePage() {
                   <th scope="row" className="py-3 pe-6 font-normal text-fd-muted-foreground">
                     {label}
                   </th>
-                  <td className="py-3 pe-6">{one}</td>
-                  <td className="py-3">{other}</td>
+                  <td className="py-3 pe-6">{withMentions(one)}</td>
+                  <td className="py-3">{withMentions(other)}</td>
                 </tr>
               ))}
             </tbody>
