@@ -12,6 +12,7 @@ import { GuildMediaChannel } from '#/structures/channels/guild-media-channel.js'
 import { GuildStageChannel } from '#/structures/channels/guild-stage-channel.js';
 import { GuildTextChannel } from '#/structures/channels/guild-text-channel.js';
 import { GuildVoiceChannel } from '#/structures/channels/guild-voice-channel.js';
+import { GuildVoicedChannel } from '#/structures/channels/guild-voiced-channel.js';
 import { TextChannel } from '#/structures/channels/text-channel.js';
 import { ThreadChannel } from '#/structures/channels/thread-channel.js';
 import { BaseManager } from './base-manager.js';
@@ -81,6 +82,12 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
   ): Kind | TextChannel<undefined> {
     const cached = this.cache.get(data.id) as Kind | undefined;
     return cached ?? new TextChannel<undefined>(this.client, data, false);
+  }
+
+  // The same, for where people can talk
+  '~getVoice'(data: Channel.PartialData): Channel.Voice | GuildVoicedChannel<undefined> {
+    const cached = this.cache.get(data.id) as Channel.Voice | undefined;
+    return cached ?? new GuildVoicedChannel<undefined>(this.client, data, false);
   }
 
   /** Fetch a channel. */

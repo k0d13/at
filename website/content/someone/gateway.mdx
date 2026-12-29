@@ -40,7 +40,7 @@ new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers
 
 ## Status
 
-`presence` is how the bot shows up in member lists, and `setPresence` changes it later:
+`presence` is how the bot shows up in member lists, and `client.setPresence` changes it whenever you like:
 
 ```ts
 const client = new Client({
@@ -53,14 +53,14 @@ const client = new Client({
   ],
 });
 
-client.plugin(Gateway).setPresence({
+client.setPresence({
   status: PresenceUpdateStatus.Idle,
   // Only the state is shown for this type, though Discord wants a name
   activity: { type: ActivityType.Custom, name: 'Custom', state: 'Having a nap' },
 });
 ```
 
-It replaces all of what was there, so `setPresence({})` goes back to being online with nothing under the name. Change it now and then and not all the time, as Discord disconnects bots that send too much.
+It replaces all of what was there, so `client.setPresence({})` goes back to being online with nothing under the name. Change it now and then and not all the time, as Discord disconnects bots that send too much.
 
 ## Errors
 

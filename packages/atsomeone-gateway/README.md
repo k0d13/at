@@ -50,7 +50,7 @@ Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners tha
 ## Status
 
 ```ts
-client.plugin(Gateway).setPresence({
+client.setPresence({
   activity: { type: ActivityType.Playing, name: 'with a biscuit' },
 });
 ```
@@ -64,7 +64,12 @@ Install `@discordjs/voice`, and add `Voice` beside a `Gateway` that has the `Gui
 ```ts
 import { Voice } from '@atsomeone/gateway/voice';
 
-const connection = await client.plugin(Voice).join(channel);
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.GuildVoiceStates }), new Voice()],
+});
+
+const connection = await channel.join();
 ```
 
 The connection is from [`@discordjs/voice`](https://discordjs.guide/voice), which plays audio and listens. This does not work on Cloudflare, which has no UDP.

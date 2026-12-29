@@ -9,6 +9,7 @@ import {
   type Guild,
   type GuildMember,
   GuildVoiceChannel,
+  type GuildVoicedChannel,
   Integration,
   Interaction,
   Message,
@@ -441,7 +442,7 @@ export const handlers = {
     client,
     data,
   ): [
-    channel: Channel.Voice | TextChannel<undefined>,
+    channel: Channel.Voice | GuildVoicedChannel<undefined>,
     user: User | PartialUser,
     emoji: PartialEmoji | undefined,
     data: Payload.Read<RawEvents[GatewayDispatchEvents.VoiceChannelEffectSend]>,
@@ -449,7 +450,7 @@ export const handlers = {
     const { channel_id: id, guild_id, user_id, emoji } = data;
 
     return [
-      client.channels['~getText']<Channel.Voice>({ id, guild_id }),
+      client.channels['~getVoice']({ id, guild_id }),
       client.users['~get']({ id: user_id }),
       emoji ? new PartialEmoji(client, emoji) : undefined,
       Payload.read(data),

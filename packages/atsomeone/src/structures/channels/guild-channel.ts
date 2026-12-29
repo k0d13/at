@@ -22,7 +22,7 @@ export namespace GuildChannel {
 
 /** Any channel in a guild but threads, which go by the channel they are in. */
 export abstract class GuildChannel<
-  Type extends ChannelType = ChannelType,
+  Type extends ChannelType | undefined = ChannelType,
 > extends BaseChannel<Type> {
   get position() {
     return this['~data'].position;

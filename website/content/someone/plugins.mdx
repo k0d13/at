@@ -54,6 +54,37 @@ export class Votes extends Plugin<{ vote: [userId: string] }, 'votesSecret'> {}
 
 Pass work that carries on after the response to `context.waitUntil`, or a serverless host cuts it off. `client.emit` waits for every listener, so it is what to pass.
 
+## Adding methods
+
+A plugin can add to what Discord sends too, as [`Voice`](/someone/voice) does with `channel.join()`. Say what it adds for TypeScript, and add it in `setup`:
+
+```ts
+import { type Client, Plugin, PartialUser } from 'atsomeone';
+
+declare module 'atsomeone' {
+  interface PartialUser {
+    fetchVotes(): Promise<number>;
+  }
+}
+
+export class Votes extends Plugin {
+  setup(client: Client) {
+    PartialUser.prototype.fetchVotes = async function () {
+      return this.client.plugin(Votes).count(this.id);
+    };
+  }
+
+  async count(userId: string) {
+    return 0; // From wherever they are kept
+  }
+}
+```
+
+- Every client shares these classes, so get the plugin from `this.client`, and not from the one in `setup`. It throws for a client without the plugin.
+- TypeScript shows the method wherever the plugin is imported, even for such a client.
+- Add to the partial class, such as `PartialUser`, and the whole one has it too.
+- `TextChannel` is the exception, as some channels take a copy of its methods before any plugin is set up.
+
 ## With @everyone
 
 In an [app](/everyone/app), `app.start()` calls `connect` on every plugin that has it, and `app.handle` finds the one whose `accepts` says yes. An `Event<Ticker>` works too.

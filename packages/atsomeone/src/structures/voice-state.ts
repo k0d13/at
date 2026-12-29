@@ -19,7 +19,7 @@ export class VoiceState extends Base<VoiceState.Data> {
   get channel() {
     const id = this['~data'].channel_id;
     if (!id) return undefined;
-    return this.client.channels['~getText']<Channel.Voice>({ id, guild_id: this.guild.id });
+    return this.client.channels['~getVoice']({ id, guild_id: this.guild.id });
   }
 
   get guild() {

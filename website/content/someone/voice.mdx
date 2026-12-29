@@ -3,7 +3,7 @@ title: Voice
 description: Join voice channels, to play audio or listen
 ---
 
-`Voice` goes beside the [gateway](/someone/gateway), and joins channels. The audio itself is up to [`@discordjs/voice`](https://discordjs.guide/voice), which you install too:
+`Voice` goes beside the [gateway](/someone/gateway), and gives voice channels a `join` method. The audio itself is up to [`@discordjs/voice`](https://discordjs.guide/voice), which you install too:
 
 ```sh
 pnpm add atsomeone @atsomeone/gateway @discordjs/voice discord-api-types
@@ -29,13 +29,12 @@ It needs the `GuildVoiceStates` intent, and somewhere that is always on and can 
 ## Joining
 
 ```ts
-const voice = client.plugin(Voice);
-const connection = await voice.join(channel);
+const connection = await channel.join();
 ```
 
 `join` is done once the bot can be heard, and throws if it is not within 20 seconds, such as without permission to connect. In a server where it is already in a channel, it moves.
 
-`voice.get(guild)` finds the connection again later. To leave, call `destroy()` on it. If someone disconnects the bot, that is done for you.
+`guild.voiceConnection` is the connection again later, if there still is one. To leave, call `destroy()` on it. If someone disconnects the bot, that is done for you.
 
 ## Playing audio
 
@@ -59,7 +58,7 @@ ffmpeg -i song.mp3 -c:a libopus song.ogg
 The bot joins deafened, so it is not sent what people say. To hear them, join with `deafened: false`:
 
 ```ts
-const connection = await voice.join(channel, { deafened: false });
+const connection = await channel.join({ deafened: false });
 
 connection.receiver.speaking.on('start', (userId) => {
   const audio = connection.receiver.subscribe(userId); // A stream of Opus packets
@@ -75,7 +74,7 @@ With a [cache](/someone/caching) of `guilds` and `voiceStates`, the gateway keep
 ```ts
 const guild = interaction.guild;
 const state = guild?.complete() ? guild.voiceStates.cache.get(interaction.user.id) : undefined;
-if (state?.channel) await voice.join(state.channel);
+await state?.channel?.join();
 ```
 
 ## Errors

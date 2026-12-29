@@ -1,5 +1,4 @@
 import { Readable } from 'node:stream';
-import { Voice } from '@atsomeone/gateway/voice';
 import {
   AudioPlayerStatus,
   createAudioPlayer,
@@ -28,7 +27,7 @@ export class Play extends Command {
     }
 
     await interaction.deferReply();
-    const connection = await interaction.client.plugin(Voice).join(state.channel);
+    const connection = await state.channel.join();
     const { body } = await fetch(file.url);
 
     const player = createAudioPlayer();

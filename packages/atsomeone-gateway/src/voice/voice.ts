@@ -6,7 +6,7 @@ import {
   type VoiceConnection,
   VoiceConnectionStatus,
 } from '@discordjs/voice';
-import { type BaseChannel, type Client, type Guild, Plugin } from 'atsomeone';
+import { type Client, GuildVoicedChannel, PartialGuild, Plugin } from 'atsomeone';
 import {
   type ChannelType,
   GatewayDispatchEvents,
@@ -17,12 +17,34 @@ import {
 } from 'discord-api-types/v10';
 import { Gateway } from '#/gateway.js';
 
-export namespace Voice {
-  /** A voice or stage channel, even one that is not complete. */
-  export type Joinable = BaseChannel<
-    ChannelType.GuildVoice | ChannelType.GuildStageVoice | undefined
-  >;
+declare module 'atsomeone' {
+  interface GuildVoicedChannel<
+    Type extends ChannelType.GuildVoice | ChannelType.GuildStageVoice | undefined,
+  > {
+    /**
+     * Join the channel, or move to it from another in the same guild. Added by the `Voice` plugin.
+     *
+     * If the bot is disconnected by someone, its connection is destroyed.
+     *
+     * @throws If it could not join within 20 seconds, such as without permission to, or if the
+     * client has no `Voice`
+     */
+    join(options?: Voice.JoinOptions): Promise<VoiceConnection>;
+  }
 
+  interface PartialGuild {
+    /**
+     * The client's connection to voice here, if there is one. Added by the `Voice` plugin.
+     *
+     * To leave, call `destroy()` on it.
+     *
+     * @throws If the client has no `Voice`
+     */
+    readonly voiceConnection: VoiceConnection | undefined;
+  }
+}
+
+export namespace Voice {
   /** How to join a channel. */
   export interface JoinOptions {
     /** Whether to join muted */
@@ -33,9 +55,9 @@ export namespace Voice {
 }
 
 /**
- * Goes beside a `Gateway`, and joins voice channels.
+ * Goes beside a `Gateway`, and adds `join` to voice channels, and `voiceConnection` to guilds.
  *
- * What it gives is a connection from `@discordjs/voice`, which has all there is for audio.
+ * What those give is a connection from `@discordjs/voice`, which has all there is for audio.
  *
  * @example
  * ```ts
@@ -44,7 +66,7 @@ export namespace Voice {
  *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildVoiceStates }), new Voice()],
  * });
  *
- * const connection = await client.plugin(Voice).join(channel);
+ * const connection = await channel.join();
  * const player = createAudioPlayer();
  * connection.subscribe(player);
  * player.play(createAudioResource('song.ogg', { inputType: StreamType.OggOpus }));
@@ -71,16 +93,20 @@ export class Voice extends Plugin {
     this.#client = client;
     this.#gateway = gateway;
     gateway['~forward'](async (event, data) => this.#receive(event, data));
+
+    // Every client shares the class, so it looks for the plugin of its own
+    GuildVoicedChannel.prototype.join = async function (options) {
+      return this.client.plugin(Voice)['~join'](this, options);
+    };
+    Object.defineProperty(PartialGuild.prototype, 'voiceConnection', {
+      configurable: true,
+      get(this: PartialGuild) {
+        return this.client.plugin(Voice)['~connectionIn'](this.id);
+      },
+    });
   }
 
-  /**
-   * Join a channel, or move to it from another in the same guild.
-   *
-   * If the bot is disconnected by someone, its connection is destroyed.
-   *
-   * @throws If it could not join within 20 seconds, such as without permission to
-   */
-  async join(channel: Voice.Joinable, options: Voice.JoinOptions = {}) {
+  async '~join'(channel: GuildVoicedChannel<any>, options: Voice.JoinOptions = {}) {
     if (!this.#client) throw new Error('Add Voice to a client before joining a channel');
     const { guildId } = channel;
     if (!guildId) throw new Error('Only channels in a guild can be joined');
@@ -110,9 +136,8 @@ export class Voice extends Plugin {
     }
   }
 
-  /** Get the connection in a guild, if there is one. To leave, call `destroy()` on it. */
-  get(guild: Guild.Resolvable) {
-    return this.#connections.get(typeof guild === 'string' ? guild : guild.id);
+  '~connectionIn'(guildId: Snowflake) {
+    return this.#connections.get(guildId);
   }
 
   #adapt(guildId: Snowflake): DiscordGatewayAdapterCreator {

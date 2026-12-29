@@ -3,9 +3,9 @@ import { Mixin } from '#/utils/mixin.js';
 import { GuildChildChannel } from './guild-child-channel.js';
 import { TextChannel } from './text-channel.js';
 
-/** Any channel that can be joined, which also has messages. */
-export abstract class GuildVoicedChannel<
-  Type extends ChannelType.GuildVoice | ChannelType.GuildStageVoice =
+/** Any channel that can be joined, whether or not the kind is known. These have messages too. */
+export class GuildVoicedChannel<
+  Type extends ChannelType.GuildVoice | ChannelType.GuildStageVoice | undefined =
     | ChannelType.GuildVoice
     | ChannelType.GuildStageVoice,
 > extends Mixin(GuildChildChannel, TextChannel)<Type> {

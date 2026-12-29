@@ -1,4 +1,4 @@
-import { type Client, Payload, Plugin } from 'atsomeone';
+import { Client, Payload, Plugin } from 'atsomeone';
 import {
   type GatewayActivityUpdateData,
   type GatewayDispatchPayload,
@@ -10,6 +10,20 @@ import {
 import { Events, handlers, type RawEvents } from './events.js';
 import { GatewayInfo } from './gateway-info.js';
 import { Shard } from './shard.js';
+
+declare module 'atsomeone' {
+  interface Client {
+    /**
+     * Change how the bot shows up in member lists, replacing all of what it was. Added by the
+     * `Gateway` plugin.
+     *
+     * It lasts until the process ends, and can be set before connecting.
+     *
+     * @throws If the client has no `Gateway`
+     */
+    setPresence(presence: Gateway.Presence): void;
+  }
+}
 
 export namespace Gateway {
   /** What listeners get for each event the gateway adds to a client. */
@@ -95,6 +109,11 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   /** Attach to a client, which calls this as it is made. */
   setup(client: Client<[Gateway]>) {
     this.#client = client;
+
+    // Every client shares the class, so it looks for the plugin of its own
+    Client.prototype.setPresence = function (presence) {
+      this.plugin(Gateway)['~setPresence'](presence);
+    };
   }
 
   // Done once the bot is ready. Does nothing if it already is, so it can be called at any time
@@ -123,12 +142,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = false;
   }
 
-  /**
-   * Change how the bot shows up in member lists, replacing all of what it was.
-   *
-   * It lasts until the process ends, and can be set before connecting.
-   */
-  setPresence(presence: Gateway.Presence) {
+  '~setPresence'(presence: Gateway.Presence) {
     this.#presence = presence;
     for (const shard of this.#shards) shard.sendPresence();
   }

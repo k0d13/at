@@ -40,7 +40,7 @@ const channel = await interaction.client.channels.fetch(channelId);
 
 ## Its plugins
 
-`client.plugin(Gateway)` gets a plugin by its class. It works on the client of anything Discord sent too, such as `interaction.client.plugin(Voice)`, and throws if there is none.
+`client.plugin(Gateway)` gets a plugin by its class. It throws if there is none. Some add methods of their own too, such as [`client.setPresence`](/someone/gateway#status) and [`channel.join`](/someone/voice).
 
 ## Parts of things
 

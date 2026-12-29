@@ -12,7 +12,7 @@ import { GuildChannel } from './guild-channel.js';
 
 /** Any channel that can be in a category. */
 export abstract class GuildChildChannel<
-  Type extends ChannelType = ChannelType,
+  Type extends ChannelType | undefined = ChannelType,
 > extends GuildChannel<Type> {
   get nsfw() {
     return this['~data'].nsfw;

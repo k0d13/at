@@ -31,12 +31,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
   }}
 />
 
-| Member                  | What it is                                                         |
-| ----------------------- | ------------------------------------------------------------------ |
-| `Gateway.Events`        | Every event, and `Error` for listeners that throw                  |
-| `connect()`             | Connects, and is done once ready. Does nothing if it already is    |
-| `destroy()`             | Disconnects. With a `store`, connecting later carries on from here |
-| `setPresence(presence)` | Changes how the bot shows up in member lists                       |
+| Member                         | What it is                                                         |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `Gateway.Events`               | Every event, and `Error` for listeners that throw                  |
+| `connect()`                    | Connects, and is done once ready. Does nothing if it already is    |
+| `destroy()`                    | Disconnects. With a `store`, connecting later carries on from here |
+| `client.setPresence(presence)` | Changes how the bot shows up in member lists                       |
 
 ### `Gateway.Presence`
 
@@ -50,10 +50,10 @@ Can have a `status`, which is online unless given, and an `activity` with a `typ
 
 Goes on the same client as a `Gateway` with the `GuildVoiceStates` intent. Takes no options, and needs `@discordjs/voice`. See [voice](/someone/voice).
 
-| Member                    | What it is                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `join(channel, options?)` | Joins or moves to a channel, and gives a `VoiceConnection` once ready. Can be `muted`, and is `deafened` unless told not to be |
-| `get(guild)`              | The connection in a server, if there is one                                                                                    |
+| Member                   | What it is                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `channel.join(options?)` | On voice and stage channels. Joins or moves there, and gives a `VoiceConnection` once ready. Can be `muted`, and is `deafened` unless told not to be |
+| `guild.voiceConnection`  | The connection in a server, if there is one                                                                                                          |
 
 ## `Relay`
 
