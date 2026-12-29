@@ -1,4 +1,4 @@
-import type { ModalInteraction, Payload } from 'atsomeone';
+import type { ModalInteraction } from 'atsomeone';
 import type { APIModalInteractionResponseCallbackData } from 'discord-api-types/v10';
 import { BaseAction } from './base-action.js';
 import type { BaseField } from './fields/base-field.js';
@@ -61,17 +61,17 @@ export abstract class Modal extends BaseAction {
   static with<Self extends Modal>(
     this: new () => Self,
     ...[state, options]: BaseAction.With<Self, Modal.Options<Self>>
-  ): Payload.Body<APIModalInteractionResponseCallbackData> {
+  ): BaseAction.Sent<APIModalInteractionResponseCallbackData> {
     const modal = new this();
     const { title = modal.title, fields = {} } = (options ?? {}) as Modal.Options<Modal>;
 
-    return {
+    return modal['~send']<APIModalInteractionResponseCallbackData>({
       title,
       customId: modal['~customId'](state),
       components: Object.entries(modal.fields).map(([name, field]) =>
         field['~write'](name, fields[name]),
       ),
-    };
+    });
   }
 
   /** Answer a submission, with what was filled in and the state it was shown with. */

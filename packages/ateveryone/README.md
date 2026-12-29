@@ -15,6 +15,7 @@
 - [Middlewares](../../website/content/everyone/middlewares.mdx), which run around commands and actions
 - [Linked roles](../../website/content/everyone/linked-roles.mdx), for servers to give to people who link their account
 - [Extensions](../../website/content/everyone/extensions.mdx), which change a whole app, such as by [translating it](../ateveryone-saykit)
+- Actions [inside builders](../../website/content/everyone/actions.mdx#in-a-builder) from `@discordjs/builders`
 - `ateveryone deploy`, to [register commands and linked roles](../../website/content/everyone/command-registration.mdx)
 
 ## Install

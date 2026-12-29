@@ -113,6 +113,10 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 | `prepare?(interaction, next)` | Everything, including middlewares and autocomplete |
 | `describe?(next)`             | How the app is registered                          |
 
+## `ateveryone/builders`
+
+Only types. Import it once for action rows from `@discordjs/builders` to take [actions](/everyone/actions#in-a-builder).
+
 ## `toNodeHandler(app)`
 
 From `ateveryone/node`. Makes what Node's `createServer` takes, so an app can answer its requests.

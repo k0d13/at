@@ -104,14 +104,15 @@ await interaction.reply({
 
 ## In a builder
 
-Buttons, select menus and overflow items can also go inside builders from `@discordjs/builders`. For `addComponents`, which only takes builders, wrap one first, such as `new ButtonBuilder(HugBack.with({ from }))`:
+Actions can also go inside builders from `@discordjs/builders`. Import `ateveryone/builders` once, anywhere in your bot, for TypeScript to let action rows take them:
 
 ```ts
+import 'ateveryone/builders';
+
 const card = new ContainerBuilder()
   .addTextDisplayComponents((text) => text.setContent(`${interaction.user} hugs ${who}`))
-  .addActionRowComponents({
-    type: ComponentType.ActionRow,
-    components: [HugBack.with({ from: interaction.user.id })],
-  });
+  .addActionRowComponents((row) => row.addComponents(HugBack.with({ from: interaction.user.id })));
 await interaction.reply({ components: [card], flags: MessageFlags.IsComponentsV2 });
 ```
+
+To change one with a builder, wrap it, such as `new ButtonBuilder(HugBack.with({ from })).setLabel('Hug them back')`. A [modal](/everyone/modals) can be wrapped in a `ModalBuilder` the same way.

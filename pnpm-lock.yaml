@@ -470,6 +470,9 @@ importers:
         specifier: ^0.38.65
         version: 0.38.65
     devDependencies:
+      '@discordjs/builders':
+        specifier: ^1.16.0
+        version: 1.16.0
       atsomeone:
         specifier: workspace:^
         version: link:../atsomeone
