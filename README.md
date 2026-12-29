@@ -236,6 +236,19 @@ await guild.createAutoModerationRule({
 
 Over the gateway, `guildAuditLogEntryCreate` gives each entry as it happens.
 
+### Stages and sounds
+
+```ts
+const stage = await channel.startStage({ topic: 'Questions and answers' });
+await stage.edit({ topic: 'Only questions' });
+await stage.delete(); // Ends it
+
+const sounds = await guild.fetchSoundboardSounds();
+await channel.playSound(sounds.first());
+```
+
+The bot has to be in the voice channel to play a sound, which Bitzer does not do by itself.
+
 ### Images
 
 Anything with an image has a method for its URL, which is undefined if there is no image. `displayAvatarUrl` always gives one, as Discord has its own for people without:

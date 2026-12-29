@@ -9,6 +9,7 @@ import type {
   RESTPostAPIGuildChannelJSONBody,
   RESTPostAPIGuildEmojiJSONBody,
   RESTPostAPIGuildScheduledEventJSONBody,
+  RESTPostAPIGuildSoundboardSoundJSONBody,
   RESTPutAPIGuildBanJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
@@ -25,6 +26,7 @@ import { Invite } from './invite.js';
 import { Resource } from './resource.js';
 import { PartialRole, Role } from './role.js';
 import { ScheduledEvent } from './scheduled-event.js';
+import { SoundboardSound } from './soundboard-sound.js';
 import { Sticker } from './sticker.js';
 import type { User } from './user.js';
 import { Webhook } from './webhook.js';
@@ -182,6 +184,18 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
   }
 
+  async fetchSoundboardSound(id: Snowflake) {
+    const data = await this.client.api.guilds.getSoundboardSound(this.id, id);
+    return new SoundboardSound(this.client, data);
+  }
+
+  async fetchSoundboardSounds() {
+    const { items } = await this.client.api.guilds.getSoundboardSounds(this.id);
+    return new Collection(
+      items.map((data) => [data.sound_id, new SoundboardSound(this.client, data)]),
+    );
+  }
+
   async fetchScheduledEvent(id: Snowflake) {
     const data = await this.client.api.guilds //
       .getScheduledEvent(this.id, id, { with_user_count: true });
@@ -273,6 +287,12 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return new ScheduledEvent(this.client, data);
   }
 
+  async createSoundboardSound(options: SoundboardSound.Options, reason?: string) {
+    const body = Payload.write<RESTPostAPIGuildSoundboardSoundJSONBody>(options);
+    const data = await this.client.api.guilds.createSoundboardSound(this.id, body, { reason });
+    return new SoundboardSound(this.client, data);
+  }
+
   async createSticker(options: Sticker.Options, reason?: string) {
     const data = await this.client.api.guilds.createSticker(this.id, options, { reason });
     return new Sticker(this.client, data);
@@ -283,6 +303,15 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     const data = await this.client.api.guilds //
       .createAutoModerationRule(this.id, body, { reason });
     return new AutoModerationRule(this.client, data);
+  }
+
+  // The client's own, in a stage channel
+  async editVoiceState({ channel, suppressed, requestToSpeakAt }: Guild.VoiceStateOptions) {
+    await this.client.api.voice.editVoiceState(this.id, {
+      channel_id: channel && this.client.channels.resolveId(channel),
+      suppress: suppressed,
+      request_to_speak_timestamp: requestToSpeakAt && requestToSpeakAt.toISOString(),
+    });
   }
 
   // Works on anyone, including users who are not in the guild
@@ -351,6 +380,12 @@ export namespace Guild {
     before?: Snowflake;
     after?: Snowflake;
     limit?: number;
+  }
+  export interface VoiceStateOptions {
+    channel?: Channel.Resolvable;
+    suppressed?: boolean;
+    // Null takes a request back
+    requestToSpeakAt?: Date | null;
   }
   export interface PruneOptions {
     days?: number;

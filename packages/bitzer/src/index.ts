@@ -50,6 +50,8 @@ export * from './resources/poll.js';
 export * from './resources/resource.js';
 export * from './resources/role.js';
 export * from './resources/scheduled-event.js';
+export * from './resources/soundboard-sound.js';
+export * from './resources/stage-instance.js';
 export * from './resources/sticker.js';
 export * from './resources/thread-member.js';
 export * from './resources/user.js';
