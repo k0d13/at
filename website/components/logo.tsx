@@ -14,7 +14,7 @@ const letters = {
   y: { path: 'M0-40 18 0M36-40 13 11q-4 9-13 8', width: 36 },
 };
 
-// Everyone, standing where the ring of the @ would be
+// Everyone, standing where the ring of the @ would be. The first is @someone
 const crowd = [
   [102, 43.8],
   [86.4, 27.3],
@@ -33,15 +33,12 @@ function Mark({ name }: { name: Name }) {
   return (
     <g strokeWidth={12}>
       <path d="M81 64a17 17 0 1 0-34 0 17 17 0 1 0 34 0M81 47V68a13 13 0 0 0 26 0V64" />
-      {name === 'someone' ? (
-        <path d="M107 64A43 43 0 1 0 88 99.7" />
-      ) : (
-        <g fill="currentColor" stroke="none">
-          {crowd.map(([x, y]) => (
-            <circle key={x} cx={x} cy={y} r="7" />
-          ))}
-        </g>
-      )}
+      {name === 'someone' && <path d="M85.5 26.8A43 43 0 1 0 88 99.7" />}
+      <g fill="currentColor" stroke="none">
+        {(name === 'someone' ? crowd.slice(0, 1) : crowd).map(([x, y]) => (
+          <circle key={x} cx={x} cy={y} r="8" />
+        ))}
+      </g>
     </g>
   );
 }

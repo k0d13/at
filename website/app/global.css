@@ -4,24 +4,24 @@
 
 :root {
   --ink: #17181c;
-  --someone: #3fd68a;
-  --everyone: #ffc53d;
-  --color-fd-primary: #0a7441;
+  --someone: #ffc53d;
+  --everyone: #5cc8ff;
+  --color-fd-primary: #855800;
   --color-fd-primary-foreground: #ffffff;
 }
 
 .dark {
-  --color-fd-primary: #3fd68a;
+  --color-fd-primary: #ffc53d;
   --color-fd-primary-foreground: #17181c;
 }
 
-/* The docs of @someone use the green above */
+/* The docs of @someone use the yellow above */
 .docs-everyone {
-  --color-fd-primary: #855800;
+  --color-fd-primary: #00639b;
 }
 
 .dark .docs-everyone {
-  --color-fd-primary: #ffc53d;
+  --color-fd-primary: #5cc8ff;
 }
 
 /*
