@@ -315,6 +315,18 @@ This replaces the commands already there. `await app.register()` does the same f
 
 The state of a button, select menu or modal is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
 
+Buttons and select menus can also go inside builders from `@discordjs/builders`. For `addComponents`, which only takes builders, wrap one first, such as `new ButtonBuilder(HugBack.with({ from }))`:
+
+```ts
+const card = new ContainerBuilder()
+  .addTextDisplayComponents((text) => text.setContent(`Hugs ${who}`))
+  .addActionRowComponents({
+    type: ComponentType.ActionRow,
+    components: [HugBack.with({ from: interaction.user.id })],
+  });
+await interaction.reply({ components: [card], flags: MessageFlags.IsComponentsV2 });
+```
+
 List what a command sends in its `actions`, or it will not be answered. Actions have `actions` too, such as a button that opens a modal:
 
 ```ts

@@ -44,9 +44,10 @@ export abstract class SelectMenu<
   static with<S extends SelectMenu>(
     this: new () => S,
     ...[state, options]: Action.With<S, S['~options']>
-  ): Payload.Body<APISelectMenuComponent> {
+  ): Action.Sent<Extract<APISelectMenuComponent, { type: S['type'] }>> {
     const menu = new this();
-    return menu['~write'](menu['~customId'](state), options ?? {});
+    const data = menu['~write'](menu['~customId'](state), options ?? {});
+    return menu['~send'](data as Payload.Write<any>);
   }
 
   abstract run(

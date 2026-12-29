@@ -29,18 +29,18 @@ export abstract class Button extends Action {
   static with<B extends Button>(
     this: new () => B,
     ...[state, options]: Action.With<B, Button.Options>
-  ): Payload.Body<APIButtonComponentWithCustomId> {
+  ): Action.Sent<APIButtonComponentWithCustomId> {
     const button = new this();
     const { label, emoji, style } = button;
 
-    return {
+    return button['~send']<APIButtonComponentWithCustomId>({
       type: ComponentType.Button,
       style: style as APIButtonComponentWithCustomId['style'],
       label,
       emoji,
       ...(options as object),
       customId: button['~customId'](state),
-    };
+    });
   }
 
   abstract run(interaction: ComponentInteraction, state: Record<string, unknown>): unknown;
