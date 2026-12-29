@@ -16,7 +16,7 @@ import {
 import { Choice } from './choice.js';
 
 export namespace Field {
-  export type Type = Exclude<APIComponentInLabel['type'], ComponentType.ColorPicker>;
+  export type Type = APIComponentInLabel['type'];
 
   type Raw<T extends Type> = Extract<APIComponentInLabel, { type: T }>;
   export type Data<T extends Type> = Payload.Body<
@@ -88,6 +88,18 @@ export class RadioField<const R extends boolean = true> extends Field<
 
   '~read'(value: ModalInteraction.Value) {
     return (value ?? undefined) as R extends true ? string : string | undefined;
+  }
+}
+
+export class ColorField<const R extends boolean = true> extends Field<
+  ComponentType.ColorPicker,
+  Field.Data<ComponentType.ColorPicker> & { required?: R }
+> {
+  readonly type = ComponentType.ColorPicker;
+
+  // As one number, the same as an embed takes
+  '~read'(value: ModalInteraction.Value) {
+    return (value ?? undefined) as R extends true ? number : number | undefined;
   }
 }
 

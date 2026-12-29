@@ -382,6 +382,8 @@ class RenameModal extends Modal {
 }
 ```
 
+Fields give what they are for, so `UserSelectField` gives users and `ColorField` gives a number, as an embed takes. Discord has colour pickers in preview, so your bot may not be able to use that one yet.
+
 Select menus are given what was picked, so a `UserSelect` gets users:
 
 ```ts
