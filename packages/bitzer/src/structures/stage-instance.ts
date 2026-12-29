@@ -1,10 +1,12 @@
-import type {
-  APIStageInstance,
-  RESTPatchAPIStageInstanceJSONBody,
-  RESTPostAPIStageInstanceJSONBody,
+import {
+  type APIStageInstance,
+  ChannelType,
+  type RESTPatchAPIStageInstanceJSONBody,
+  type RESTPostAPIStageInstanceJSONBody,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
+import type { GuildStageChannel } from './channels/guild-stage-channel.js';
 
 export namespace StageInstance {
   export type Options = Payload.Body<Omit<RESTPostAPIStageInstanceJSONBody, 'channel_id'>>;
@@ -30,9 +32,9 @@ export class StageInstance extends Base<APIStageInstance> {
     return this['~data'].guild_scheduled_event_id ?? undefined;
   }
 
-  get channel() {
+  get channel(): GuildStageChannel {
     const { channel_id: id, guild_id } = this['~data'];
-    return this.client.channels['~get']({ id, guild_id });
+    return this.client.channels['~get']({ id, guild_id, type: ChannelType.GuildStageVoice });
   }
   get guild() {
     return this.client.guilds['~get']({ id: this['~data'].guild_id });

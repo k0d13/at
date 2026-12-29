@@ -3,6 +3,7 @@ import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuild,
   AuditLogEvent,
+  ChannelType,
   RESTGetAPIGuildBansQuery,
   RESTPatchAPICurrentGuildMemberJSONBody,
   RESTPatchAPIGuildJSONBody,
@@ -22,7 +23,8 @@ import { AuditLogEntry } from './audit-log-entry.js';
 import { AutoModerationRule } from './auto-moderation-rule.js';
 import { Ban } from './ban.js';
 import { Base } from './base.js';
-import type { Channel } from './channel.js';
+import type { Channel } from './channels/channel.js';
+import type { ThreadChannel } from './channels/thread-channel.js';
 import { Emoji } from './emoji.js';
 import { type GuildMember, PartialGuildMember } from './guild-member.js';
 import { Invite } from './invite.js';
@@ -217,7 +219,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return new Collection(
       threads.map((data) => {
         const thread = { ...(data as Channel.Data), guild_id: this.id };
-        return [data.id, this.client.channels['~add'](thread)];
+        return [data.id, this.client.channels['~add'](thread) as ThreadChannel];
       }),
     );
   }
@@ -256,10 +258,14 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     this.client.guilds['~remove'](this.id);
   }
 
-  async createChannel(options: Guild.ChannelOptions, reason?: string) {
+  // A text channel, unless given a type
+  async createChannel<Type extends Guild.ChannelType = ChannelType.GuildText>(
+    options: Guild.ChannelOptions<Type>,
+    reason?: string,
+  ) {
     const data = await this.client.api.guilds //
       .createChannel(this.id, Payload.write(options), { reason });
-    return this.client.channels['~add'](data);
+    return this.client.channels['~add'](data) as Channel.Types[Type];
   }
 
   // Only the ones that move need to be given
@@ -376,7 +382,12 @@ export namespace Guild {
   export type Resolvable = Snowflake | PartialGuild;
   export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
   export type EditMeOptions = Payload.Body<RESTPatchAPICurrentGuildMemberJSONBody>;
-  export type ChannelOptions = Payload.Write<RESTPostAPIGuildChannelJSONBody>;
+  export type ChannelType = Extract<
+    keyof Channel.Types,
+    NonNullable<RESTPostAPIGuildChannelJSONBody['type']>
+  >;
+  export type ChannelOptions<Type extends ChannelType = ChannelType> =
+    Payload.Write<RESTPostAPIGuildChannelJSONBody> & { type?: Type };
   export interface ChannelMove {
     channel: Channel.Resolvable;
     position?: number;
@@ -438,7 +449,10 @@ export class Guild extends PartialGuild<Guild.Data> {
 
   async fetchChannels() {
     const data = await this.client.api.guilds.getChannels(this.id);
-    return data.map((channel) => this.client.channels['~add']({ ...channel, guild_id: this.id }));
+    return data.map((channel) => {
+      const added = this.client.channels['~add']({ ...channel, guild_id: this.id });
+      return added as Channel.Guild;
+    });
   }
 
   async fetchOwner() {

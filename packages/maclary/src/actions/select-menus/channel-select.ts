@@ -1,4 +1,4 @@
-import type { ComponentInteraction, PartialChannel, Payload } from 'bitzer';
+import type { Channel, ComponentInteraction, Payload } from 'bitzer';
 import {
   type APISelectMenuComponent,
   type ChannelType,
@@ -13,7 +13,7 @@ export namespace ChannelSelect {
 }
 
 export abstract class ChannelSelect extends SelectMenu<
-  PartialChannel,
+  Channel,
   SelectMenu.FilledOptions<SelectMenuDefaultValueType.Channel>
 > {
   readonly type = ComponentType.ChannelSelect;

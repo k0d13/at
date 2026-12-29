@@ -16,6 +16,9 @@ import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
+import type { Channel } from './channels/channel.js';
+import type { TextChannel } from './channels/text-channel.js';
+import type { ThreadChannel } from './channels/thread-channel.js';
 import { Component } from './components/component.js';
 import { Embed } from './embed.js';
 import { type Emoji, PartialEmoji } from './emoji.js';
@@ -126,8 +129,11 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
   get guildId(): D['guild_id'] {
     return this['~data'].guild_id;
   }
-  get channel() {
-    return this.client.channels['~get']({ id: this.channelId, guild_id: this.guildId });
+  get channel(): Channel.Text | TextChannel<undefined> {
+    return this.client.channels['~getText']({
+      id: this.channelId,
+      guild_id: this.guildId,
+    });
   }
 
   get guild() {
@@ -213,10 +219,10 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
     await this.client.api.channels.crosspostMessage(this.channelId, this.id);
   }
 
-  async startThread(options: Message.ThreadOptions, reason?: string) {
+  async startThread(options: Message.ThreadOptions, reason?: string): Promise<ThreadChannel> {
     const data = await this.client.api.channels //
       .createThread(this.channelId, Payload.write(options), this.id, { reason });
-    return this.client.channels['~add'](data);
+    return this.client.channels['~add'](data) as ThreadChannel;
   }
 
   async react(emoji: Emoji.Resolvable) {

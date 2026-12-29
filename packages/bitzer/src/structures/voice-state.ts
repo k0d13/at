@@ -1,6 +1,6 @@
 import type { APIVoiceState, Snowflake } from 'discord-api-types/v10';
 import { Base } from './base.js';
-import { type Channel } from './channel.js';
+import type { Channel } from './channels/channel.js';
 import { PartialGuildMember } from './guild-member.js';
 import { PartialUser } from './user.js';
 
@@ -17,7 +17,7 @@ export class VoiceState extends Base<VoiceState.Data> {
   get channel() {
     const id = this['~data'].channel_id;
     if (!id) return undefined;
-    return this.client.channels['~get']({ id, guild_id: this.guild.id });
+    return this.client.channels['~getText']<Channel.Voice>({ id, guild_id: this.guild.id });
   }
 
   get guild() {

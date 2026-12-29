@@ -3,6 +3,7 @@ import { InteractionType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Base } from '../base.js';
+import type { Channel } from '../channels/channel.js';
 import { Entitlement } from '../entitlement.js';
 import { type GuildMember, PartialGuildMember } from '../guild-member.js';
 import { type Guild, PartialGuild } from '../guild.js';
@@ -60,10 +61,12 @@ export abstract class BaseInteraction<
     return this['~data'].context;
   }
 
+  // Where it was used, so somewhere with messages
   get channel() {
     const data = this['~data'].channel;
     if (!data) return undefined;
-    return this.client.channels['~get']({ ...data, guild_id: this.guild?.id });
+    const channel = this.client.channels['~get']({ ...data, guild_id: this.guild?.id });
+    return channel as Channel.Text;
   }
 
   get entitlements() {

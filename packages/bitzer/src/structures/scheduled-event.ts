@@ -11,6 +11,7 @@ import type {
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
+import type { Channel } from './channels/channel.js';
 
 export namespace PartialScheduledEvent {
   export type Data = Pick<ScheduledEvent.Data, 'id' | 'guild_id'> & Partial<ScheduledEvent.Data>;
@@ -126,7 +127,7 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   get channel() {
     const id = this['~data'].channel_id;
     if (!id) return undefined;
-    return this.client.channels['~get']({ id, guild_id: this.guild.id });
+    return this.client.channels['~getText']<Channel.Voice>({ id, guild_id: this.guild.id });
   }
 
   get creator() {

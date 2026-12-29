@@ -5,6 +5,7 @@ import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { UserFlagsBitField } from '#/utils/bit-fields/user-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
+import type { DMChannel } from './channels/dm-channel.js';
 import type { Message } from './message.js';
 
 export namespace PartialUser {
@@ -96,7 +97,7 @@ export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends 
 
   async createDM() {
     const data = await this.client.api.users.createDM(this.id);
-    return this.client.channels['~add'](data);
+    return this.client.channels['~add'](data) as DMChannel;
   }
 
   async send(options: Message.Options) {
