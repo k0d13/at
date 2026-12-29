@@ -1,5 +1,6 @@
 import { type ComponentInteraction, type ModalInteraction, Payload } from 'atsomeone';
 import type { Middleware } from '#/middlewares/middleware.js';
+import { PackedState } from './packed-state.js';
 
 export namespace BaseAction {
   /** What an action list takes: an action class. */
@@ -39,7 +40,8 @@ export abstract class BaseAction {
   /**
    * What to keep between sending this and it being used, such as `{ from: String }`.
    *
-   * It is kept in the custom id, which anyone can read and only has room for 100 characters.
+   * It is kept in the custom id, which anyone can read. There is room for about 160 letters, or 17 of
+   * Discord's ids.
    */
   readonly state: Record<string, typeof String | typeof Number> = {};
 
@@ -52,8 +54,8 @@ export abstract class BaseAction {
   abstract '~handle'(interaction: ComponentInteraction | ModalInteraction): Promise<void>;
 
   '~customId'(state: Record<string, unknown> = {}) {
-    const values = Object.keys(this.state).map((key) => this.#pack(String(state[key])));
-    const customId = [this.id, ...values].join(':');
+    const values = Object.keys(this.state).map((key) => String(state[key]));
+    const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
     if (customId.length > 100)
       throw new RangeError(`Action ${this.id} has ${customId.length - 100} characters too many`);
     return customId;
@@ -68,31 +70,11 @@ export abstract class BaseAction {
   }
 
   '~state'(customId: string): Record<string, unknown> {
-    const [, ...values] = customId.split(':');
+    const values = PackedState['~read'](customId.slice(this.id.length + 1));
     const keys = Object.entries(this.state);
     // It was sent before its state was changed
-    if (values.length !== keys.length)
-      throw new Error(`Action ${this.id} expects different state from ${customId}`);
-    return Object.fromEntries(
-      keys.map(([key, type], index) => [key, type(this.#unpack(values[index]!))]),
-    );
-  }
-
-  // Discord's ids are 64 bit numbers, so in base 64 they are 11 characters. A + marks them
-  #pack(value: string) {
-    if (/^[1-9]\d{16,19}$/.test(value) && BigInt(value) < 2n ** 64n) {
-      const bytes = new Uint8Array(8);
-      new DataView(bytes.buffer).setBigUint64(0, BigInt(value));
-      return `+${btoa(String.fromCharCode(...bytes)).slice(0, 11)}`;
-    }
-
-    // Only what would be mistaken for something else, to save room
-    return value.replace(/^\+|[%:]/g, encodeURIComponent);
-  }
-
-  #unpack(value: string) {
-    if (!value.startsWith('+')) return decodeURIComponent(value);
-    const bytes = Uint8Array.from(atob(value.slice(1)), (char) => char.charCodeAt(0));
-    return String(new DataView(bytes.buffer).getBigUint64(0));
+    if (values?.length !== keys.length)
+      throw new Error(`Action ${this.id} expects different state from what it was sent with`);
+    return Object.fromEntries(keys.map(([key, type], index) => [key, type(values[index]!)]));
   }
 }

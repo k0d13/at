@@ -34,9 +34,9 @@ await interaction.reply({
 
 ## State
 
-The state of a button, select menu, overflow item or modal is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
+The state of a button, select menu, overflow item or modal is kept in its custom id, so nothing has to be stored between a message and a click. It is packed to fit more, but it is not secret.
 
-Each key is `String` or `Number`. Discord ids are packed to take 12 characters, so a few fit. For anything bigger, keep it in a database and put its id in the state.
+Each key is `String` or `Number`. There is room for about 160 letters or 17 Discord ids, though a long action `id` leaves less. Letters outside the Latin alphabet take more room, so about 80 Cyrillic or 50 Japanese ones fit. `with` throws if it is too much. For anything bigger, keep it in a database and put its id in the state.
 
 If you change what an action's state has, ones sent before no longer work.
 
