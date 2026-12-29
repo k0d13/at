@@ -11,14 +11,14 @@ import { CommandGroup } from '../commands/command-group.js';
 import type { Command } from '../commands/command.js';
 import type { MessageCommand } from '../commands/message-command.js';
 import type { UserCommand } from '../commands/user-command.js';
-import type { Precondition } from '../preconditions/precondition.js';
+import type { Middleware } from '../middlewares/middleware.js';
 
 export namespace Registry {
   export type Runnable = Command | UserCommand | MessageCommand;
   export interface Handler {
     command: Runnable;
     // With those of the groups it is in
-    preconditions: readonly Precondition.Type[];
+    middlewares: readonly Middleware.Type[];
   }
 }
 
@@ -29,11 +29,6 @@ export class Registry {
 
   constructor(commands: readonly (Registry.Runnable | CommandGroup)[]) {
     for (const command of commands) this.#addCommand(command);
-  }
-
-  get hasPreconditions() {
-    const all = [...this.#commands.values(), ...this.#actions.values()];
-    return all.some(({ preconditions }) => preconditions.length > 0);
   }
 
   findCommand(interaction: CommandInteraction | AutocompleteInteraction) {
@@ -54,23 +49,23 @@ export class Registry {
   #addCommand(
     command: Registry.Runnable | CommandGroup,
     path: readonly string[] = [String(command.type)],
-    inherited: readonly Precondition.Type[] = [],
+    inherited: readonly Middleware.Type[] = [],
   ) {
     const name = [...path, command.name];
-    const preconditions = [...inherited, ...command.preconditions];
+    const middlewares = [...inherited, ...command.middlewares];
     for (const type of command.actions) this.#addAction(new type());
 
     if (command instanceof CommandGroup) {
       if (name.length > 3)
         throw new Error(`Command group ${command.name} is too deep, as groups only go one deep`);
-      for (const type of command.commands) this.#addCommand(new type(), name, preconditions);
+      for (const type of command.commands) this.#addCommand(new type(), name, middlewares);
       return;
     }
 
     const key = name.join(' ');
     if (this.#commands.has(key)) throw new Error(`There are two commands named ${command.name}`);
 
-    this.#commands.set(key, { command, preconditions });
+    this.#commands.set(key, { command, middlewares });
   }
 
   #addAction(action: Action) {

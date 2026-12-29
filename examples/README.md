@@ -2,17 +2,17 @@
 
 One for each big feature. They all share one `.env`, and each has one way to run it.
 
-| Example                                            | What it shows                                                       | Try                                                                             |
-| -------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [`bitzer-gateway`](./bitzer-gateway)               | Events over the gateway, and caching                                | Rename a text channel                                                           |
-| [`bitzer-interactions`](./bitzer-interactions)     | Commands, buttons and modals over HTTP, without Maclary             | `/colour`                                                                       |
-| [`bitzer-relay`](./bitzer-relay)                   | Gateway events in a serverless bot                                  | Make a text channel                                                             |
-| [`bitzer-durable-object`](./bitzer-durable-object) | The gateway on Cloudflare, with no server                           | Make a text channel                                                             |
-| [`maclary-commands`](./maclary-commands)           | Options, autocomplete, subcommands, user commands and preconditions | `/hug`, `/time`, `/random`, `/slowmode`, or right click a user and look in Apps |
-| [`maclary-actions`](./maclary-actions)             | Buttons, select menus and modals                                    | `/colour`                                                                       |
-| [`maclary-events`](./maclary-events)               | Event classes, over the gateway                                     | Make a text channel                                                             |
-| [`maclary-cooldowns`](./maclary-cooldowns)         | An extension                                                        | `/cookie` twice                                                                 |
-| [`maclary-saykit`](./maclary-saykit)               | Translations                                                        | `/hug`, with your Discord in French                                             |
+| Example                                            | What it shows                                                     | Try                                                                             |
+| -------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`bitzer-gateway`](./bitzer-gateway)               | Events over the gateway, and caching                              | Rename a text channel                                                           |
+| [`bitzer-interactions`](./bitzer-interactions)     | Commands, buttons and modals over HTTP, without Maclary           | `/colour`                                                                       |
+| [`bitzer-relay`](./bitzer-relay)                   | Gateway events in a serverless bot                                | Make a text channel                                                             |
+| [`bitzer-durable-object`](./bitzer-durable-object) | The gateway on Cloudflare, with no server                         | Make a text channel                                                             |
+| [`maclary-commands`](./maclary-commands)           | Options, autocomplete, subcommands, user commands and middlewares | `/hug`, `/time`, `/random`, `/slowmode`, or right click a user and look in Apps |
+| [`maclary-actions`](./maclary-actions)             | Buttons, select menus and modals                                  | `/colour`                                                                       |
+| [`maclary-events`](./maclary-events)               | Event classes, over the gateway                                   | Make a text channel                                                             |
+| [`maclary-cooldowns`](./maclary-cooldowns)         | A middleware of your own                                          | `/cookie` twice                                                                 |
+| [`maclary-saykit`](./maclary-saykit)               | Translations                                                      | `/hug`, with your Discord in French                                             |
 
 ## Setting up
 

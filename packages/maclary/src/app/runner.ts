@@ -1,23 +1,23 @@
 import type { Interaction, RepliableInteraction } from 'bitzer';
 import { Command } from '../commands/command.js';
 import type { Extension } from '../extensions/extension.js';
-import type { Precondition } from '../preconditions/precondition.js';
+import type { Middleware } from '../middlewares/middleware.js';
 import type { Registry } from './registry.js';
 
-export namespace Runner {
-  export type Denied = (interaction: RepliableInteraction, by: Precondition<any>) => unknown;
-}
-
-// Runs what was used, through its preconditions and every extension
+// Runs what was used, through every extension and its middlewares
 export class Runner {
   readonly #registry: Registry;
   readonly #extensions: readonly Extension[];
-  readonly #denied: Runner.Denied | undefined;
+  readonly #middlewares: readonly Middleware.Type[];
 
-  constructor(registry: Registry, extensions: readonly Extension[], denied?: Runner.Denied) {
+  constructor(
+    registry: Registry,
+    extensions: readonly Extension[],
+    middlewares: readonly Middleware.Type[],
+  ) {
     this.#registry = registry;
     this.#extensions = extensions;
-    this.#denied = denied;
+    this.#middlewares = middlewares;
   }
 
   // Anything not from this app is left for other listeners
@@ -26,8 +26,8 @@ export class Runner {
       const handler = this.#registry.findCommand(interaction);
       if (!handler) return;
 
-      const { command, preconditions } = handler;
-      await this.#run(interaction, command, preconditions, () => command['~handle'](interaction));
+      const { command, middlewares } = handler;
+      await this.#run(interaction, command, middlewares, () => command['~handle'](interaction));
     } else if (interaction.isAutocomplete()) {
       const command = this.#registry.findCommand(interaction)?.command;
       if (!(command instanceof Command)) return;
@@ -38,12 +38,13 @@ export class Runner {
       if (!action) return;
 
       const run = () => action['~handle'](interaction);
-      await this.#run(interaction, action, action.preconditions, run);
+      await this.#run(interaction, action, action.middlewares, run);
     }
   }
 
   async describe(make: () => Extension.Body) {
-    return this.#wrap<Extension.Body>(
+    return this.#wrap<Extension, Extension.Body>(
+      this.#extensions,
       async () => make(),
       (extension, next) => (extension.describe ? extension.describe(next) : next()),
     );
@@ -51,47 +52,36 @@ export class Runner {
 
   async #run(
     interaction: RepliableInteraction,
-    target: Extension.Target,
-    preconditions: readonly Precondition.Type[],
+    target: Middleware.Target,
+    middlewares: readonly Middleware.Type[],
     run: () => Promise<void>,
   ) {
-    await this.#prepare(interaction, async () => {
-      if (!(await this.#allows(preconditions, interaction))) return;
+    // A command can repeat one from its app or group, to have what it proves
+    const types = new Set([...this.#middlewares, ...middlewares]);
 
-      await this.#wrap(run, (extension, next) => {
-        return extension.wrap ? extension.wrap(interaction, target, next) : next();
+    await this.#prepare(interaction, () => {
+      return this.#wrap([...types], run, async (type, next) => {
+        await new type().run(interaction, next, target);
       });
     });
   }
 
   async #prepare(interaction: Interaction, run: () => Promise<void>) {
-    await this.#wrap(run, (extension, next) => {
+    await this.#wrap(this.#extensions, run, (extension, next) => {
       return extension.prepare ? extension.prepare(interaction, next) : next();
     });
   }
 
-  async #allows(types: readonly Precondition.Type[], interaction: RepliableInteraction) {
-    // A command can repeat one from its group, to have what it proves
-    for (const type of new Set(types)) {
-      const precondition = new type();
-      if (await precondition.check(interaction)) continue;
-
-      await this.#denied?.(interaction, precondition);
-      return false;
-    }
-
-    return true;
-  }
-
-  // Runs something inside of every extension, from the last to the first so that the first is outermost
-  async #wrap<T>(
-    run: () => Promise<T>,
-    hook: (extension: Extension, next: () => Promise<T>) => Promise<T>,
+  // Runs something inside of every layer, from the last to the first so that the first is outermost
+  async #wrap<Layer, Result>(
+    layers: readonly Layer[],
+    run: () => Promise<Result>,
+    hook: (layer: Layer, next: () => Promise<Result>) => Promise<Result>,
   ) {
     let wrapped = run;
-    for (const extension of this.#extensions.toReversed()) {
+    for (const layer of layers.toReversed()) {
       const next = wrapped;
-      wrapped = async () => hook(extension, next);
+      wrapped = async () => hook(layer, next);
     }
 
     return wrapped();

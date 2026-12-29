@@ -1,4 +1,5 @@
-import { PermissionFlagsBits } from 'discord-api-types/v10';
+import type { RepliableInteraction } from 'bitzer';
+import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 import { BotPermissions, Command, IntegerOption, UserPermissions } from 'maclary';
 
 export class Slowmode extends Command {
@@ -12,13 +13,32 @@ export class Slowmode extends Command {
       maxValue: 21_600,
     }),
   };
-  override preconditions = [
-    UserPermissions.with(PermissionFlagsBits.ManageChannels),
-    BotPermissions.with(PermissionFlagsBits.ManageChannels),
-  ];
+  override middlewares = [ManagersOnly, BotCanManage];
 
   async run(interaction: Command.Interaction<Slowmode>, { seconds }: Command.Options<Slowmode>) {
     await interaction.channel?.edit({ rateLimitPerUser: seconds });
     await interaction.reply(seconds ? `Slowmode is now ${seconds} seconds` : 'Slowmode is now off');
+  }
+}
+
+class ManagersOnly extends UserPermissions {
+  permissions = PermissionFlagsBits.ManageChannels;
+
+  async denied(interaction: RepliableInteraction) {
+    await interaction.reply({
+      content: `You need ${this.missing} to use this`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+}
+
+class BotCanManage extends BotPermissions {
+  permissions = PermissionFlagsBits.ManageChannels;
+
+  async denied(interaction: RepliableInteraction) {
+    await interaction.reply({
+      content: `I need ${this.missing} to do this`,
+      flags: MessageFlags.Ephemeral,
+    });
   }
 }

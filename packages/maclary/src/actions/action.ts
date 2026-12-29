@@ -1,10 +1,10 @@
 import type { ComponentInteraction, ModalInteraction } from 'bitzer';
-import type { Precondition } from '#/preconditions/precondition.js';
+import type { Middleware } from '#/middlewares/middleware.js';
 
 export namespace Action {
   export type Type = new () => Action;
 
-  export type Proof<A extends Action> = Precondition.Proof<A['preconditions'][number]>;
+  export type Proof<A extends Action> = Middleware.Proof<A['middlewares'][number]>;
   export type State<A extends Action> = string extends keyof A['state']
     ? Record<string, never>
     : { [K in keyof A['state']]: ReturnType<A['state'][K]> };
@@ -20,7 +20,7 @@ export abstract class Action {
   abstract readonly id: string;
   // Kept in the custom id, which anyone can read and only has room for 100 characters
   readonly state: Record<string, typeof String | typeof Number> = {};
-  readonly preconditions: readonly Precondition.Type[] = [];
+  readonly middlewares: readonly Middleware.Type[] = [];
   // Any others that this sends, so that they are answered too
   readonly actions: readonly Action.Type[] = [];
 

@@ -33,7 +33,7 @@ export namespace Option {
   type Autocomplete<K extends Suggestable> =
     | { autocomplete?: undefined }
     | { autocomplete: Suggest<CommandOptions.Types[K]>; choices?: undefined };
-  // Preconditions are not checked first, as nothing can be said to someone still typing
+  // Middlewares do not run around this, as nothing can be said to someone still typing
   export type Suggest<V extends string | number> = (
     interaction: AutocompleteInteraction,
     typed: string,

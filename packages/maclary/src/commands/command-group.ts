@@ -10,7 +10,7 @@ export namespace CommandGroup {
   export type Child = new () => Command | CommandGroup;
 }
 
-// Its preconditions are checked before those of the command inside that was used
+// Its middlewares run before those of the command inside that was used
 export abstract class CommandGroup extends BaseCommand {
   readonly type = ApplicationCommandType.ChatInput;
   abstract readonly description: string;

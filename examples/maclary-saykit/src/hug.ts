@@ -1,6 +1,6 @@
 import { userMention } from '@discordjs/formatters';
-import { ComponentType, MessageFlags } from 'discord-api-types/v10';
-import { Button, Command, GuildOnly, StringOption, UserOption } from 'maclary';
+import { ComponentType, InteractionContextType, MessageFlags } from 'discord-api-types/v10';
+import { Button, Command, StringOption, UserOption } from 'maclary';
 import { say } from './i18n.ts';
 
 export class Hug extends Command {
@@ -17,8 +17,7 @@ export class Hug extends Command {
       ],
     }),
   };
-  override cooldown = 5;
-  override preconditions = [GuildOnly];
+  override contexts = [InteractionContextType.Guild];
   override actions = [HugBack];
 
   async run(interaction: Command.Interaction<Hug>, { who, how }: Command.Options<Hug>) {

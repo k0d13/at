@@ -3,23 +3,22 @@
 > Two Discord frameworks, built on the discord.js core packages.
 
 - **Bitzer** talks to Discord. It has the client, and a class for everything Discord sends.
-- **Maclary** is for what your bot does. Each command and button is a class, with preconditions for who can use them.
+- **Maclary** is for what your bot does. Each command and button is a class, with middlewares around it, such as for who can use it.
 
 Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neither keeps anything between events unless asked, so they suit serverless first.
 
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, preconditions, events and extensions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, middlewares, events and extensions.
 
-| Package                                              | What it does                                                         |
-| ---------------------------------------------------- | -------------------------------------------------------------------- |
-| [`bitzer`](./packages/bitzer)                        | The client, resources, managers and plugin support                   |
-| [`@bitzer/http`](./packages/bitzer-http)             | Receives interactions and webhook events over HTTP                   |
-| [`@bitzer/gateway`](./packages/bitzer-gateway)       | Receives events over a WebSocket, also on Cloudflare, or relays them |
-| [`maclary`](./packages/maclary)                      | The app, commands and actions, and the command line                  |
-| [`@maclary/cooldowns`](./packages/maclary-cooldowns) | Cooldowns for commands and actions                                   |
-| [`@maclary/saykit`](./packages/maclary-saykit)       | Translates commands and actions with SayKit                          |
+| Package                                        | What it does                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support                   |
+| [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP                   |
+| [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket, also on Cloudflare, or relays them |
+| [`maclary`](./packages/maclary)                | The app, commands and actions, and the command line                  |
+| [`@maclary/saykit`](./packages/maclary-saykit) | Translates commands and actions with SayKit                          |
 
 There is [an example for each big feature](./examples).
 
@@ -360,7 +359,7 @@ class PickPlayers extends UserSelect {
 }
 ```
 
-Options can suggest as someone types. Preconditions are not checked for this, so do not suggest anything private.
+Options can suggest as someone types. Middlewares do not run around this, so do not suggest anything private.
 
 ```ts
 new StringOption({
@@ -371,7 +370,7 @@ new StringOption({
 
 An option is called what its key is, unless it has a `name`.
 
-A `CommandGroup` holds subcommands, which are ordinary commands, or other groups one deep. Its preconditions are checked before theirs.
+A `CommandGroup` holds subcommands, which are ordinary commands, or other groups one deep. Its middlewares run before theirs.
 
 ```ts
 class Tag extends CommandGroup {
@@ -407,40 +406,62 @@ class Welcome extends Event<Gateway> {
 const app = new App({ client, commands: [Tag, AccountAge], events: [Welcome] });
 ```
 
-A precondition says whether something can run. The app's `denied` is given the one that said no, to answer however you like. Its class is the reason, and it can keep details in fields, as a new one is made for each check:
+A middleware runs around a command or action. It calls `next` to carry on, and can do anything before or after that. Without calling it, nothing after it runs:
 
 ```ts
-class OwnerOnly extends Precondition {
-  check(interaction: RepliableInteraction) {
-    return interaction.user.id === ownerId;
+class OwnerOnly extends Middleware {
+  async run(interaction: RepliableInteraction, next: Middleware.Next) {
+    if (interaction.user.id === ownerId) return next();
+    await interaction.reply('Only my owner can use this');
+  }
+}
+
+class Restart extends Command {
+  name = 'restart';
+  override middlewares = [OwnerOnly];
+}
+```
+
+They run in the order they are listed. A new one is made for each use, so it can keep things in fields. `run` is also given the command or action that was used, as its third argument.
+
+`UserPermissions` and `BotPermissions` come with Maclary. They say nothing by themselves, so extend them with what to do when one says no:
+
+```ts
+class ModeratorsOnly extends UserPermissions {
+  permissions = PermissionFlagsBits.BanMembers;
+
+  async denied(interaction: RepliableInteraction) {
+    await interaction.reply(`You need ${this.missing}`);
   }
 }
 
 class Ban extends Command {
   name = 'ban';
-  override preconditions = [
-    UserPermissions.with(PermissionFlagsBits.BanMembers),
-    BotPermissions.with(PermissionFlagsBits.BanMembers),
-  ];
+  override middlewares = [ModeratorsOnly];
 }
-
-const app = new App({
-  client,
-  commands: [Ban],
-  async denied(interaction, by) {
-    if (by instanceof UserPermissions) return interaction.reply(`You need ${by.missing}`);
-    if (by instanceof BotPermissions) return interaction.reply(`I need ${by.missing}`);
-    await interaction.reply('You cannot use this');
-  },
-});
 ```
 
-- An app with preconditions has to have `denied`, or making it throws. Maclary says nothing by itself.
 - `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher, so Discord can still refuse to ban someone above the bot.
-- A precondition can say what an interaction is known to have after it. `GuildOnly` and `UserPermissions` do for `guild` and `member`, as neither passes outside of a server.
-- Actions do not get the preconditions of the command that sent them, so give them their own if not everyone should press them.
+- A middleware can say what an interaction is known to have after it, as `Middleware<{ guild: Guild }>`. `UserPermissions` does for `guild` and `member`, as nobody passes it outside of a server.
+- Actions do not get the middlewares of the command that sent them, so give them their own if not everyone should press them.
 
-Discord can also hide a command from people. A server's admins can change who sees it, so use a precondition too for a rule they should not change:
+An app can have middlewares too, which run around every command and action, before any of their own. Here is one that times them:
+
+```ts
+class Timer extends Middleware {
+  async run(_: RepliableInteraction, next: Middleware.Next, target: Middleware.Target) {
+    const start = Date.now();
+    await next();
+    console.log(`${target.constructor.name} took ${Date.now() - start} ms`);
+  }
+}
+
+const app = new App({ client, commands: [Ban], middlewares: [Timer] });
+```
+
+For cooldowns, there is [one to copy](./examples/maclary-cooldowns/src/cooldown.ts). List a cooldown after any that can say no, or being refused starts it.
+
+Discord can also keep a command to servers with `contexts`, or hide it from people with `defaultMemberPermissions`. A server's admins can change who sees it, so use a middleware too for a rule they should not change:
 
 ```ts
 class Ban extends Command {
@@ -455,51 +476,7 @@ class Ban extends Command {
 
 ### Extensions
 
-An `Extension` adds to every command and action in an app. `prepare` runs around everything, including preconditions and autocomplete. `wrap` runs around only the command or action, once its preconditions pass. `describe` runs around how a command is registered. Here is one that times them:
-
-```ts
-class Timer extends Extension {
-  override async wrap(
-    interaction: RepliableInteraction,
-    target: Extension.Target,
-    next: () => Promise<void>,
-  ) {
-    const start = Date.now();
-    await next();
-    console.log(`${target.constructor.name} took ${Date.now() - start} ms`);
-  }
-}
-
-const app = new App({ client, commands: [Hug], extensions: [new Timer()] });
-```
-
-#### Cooldowns
-
-With `@maclary/cooldowns`, any command, button, menu or modal can have a `cooldown`, in seconds for each user:
-
-```ts
-class Hug extends Command {
-  name = 'hug';
-  override cooldown = 5;
-}
-
-const app = new App({
-  client,
-  commands: [Hug],
-  extensions: [new Cooldowns({ store: new MemoryStore() })],
-});
-```
-
-`MemoryStore` is for a bot that is one process. Serverless hosts do not share memory between requests, so use a store of your own there, such as this for Redis:
-
-```ts
-class RedisStore implements Cooldowns.Store {
-  async start(key: string, seconds: number) {
-    const started = await redis.set(key, 1, { nx: true, px: Math.ceil(seconds * 1000) });
-    return started ? undefined : new Date(Date.now() + (await redis.pttl(key)));
-  }
-}
-```
+An `Extension` does what a middleware cannot. `prepare` runs around everything, including middlewares and autocomplete. `describe` runs around how a command is registered.
 
 #### Translations
 
@@ -532,9 +509,9 @@ const app = new App({
 });
 ```
 
-Commands are registered in every language, and replies are in the language of whoever used it. Put `SayKit` first, so that other extensions can use `say` too.
+Commands are registered in every language, and replies are in the language of whoever used it. Middlewares can use `say` too.
 
-- `say` works in the fields of commands, actions and their options, in methods, and in `denied`.
+- `say` works in the fields of commands, actions and their options, and in methods.
 - Keep mentions whole, as `${user}` or `${userMention(id)}`. SayKit puts invisible marks around each value, which break one written as `<@${id}>`.
 - For something the whole server reads, get its language with `const say = catalogue.locale(catalogue.match(interaction.guildLocale))`.
 

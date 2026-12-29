@@ -1,5 +1,4 @@
 import { Interactions } from '@bitzer/http/interactions';
-import { Cooldowns, MemoryStore } from '@maclary/cooldowns';
 import { Client } from 'bitzer';
 import { App } from 'maclary';
 import { Cookie } from './cookie.ts';
@@ -11,11 +10,4 @@ export default new App({
       plugins: [new Interactions()],
     }),
   commands: [Cookie],
-  extensions: [
-    new Cooldowns({
-      // Enough to try it here. Once deployed, a worker needs a store outside its own memory
-      store: new MemoryStore(),
-      reply: (_, end) => `The next batch is ready <t:${Math.ceil(end.getTime() / 1000)}:R>`,
-    }),
-  ],
 });

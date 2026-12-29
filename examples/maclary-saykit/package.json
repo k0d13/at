@@ -12,7 +12,6 @@
   "dependencies": {
     "@bitzer/http": "workspace:^",
     "@discordjs/formatters": "^0.6.2",
-    "@maclary/cooldowns": "workspace:^",
     "@maclary/saykit": "workspace:^",
     "bitzer": "workspace:^",
     "discord-api-types": "^0.38.65",

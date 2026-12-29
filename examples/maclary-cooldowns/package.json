@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@bitzer/http": "workspace:^",
-    "@maclary/cooldowns": "workspace:^",
     "bitzer": "workspace:^",
+    "discord-api-types": "^0.38.65",
     "maclary": "workspace:^"
   },
   "devDependencies": {

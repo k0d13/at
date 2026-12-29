@@ -2,6 +2,7 @@ import type { Client, Guild, Interaction, Plugin } from 'bitzer';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
 import type { Extension } from '../extensions/extension.js';
+import type { Middleware } from '../middlewares/middleware.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 
@@ -15,8 +16,8 @@ export namespace App {
     events?: E;
     // The first is the outermost, so it runs before the others and finishes after them
     extensions?: readonly Extension[];
-    // What to do when a precondition says no, such as reply. Needed if anything has preconditions
-    denied?: Runner.Denied;
+    // Around every command and action, before any of their own
+    middlewares?: readonly Middleware.Type[];
   }
 
   // A client with plugins for interactions and each event. As a method, on would allow one without
@@ -39,15 +40,13 @@ export class App<const E extends readonly Event.Type[] = []> {
   readonly #runner: Runner;
   readonly #attached = new WeakSet<App.ClientFor<E>>();
 
-  constructor({ client, commands, events, extensions, denied }: App.Options<E>) {
+  constructor({ client, commands, events, extensions, middlewares }: App.Options<E>) {
     this.commands = commands.map((type) => new type());
     this.#types = commands;
     this.#events = events ?? [];
 
     const registry = new Registry(this.commands);
-    if (!denied && registry.hasPreconditions)
-      throw new Error('An app with preconditions needs denied, to answer when one says no');
-    this.#runner = new Runner(registry, extensions ?? [], denied);
+    this.#runner = new Runner(registry, extensions ?? [], middlewares ?? []);
 
     if (typeof client === 'function') {
       this.#client = () => this.#attach(client());
