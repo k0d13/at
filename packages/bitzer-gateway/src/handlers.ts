@@ -1,4 +1,6 @@
 import {
+  AuditLogEntry,
+  AutoModerationRule,
   type Channel,
   type Client,
   Emoji,
@@ -200,6 +202,20 @@ export const handlers = {
   guildBanRemove(client, data): [ban: PartialBan] {
     const guild = client.guilds['~get']({ id: data.guild_id });
     return [new PartialBan(client, { user: data.user }, guild)];
+  },
+
+  guildAuditLogEntryCreate(client, { guild_id: id, ...data }): [entry: AuditLogEntry] {
+    return [new AuditLogEntry(client, data, client.guilds['~get']({ id }))];
+  },
+
+  autoModerationRuleCreate(client, data): [rule: AutoModerationRule] {
+    return [new AutoModerationRule(client, data)];
+  },
+  autoModerationRuleUpdate(client, data): [rule: AutoModerationRule] {
+    return [new AutoModerationRule(client, data)];
+  },
+  autoModerationRuleDelete(client, data): [rule: AutoModerationRule] {
+    return [new AutoModerationRule(client, data)];
   },
 
   // These have every emoji or sticker the guild now has, not only what changed
