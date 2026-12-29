@@ -1,0 +1,35 @@
+import type { Client } from '#/client/client.js';
+import { Base } from '#/structures/base.js';
+import { Guild, PartialGuild } from '#/structures/guild.js';
+import { BaseManager } from './base-manager.js';
+
+/** The guilds the client can reach. */
+export class GuildManager extends BaseManager<Guild, PartialGuild> {
+  constructor(client: Client) {
+    super(client, client['~limits'].guilds);
+  }
+
+  '~idOf'(data: Guild.Data) {
+    return data.id;
+  }
+  '~create'(data: Guild.Data) {
+    return new Guild(this.client, data);
+  }
+
+  // Channels are kept on the client, so do not go with their guild by themselves
+  override '~remove'(id: string) {
+    for (const channel of this.client.channels.cache.values())
+      if (channel.guildId === id) this.client.channels['~remove'](channel.id);
+    return super['~remove'](id);
+  }
+
+  // The cached one, or else a partial of what is known
+  '~get'(data: PartialGuild.Data): Guild | PartialGuild {
+    return this.cache.get(data.id) ?? new PartialGuild(this.client, data);
+  }
+
+  /** Fetch a guild. */
+  async fetch(resolvable: Guild.Resolvable) {
+    return this['~add'](await this.client.api.guilds.get(Base['~resolveId'](resolvable)));
+  }
+}

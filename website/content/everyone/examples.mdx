@@ -1,0 +1,24 @@
+---
+title: Examples
+description: A bot to run for each big feature
+---
+
+Each is in the [repository](https://github.com/k0d13/at/tree/main/examples), with a README on how it works.
+
+| Example                                                                                       | Runs on            | Read it for                                        |
+| --------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
+| [`ateveryone-commands`](https://github.com/k0d13/at/tree/main/examples/ateveryone-commands)   | Cloudflare Workers | Options, autocomplete, subcommands and permissions |
+| [`ateveryone-actions`](https://github.com/k0d13/at/tree/main/examples/ateveryone-actions)     | Cloudflare Workers | Buttons, select menus and modals                   |
+| [`ateveryone-events`](https://github.com/k0d13/at/tree/main/examples/ateveryone-events)       | Node               | Event classes                                      |
+| [`ateveryone-cooldowns`](https://github.com/k0d13/at/tree/main/examples/ateveryone-cooldowns) | Cloudflare Workers | Writing a middleware                               |
+| [`ateveryone-saykit`](https://github.com/k0d13/at/tree/main/examples/ateveryone-saykit)       | Cloudflare Workers | A bot in English and French                        |
+
+## Running one
+
+They share one `.env`, which you only fill in once. [Set them up](https://github.com/k0d13/at/tree/main/examples#setting-up), then from the root:
+
+```sh
+pnpm -C examples/ateveryone-events start
+```
+
+Those with commands also have `register`, which tells Discord about them.

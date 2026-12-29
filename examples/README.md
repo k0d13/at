@@ -1,0 +1,36 @@
+# Examples
+
+One for each big feature, each with one way to run it. They all share one `.env`.
+
+## With @someone
+
+| Example                                                  | Read it for                                               | Try                   |
+| -------------------------------------------------------- | --------------------------------------------------------- | --------------------- |
+| [`atsomeone-gateway`](./atsomeone-gateway)               | Events over the gateway, and what a cache is for          | Rename a text channel |
+| [`atsomeone-interactions`](./atsomeone-interactions)     | Commands, buttons and modals over HTTP, without @everyone | `/colour`             |
+| [`atsomeone-relay`](./atsomeone-relay)                   | Gateway events in a serverless bot                        | Make a text channel   |
+| [`atsomeone-durable-object`](./atsomeone-durable-object) | The gateway on Cloudflare, with no server                 | Make a text channel   |
+
+## With @everyone
+
+| Example                                          | Read it for                                        | Try                                     |
+| ------------------------------------------------ | -------------------------------------------------- | --------------------------------------- |
+| [`ateveryone-commands`](./ateveryone-commands)   | Options, autocomplete, subcommands and permissions | `/hug`, `/time`, `/random`, `/slowmode` |
+| [`ateveryone-actions`](./ateveryone-actions)     | Buttons, select menus and modals                   | `/colour`                               |
+| [`ateveryone-events`](./ateveryone-events)       | Event classes, over the gateway                    | Make a text channel                     |
+| [`ateveryone-cooldowns`](./ateveryone-cooldowns) | A middleware of your own                           | `/cookie` twice                         |
+| [`ateveryone-saykit`](./ateveryone-saykit)       | Translations                                       | `/hug`, with your Discord in French     |
+
+## Setting up
+
+You only need to do this once:
+
+1. In the [developer portal](https://discord.com/developers/applications), make a test application and invite it to a server with the `bot` and `applications.commands` scopes. It needs to be able to see channels and send messages.
+2. Copy `.env.example` to `.env` in this folder, and fill it in.
+3. From the root, run `pnpm install` and `pnpm build`.
+
+Then follow the README of the one you want to run.
+
+## Switching between them
+
+`register` replaces every global command the application has, so run it again when you switch to another example, or change its commands.

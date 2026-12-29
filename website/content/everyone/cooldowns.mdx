@@ -1,0 +1,67 @@
+---
+title: Cooldowns
+description: A middleware to copy, for how often something can be used
+---
+
+@everyone has no cooldowns of its own, as a middleware for them is short. Copy this one and change what you like:
+
+```ts title="src/cooldown.ts"
+import { Middleware } from 'ateveryone';
+import type { RepliableInteraction } from 'atsomeone';
+import { MessageFlags } from 'discord-api-types/v10';
+
+// When each ends. Enough to try it here, but once deployed, a worker needs a store outside its own
+// memory, such as Redis
+const ends = new Map<string, number>();
+
+export abstract class Cooldown extends Middleware {
+  abstract readonly seconds: number;
+
+  async run(interaction: RepliableInteraction, next: Middleware.Next, target: Middleware.Target) {
+    const name = 'id' in target ? target.id : target.name;
+    const key = `${name}:${interaction.user.id}`;
+
+    const end = ends.get(key) ?? 0;
+    if (end > Date.now()) {
+      await interaction.reply({
+        content: `You can use this again <t:${Math.ceil(end / 1000)}:R>`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    ends.set(key, Date.now() + this.seconds * 1000);
+    await next();
+  }
+
+  static with(seconds: number): new () => Cooldown {
+    return class extends Cooldown {
+      seconds = seconds;
+    };
+  }
+}
+```
+
+Give it a number of seconds where you use it:
+
+```ts
+class Cookie extends Command {
+  name = 'cookie';
+  description = 'Have a cookie';
+  override middlewares = [Cooldown.with(30)];
+}
+```
+
+- List it after any middleware that can say no, or being refused starts it.
+- Each command and action has its own, for each user. For one shared by a whole server, use `interaction.guild?.id` in the key.
+
+## Keeping them somewhere shared
+
+A `Map` is enough on one server that is always on. Serverless hosts run many copies and stop them at any time, so use a store with keys that expire, such as Redis:
+
+```ts
+const isNew = await redis.set(key, Date.now() + seconds * 1000, { NX: true, EX: seconds });
+if (isNew) return next();
+```
+
+There is a bot with this to run, in the [cooldowns example](https://github.com/k0d13/at/tree/main/examples/ateveryone-cooldowns).

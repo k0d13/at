@@ -1,0 +1,90 @@
+import { ChannelType } from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
+import { Base } from '#/structures/base.js';
+import { BaseChannel } from '#/structures/channels/base-channel.js';
+import type { Channel } from '#/structures/channels/channel.js';
+import { DMChannel } from '#/structures/channels/dm-channel.js';
+import { GroupDMChannel } from '#/structures/channels/group-dm-channel.js';
+import { GuildAnnouncementChannel } from '#/structures/channels/guild-announcement-channel.js';
+import { GuildCategoryChannel } from '#/structures/channels/guild-category-channel.js';
+import { GuildForumChannel } from '#/structures/channels/guild-forum-channel.js';
+import { GuildMediaChannel } from '#/structures/channels/guild-media-channel.js';
+import { GuildStageChannel } from '#/structures/channels/guild-stage-channel.js';
+import { GuildTextChannel } from '#/structures/channels/guild-text-channel.js';
+import { GuildVoiceChannel } from '#/structures/channels/guild-voice-channel.js';
+import { TextChannel } from '#/structures/channels/text-channel.js';
+import { ThreadChannel } from '#/structures/channels/thread-channel.js';
+import { BaseManager } from './base-manager.js';
+
+/** The channels the client can reach. */
+export class ChannelManager extends BaseManager<Channel, BaseChannel> {
+  constructor(client: Client) {
+    super(client, client['~limits'].channels);
+  }
+
+  '~idOf'(data: Channel.Data) {
+    return data.id;
+  }
+  '~create'(data: Channel.PartialData, isComplete = true): Channel {
+    const { client } = this;
+
+    switch (data.type) {
+      case ChannelType.GuildText:
+        return new GuildTextChannel<ChannelType.GuildText>(client, data, isComplete);
+      case ChannelType.DM:
+        return new DMChannel(client, data, isComplete);
+      case ChannelType.GuildVoice:
+        return new GuildVoiceChannel(client, data, isComplete);
+      case ChannelType.GroupDM:
+        return new GroupDMChannel(client, data, isComplete);
+      case ChannelType.GuildCategory:
+        return new GuildCategoryChannel(client, data, isComplete);
+      case ChannelType.GuildAnnouncement:
+        return new GuildAnnouncementChannel(client, data, isComplete);
+      case ChannelType.AnnouncementThread:
+      case ChannelType.PublicThread:
+      case ChannelType.PrivateThread:
+        return new ThreadChannel(client, data, isComplete);
+      case ChannelType.GuildStageVoice:
+        return new GuildStageChannel(client, data, isComplete);
+      case ChannelType.GuildForum:
+        return new GuildForumChannel<ChannelType.GuildForum>(client, data, isComplete);
+      case ChannelType.GuildMedia:
+        return new GuildMediaChannel(client, data, isComplete);
+      // Only an id, or a type from after this was written
+      default:
+        return new BaseChannel(client, data, isComplete) as unknown as Channel;
+    }
+  }
+
+  // A channel that became another type needs another class
+  override '~add'(data: Channel.Data) {
+    const cached = this.cache.get(data.id);
+    if (cached && cached.type !== data.type) this['~remove'](data.id);
+    return super['~add'](data);
+  }
+
+  // The cached one, or else one with what is known, which has its class if the type is
+  '~get'<Type extends keyof Channel.Types>(
+    data: Channel.PartialData & { type: Type },
+  ): Channel.Types[Type];
+  '~get'(data: Channel.Data): Channel;
+  '~get'<Kind extends Channel = Channel>(data: Channel.PartialData): Kind | BaseChannel<undefined>;
+
+  '~get'(data: Channel.PartialData) {
+    return this.cache.get(data.id) ?? this['~create'](data, false);
+  }
+
+  // For where there are messages, so it can send even if its kind is not known
+  '~getText'<Kind extends Channel.Text = Channel.Text>(
+    data: Channel.PartialData,
+  ): Kind | TextChannel<undefined> {
+    const cached = this.cache.get(data.id) as Kind | undefined;
+    return cached ?? new TextChannel<undefined>(this.client, data, false);
+  }
+
+  /** Fetch a channel. */
+  async fetch(resolvable: Channel.Resolvable) {
+    return this['~add'](await this.client.api.channels.get(Base['~resolveId'](resolvable)));
+  }
+}

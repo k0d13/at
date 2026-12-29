@@ -1,0 +1,25 @@
+# Documentation site
+
+Run these from the root of the repository, then open [the site](http://localhost:3000).
+
+```sh
+pnpm install
+pnpm --filter website dev
+```
+
+## Two sets of docs
+
+@someone and @everyone each have their own docs, at `/someone` and `/everyone`, with their own sidebar, colour and search. A page belongs to one of them. If both need it, put it where the code is and link to it from the other.
+
+## Edit a page
+
+1. Find it under [content](./content). Each starts with a title and description.
+2. For a new page, add its file name, without `.mdx`, to the `meta.json` next to it, under the heading it suits. Its address follows its path under `content`, such as `/someone/channels`.
+3. Run `pnpm --filter website types:check` and `pnpm --filter website build` before publishing.
+
+## Where things are
+
+- [Content loader](./lib/source.ts) finds the pages.
+- [Documentation routes](./app/%28docs%29) show them.
+- [Home](./app/%28home%29) is outside the docs layout.
+- [Search](./app/api/search/route.ts), [all of it as text](./app/llms-full.txt/route.ts) and [each page as Markdown](./app/llms.mdx) use the same content.

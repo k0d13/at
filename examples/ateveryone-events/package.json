@@ -1,0 +1,15 @@
+{
+  "name": "@ateveryone/events-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "node --env-file=../.env src/index.ts"
+  },
+  "dependencies": {
+    "@atsomeone/gateway": "workspace:^",
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  }
+}

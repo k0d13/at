@@ -1,0 +1,35 @@
+{
+  "include": ["${configDir}"],
+  "exclude": ["${configDir}/node_modules", "${configDir}/dist"],
+
+  "compilerOptions": {
+    // Environment setup & latest features
+    "lib": ["DOM", "ESNext"],
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "types": ["node"],
+    // Bundler mode
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "allowArbitraryExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    // So that editors go to the source of a package and not its types
+    "declaration": true,
+    "declarationMap": true,
+    // Best practices
+    "strict": true,
+    "skipLibCheck": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    // Some stricter flags (disabled by default)
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noPropertyAccessFromIndexSignature": false,
+    "tsBuildInfoFile": "node_modules/.cache/.tsbuildinfo"
+  }
+}

@@ -1,22 +1,24 @@
 name: Label Sync
 
 on:
+  workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - .github/labels.yml
+    branches: [main]
+    paths: [.github/labels.yml]
 
 jobs:
-  label-sync:
+  sync:
     name: Label Sync
     runs-on: ubuntu-latest
-    if: github.repository_owner == 'maclary'
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v3
+    permissions:
+      contents: read
+      issues: write
 
-      - name: Label sync
-        uses: crazy-max/ghaction-github-labeler@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Sync labels
+        uses: crazy-max/ghaction-github-labeler@v7.0.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}

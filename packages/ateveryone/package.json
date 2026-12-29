@@ -1,0 +1,61 @@
+{
+  "name": "ateveryone",
+  "version": "0.0.0",
+  "description": "@everyone, a Discord bot framework for commands, actions and middlewares, built on @someone",
+  "keywords": [
+    "bot",
+    "discord",
+    "discord.js"
+  ],
+  "homepage": "https://github.com/k0d13/at/tree/main/packages/ateveryone#readme",
+  "bugs": {
+    "url": "https://github.com/k0d13/at/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k0d13/at.git",
+    "directory": "packages/ateveryone"
+  },
+  "bin": {
+    "ateveryone": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "@commander-js/extra-typings": "^15.1.0",
+    "commander": "^15.1.0",
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "atsomeone": "workspace:^"
+  },
+  "peerDependencies": {
+    "atsomeone": "*"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

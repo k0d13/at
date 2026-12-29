@@ -1,0 +1,35 @@
+'dependencies':
+  - changed-files:
+      - any-glob-to-any-file: ['pnpm-lock.yaml']
+
+'examples':
+  - changed-files:
+      - any-glob-to-any-file: ['examples/**']
+
+'website':
+  - changed-files:
+      - any-glob-to-any-file: ['website/**']
+
+'tests':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/**/*.test.ts']
+
+'package: atsomeone':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/atsomeone/**']
+
+'package: @atsomeone/http':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/atsomeone-http/**']
+
+'package: @atsomeone/gateway':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/atsomeone-gateway/**']
+
+'package: ateveryone':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/ateveryone/**']
+
+'package: @ateveryone/saykit':
+  - changed-files:
+      - any-glob-to-any-file: ['packages/ateveryone-saykit/**']

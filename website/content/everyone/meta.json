@@ -1,0 +1,26 @@
+{
+  "title": "@everyone",
+  "root": true,
+  "pages": [
+    "index",
+    "quickstart",
+    "examples",
+    "---Building a bot---",
+    "app",
+    "commands",
+    "actions",
+    "modals",
+    "events",
+    "---Around commands---",
+    "middlewares",
+    "permissions",
+    "cooldowns",
+    "translations",
+    "extensions",
+    "---Running it---",
+    "registering",
+    "hosting",
+    "---API reference---",
+    "...api"
+  ]
+}

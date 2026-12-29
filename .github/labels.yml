@@ -1,20 +1,63 @@
-- name: 'bug:confirmed'
-  color: 'd73a4a'
-- name: 'bug:unverified'
-  color: 'f9d0c4'
-- name: 'chore'
-  color: 'ffffff'
-- name: 'ci'
-  color: '0075ca'
-- name: 'dependencies'
-  color: '276bd1'
-- name: 'documentation'
-  color: '0075ca'
-- name: 'duplicate'
-  color: 'cfd3d7'
-- name: 'feature'
-  color: 'fcf95a'
-- name: 'tests'
-  color: 'f06dff'
-- name: 'wontfix'
-  color: 'ffffff'
+# Labels primarily for issues
+
+- name: bug
+  description: Something is broken or not working as expected
+  color: d73a4a
+
+- name: request
+  description: A request for a new feature or a change in behaviour
+  color: 0075ca
+
+# Labels primarily for pull requests
+
+- name: dependencies
+  description: Updates or changes related to project dependencies
+  color: ffb300
+
+- name: examples
+  description: Updates or additions to example bots
+  color: 009688
+
+- name: website
+  description: Updates to the documentation website
+  color: 0ea5e9
+
+- name: tests
+  description: Modifications, additions, or fixes related to testing
+  color: 00bfa5
+
+- name: preview
+  description: Publish a preview build and link it from the pull request
+  color: f59e0b
+
+# Package labels
+
+- name: 'package: atsomeone'
+  description: Related to the @someone client
+  color: 'ffc53d'
+
+- name: 'package: @atsomeone/http'
+  description: 'Related to @atsomeone/http'
+  color: '0ea5e9'
+
+- name: 'package: @atsomeone/gateway'
+  description: 'Related to @atsomeone/gateway and the relay'
+  color: '8b5cf6'
+
+- name: 'package: ateveryone'
+  description: 'Related to @everyone and its CLI'
+  color: '5cc8ff'
+
+- name: 'package: @ateveryone/saykit'
+  description: 'Related to @ateveryone/saykit'
+  color: 'f97316'
+
+# Labels primarily for both issues and pull requests
+
+- name: blocked
+  description: Progress is halted due to a dependency or required action
+  color: d73a4a
+
+- name: duplicate
+  description: This issue or pull request already exists
+  color: cfd3d7

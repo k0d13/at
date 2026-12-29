@@ -1,0 +1,14 @@
+{
+  "1_i_Dv": "who",
+  "6JaDwI": "how",
+  "7RAPQI": "Hug someone",
+  "dLTo22": "Hug back",
+  "Dw0QOV": "hug",
+  "FgoIPM": "{0, select,\n  gently {{user} gently hugs {who}}\n  tightly {{user} hugs {who} tightly}\n  other {{user} hugs {who}}\n}",
+  "MmY12_": "Who to hug",
+  "nqECSB": "{0} and {1} hug",
+  "q-91Dx": "Tightly",
+  "tM7L4V": "This hug was not for you",
+  "x-IXCy": "Gently",
+  "yHOe3X": "How to hug them"
+}

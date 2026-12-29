@@ -1,6 +1,0 @@
-{
-    "$schema": "https://typedoc.org/schema.json",
-    "name": "Maclary",
-    "json": "../../docs/maclary.json",
-    "entryPoints": ["src/index.ts"]
-}

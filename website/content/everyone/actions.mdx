@@ -1,0 +1,112 @@
+---
+title: Actions
+description: Buttons and menus that know what they are for
+---
+
+An action is something a command sends that someone can use: a button, a select menu, an item of an overflow menu or a [modal](/everyone/modals).
+
+```ts
+class HugBack extends Button {
+  id = 'hug-back';
+  label = 'Hug back';
+  override state = { from: String };
+
+  async run(interaction: Button.Interaction<HugBack>, { from }: Button.State<HugBack>) {
+    await interaction.update({ content: `Hugged <@${from}> back`, components: [] });
+  }
+}
+```
+
+Send one with `with`, in an action row:
+
+```ts
+const button = HugBack.with({ from: interaction.user.id });
+await interaction.reply({
+  content: 'Hug!',
+  components: [{ type: ComponentType.ActionRow, components: [button] }],
+});
+```
+
+<Callout type="warn">
+  List what a command sends in its `actions`, or it will not be answered. Actions have `actions`
+  too, such as for a button that opens a modal.
+</Callout>
+
+## State
+
+The state of a button, select menu, overflow item or modal is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
+
+Each key is `String` or `Number`. Discord ids are packed to take 12 characters, so a few fit. For anything bigger, keep it in a database and put its id in the state.
+
+If you change what an action's state has, ones sent before no longer work.
+
+## Changing one
+
+The second thing `with` takes is for when one differs from the rest:
+
+```ts
+HugBack.with({ from }, { label: `Hug ${name} back`, style: ButtonStyle.Success });
+```
+
+## Select menus
+
+Select menus are given what was picked, so a `UserSelect` gets users:
+
+```ts
+class PickPlayers extends UserSelect {
+  id = 'pick-players';
+  override maxValues = 5;
+
+  async run(interaction: UserSelect.Interaction<PickPlayers>, players: User[]) {
+    await interaction.update({ content: `Playing: ${players.join(', ')}`, components: [] });
+  }
+}
+```
+
+| Class               | What `run` gets a list of   |
+| ------------------- | --------------------------- |
+| `StringSelect`      | The values of its `choices` |
+| `UserSelect`        | Users                       |
+| `RoleSelect`        | Roles                       |
+| `ChannelSelect`     | Channels                    |
+| `MentionableSelect` | Users and roles             |
+
+## Overflow menus
+
+The items of an overflow menu are actions too. Discord has these in preview, so your bot may not be able to send them yet:
+
+```ts
+class Delete extends OverflowItem {
+  id = 'delete';
+  label = 'Delete';
+  override style = MenuActionItemStyle.Danger;
+  override state = { note: String };
+
+  async run(interaction: OverflowItem.Interaction<Delete>, { note }: OverflowItem.State<Delete>) {
+    await interaction.reply(`Deleted ${note}`);
+  }
+}
+
+const menu = {
+  type: ComponentType.OverflowMenu,
+  groups: [{ label: 'Note', components: [Edit.with({ note }), Delete.with({ note })] }],
+} as const;
+await interaction.reply({
+  components: [{ type: ComponentType.ActionRow, components: [menu] }],
+  flags: MessageFlags.IsComponentsV2,
+});
+```
+
+## In a builder
+
+Buttons, select menus and overflow items can also go inside builders from `@discordjs/builders`. For `addComponents`, which only takes builders, wrap one first, such as `new ButtonBuilder(HugBack.with({ from }))`:
+
+```ts
+const card = new ContainerBuilder()
+  .addTextDisplayComponents((text) => text.setContent(`Hugs ${who}`))
+  .addActionRowComponents({
+    type: ComponentType.ActionRow,
+    components: [HugBack.with({ from: interaction.user.id })],
+  });
+await interaction.reply({ components: [card], flags: MessageFlags.IsComponentsV2 });
+```

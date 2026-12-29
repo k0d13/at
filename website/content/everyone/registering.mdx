@@ -1,0 +1,79 @@
+---
+title: Registering commands
+description: Tell Discord about your commands, with ateveryone deploy
+---
+
+Discord has to be told about commands before anyone can use them, and again whenever a name, description or option changes. A change to what a command does needs nothing.
+
+```sh
+pnpm ateveryone deploy src/app.ts
+```
+
+This replaces every command already there, so ones you deleted go too.
+
+## Options
+
+```sh
+ateveryone deploy [file]
+```
+
+`file` has the app as its default export, and is `src/app.ts` if left out.
+
+import { TypeTable } from 'fumadocs-ui/components/type-table';
+
+<TypeTable
+  type={{
+    '--guild, -g': {
+      description: 'Only register them in the server with this id, such as for testing.',
+      type: 'string',
+    },
+    '--env-file, -e': {
+      description: 'Where to read environment variables from.',
+      type: 'string',
+      default: '.env',
+    },
+    '--dry-run, -d': {
+      description: 'Show what would change, without changing it.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+## What it prints
+
+It lists every command, with `+` for new ones and `-` for ones that go:
+
+```
+Biscuit, in every server
+  + /hug
+    /cookie
+  - /old
+Registered 2 commands
+```
+
+## What it can load
+
+It needs Node 22.18 or later, and reads:
+
+- TypeScript as it is, if your imports say `.ts` and it needs no compiling. For anything else, such as [translations](/everyone/translations), build first and give it the built file.
+- Workers code. Imports from `cloudflare:workers` are stood in for, as nothing in them runs here.
+
+## One server or all of them
+
+Commands for one server are separate from the ones for all, so with both, people there see each twice. To clear those of a test server, set them to nothing:
+
+```ts
+const application = await client.fetchApplication();
+await application.commandsIn(guildId).set([]);
+```
+
+## From code
+
+For a bot that would rather do it as it starts:
+
+```ts
+await app.register(); // Everywhere
+await app.register(guildId); // In one server
+await app.describe(); // What Discord would be sent
+```

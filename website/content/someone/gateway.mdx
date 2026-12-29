@@ -1,0 +1,69 @@
+---
+title: The gateway
+description: Get every event, over a connection that stays open
+---
+
+Most events, such as messages and new members, only come over the gateway. This is a WebSocket, so something has to be always on.
+
+```sh
+pnpm add atsomeone @atsomeone/gateway discord-api-types
+```
+
+```ts
+import { Gateway } from '@atsomeone/gateway';
+import { Client } from 'atsomeone';
+import { GatewayIntentBits } from 'discord-api-types/v10';
+
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+});
+
+client.on(Gateway.Events.MessageCreate, (message) => {
+  console.log(`${message.author.displayName}: ${message.content}`);
+});
+
+await client.plugin(Gateway).connect();
+```
+
+`connect()` is done once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
+
+## Intents
+
+Discord only sends what you ask for in `intents`. `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the [developer portal](https://discord.com/developers/applications).
+
+Join several with `|`, and only ask for what you use:
+
+```ts
+new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers });
+```
+
+## Errors
+
+Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners that throw. Without it, one that does stops the process.
+
+## Restarting
+
+To carry on after a restart and get the events that were missed, give it a `store` that outlasts the process, such as this for Redis:
+
+```ts
+const store: Gateway.Store = {
+  get: async (key) => JSON.parse((await redis.get(key)) ?? 'null'),
+  put: (key, value) => redis.set(key, JSON.stringify(value)),
+  delete: (key) => redis.del(key),
+};
+
+new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
+```
+
+Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again. With a `cache` it starts over instead, to fill it, so events in between are lost.
+
+`await client.plugin(Gateway).destroy()` disconnects. With a `store`, connecting again later still carries on from there.
+
+## Big bots
+
+Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
+
+## With no server
+
+The same plugin runs in a [Durable Object](/someone/durable-objects), or beside a serverless bot as a [relay](/someone/relay).

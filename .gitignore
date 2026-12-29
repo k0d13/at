@@ -1,5 +1,8 @@
-# Node
+.ignore/
 node_modules/
-
-# Docs
-docs/*.json
+.turbo/
+.wrangler/
+.coverage/
+dist/
+RELEASE_NOTES.md
+.env

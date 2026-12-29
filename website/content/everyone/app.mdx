@@ -1,0 +1,50 @@
+---
+title: The app
+description: Put commands and events together
+---
+
+An `App` has your commands and events, and a client to run them on:
+
+```ts title="src/app.ts"
+import { Interactions } from '@atsomeone/http/interactions';
+import { App } from 'ateveryone';
+import { Client } from 'atsomeone';
+import { Hug } from './hug.ts';
+
+export default new App({
+  client: () =>
+    new Client({
+      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
+      plugins: [new Interactions()],
+    }),
+  commands: [Hug],
+});
+```
+
+| Option        | What it takes                                                     |
+| ------------- | ----------------------------------------------------------------- |
+| `client`      | A client to share, or a function that makes one                   |
+| `commands`    | Every [command](/everyone/commands) and command group             |
+| `events`      | [Events](/everyone/events) to listen for                          |
+| `middlewares` | [Middlewares](/everyone/middlewares) for every command and action |
+| `extensions`  | [Extensions](/everyone/extensions), such as for translating       |
+
+## The client
+
+Give it a function that makes a client, and there is one for each request, which Cloudflare Workers needs. Anywhere else it can also be a client you already have, to share it:
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+});
+
+const app = new App({ client, commands: [Hug] });
+await app.start();
+```
+
+Its plugins say [where events come from](/someone/events#which-one-you-need).
+
+## Running it
+
+Tell Discord about your commands by [registering](/everyone/registering) them, then pick [somewhere to host](/everyone/hosting) the app.

@@ -1,0 +1,40 @@
+---
+title: Caching
+description: Keep what you need between events, and nothing else
+---
+
+Nothing is cached unless you ask, and each limit drops whatever Discord mentioned least recently.
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+  cache: { guilds: Infinity, channels: Infinity, roles: Infinity, members: 200, users: 1000 },
+});
+```
+
+Roles, members and `voiceStates` are kept per guild, on the guild, so they need `guilds` too. The gateway keeps them all up to date, as far as its intents allow: without `GuildMembers`, member changes go unseen. With no gateway, a cache only changes when you fetch.
+
+Update events for these also pass the structure as it was, if it was cached:
+
+```ts
+client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
+  if (old && old.user.username !== member.user.username) console.log('Renamed');
+});
+```
+
+Voice states are worth caching for the same reason, as Discord only says where someone is now:
+
+```ts
+client.on(Gateway.Events.VoiceStateUpdate, (state, old) => {
+  if (state.channel && !old?.channel) console.log(`${state.user} joined ${state.channel}`);
+});
+```
+
+`Gateway.Events.GuildCreate` comes for every server each time the bot connects, so it also says whether the bot just joined:
+
+```ts
+client.on(Gateway.Events.GuildCreate, (guild, joined) => {
+  if (joined) console.log(`Added to ${guild}`);
+});
+```

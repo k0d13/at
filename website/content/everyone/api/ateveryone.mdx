@@ -1,0 +1,86 @@
+---
+title: ateveryone
+description: API reference for the app and what goes in it
+---
+
+```ts
+import { App, Button, Command } from 'ateveryone';
+```
+
+## `App`
+
+See [the app](/everyone/app) for its options.
+
+| Method                     | What it does                                                          |
+| -------------------------- | --------------------------------------------------------------------- |
+| `fetch`                    | `handle` as Workers calls it, so an app can be what a worker exports  |
+| `handle(request, context)` | Gives a request to the plugin it is for. Answers 400 if there is none |
+| `listen(port, host?)`      | Serves `handle` on a Node server                                      |
+| `start()`                  | Connects the plugins that keep a connection open                      |
+| `register(guild?)`         | Replaces the commands Discord has                                     |
+| `describe()`               | Gives every command as Discord is sent it                             |
+| `fetchApplication()`       | Fetches the application of the bot                                    |
+
+## Commands
+
+Every kind has these. All but `name` can be left out:
+
+| Field                      | What it is                                                    |
+| -------------------------- | ------------------------------------------------------------- |
+| `name`                     | What Discord calls it                                         |
+| `middlewares`              | Run around `run`, in order                                    |
+| `actions`                  | The buttons, menus and modals it sends                        |
+| `contexts`                 | Where it can be used                                          |
+| `integrationTypes`         | Whether it is for servers, users or both                      |
+| `defaultMemberPermissions` | What is needed to see it, until a server's admins change that |
+| `nsfw`                     | Whether it is age restricted                                  |
+
+| Class            | Also has                                                 |
+| ---------------- | -------------------------------------------------------- |
+| `Command`        | `description`, `options` and `run(interaction, options)` |
+| `CommandGroup`   | `description` and `commands`                             |
+| `UserCommand`    | `run(interaction, user)`                                 |
+| `MessageCommand` | `run(interaction, message)`                              |
+
+`Command.Interaction<Self>` and `Command.Options<Self>` give the types for `run`. The other kinds have an `Interaction` too.
+
+## Actions
+
+Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(state?, options?)` that gives what to send.
+
+- `id` has to differ between actions, and cannot have a `:` in it.
+- `with` throws if the id and state come to over 100 characters.
+
+| Class                              | Also has                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| `Button`                           | `label`, `emoji`, `style` and `run(interaction, state)`                       |
+| `StringSelect` and the other menus | `placeholder`, `minValues`, `maxValues` and `run(interaction, values, state)` |
+| `OverflowItem`                     | `label`, `description`, `emoji`, `style` and `run(interaction, state)`        |
+| `Modal`                            | `title`, `fields` and `run(interaction, fields, state)`                       |
+
+## `Event<Source>`
+
+| Member         | What it is                                               |
+| -------------- | -------------------------------------------------------- |
+| `name`         | The event to listen for. Keep it `readonly`              |
+| `client`       | The client it came from                                  |
+| `run(...args)` | Given what the plugin emits, typed as `Event.Args<Self>` |
+
+## `Middleware<Proven>`
+
+`run(interaction, next, target)` calls `next` to carry on. `target` is the command or action that was used.
+
+### `UserPermissions` and `BotPermissions`
+
+| Member                | What it is                                              |
+| --------------------- | ------------------------------------------------------- |
+| `permissions`         | What is needed in the channel                           |
+| `missing`             | Those that are not there, set before `denied` is called |
+| `denied(interaction)` | What to do without them                                 |
+
+## `Extension`
+
+| Method                        | Runs around                                        |
+| ----------------------------- | -------------------------------------------------- |
+| `prepare?(interaction, next)` | Everything, including middlewares and autocomplete |
+| `describe?(next)`             | How a command is registered                        |
