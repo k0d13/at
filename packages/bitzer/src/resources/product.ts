@@ -1,6 +1,6 @@
 import { Collection } from '@discordjs/collection';
 import type { APISKU, Snowflake } from 'discord-api-types/v10';
-import { SkuFlagsBitField } from '#/utils/bit-field.js';
+import { SkuFlagsBitField } from '#/utils/bit-fields/sku-flags-bit-field.js';
 import { Resource } from './resource.js';
 import { Subscription } from './subscription.js';
 import type { User } from './user.js';

@@ -5,7 +5,7 @@ import {
   InteractionType,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { PermissionsBitField } from '#/utils/bit-field.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Entitlement } from '../entitlement.js';
 import { type GuildMember, PartialGuildMember } from '../guild-member.js';
 import { type Guild, PartialGuild } from '../guild.js';

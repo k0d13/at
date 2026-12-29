@@ -12,7 +12,8 @@ import {
   type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { type BitField, MessageFlagsBitField } from '#/utils/bit-field.js';
+import type { BitField } from '#/utils/bit-fields/bit-field.js';
+import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Components } from './components/components.js';
 import { Embed } from './embed.js';

@@ -6,7 +6,7 @@ import type {
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import type { ApplicationCommandManager } from '#/managers/application-command-manager.js';
-import { PermissionsBitField } from '#/utils/bit-field.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Resource } from './resource.js';
 

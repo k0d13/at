@@ -4,7 +4,7 @@ import {
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from 'discord-api-types/v10';
 import { BaseCommand } from './base-command.js';
-import type { Option } from './option.js';
+import type { Option } from './options/option.js';
 
 export namespace Command {
   // What run is given, for a command to say with its own class

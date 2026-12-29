@@ -1,7 +1,7 @@
 import type { AutocompleteInteraction, CommandOptions, Payload } from 'bitzer';
-import {
-  type APIApplicationCommandBasicOption,
-  type APIApplicationCommandOptionChoice,
+import type {
+  APIApplicationCommandBasicOption,
+  APIApplicationCommandOptionChoice,
   ApplicationCommandOptionType,
 } from 'discord-api-types/v10';
 
@@ -79,67 +79,4 @@ export abstract class Option<K extends Option.Type = Option.Type, R extends bool
 
     await interaction.respond(shown);
   }
-}
-
-export class StringOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.String,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.String;
-}
-
-export class IntegerOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Integer,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Integer;
-}
-
-export class NumberOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Number,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Number;
-}
-
-export class BooleanOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Boolean,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Boolean;
-}
-
-export class UserOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.User,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.User;
-}
-
-export class RoleOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Role,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Role;
-}
-
-export class ChannelOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Channel,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Channel;
-}
-
-export class MentionableOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Mentionable,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Mentionable;
-}
-
-export class AttachmentOption<const R extends boolean = false> extends Option<
-  ApplicationCommandOptionType.Attachment,
-  R
-> {
-  readonly type = ApplicationCommandOptionType.Attachment;
 }
