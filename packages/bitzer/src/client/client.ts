@@ -1,7 +1,11 @@
 import { Collection } from '@discordjs/collection';
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
-import type { Snowflake } from 'discord-api-types/v10';
+import type {
+  RESTGetAPICurrentUserGuildsQuery,
+  RESTPatchAPICurrentUserJSONBody,
+  Snowflake,
+} from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
@@ -11,6 +15,7 @@ import { SoundboardSound } from '#/resources/soundboard-sound.js';
 import { Sticker } from '#/resources/sticker.js';
 import { Webhook } from '#/resources/webhook.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
+import { Payload } from '#/utils/payload.js';
 import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
 
@@ -26,6 +31,8 @@ export namespace Client {
     voiceStates?: number;
     users?: number;
   }
+
+  export type EditMeOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody>;
 
   export interface Options<P extends readonly Plugin<any, any>[] = []> {
     env: Env.Variables<EnvOf<P>>;
@@ -78,6 +85,20 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
 
   async fetchApplication() {
     return new Application(this, await this.api.applications.getCurrent());
+  }
+  // The client's own user
+  async fetchMe() {
+    return this.users['~add'](await this.api.users.getCurrent());
+  }
+  // Images are data URIs, such as data:image/png;base64,...
+  async editMe(options: Client.EditMeOptions) {
+    const body = Payload.write<RESTPatchAPICurrentUserJSONBody>(options);
+    return this.users['~add'](await this.api.users.edit(body));
+  }
+  // The ones it is in, up to 200 at a time, by id
+  async fetchGuilds(query: RESTGetAPICurrentUserGuildsQuery = {}) {
+    const guilds = await this.api.users.getGuilds(query);
+    return new Collection(guilds.map((data) => [data.id, this.guilds['~get'](data)]));
   }
   async fetchInvite(code: string) {
     return new Invite(this, await this.api.invites.get(code, { with_counts: true }));

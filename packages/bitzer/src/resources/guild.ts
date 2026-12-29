@@ -4,6 +4,7 @@ import type {
   APIGuild,
   AuditLogEvent,
   RESTGetAPIGuildBansQuery,
+  RESTPatchAPICurrentGuildMemberJSONBody,
   RESTPatchAPIGuildJSONBody,
   RESTPostAPIAutoModerationRuleJSONBody,
   RESTPostAPIGuildChannelJSONBody,
@@ -22,6 +23,7 @@ import { AutoModerationRule } from './auto-moderation-rule.js';
 import { Ban } from './ban.js';
 import type { Channel } from './channel.js';
 import { Emoji } from './emoji.js';
+import { type GuildMember, PartialGuildMember } from './guild-member.js';
 import { Invite } from './invite.js';
 import { Resource } from './resource.js';
 import { PartialRole, Role } from './role.js';
@@ -237,6 +239,18 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return this;
   }
 
+  // How the client itself looks here. Images are data URIs, such as data:image/png;base64,...
+  async editMe(
+    options: Guild.EditMeOptions,
+    reason?: string,
+  ): Promise<GuildMember | PartialGuildMember> {
+    const body = Payload.write<RESTPatchAPICurrentGuildMemberJSONBody>(options);
+    const data = await this.client.api.users //
+      .editCurrentGuildMember(this.id, body, { reason });
+    if (this.complete()) return this.members['~add'](data);
+    return new PartialGuildMember(this.client, data, this);
+  }
+
   async leave() {
     await this.client.api.users.leaveGuild(this.id);
     this.client.guilds['~remove'](this.id);
@@ -361,6 +375,7 @@ export namespace Guild {
   export type Data = APIGuild & { unavailable?: boolean };
   export type Resolvable = Snowflake | PartialGuild;
   export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
+  export type EditMeOptions = Payload.Body<RESTPatchAPICurrentGuildMemberJSONBody>;
   export type ChannelOptions = Payload.Write<RESTPostAPIGuildChannelJSONBody>;
   export interface ChannelMove {
     channel: Channel.Resolvable;

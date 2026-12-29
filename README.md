@@ -244,10 +244,20 @@ await stage.edit({ topic: 'Only questions' });
 await stage.delete(); // Ends it
 
 const sounds = await guild.fetchSoundboardSounds();
-await channel.playSound(sounds.first());
+await channel.playSound(sounds.first()!);
 ```
 
 The bot has to be in the voice channel to play a sound, which Bitzer does not do by itself.
+
+### The bot itself
+
+```ts
+const me = await client.fetchMe();
+await client.editMe({ username: 'Bitzer' });
+await guild.editMe({ nick: 'Bitzer Maloney' }); // Only in one server
+
+const guilds = await client.fetchGuilds(); // Up to 200 at a time
+```
 
 ### Images
 
