@@ -1,4 +1,4 @@
-import { type ComponentInteraction, type ModalInteraction, Payload } from 'athere';
+import { type ComponentInteraction, type ModalInteraction, Payload } from 'atsomeone';
 import type { Middleware } from '#/middlewares/middleware.js';
 
 export namespace BaseAction {

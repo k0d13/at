@@ -32,16 +32,16 @@
 
 # Package labels
 
-- name: 'package: athere'
-  description: Related to the @here client
+- name: 'package: atsomeone'
+  description: Related to the @someone client
   color: '3fd68a'
 
-- name: 'package: @athere/http'
-  description: 'Related to @athere/http'
+- name: 'package: @atsomeone/http'
+  description: 'Related to @atsomeone/http'
   color: '0ea5e9'
 
-- name: 'package: @athere/gateway'
-  description: 'Related to @athere/gateway and the relay'
+- name: 'package: @atsomeone/gateway'
+  description: 'Related to @atsomeone/gateway and the relay'
   color: '8b5cf6'
 
 - name: 'package: ateveryone'

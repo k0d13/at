@@ -10,7 +10,7 @@ description: Run an app on Workers, Vercel, Bun, Deno or Node
 | Node, over HTTP            | `await app.listen(3000)`             |
 | Anything, over the gateway | `await app.start()`                  |
 
-Which of these you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/here/events#which-one-you-need).
+Which of these you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/someone/events#which-one-you-need).
 
 You can change your mind later, as commands and events stay the same.
 
@@ -53,18 +53,18 @@ await app.listen(3000);
 
 ## Over the gateway
 
-Give the client the [`Gateway`](/here/gateway) plugin, and start the app:
+Give the client the [`Gateway`](/someone/gateway) plugin, and start the app:
 
 ```ts
 client.on(Gateway.Events.Error, console.error);
 await app.start();
 ```
 
-In a [Durable Object](/here/durable-objects), call `app.start()` where @here would call `connect()`.
+In a [Durable Object](/someone/durable-objects), call `app.start()` where @someone would call `connect()`.
 
 ## A few gateway events
 
-With [`RelayedEvents`](/here/relay), a serverless app gets the gateway events you pick. An `Event` class works the same for them.
+With [`RelayedEvents`](/someone/relay), a serverless app gets the gateway events you pick. An `Event` class works the same for them.
 
 ## Several plugins on one address
 

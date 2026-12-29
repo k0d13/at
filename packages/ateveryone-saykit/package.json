@@ -48,12 +48,12 @@
   },
   "devDependencies": {
     "ateveryone": "workspace:^",
-    "athere": "workspace:^",
+    "atsomeone": "workspace:^",
     "saykit": "^0.14.1"
   },
   "peerDependencies": {
     "ateveryone": "*",
-    "athere": "*",
+    "atsomeone": "*",
     "saykit": ">=0.14.1"
   }
 }

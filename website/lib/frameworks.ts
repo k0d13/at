@@ -1,6 +1,6 @@
 /** Each has docs of its own, in the folder of `content` with its name. */
 export const frameworks = {
-  here: { title: '@here', tagline: 'Talks to Discord' },
+  someone: { title: '@someone', tagline: 'Talks to Discord' },
   everyone: { title: '@everyone', tagline: 'What your bot does' },
 } as const;
 

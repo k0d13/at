@@ -1,6 +1,6 @@
-import { Gateway } from '@athere/gateway';
+import { Gateway } from '@atsomeone/gateway';
 import { App } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 import { First } from './first.ts';
 import { Ready } from './ready.ts';

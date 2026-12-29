@@ -1,4 +1,4 @@
-import type { ComponentInteraction, PartialRole } from 'athere';
+import type { ComponentInteraction, PartialRole } from 'atsomeone';
 import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-types/v10';
 import { SelectMenu } from './select-menu.js';
 

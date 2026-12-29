@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="./assets/banner.svg" alt="@here and @everyone" width="100%" />
+  <img src="./assets/banner.svg" alt="@someone and @everyone" width="100%" />
 </p>
 
-# @here and @everyone
+# @someone and @everyone
 
 > Two Discord frameworks for TypeScript, serverless first, built on the discord.js core packages.
 
-- **@here** talks to Discord. It has the client, and a class for everything Discord sends.
+- **@someone** talks to Discord. It has the client, and a class for everything Discord sends.
 - **@everyone** is for what your bot does. Each command and button is a class, with middlewares around it, such as for who can use it.
 
-@everyone runs on an @here client, and @here works just as well without it. Neither keeps anything between events unless asked, so they suit serverless first.
+@everyone runs on an @someone client, and @someone works just as well without it. Neither keeps anything between events unless asked, so they suit serverless first.
 
-In code they are `athere` and `ateveryone`, as npm keeps `@` for scopes.
+In code they are `atsomeone` and `ateveryone`, as npm keeps `@` for scopes.
 
 > [!WARNING]
 > Both are early. Each covers a lot of Discord, but only some of each part, and anything can change.
@@ -25,7 +25,7 @@ In code they are `athere` and `ateveryone`, as npm keeps `@` for scopes.
 - Buttons that remember things without a database
 - Nothing cached unless you ask
 
-- **@here:** [introduction](./website/content/here/index.mdx), [quickstart](./website/content/here/quickstart.mdx)
+- **@someone:** [introduction](./website/content/someone/index.mdx), [quickstart](./website/content/someone/quickstart.mdx)
 - **@everyone:** [introduction](./website/content/everyone/index.mdx), [quickstart](./website/content/everyone/quickstart.mdx)
 - [Examples](./examples) of both
 
@@ -46,7 +46,7 @@ Make a text channel in your server, and the bot says **First!** in it.
 This one has a `/hug` command, and runs on Cloudflare Workers. Start with an application from the [developer portal](https://discord.com/developers/applications), in a server you can test in.
 
 ```sh
-pnpm add ateveryone athere @athere/http discord-api-types
+pnpm add ateveryone atsomeone @atsomeone/http discord-api-types
 pnpm add -D wrangler
 ```
 
@@ -92,9 +92,9 @@ export class HugBack extends Button {
 The app puts it together:
 
 ```ts title="src/app.ts"
-import { Interactions } from '@athere/http/interactions';
+import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { Hug } from './hug.ts';
 
 export default new App({
@@ -132,7 +132,7 @@ To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
 
 ## Which one to use
 
-|                 | @here                                   | @everyone                                  |
+|                 | @someone                                | @everyone                                  |
 | --------------- | --------------------------------------- | ------------------------------------------ |
 | You write       | Listeners, with `client.on`             | A class for each command, button and event |
 | You start with  | `new Client()`                          | `new App()`, given a client                |
@@ -142,25 +142,25 @@ To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
 
 ## Examples
 
-| Example                                                     | Runs on            | Read it for                                        |
-| ----------------------------------------------------------- | ------------------ | -------------------------------------------------- |
-| [`athere-gateway`](./examples/athere-gateway)               | Node               | Events over the gateway, and what a cache is for   |
-| [`athere-interactions`](./examples/athere-interactions)     | Cloudflare Workers | Commands, buttons and modals without @everyone     |
-| [`athere-relay`](./examples/athere-relay)                   | Node and Workers   | Gateway events in a serverless bot                 |
-| [`athere-durable-object`](./examples/athere-durable-object) | Durable Objects    | The gateway with no server                         |
-| [`ateveryone-commands`](./examples/ateveryone-commands)     | Cloudflare Workers | Options, autocomplete, subcommands and permissions |
-| [`ateveryone-actions`](./examples/ateveryone-actions)       | Cloudflare Workers | Buttons, select menus and modals                   |
-| [`ateveryone-events`](./examples/ateveryone-events)         | Node               | Event classes                                      |
-| [`ateveryone-cooldowns`](./examples/ateveryone-cooldowns)   | Cloudflare Workers | Writing a middleware                               |
-| [`ateveryone-saykit`](./examples/ateveryone-saykit)         | Cloudflare Workers | A bot in English and French                        |
+| Example                                                           | Runs on            | Read it for                                        |
+| ----------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
+| [`atsomeone-gateway`](./examples/atsomeone-gateway)               | Node               | Events over the gateway, and what a cache is for   |
+| [`atsomeone-interactions`](./examples/atsomeone-interactions)     | Cloudflare Workers | Commands, buttons and modals without @everyone     |
+| [`atsomeone-relay`](./examples/atsomeone-relay)                   | Node and Workers   | Gateway events in a serverless bot                 |
+| [`atsomeone-durable-object`](./examples/atsomeone-durable-object) | Durable Objects    | The gateway with no server                         |
+| [`ateveryone-commands`](./examples/ateveryone-commands)           | Cloudflare Workers | Options, autocomplete, subcommands and permissions |
+| [`ateveryone-actions`](./examples/ateveryone-actions)             | Cloudflare Workers | Buttons, select menus and modals                   |
+| [`ateveryone-events`](./examples/ateveryone-events)               | Node               | Event classes                                      |
+| [`ateveryone-cooldowns`](./examples/ateveryone-cooldowns)         | Cloudflare Workers | Writing a middleware                               |
+| [`ateveryone-saykit`](./examples/ateveryone-saykit)               | Cloudflare Workers | A bot in English and French                        |
 
 ## Packages
 
 | Package                                              | Description                                                          |
 | ---------------------------------------------------- | -------------------------------------------------------------------- |
-| [`athere`](./packages/athere)                        | The client, structures, managers and plugin support                  |
-| [`@athere/http`](./packages/athere-http)             | Receives interactions and webhook events over HTTP                   |
-| [`@athere/gateway`](./packages/athere-gateway)       | Receives events over a WebSocket, also on Cloudflare, or relays them |
+| [`atsomeone`](./packages/atsomeone)                  | The client, structures, managers and plugin support                  |
+| [`@atsomeone/http`](./packages/atsomeone-http)       | Receives interactions and webhook events over HTTP                   |
+| [`@atsomeone/gateway`](./packages/atsomeone-gateway) | Receives events over a WebSocket, also on Cloudflare, or relays them |
 | [`ateveryone`](./packages/ateveryone)                | The app, commands and actions, and the command line                  |
 | [`@ateveryone/saykit`](./packages/ateveryone-saykit) | Translates commands and actions with SayKit                          |
 

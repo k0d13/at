@@ -8,7 +8,7 @@ import { frameworks, isName, type Name } from '@/lib/frameworks';
 import { baseOptions } from '@/lib/layout.shared';
 import { getTree } from '@/lib/source';
 
-const backgrounds = { here: 'bg-(--here)', everyone: 'bg-(--everyone)' };
+const backgrounds = { someone: 'bg-(--someone)', everyone: 'bg-(--everyone)' };
 
 function OtherDocs({ name }: { name: Name }) {
   const { title, tagline } = frameworks[name];
@@ -52,7 +52,7 @@ export default async function Layout({ children, params }: LayoutProps<'/[name]'
         defaultOpenLevel: 1,
         footer: (
           <div className="mt-2 border-t pt-2">
-            <OtherDocs name={name === 'here' ? 'everyone' : 'here'} />
+            <OtherDocs name={name === 'someone' ? 'everyone' : 'someone'} />
           </div>
         ),
       }}

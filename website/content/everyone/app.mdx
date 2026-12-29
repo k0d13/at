@@ -6,9 +6,9 @@ description: Put commands and events together
 An `App` has your commands and events, and a client to run them on:
 
 ```ts title="src/app.ts"
-import { Interactions } from '@athere/http/interactions';
+import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { Hug } from './hug.ts';
 
 export default new App({
@@ -43,7 +43,7 @@ const app = new App({ client, commands: [Hug] });
 await app.start();
 ```
 
-Its plugins say [where events come from](/here/events#which-one-you-need).
+Its plugins say [where events come from](/someone/events#which-one-you-need).
 
 ## Running it
 

@@ -1,4 +1,4 @@
-import type { AutocompleteInteraction, CommandOptions, Payload } from 'athere';
+import type { AutocompleteInteraction, CommandOptions, Payload } from 'atsomeone';
 import type {
   APIApplicationCommandBasicOption,
   APIApplicationCommandOptionChoice,

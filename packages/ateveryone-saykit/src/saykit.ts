@@ -1,5 +1,5 @@
 import { Extension } from 'ateveryone';
-import type { Interaction } from 'athere';
+import type { Interaction } from 'atsomeone';
 import { Locale } from 'discord-api-types/v10';
 import type { Catalogue, Scope } from 'saykit';
 

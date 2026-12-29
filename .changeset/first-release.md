@@ -1,7 +1,7 @@
 ---
-'athere': minor
-'@athere/http': minor
-'@athere/gateway': minor
+'atsomeone': minor
+'@atsomeone/http': minor
+'@atsomeone/gateway': minor
 'ateveryone': minor
 '@ateveryone/saykit': minor
 ---

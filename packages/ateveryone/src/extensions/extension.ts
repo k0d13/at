@@ -1,4 +1,4 @@
-import type { Interaction } from 'athere';
+import type { Interaction } from 'atsomeone';
 import type { BaseCommand } from '#/commands/base-command.js';
 
 export namespace Extension {

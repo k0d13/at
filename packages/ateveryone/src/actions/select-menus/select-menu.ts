@@ -1,4 +1,4 @@
-import type { ComponentInteraction, Payload } from 'athere';
+import type { ComponentInteraction, Payload } from 'atsomeone';
 import type {
   APISelectMenuComponent,
   APISelectMenuDefaultValue,

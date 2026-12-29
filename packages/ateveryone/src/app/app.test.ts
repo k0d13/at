@@ -1,4 +1,4 @@
-import { Client, Interaction, Plugin } from 'athere';
+import { Client, Interaction, Plugin } from 'atsomeone';
 import {
   ApplicationCommandOptionType,
   ApplicationCommandType,

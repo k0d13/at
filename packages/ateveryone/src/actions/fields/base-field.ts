@@ -1,4 +1,4 @@
-import type { ModalInteraction, Payload } from 'athere';
+import type { ModalInteraction, Payload } from 'atsomeone';
 import {
   type APIComponentInLabel,
   type APILabelComponent,

@@ -11,10 +11,10 @@
   },
   "dependencies": {
     "@ateveryone/saykit": "workspace:^",
-    "@athere/http": "workspace:^",
+    "@atsomeone/http": "workspace:^",
     "@discordjs/formatters": "^0.6.2",
     "ateveryone": "workspace:^",
-    "athere": "workspace:^",
+    "atsomeone": "workspace:^",
     "discord-api-types": "^0.38.65",
     "saykit": "^0.14.1"
   },

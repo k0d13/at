@@ -1,6 +1,6 @@
-import { Interactions } from '@athere/http/interactions';
+import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'athere';
+import { Client } from 'atsomeone';
 import { Cookie } from './cookie.ts';
 
 export default new App({

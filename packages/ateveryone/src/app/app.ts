@@ -1,4 +1,4 @@
-import type { Client, Guild, Interaction, Plugin } from 'athere';
+import type { Client, Guild, Interaction, Plugin } from 'atsomeone';
 import { GatewayDispatchEvents } from 'discord-api-types/v10';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
@@ -38,7 +38,7 @@ export namespace App {
 }
 
 /**
- * Runs the commands, actions and events of a bot on an `athere` client.
+ * Runs the commands, actions and events of a bot on an `atsomeone` client.
  *
  * @example
  * ```ts

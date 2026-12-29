@@ -1,4 +1,4 @@
-import type { Interaction } from 'athere';
+import type { Interaction } from 'atsomeone';
 import { Command } from '../commands/command.js';
 import type { Extension } from '../extensions/extension.js';
 import type { Middleware } from '../middlewares/middleware.js';

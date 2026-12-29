@@ -1,5 +1,5 @@
 import { Middleware } from 'ateveryone';
-import type { RepliableInteraction } from 'athere';
+import type { RepliableInteraction } from 'atsomeone';
 import { MessageFlags } from 'discord-api-types/v10';
 
 // When each ends. Enough to try it here, but once deployed, a worker needs a store outside its own

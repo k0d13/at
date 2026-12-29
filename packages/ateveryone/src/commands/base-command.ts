@@ -1,4 +1,4 @@
-import { type BitField, PermissionsBitField } from 'athere';
+import { type BitField, PermissionsBitField } from 'atsomeone';
 import type {
   ApplicationCommandType,
   ApplicationIntegrationType,

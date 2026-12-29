@@ -1,4 +1,4 @@
-import { Gateway } from '@athere/gateway';
+import { Gateway } from '@atsomeone/gateway';
 import { Event } from 'ateveryone';
 import { ChannelType } from 'discord-api-types/v10';
 

@@ -3,7 +3,7 @@ import type {
   CommandInteraction,
   ComponentInteraction,
   ModalInteraction,
-} from 'athere';
+} from 'atsomeone';
 import { ApplicationCommandType } from 'discord-api-types/v10';
 import type { BaseAction } from '../actions/base-action.js';
 import { Modal } from '../actions/modal.js';
