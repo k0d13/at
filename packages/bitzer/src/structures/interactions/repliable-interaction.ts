@@ -7,7 +7,8 @@ import type { MessageFlags, Snowflake } from 'discord-api-types/v10';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Message } from '../message.js';
-import { Interaction } from './interaction.js';
+import { BaseInteraction } from './base-interaction.js';
+import type { Interaction } from './interaction.js';
 
 export namespace RepliableInteraction {
   export type ReplyOptions = Message.With<Omit<CreateInteractionResponseOptions, 'with_response'>>;
@@ -21,7 +22,7 @@ export namespace RepliableInteraction {
 
 export abstract class RepliableInteraction<
   D extends Interaction.Data = Interaction.Data,
-> extends Interaction<D> {
+> extends BaseInteraction<D> {
   async reply(options: RepliableInteraction.ReplyOptions) {
     const result = await this['~respond'](() =>
       this.client.api.interactions //

@@ -1,12 +1,12 @@
 import type { APIActionRowComponent, APIComponentInMessageActionRow } from 'discord-api-types/v10';
+import { BaseComponent } from './base-component.js';
 import { Component } from './component.js';
-import { Components } from './components.js';
 
-export class ActionRowComponent extends Component<
+export class ActionRowComponent extends BaseComponent<
   APIActionRowComponent<APIComponentInMessageActionRow>
 > {
-  get components(): Components.Of<APIComponentInMessageActionRow>[] {
-    return this['~data'].components.map((data) => Components.create(this.client, data));
+  get components(): Component.Of<APIComponentInMessageActionRow>[] {
+    return this['~data'].components.map((data) => Component.create(this.client, data));
   }
 
   override get '~children'(): Component[] {

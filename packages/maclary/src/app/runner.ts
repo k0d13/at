@@ -1,4 +1,4 @@
-import type { Interaction, RepliableInteraction } from 'bitzer';
+import type { Interaction } from 'bitzer';
 import { Command } from '../commands/command.js';
 import type { Extension } from '../extensions/extension.js';
 import type { Middleware } from '../middlewares/middleware.js';
@@ -51,7 +51,7 @@ export class Runner {
   }
 
   async #run(
-    interaction: RepliableInteraction,
+    interaction: Interaction.Repliable,
     target: Middleware.Target,
     middlewares: readonly Middleware.Type[],
     run: () => Promise<void>,

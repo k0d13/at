@@ -16,7 +16,7 @@ import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
-import { Components } from './components/components.js';
+import { Component } from './components/component.js';
 import { Embed } from './embed.js';
 import { type Emoji, PartialEmoji } from './emoji.js';
 import { Poll } from './poll.js';
@@ -58,8 +58,8 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
     return embeds as Embed[] | Extract<D['embeds'], undefined>;
   }
 
-  get components(): Components.Of<APIMessageTopLevelComponent>[] | undefined {
-    return this['~data'].components?.map((data) => Components.create(this.client, data));
+  get components(): Component.Of<APIMessageTopLevelComponent>[] | undefined {
+    return this['~data'].components?.map((data) => Component.create(this.client, data));
   }
   get attachments(): Payload.Read<D['attachments']> {
     return Payload.read<D['attachments']>(this['~data'].attachments);
@@ -158,7 +158,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
 
   // The one with this custom id, such as a button, wherever in the message it is
   resolveComponent(customId: string) {
-    return Components.resolve(this.components ?? [], customId);
+    return Component.resolve(this.components ?? [], customId);
   }
 
   complete(): this is Message {

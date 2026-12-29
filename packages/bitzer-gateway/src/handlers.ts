@@ -7,8 +7,7 @@ import {
   Entitlement,
   type Guild,
   type GuildMember,
-  type Interaction,
-  interactions,
+  Interaction,
   Message,
   PartialBan,
   PartialChannel,
@@ -481,8 +480,7 @@ export const handlers = {
 
   interactionCreate(client, data): [interaction: Interaction] {
     // Pings are only sent over HTTP
-    const known = data as Interaction.Data;
-    return [new interactions[known.type](client, known)];
+    return [Interaction.create(client, data as Interaction.Data)];
   },
 
   entitlementCreate(client, data): [entitlement: Entitlement] {

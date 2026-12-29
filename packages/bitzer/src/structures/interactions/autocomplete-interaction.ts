@@ -3,11 +3,11 @@ import type {
   APIApplicationCommandOptionChoice,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
+import { BaseInteraction } from './base-interaction.js';
 import { CommandOptions } from './command-options.js';
-import { Interaction } from './interaction.js';
 import { Resolved } from './resolved.js';
 
-export class AutocompleteInteraction extends Interaction<APIApplicationCommandAutocompleteInteraction> {
+export class AutocompleteInteraction extends BaseInteraction<APIApplicationCommandAutocompleteInteraction> {
   get commandId() {
     return this['~data'].data.id;
   }

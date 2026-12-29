@@ -1,10 +1,10 @@
 import type { APIComponentInContainer, APIContainerComponent } from 'discord-api-types/v10';
+import { BaseComponent } from './base-component.js';
 import { Component } from './component.js';
-import { Components } from './components.js';
 
-export class ContainerComponent extends Component<APIContainerComponent> {
-  get components(): Components.Of<APIComponentInContainer>[] {
-    return this['~data'].components.map((data) => Components.create(this.client, data));
+export class ContainerComponent extends BaseComponent<APIContainerComponent> {
+  get components(): Component.Of<APIComponentInContainer>[] {
+    return this['~data'].components.map((data) => Component.create(this.client, data));
   }
   get accentColor() {
     return this['~data'].accent_color ?? undefined;

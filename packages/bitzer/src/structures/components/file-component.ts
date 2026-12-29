@@ -1,8 +1,8 @@
 import type { APIFileComponent } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Component } from './component.js';
+import { BaseComponent } from './base-component.js';
 
-export class FileComponent extends Component<APIFileComponent> {
+export class FileComponent extends BaseComponent<APIFileComponent> {
   get file() {
     return Payload.read(this['~data'].file);
   }
