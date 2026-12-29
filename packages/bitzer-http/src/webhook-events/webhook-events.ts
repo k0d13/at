@@ -1,11 +1,10 @@
 import type { Client, Plugin } from 'bitzer';
 import { type APIWebhookEvent, ApplicationWebhookType } from 'discord-api-types/v10';
 import { HttpPlugin } from '#/http-plugin.js';
-import { names } from './events.js';
-import { handlers } from './handlers.js';
+import { Events, handlers } from './events.js';
 
 export namespace WebhookEvents {
-  /** The webhook events, each with what its listeners get. */
+  /** What listeners get for each webhook event. */
   export type Events = { [Name in keyof typeof handlers]: ReturnType<(typeof handlers)[Name]> };
 }
 
@@ -21,12 +20,15 @@ export namespace WebhookEvents {
  *   plugins: [new WebhookEvents()],
  * });
  *
- * client.on('entitlementCreate', (entitlement) => console.log(entitlement.id));
+ * client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(entitlement.id));
  *
  * return client.plugin(WebhookEvents).handle(request, ctx);
  * ```
  */
 export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
+  /** The events this adds to a client, for `client.on`. */
+  static readonly Events = Events;
+
   // Interactions have an application id too, but these never have a token
   override accepts(data: object) {
     return 'application_id' in data && !('token' in data);
@@ -38,10 +40,11 @@ export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
     context: Plugin.RequestContext,
   ) {
     if (data.type === ApplicationWebhookType.Event) {
-      const name = names.get(data.event.type);
-      if (name) {
-        const handler = handlers[name] as (client: Client, data: unknown) => any;
-        const listeners = client.emit(name, ...handler(client, data.event.data));
+      const { type, data: raw } = data.event;
+      const handler = Reflect.get(handlers, type);
+      // Discord could add some that are not known here yet
+      if (handler) {
+        const listeners = client.emit(type as keyof WebhookEvents.Events, ...handler(client, raw));
         context.waitUntil(listeners);
         // Discord sends the event again if this fails or takes over three seconds
         await listeners;

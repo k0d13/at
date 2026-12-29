@@ -28,7 +28,7 @@ The client only speaks REST. It gets events from plugins, over HTTP or the gatew
 
 ### Events
 
-Events reach `client.on` the same way wherever they come from, so a listener does not care which plugin is behind it.
+Events reach `client.on` the same way wherever they come from, so a listener does not care which plugin is behind it. Each plugin has the names of its own, such as `Gateway.Events`.
 
 #### Serverless
 
@@ -43,7 +43,7 @@ export default {
       plugins: [new Interactions()],
     });
 
-    client.on('interactionCreate', async (interaction) => {
+    client.on(Interactions.Events.InteractionCreate, async (interaction) => {
       if (interaction.isCommand()) await interaction.reply(`Hi ${interaction.user}`);
     });
 
@@ -70,7 +70,7 @@ const client = new Client({
   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
 });
 
-client.on('messageCreate', (message) => {
+client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
 
@@ -95,7 +95,7 @@ new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
 
 Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again. With a `cache` it starts over instead, to fill it, so events in between are lost.
 
-Add `client.on('error', console.error)` to hear about listeners that throw. Without it, one that does stops the process.
+Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners that throw. Without it, one that does stops the process.
 
 #### Gateway events, serverless
 
@@ -152,11 +152,11 @@ const client = new Client({
   env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
   plugins: [
     new Gateway({ intents: GatewayIntentBits.GuildMembers }),
-    new Relay({ url: 'https://bot.example.com', events: ['guildMemberAdd'] }),
+    new Relay({ url: 'https://bot.example.com', events: [Gateway.Events.GuildMemberAdd] }),
   ],
 });
 
-client.on('error', console.error); // Such as when an event could not be sent
+client.on(Gateway.Events.Error, console.error); // Such as when an event could not be sent
 await client.plugin(Gateway).connect();
 ```
 
@@ -164,7 +164,7 @@ The bot receives them with the `RelayedEvents` plugin, also from `@bitzer/gatewa
 
 - An event is tried four times, over about 20 seconds, if the bot cannot be reached or has a server error. After that it is lost, so do not rely on getting every one.
 - Events can arrive out of order, and now and then twice.
-- `guildCreate` is only sent for servers the bot has just joined.
+- `Gateway.Events.GuildCreate` is only sent for servers the bot has just joined.
 
 ### Reaching the client
 
@@ -251,7 +251,7 @@ await guild.createAutoModerationRule({
 });
 ```
 
-Over the gateway, `guildAuditLogEntryCreate` gives each entry as it happens.
+Over the gateway, `Gateway.Events.GuildAuditLogEntryCreate` gives each entry as it happens.
 
 ### Stages and sounds
 
@@ -314,7 +314,7 @@ Roles, members and `voiceStates` are kept per guild, on the guild, so they need 
 Update events for these also pass the structure as it was, if it was cached:
 
 ```ts
-client.on('guildMemberUpdate', (member, old) => {
+client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
   if (old && old.user.username !== member.user.username) console.log('Renamed');
 });
 ```
@@ -322,15 +322,15 @@ client.on('guildMemberUpdate', (member, old) => {
 Voice states are worth caching for the same reason, as Discord only says where someone is now:
 
 ```ts
-client.on('voiceStateUpdate', (state, old) => {
+client.on(Gateway.Events.VoiceStateUpdate, (state, old) => {
   if (state.channel && !old?.channel) console.log(`${state.user} joined ${state.channel}`);
 });
 ```
 
-`guildCreate` comes for every server each time the bot connects, so it also says whether the bot just joined:
+`Gateway.Events.GuildCreate` comes for every server each time the bot connects, so it also says whether the bot just joined:
 
 ```ts
-client.on('guildCreate', (guild, joined) => {
+client.on(Gateway.Events.GuildCreate, (guild, joined) => {
   if (joined) console.log(`Added to ${guild}`);
 });
 ```
@@ -533,7 +533,7 @@ An `Event` says which plugin it comes from. Its name has to be `readonly`, for T
 
 ```ts
 class Welcome extends Event<Gateway> {
-  readonly name = 'guildMemberAdd';
+  readonly name = Gateway.Events.GuildMemberAdd;
 
   async run(...[member]: Event.Args<Welcome>) {
     await member.user.send(`Welcome to ${member.guild}`);

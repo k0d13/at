@@ -1,12 +1,12 @@
 import { type Client, Payload, Plugin } from 'bitzer';
-import type { RawEvents } from '#/events.js';
+import { GatewayDispatchEvents } from 'discord-api-types/v10';
+import { type Events, handlers, type RawEvents } from '#/events.js';
 import type { Gateway } from '#/gateway.js';
-import { handlers } from '#/handlers.js';
 import { Signer } from './signer.js';
 
 export namespace RelayedEvents {
-  /** The gateway's events, without `error`. */
-  export type Events = Omit<Gateway.Events, 'error'>;
+  /** What listeners get for each event, the same as from the gateway. */
+  export type Events = Omit<Gateway.Events, typeof Events.Error>;
 }
 
 /**
@@ -19,12 +19,15 @@ export namespace RelayedEvents {
  *   plugins: [new RelayedEvents()],
  * });
  *
- * client.on('guildMemberAdd', (member) => console.log(`${member.user} joined`));
+ * client.on(RelayedEvents.Events.GuildMemberAdd, (member) => console.log(`${member.user} joined`));
  *
  * return client.plugin(RelayedEvents).handle(request, ctx);
  * ```
  */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
+  /** The events a relay can send, for `client.on`. These are the gateway's, but for its errors. */
+  static readonly Events = GatewayDispatchEvents;
+
   #client?: Client<[RelayedEvents]>;
   #signer?: Signer;
 

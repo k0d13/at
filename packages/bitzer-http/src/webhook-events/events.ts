@@ -1,16 +1,54 @@
-import { type APIWebhookEventBody, ApplicationWebhookEventType } from 'discord-api-types/v10';
+import { type Client, Entitlement, type Guild, Payload, type User } from 'bitzer';
+import {
+  type APIWebhookEventBody,
+  ApplicationWebhookEventType,
+  GatewayDispatchEvents,
+} from 'discord-api-types/v10';
 
-type Types = typeof ApplicationWebhookEventType;
-type DataOf<Type, Body = APIWebhookEventBody> = Body extends { type: Type; data: infer Data }
-  ? Data
-  : never;
+export const Events = {
+  ...ApplicationWebhookEventType,
+  // The gateway has these too, so a listener is the same for either
+  EntitlementCreate: GatewayDispatchEvents.EntitlementCreate,
+  EntitlementUpdate: GatewayDispatchEvents.EntitlementUpdate,
+  EntitlementDelete: GatewayDispatchEvents.EntitlementDelete,
+} as const;
 
-// Every webhook event, by its name in discord-api-types: EntitlementCreate is entitlementCreate
-export type RawEvents = { [Name in keyof Types as Uncapitalize<Name>]: DataOf<Types[Name]> };
+// What Discord sends with each event
+export type RawEvents = {
+  [Body in APIWebhookEventBody as Body['type']]: Body['data'];
+};
 
-export const names = new Map(
-  Object.entries(ApplicationWebhookEventType).map(([name, type]) => [
-    type,
-    (name[0]!.toLowerCase() + name.slice(1)) as keyof RawEvents,
-  ]),
-);
+// Each returns the arguments listeners get, the same as the gateway for events that both send
+export const handlers = {
+  [Events.ApplicationAuthorized](
+    client,
+    data,
+  ): [
+    user: User,
+    guild: Guild | undefined,
+    data: Payload.Read<RawEvents[ApplicationWebhookEventType.ApplicationAuthorized]>,
+  ] {
+    const guild = data.guild && client.guilds['~add'](data.guild);
+    return [client.users['~add'](data.user), guild, Payload.read(data)];
+  },
+
+  [Events.ApplicationDeauthorized](client, data): [user: User] {
+    return [client.users['~add'](data.user)];
+  },
+
+  [Events.EntitlementCreate](client, data): [entitlement: Entitlement] {
+    return [new Entitlement(client, data)];
+  },
+  [Events.EntitlementUpdate](client, data): [entitlement: Entitlement] {
+    return [new Entitlement(client, data)];
+  },
+  [Events.EntitlementDelete](client, data): [entitlement: Entitlement] {
+    return [new Entitlement(client, data)];
+  },
+
+  [Events.QuestUserEnrollment](): [] {
+    return [];
+  },
+} satisfies {
+  [Name in keyof RawEvents]: (client: Client, data: RawEvents[Name]) => unknown[];
+};

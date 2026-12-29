@@ -9,7 +9,7 @@ const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
   plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
 });
-client.on('error', console.error);
+client.on(Gateway.Events.Error, console.error);
 
 const app = new App({ client, commands: [], events: [First, Ready] });
 await app.start();

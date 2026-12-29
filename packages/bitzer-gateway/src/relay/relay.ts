@@ -24,11 +24,11 @@ export namespace Relay {
  *   env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
  *   plugins: [
  *     new Gateway({ intents: GatewayIntentBits.GuildMembers }),
- *     new Relay({ url: 'https://bot.example.com', events: ['guildMemberAdd'] }),
+ *     new Relay({ url: 'https://bot.example.com', events: [Gateway.Events.GuildMemberAdd] }),
  *   ],
  * });
  *
- * client.on('error', console.error); // Such as when an event could not be sent
+ * client.on(Gateway.Events.Error, console.error); // Such as when an event could not be sent
  * await client.plugin(Gateway).connect();
  * ```
  */

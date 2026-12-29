@@ -9,18 +9,20 @@ const client = new Client({
   cache: { guilds: Infinity, channels: Infinity },
 });
 
-client.on('ready', (user) => console.log(`Ready as ${user.username}, try renaming a channel`));
-client.on('guildCreate', (guild, joined) => {
+client.on(Gateway.Events.Ready, (user) =>
+  console.log(`Ready as ${user.username}, try renaming a channel`),
+);
+client.on(Gateway.Events.GuildCreate, (guild, joined) => {
   if (joined) console.log(`Added to ${guild}`);
 });
 
-client.on('channelUpdate', async (channel, old) => {
+client.on(Gateway.Events.ChannelUpdate, async (channel, old) => {
   if (channel.type !== ChannelType.GuildText) return;
   if (!old || old.name === channel.name) return;
   await channel.send(`This used to be called ${old.name}`);
 });
 
 // Without this, a listener that throws would stop the bot
-client.on('error', console.error);
+client.on(Gateway.Events.Error, console.error);
 
 await client.plugin(Gateway).connect();
