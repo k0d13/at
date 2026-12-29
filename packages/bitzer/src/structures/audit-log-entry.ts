@@ -1,8 +1,7 @@
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { APIAuditLogEntry, APIUser } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import type { PartialGuild } from './guild.js';
 import type { PartialUser } from './user.js';
 
@@ -11,7 +10,7 @@ export namespace AuditLogEntry {
   export type Data = APIAuditLogEntry & { user?: APIUser };
 }
 
-export class AuditLogEntry extends Base<AuditLogEntry.Data> {
+export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
   readonly guild: PartialGuild;
   // Who did it, if that is known
   readonly user: PartialUser | undefined;
@@ -22,10 +21,6 @@ export class AuditLogEntry extends Base<AuditLogEntry.Data> {
 
     if (data.user) this.user = client.users['~add'](data.user);
     else if (data.user_id) this.user = client.users['~get']({ id: data.user_id });
-  }
-
-  get id() {
-    return this['~data'].id;
   }
 
   get type() {
@@ -45,16 +40,5 @@ export class AuditLogEntry extends Base<AuditLogEntry.Data> {
   }
   get options() {
     return Payload.read(this['~data'].options);
-  }
-
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete() {
-    return true;
   }
 }

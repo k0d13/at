@@ -3,12 +3,12 @@ import type { Client } from '#/client/client.js';
 import type { Base } from '#/structures/base.js';
 
 export abstract class BaseManager<
-  R extends P & Base<D>,
-  P extends Base<any>,
-  D extends object = R['~data'],
+  Complete extends Incomplete & Base<Data>,
+  Incomplete extends Base<any>,
+  Data extends object = Complete['~data'],
 > {
   readonly client: Client;
-  readonly #cache = new Collection<string, R>();
+  readonly #cache = new Collection<string, Complete>();
   // Ids by when Discord last sent them. Apart from the cache, so its order never changes mid-loop
   readonly #recent = new Set<string>();
   readonly #limit: number;
@@ -18,24 +18,14 @@ export abstract class BaseManager<
     this.#limit = limit;
   }
 
-  get cache(): ReadonlyCollection<string, R> {
+  get cache(): ReadonlyCollection<string, Complete> {
     return this.#cache;
   }
 
-  resolve(resolvable: string | P) {
-    if (typeof resolvable === 'string') return this.cache.get(resolvable);
-    if (resolvable.complete()) return resolvable as P & R;
-    return this.cache.get(resolvable.id);
-  }
+  abstract '~idOf'(data: Data): string;
+  abstract '~create'(data: Data): Complete;
 
-  resolveId(resolvable: string | P) {
-    return typeof resolvable === 'string' ? resolvable : resolvable.id;
-  }
-
-  protected abstract '~idOf'(data: D): string;
-  protected abstract '~create'(data: D): R;
-
-  '~add'(data: D): R {
+  '~add'(data: Data): Complete {
     const id = this['~idOf'](data);
     const structure = this.#cache.get(id)?.['~patch'](data) ?? this['~create'](data);
     if (this.#limit <= 0) return structure;
@@ -58,7 +48,7 @@ export abstract class BaseManager<
     return structure;
   }
 
-  '~replace'(data: readonly D[]) {
+  '~replace'(data: readonly Data[]) {
     const ids = new Set(data.map((item) => this['~idOf'](item)));
     for (const id of this.#cache.keys()) if (!ids.has(id)) this['~remove'](id);
     for (const item of data) this['~add'](item);

@@ -8,8 +8,8 @@ import {
 import { SelectMenu } from './select-menu.js';
 
 export namespace ChannelSelect {
-  export type Interaction<S extends ChannelSelect> = SelectMenu.Interaction<S>;
-  export type State<S extends ChannelSelect> = SelectMenu.State<S>;
+  export type Interaction<Self extends ChannelSelect> = SelectMenu.Interaction<Self>;
+  export type State<Self extends ChannelSelect> = SelectMenu.State<Self>;
 }
 
 export abstract class ChannelSelect extends SelectMenu<
@@ -20,7 +20,7 @@ export abstract class ChannelSelect extends SelectMenu<
   // Any type, unless given
   readonly channelTypes: readonly ChannelType[] | undefined;
 
-  protected '~values'({ values, resolved }: ComponentInteraction) {
+  '~values'({ values, resolved }: ComponentInteraction) {
     return values.map((id) => resolved.channel(id)).filter((channel) => channel !== undefined);
   }
 

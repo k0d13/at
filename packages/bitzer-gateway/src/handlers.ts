@@ -525,5 +525,9 @@ export const handlers = {
   },
 } satisfies {
   // Loading has the guilds the client is in that Discord has yet to send
-  [K in keyof RawEvents]?: (client: Client, data: RawEvents[K], loading: Set<string>) => unknown[];
+  [Name in keyof RawEvents]?: (
+    client: Client,
+    data: RawEvents[Name],
+    loading: Set<string>,
+  ) => unknown[];
 };

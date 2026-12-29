@@ -24,12 +24,12 @@ export namespace Interaction {
   }
 
   // The class for some of Discord's data, or each class if it could be several
-  export type Of<T extends Data> = Types[T['type']];
+  export type Of<Raw extends Data> = Types[Raw['type']];
 
   // Not autocomplete, which can only be sent choices
   export type Repliable = Extract<Interaction, RepliableInteraction>;
 
-  export function create<T extends Data>(client: Client, data: T): Of<T>;
+  export function create<Raw extends Data>(client: Client, data: Raw): Of<Raw>;
   export function create(client: Client, data: Data): Interaction {
     switch (data.type) {
       case InteractionType.ApplicationCommand:

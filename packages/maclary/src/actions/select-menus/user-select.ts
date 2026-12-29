@@ -3,8 +3,8 @@ import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-type
 import { SelectMenu } from './select-menu.js';
 
 export namespace UserSelect {
-  export type Interaction<S extends UserSelect> = SelectMenu.Interaction<S>;
-  export type State<S extends UserSelect> = SelectMenu.State<S>;
+  export type Interaction<Self extends UserSelect> = SelectMenu.Interaction<Self>;
+  export type State<Self extends UserSelect> = SelectMenu.State<Self>;
 }
 
 export abstract class UserSelect extends SelectMenu<
@@ -13,7 +13,7 @@ export abstract class UserSelect extends SelectMenu<
 > {
   readonly type = ComponentType.UserSelect;
 
-  protected '~values'({ values, resolved }: ComponentInteraction) {
+  '~values'({ values, resolved }: ComponentInteraction) {
     return values.map((id) => resolved.user(id)).filter((user) => user !== undefined);
   }
 }

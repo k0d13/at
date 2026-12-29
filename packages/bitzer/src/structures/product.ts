@@ -1,6 +1,7 @@
 import { Collection } from '@discordjs/collection';
 import type { APISKU, Snowflake } from 'discord-api-types/v10';
-import { SkuFlagsBitField } from '#/utils/bit-fields/sku-flags-bit-field.js';
+import { ProductFlagsBitField } from '#/utils/bit-fields/product-flags-bit-field.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import { Subscription } from './subscription.js';
 import type { User } from './user.js';
@@ -16,10 +17,7 @@ export namespace Product {
 }
 
 // Something an application sells, which Discord calls a SKU
-export class Product extends Base<APISKU> {
-  get id() {
-    return this['~data'].id;
-  }
+export class Product extends BaseSnowflake<APISKU> {
   override toString() {
     return this.name;
   }
@@ -37,11 +35,7 @@ export class Product extends Base<APISKU> {
     return this['~data'].application_id;
   }
   get flags() {
-    return new SkuFlagsBitField(this['~data'].flags);
-  }
-
-  complete() {
-    return true;
+    return new ProductFlagsBitField(this['~data'].flags);
   }
 
   async fetchSubscription(id: Snowflake) {
@@ -53,7 +47,7 @@ export class Product extends Base<APISKU> {
   async fetchSubscriptions(user: User.Resolvable, options: Product.SubscriptionsOptions = {}) {
     const subscriptions = await this.client.api.monetization.getSKUSubscriptions(this.id, {
       ...options,
-      user_id: this.client.users.resolveId(user),
+      user_id: Base['~resolveId'](user),
     });
 
     return new Collection(

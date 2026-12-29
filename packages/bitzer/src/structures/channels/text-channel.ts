@@ -7,10 +7,13 @@ import {
   Routes,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { Base } from '../base.js';
 import { Message } from '../message.js';
 import { BaseChannel } from './base-channel.js';
 
 export namespace TextChannel {
+  export type MessagesOptions = RESTGetAPIChannelMessagesQuery;
+
   export interface PinsOptions {
     before?: Date;
     limit?: number;
@@ -35,8 +38,8 @@ export class TextChannel<
     return new Message(this.client, { ...data, guild_id: this.guildId });
   }
 
-  async fetchMessages(query: RESTGetAPIChannelMessagesQuery = {}) {
-    const messages = await this.client.api.channels.getMessages(this.id, query);
+  async fetchMessages(options: TextChannel.MessagesOptions = {}) {
+    const messages = await this.client.api.channels.getMessages(this.id, options);
 
     return new Collection(
       messages.map((data) => {
@@ -69,7 +72,7 @@ export class TextChannel<
   }
 
   async deleteMessages(messages: readonly Message.Resolvable[], reason?: string) {
-    const ids = messages.map((message) => (typeof message === 'string' ? message : message.id));
+    const ids = messages.map((message) => Base['~resolveId'](message));
     await this.client.api.channels.bulkDeleteMessages(this.id, ids, { reason });
   }
 }

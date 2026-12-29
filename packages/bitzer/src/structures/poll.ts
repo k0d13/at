@@ -5,6 +5,10 @@ import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 import { Message, type PartialMessage } from './message.js';
 
+export namespace Poll {
+  export type VotersOptions = RESTGetAPIPollAnswerVotersQuery;
+}
+
 export class Poll extends Base<APIPoll> {
   readonly message: PartialMessage;
 
@@ -51,10 +55,6 @@ export class Poll extends Base<APIPoll> {
     return expiry ? new Date(expiry) : undefined;
   }
 
-  complete() {
-    return true;
-  }
-
   async fetch() {
     const { poll } = await this.message.fetch();
     if (poll) this['~patch'](poll['~data']);
@@ -62,9 +62,9 @@ export class Poll extends Base<APIPoll> {
   }
 
   // Up to 100 at a time, by user id
-  async fetchVoters(answerId: number, query: RESTGetAPIPollAnswerVotersQuery = {}) {
+  async fetchVoters(answerId: number, options: Poll.VotersOptions = {}) {
     const { users } = await this.client.api.poll //
-      .getAnswerVoters(this.message.channelId, this.message.id, answerId, query);
+      .getAnswerVoters(this.message.channelId, this.message.id, answerId, options);
     return new Collection(users.map((data) => [data.id, this.client.users['~add'](data)]));
   }
 

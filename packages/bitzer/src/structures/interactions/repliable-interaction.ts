@@ -21,8 +21,8 @@ export namespace RepliableInteraction {
 }
 
 export abstract class RepliableInteraction<
-  D extends Interaction.Data = Interaction.Data,
-> extends BaseInteraction<D> {
+  Data extends Interaction.Data = Interaction.Data,
+> extends BaseInteraction<Data> {
   async reply(options: RepliableInteraction.ReplyOptions) {
     const result = await this['~respond'](() =>
       this.client.api.interactions //

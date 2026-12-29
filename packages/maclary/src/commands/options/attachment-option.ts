@@ -1,9 +1,9 @@
 import { ApplicationCommandOptionType } from 'discord-api-types/v10';
-import { Option } from './option.js';
+import { BaseOption } from './base-option.js';
 
-export class AttachmentOption<const R extends boolean = false> extends Option<
+export class AttachmentOption<const IsRequired extends boolean = false> extends BaseOption<
   ApplicationCommandOptionType.Attachment,
-  R
+  IsRequired
 > {
   readonly type = ApplicationCommandOptionType.Attachment;
 }

@@ -1,6 +1,7 @@
 import { OverwriteType, type ChannelType, type Snowflake } from 'discord-api-types/v10';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
+import { Base } from '../base.js';
 import type { PartialGuildMember } from '../guild-member.js';
 import { PartialRole } from '../role.js';
 import type { PartialUser } from '../user.js';
@@ -50,7 +51,7 @@ export abstract class GuildChannel<
   }
 
   async clearPermissions(target: Snowflake | GuildChannel.PermissionTarget, reason?: string) {
-    const id = typeof target === 'string' ? target : target.id;
+    const id = Base['~resolveId'](target);
     await this.client.api.channels.deletePermissionOverwrite(this.id, id, { reason });
   }
 }

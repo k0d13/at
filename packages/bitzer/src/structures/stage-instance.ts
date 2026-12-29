@@ -5,7 +5,7 @@ import {
   type RESTPostAPIStageInstanceJSONBody,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import type { GuildStageChannel } from './channels/guild-stage-channel.js';
 
 export namespace StageInstance {
@@ -14,10 +14,7 @@ export namespace StageInstance {
 }
 
 // A stage channel while it is live
-export class StageInstance extends Base<APIStageInstance> {
-  get id() {
-    return this['~data'].id;
-  }
+export class StageInstance extends BaseSnowflake<APIStageInstance> {
   override toString() {
     return this.topic;
   }
@@ -38,10 +35,6 @@ export class StageInstance extends Base<APIStageInstance> {
   }
   get guild() {
     return this.client.guilds['~get']({ id: this['~data'].guild_id });
-  }
-
-  complete() {
-    return true;
   }
 
   async fetch() {

@@ -1,16 +1,12 @@
 import type { APISubscription } from 'discord-api-types/v10';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 
 // To know what someone can use now, look at their entitlements instead
-export class Subscription extends Base<APISubscription> {
-  get id() {
-    return this['~data'].id;
-  }
-
+export class Subscription extends BaseSnowflake<APISubscription> {
   get status() {
     return this['~data'].status;
   }
-  get skuIds() {
+  get productIds() {
     return this['~data'].sku_ids;
   }
   get entitlementIds() {
@@ -34,13 +30,9 @@ export class Subscription extends Base<APISubscription> {
     return canceled ? new Date(canceled) : undefined;
   }
 
-  complete() {
-    return true;
-  }
-
   async fetch() {
-    const [skuId] = this.skuIds;
-    const data = await this.client.api.monetization.getSKUSubscription(skuId!, this.id);
+    const [productId] = this.productIds;
+    const data = await this.client.api.monetization.getSKUSubscription(productId!, this.id);
     this['~patch'](data);
     return this;
   }

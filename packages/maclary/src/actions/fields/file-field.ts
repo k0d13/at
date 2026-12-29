@@ -1,10 +1,10 @@
 import type { CommandOptions, ModalInteraction } from 'bitzer';
 import { type ApplicationCommandOptionType, ComponentType } from 'discord-api-types/v10';
-import { Field } from './field.js';
+import { BaseField } from './base-field.js';
 
-export class FileField extends Field<
+export class FileField extends BaseField<
   ComponentType.FileUpload,
-  Field.Data<ComponentType.FileUpload>
+  BaseField.Data<ComponentType.FileUpload>
 > {
   readonly type = ComponentType.FileUpload;
 

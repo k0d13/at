@@ -1,11 +1,14 @@
 import { type Client, type EventEmitter, Plugin } from 'bitzer';
 
 // Discord signs what it sends over HTTP, and checks that anything unsigned is turned away
-export abstract class HttpPlugin<E extends EventEmitter.Events> extends Plugin<E, 'publicKey'> {
-  #client?: Client<readonly Plugin<E, 'publicKey'>[]>;
+export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plugin<
+  Events,
+  'publicKey'
+> {
+  #client?: Client<readonly Plugin<Events, 'publicKey'>[]>;
   #key?: Promise<CryptoKey>;
 
-  setup(client: Client<readonly Plugin<E, 'publicKey'>[]>) {
+  setup(client: Client<readonly Plugin<Events, 'publicKey'>[]>) {
     this.#client = client;
   }
 
@@ -22,12 +25,16 @@ export abstract class HttpPlugin<E extends EventEmitter.Events> extends Plugin<E
   }
 
   protected abstract receive(
-    client: Client<readonly Plugin<E, 'publicKey'>[]>,
+    client: Client<readonly Plugin<Events, 'publicKey'>[]>,
     data: unknown,
     context: Plugin.RequestContext,
   ): Promise<Response>;
 
-  async #verify(client: Client<readonly Plugin<E, 'publicKey'>[]>, headers: Headers, body: string) {
+  async #verify(
+    client: Client<readonly Plugin<Events, 'publicKey'>[]>,
+    headers: Headers,
+    body: string,
+  ) {
     const signature = headers.get('x-signature-ed25519');
     const timestamp = headers.get('x-signature-timestamp');
     if (!signature || !timestamp) return false;

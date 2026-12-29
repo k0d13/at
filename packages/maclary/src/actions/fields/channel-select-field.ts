@@ -1,10 +1,10 @@
 import type { Channel, ModalInteraction } from 'bitzer';
 import { ComponentType } from 'discord-api-types/v10';
-import { Field } from './field.js';
+import { BaseField } from './base-field.js';
 
-export class ChannelSelectField extends Field<
+export class ChannelSelectField extends BaseField<
   ComponentType.ChannelSelect,
-  Field.Data<ComponentType.ChannelSelect>
+  BaseField.Data<ComponentType.ChannelSelect>
 > {
   readonly type = ComponentType.ChannelSelect;
 

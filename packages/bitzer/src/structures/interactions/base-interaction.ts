@@ -1,8 +1,7 @@
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import { InteractionType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
-import { Base } from '../base.js';
+import { BaseSnowflake } from '../base-snowflake.js';
 import type { Channel } from '../channels/channel.js';
 import { Entitlement } from '../entitlement.js';
 import { type GuildMember, PartialGuildMember } from '../guild-member.js';
@@ -16,15 +15,15 @@ import type { ModalInteraction } from './modal-interaction.js';
 import type { RepliableInteraction } from './repliable-interaction.js';
 
 export abstract class BaseInteraction<
-  D extends Interaction.Data = Interaction.Data,
-> extends Base<D> {
+  Data extends Interaction.Data = Interaction.Data,
+> extends BaseSnowflake<Data> {
   readonly user: User;
   readonly guild: Guild | PartialGuild | undefined;
   readonly member: GuildMember | PartialGuildMember | undefined;
   readonly #responded = Promise.withResolvers<void>();
   #response?: Promise<unknown>;
 
-  constructor(client: Client, data: D) {
+  constructor(client: Client, data: Data) {
     super(client, data);
     // In a guild the user is only on the member, and in a DM there is no member
     this.user = client.users['~add']((data.member?.user ?? data.user)!);
@@ -38,11 +37,7 @@ export abstract class BaseInteraction<
       : new PartialGuildMember(client, data.member, this.guild);
   }
 
-  get id() {
-    return this['~data'].id;
-  }
-
-  get type(): D['type'] {
+  get type(): Data['type'] {
     return this['~data'].type;
   }
   get token() {
@@ -81,17 +76,6 @@ export abstract class BaseInteraction<
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete() {
-    return true;
-  }
-
   isCommand(): this is CommandInteraction {
     return this.type === InteractionType.ApplicationCommand;
   }
@@ -122,7 +106,7 @@ export abstract class BaseInteraction<
     return this.#response;
   }
 
-  protected async '~respond'<T>(send: () => Promise<T>) {
+  async '~respond'<Result>(send: () => Promise<Result>) {
     if (this.#response) throw new Error('This interaction has already been responded to');
 
     const response = send();

@@ -1,24 +1,26 @@
 export namespace Payload {
-  type CamelKey<K> = K extends `${infer A}_${infer B}` ? `${A}${Capitalize<CamelKey<B>>}` : K;
+  type CamelKey<Key> = Key extends `${infer First}_${infer Rest}`
+    ? `${First}${Capitalize<CamelKey<Rest>>}`
+    : Key;
 
   // Something of Discord's, with its names in camel case
-  export type Read<T> = T extends readonly (infer U)[]
-    ? Read<U>[]
-    : T extends object
-      ? { [K in keyof T as CamelKey<K>]: Read<T[K]> }
-      : T;
+  export type Read<Value> = Value extends readonly (infer Item)[]
+    ? Read<Item>[]
+    : Value extends object
+      ? { [Key in keyof Value as CamelKey<Key>]: Read<Value[Key]> }
+      : Value;
 
   // The same for sending, where anything inside can also be a builder
-  export type Body<T> = T extends readonly (infer U)[]
-    ? readonly Write<U>[]
-    : T extends object
-      ? { [K in keyof T as CamelKey<K>]: Write<T[K]> }
-      : T;
-  export type Write<T> = Body<T> | { toJSON(): Extract<T, object> };
+  export type Body<Value> = Value extends readonly (infer Item)[]
+    ? readonly Write<Item>[]
+    : Value extends object
+      ? { [Key in keyof Value as CamelKey<Key>]: Write<Value[Key]> }
+      : Value;
+  export type Write<Value> = Body<Value> | { toJSON(): Extract<Value, object> };
 }
 
 export class Payload extends null {
-  static read<T>(value: T): Payload.Read<T>;
+  static read<Value>(value: Value): Payload.Read<Value>;
   static read(value: unknown): unknown {
     if (Array.isArray(value)) return value.map((item) => this.read(item));
     if (typeof value !== 'object' || value === null) return value;
@@ -31,7 +33,7 @@ export class Payload extends null {
     );
   }
 
-  static write<T>(value: Payload.Write<T>): T;
+  static write<Value>(value: Payload.Write<Value>): Value;
   static write(value: unknown): unknown {
     if (typeof value === 'bigint') return value.toString();
     if (Array.isArray(value)) return value.map((item) => this.write(item));

@@ -18,12 +18,12 @@ export namespace PartialGuildMember {
 }
 
 export class PartialGuildMember<
-  D extends PartialGuildMember.Data = PartialGuildMember.Data,
-> extends Base<D> {
+  Data extends PartialGuildMember.Data = PartialGuildMember.Data,
+> extends Base<Data> {
   readonly guild: PartialGuild;
   readonly user: PartialUser;
 
-  constructor(client: Client, data: D, guild: PartialGuild) {
+  constructor(client: Client, data: Data, guild: PartialGuild) {
     super(client, data);
     this.guild = guild;
     this.user = client.users.cache.get(data.user.id) ?? new PartialUser(client, data.user);
@@ -36,13 +36,13 @@ export class PartialGuildMember<
     return this.user.toString();
   }
 
-  get nickname(): D['nick'] {
+  get nickname(): Data['nick'] {
     return this['~data'].nick;
   }
   get displayName(): string | undefined {
     return this.nickname ?? this.user.displayName;
   }
-  get avatar(): D['avatar'] {
+  get avatar(): Data['avatar'] {
     return this['~data'].avatar;
   }
 
@@ -57,7 +57,7 @@ export class PartialGuildMember<
   displayAvatarUrl(options?: ImageURLOptions): string | undefined {
     return this.avatarUrl(options) ?? this.user.displayAvatarUrl(options);
   }
-  get banner(): D['banner'] {
+  get banner(): Data['banner'] {
     return this['~data'].banner;
   }
 
@@ -73,7 +73,7 @@ export class PartialGuildMember<
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
   }
 
-  get roleIds(): D['roles'] {
+  get roleIds(): Data['roles'] {
     return this['~data'].roles;
   }
 
@@ -88,11 +88,11 @@ export class PartialGuildMember<
   }
 
   // Has yet to pass the guild's membership screening
-  get pending(): D['pending'] {
+  get pending(): Data['pending'] {
     return this['~data'].pending;
   }
 
-  complete(): this is GuildMember {
+  override complete(): this is GuildMember {
     return this instanceof GuildMember;
   }
 
@@ -104,7 +104,7 @@ export class PartialGuildMember<
   async edit(options: GuildMember.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .editMember(this.guild.id, this.id, Payload.write(options), { reason });
-    this['~patch'](data as Partial<D>);
+    this['~patch'](data as Partial<Data>);
     return this;
   }
 
@@ -114,19 +114,19 @@ export class PartialGuildMember<
   }
 
   async addRole(role: Role.Resolvable, reason?: string) {
-    const id = typeof role === 'string' ? role : role.id;
+    const id = Base['~resolveId'](role);
     await this.client.api.guilds //
       .addRoleToMember(this.guild.id, this.id, id, { reason });
     const { roles } = this['~data'];
-    if (roles && !roles.includes(id)) this['~patch']({ roles: [...roles, id] } as Partial<D>);
+    if (roles && !roles.includes(id)) this['~patch']({ roles: [...roles, id] } as Partial<Data>);
   }
 
   async removeRole(role: Role.Resolvable, reason?: string) {
-    const id = typeof role === 'string' ? role : role.id;
+    const id = Base['~resolveId'](role);
     await this.client.api.guilds //
       .removeRoleFromMember(this.guild.id, this.id, id, { reason });
     const roles = this['~data'].roles?.filter((role) => role !== id);
-    if (roles) this['~patch']({ roles } as Partial<D>);
+    if (roles) this['~patch']({ roles } as Partial<Data>);
   }
 
   async kick(reason?: string) {

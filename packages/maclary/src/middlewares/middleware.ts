@@ -1,5 +1,5 @@
 import type { RepliableInteraction } from 'bitzer';
-import type { Action } from '#/actions/action.js';
+import type { BaseAction } from '#/actions/base-action.js';
 import type { Command } from '#/commands/command.js';
 import type { MessageCommand } from '#/commands/message-command.js';
 import type { UserCommand } from '#/commands/user-command.js';
@@ -9,18 +9,18 @@ export namespace Middleware {
   // Runs the next middleware, or what was used if there are no more
   export type Next = () => Promise<void>;
   // What was used. For a subcommand it is that, and not the group it is in
-  export type Target = Command | UserCommand | MessageCommand | Action;
+  export type Target = Command | UserCommand | MessageCommand | BaseAction;
 
-  type IsAny<T> = 0 extends 1 & T ? true : false;
+  type IsAny<Value> = 0 extends 1 & Value ? true : false;
   // Wrapped, so that nothing proven stays separate from what is
-  type Wrap<T> = T extends new () => Middleware<infer Proven>
+  type Wrap<Types> = Types extends new () => Middleware<infer Proven>
     ? (proof: { of: IsAny<Proven> extends true ? unknown : Proven }) => void
     : never;
   // Everything that some middlewares prove between them
-  export type Proof<T extends Type> = [Wrap<T>] extends [
-    (proof: infer P extends { of: unknown }) => void,
+  export type Proof<Types extends Type> = [Wrap<Types>] extends [
+    (proof: infer All extends { of: unknown }) => void,
   ]
-    ? P['of']
+    ? All['of']
     : unknown;
 }
 

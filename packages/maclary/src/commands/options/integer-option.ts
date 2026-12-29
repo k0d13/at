@@ -1,9 +1,9 @@
 import { ApplicationCommandOptionType } from 'discord-api-types/v10';
-import { Option } from './option.js';
+import { BaseOption } from './base-option.js';
 
-export class IntegerOption<const R extends boolean = false> extends Option<
+export class IntegerOption<const IsRequired extends boolean = false> extends BaseOption<
   ApplicationCommandOptionType.Integer,
-  R
+  IsRequired
 > {
   readonly type = ApplicationCommandOptionType.Integer;
 }

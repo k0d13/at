@@ -5,12 +5,12 @@ import {
   ButtonStyle,
   ComponentType,
 } from 'discord-api-types/v10';
-import { Action } from './action.js';
+import { BaseAction } from './base-action.js';
 
 export namespace Button {
   // What run is given, for a button to say with its own class
-  export type Interaction<B extends Button> = ComponentInteraction & Action.Proof<B>;
-  export type State<B extends Button> = Action.State<B>;
+  export type Interaction<Self extends Button> = ComponentInteraction & BaseAction.Proof<Self>;
+  export type State<Self extends Button> = BaseAction.State<Self>;
 
   export interface Options {
     label?: string;
@@ -20,16 +20,16 @@ export namespace Button {
   }
 }
 
-export abstract class Button extends Action {
+export abstract class Button extends BaseAction {
   abstract readonly label: string | undefined;
   readonly emoji: Button.Options['emoji'];
   readonly style: ButtonStyle = ButtonStyle.Primary;
 
   // This button for a message. The options are for when one differs from the rest
-  static with<B extends Button>(
-    this: new () => B,
-    ...[state, options]: Action.With<B, Button.Options>
-  ): Action.Sent<APIButtonComponentWithCustomId> {
+  static with<Self extends Button>(
+    this: new () => Self,
+    ...[state, options]: BaseAction.With<Self, Button.Options>
+  ): BaseAction.Sent<APIButtonComponentWithCustomId> {
     const button = new this();
     const { label, emoji, style } = button;
 

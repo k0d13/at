@@ -1,7 +1,6 @@
 import { Collection } from '@discordjs/collection';
 import type { CreateMessageOptions, EditMessageOptions } from '@discordjs/core/http-only';
 import type { RawFile } from '@discordjs/rest';
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import {
   type APIMessage,
   type APIMessageTopLevelComponent,
@@ -15,6 +14,7 @@ import type { Client } from '#/client/client.js';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { TextChannel } from './channels/text-channel.js';
@@ -31,10 +31,12 @@ export namespace PartialMessage {
   export type Data = Pick<APIMessage, 'id' | 'channel_id'> & Partial<Message.Data>;
 }
 
-export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data> extends Base<D> {
+export class PartialMessage<
+  Data extends PartialMessage.Data = PartialMessage.Data,
+> extends BaseSnowflake<Data> {
   readonly author: User | undefined;
 
-  constructor(client: Client, data: D) {
+  constructor(client: Client, data: Data) {
     super(client, data);
     // Once, not per read: a message holds its author as they were when it was sent
     if (!data.author) return;
@@ -45,27 +47,23 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
       : client.users['~add'](data.author);
   }
 
-  get id() {
-    return this['~data'].id;
-  }
-
-  get type(): D['type'] {
+  get type(): Data['type'] {
     return this['~data'].type;
   }
-  get content(): D['content'] {
+  get content(): Data['content'] {
     return this['~data'].content;
   }
 
-  get embeds(): Embed[] | Extract<D['embeds'], undefined> {
+  get embeds(): Embed[] | Extract<Data['embeds'], undefined> {
     const embeds = this['~data'].embeds?.map((data) => new Embed(this.client, data));
-    return embeds as Embed[] | Extract<D['embeds'], undefined>;
+    return embeds as Embed[] | Extract<Data['embeds'], undefined>;
   }
 
   get components(): Component.Of<APIMessageTopLevelComponent>[] | undefined {
     return this['~data'].components?.map((data) => Component.create(this.client, data));
   }
-  get attachments(): Payload.Read<D['attachments']> {
-    return Payload.read<D['attachments']>(this['~data'].attachments);
+  get attachments(): Payload.Read<Data['attachments']> {
+    return Payload.read<Data['attachments']>(this['~data'].attachments);
   }
   get stickers() {
     return this['~data'].sticker_items?.map((data) => new PartialSticker(this.client, data));
@@ -95,7 +93,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
   get mentionedRoleIds() {
     return this['~data'].mention_roles ?? [];
   }
-  get mentionsEveryone(): D['mention_everyone'] {
+  get mentionsEveryone(): Data['mention_everyone'] {
     return this['~data'].mention_everyone;
   }
 
@@ -118,7 +116,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
     return id ? new PartialWebhook(this.client, { id }) : undefined;
   }
 
-  get pinned(): D['pinned'] {
+  get pinned(): Data['pinned'] {
     return this['~data'].pinned;
   }
   get channelId() {
@@ -126,7 +124,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
   }
 
   // Discord leaves this out of most messages, so it is only there if where it came from knew
-  get guildId(): D['guild_id'] {
+  get guildId(): Data['guild_id'] {
     return this['~data'].guild_id;
   }
   get channel(): Channel.Text | TextChannel<undefined> {
@@ -140,13 +138,6 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
     const id = this['~data'].guild_id;
     if (!id) return undefined;
     return this.client.guilds['~get']({ id });
-  }
-
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
   }
 
   get editedAt() {
@@ -167,7 +158,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
     return Component.resolve(this.components ?? [], customId);
   }
 
-  complete(): this is Message {
+  override complete(): this is Message {
     return this instanceof Message;
   }
 
@@ -178,13 +169,10 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
   }
 
   // Who reacted with an emoji, up to 100 at a time, by user id
-  async fetchReactions(
-    emoji: Emoji.Resolvable,
-    query: RESTGetAPIChannelMessageReactionUsersQuery = {},
-  ) {
-    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+  async fetchReactionUsers(emoji: Emoji.Resolvable, options: Message.ReactionUsersOptions = {}) {
+    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
     const users = await this.client.api.channels //
-      .getMessageReactions(this.channelId, this.id, identifier, query);
+      .getMessageReactions(this.channelId, this.id, identifier, options);
     return new Collection(users.map((data) => [data.id, this.client.users['~add'](data)]));
   }
 
@@ -226,7 +214,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
   }
 
   async react(emoji: Emoji.Resolvable) {
-    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
     await this.client.api.channels //
       .addMessageReaction(this.channelId, this.id, identifier);
   }
@@ -234,9 +222,9 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
   // The client's own, unless given a user
   async removeReaction(emoji: Emoji.Resolvable, user?: User.Resolvable) {
     const { channels } = this.client.api;
-    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
     if (user) {
-      const userId = this.client.users.resolveId(user);
+      const userId = Base['~resolveId'](user);
       await channels.deleteUserMessageReaction(this.channelId, this.id, identifier, userId);
     } else {
       await channels.deleteOwnMessageReaction(this.channelId, this.id, identifier);
@@ -248,7 +236,7 @@ export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data>
     const { channels } = this.client.api;
     if (!emoji) return channels.deleteAllMessageReactions(this.channelId, this.id);
 
-    const identifier = typeof emoji === 'string' ? emoji : emoji.identifier;
+    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
     await channels.deleteAllMessageReactionsForEmoji(this.channelId, this.id, identifier);
   }
 }
@@ -258,14 +246,15 @@ export namespace Message {
   export type Resolvable = Snowflake | PartialMessage;
 
   // Just a string for just content
-  export type With<T> =
+  export type With<Body> =
     | string
-    | (Payload.Body<Omit<T, 'flags' | 'files'>> & {
+    | (Payload.Body<Omit<Body, 'flags' | 'files'>> & {
         flags?: BitField.Resolvable<MessageFlags>;
         files?: RawFile[];
       });
   export type Options = With<CreateMessageOptions>;
   export type EditOptions = With<EditMessageOptions>;
+  export type ReactionUsersOptions = RESTGetAPIChannelMessageReactionUsersQuery;
   export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;
 }
 
@@ -302,7 +291,7 @@ export class Message extends PartialMessage<Message.Data> {
     return this;
   }
 
-  static '~body'<T extends object>(options: Message.With<T>): T;
+  static '~body'<Body extends object>(options: Message.With<Body>): Body;
 
   static '~body'(options: Message.With<object>) {
     if (typeof options === 'string') return { content: options };

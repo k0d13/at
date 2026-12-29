@@ -6,7 +6,7 @@ export class AccountAge extends UserCommand {
   name = 'Account age';
 
   async run(interaction: UserCommand.Interaction<AccountAge>, user: User) {
-    const seconds = Math.floor(user.createdTimestamp / 1000);
+    const seconds = Math.floor(Number(user.createdAt) / 1000);
     await interaction.reply({
       content: `${user} joined Discord <t:${seconds}:R>`,
       flags: MessageFlags.Ephemeral,

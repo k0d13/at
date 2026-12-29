@@ -6,7 +6,7 @@ import type { ThreadChannel } from './thread-channel.js';
 
 export namespace GuildThreadedChannel {
   export interface ArchivedThreadsOptions {
-    isPrivate?: boolean;
+    private?: boolean;
     before?: Date;
     limit?: number;
   }
@@ -22,7 +22,7 @@ export abstract class GuildThreadedChannel<
 
   // Up to 100 at a time, from the last archived
   async fetchArchivedThreads({
-    isPrivate,
+    private: isPrivate,
     before,
     limit,
   }: GuildThreadedChannel.ArchivedThreadsOptions = {}) {

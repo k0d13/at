@@ -7,23 +7,25 @@ export namespace Plugin {
     waitUntil(work: Promise<unknown>): void;
   }
 
-  type Intersect<U> = (U extends unknown ? (value: U) => void : never) extends (
-    value: infer I,
+  type Intersect<Union> = (Union extends unknown ? (value: Union) => void : never) extends (
+    value: infer All,
   ) => void
-    ? I
+    ? All
     : never;
 
-  export type EventsOf<P extends readonly Plugin<any, any>[]> =
-    Intersect<P[number]['~events']> extends infer E extends EventEmitter.Events ? E : {};
-  export type EnvOf<P extends readonly Plugin<any, any>[]> = P[number]['~env'];
+  export type EventsOf<Plugins extends readonly Plugin<any, any>[]> =
+    Intersect<Plugins[number]['~events']> extends infer Events extends EventEmitter.Events
+      ? Events
+      : {};
+  export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = Plugins[number]['~env'];
 }
 
-export abstract class Plugin<E extends EventEmitter.Events = {}, V extends string = never> {
+export abstract class Plugin<Events extends EventEmitter.Events = {}, Name extends string = never> {
   // Only types: the events this adds to a client, and the env variables it needs from one
-  declare readonly '~events': E;
-  declare readonly '~env': V;
+  declare readonly '~events': Events;
+  declare readonly '~env': Name;
 
-  abstract setup(client: Client<readonly Plugin<E, V>[]>): void;
+  abstract setup(client: Client<readonly Plugin<Events, Name>[]>): void;
 
   // For plugins that get events from requests. One URL can be for several, so each says what it takes
   accepts?(data: object): boolean;

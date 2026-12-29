@@ -1,14 +1,19 @@
 import { GatewayDispatchEvents, type GatewayDispatchPayload } from 'discord-api-types/v10';
 
 type Dispatches = typeof GatewayDispatchEvents;
-type DataOf<T, P = GatewayDispatchPayload> = P extends { t: infer U; d: infer D }
-  ? T extends U
-    ? D
+type DataOf<Name, Payload = GatewayDispatchPayload> = Payload extends {
+  t: infer Type;
+  d: infer Data;
+}
+  ? Name extends Type
+    ? Data
     : never
   : never;
 
 // Every event Discord sends, by its name in discord-api-types: MessageCreate is messageCreate
-export type RawEvents = { [K in keyof Dispatches as Uncapitalize<K>]: DataOf<Dispatches[K]> };
+export type RawEvents = {
+  [Name in keyof Dispatches as Uncapitalize<Name>]: DataOf<Dispatches[Name]>;
+};
 
 export const names = new Map(
   Object.entries(GatewayDispatchEvents).map(([name, type]) => [

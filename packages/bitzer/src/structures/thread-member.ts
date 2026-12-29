@@ -29,10 +29,6 @@ export class ThreadMember extends Base<ThreadMember.Data> {
     return new Date(this['~data'].join_timestamp);
   }
 
-  complete() {
-    return true;
-  }
-
   async fetch() {
     const data = await this.client.api.threads.getMember(this.thread.id, this.id);
     this['~patch'](data);

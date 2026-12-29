@@ -44,28 +44,28 @@ export class PartialSoundboardSound<
     return this.client.guilds['~get']({ id });
   }
 
-  complete(): this is SoundboardSound {
+  override complete(): this is SoundboardSound {
     return this instanceof SoundboardSound;
   }
 
   async fetch(): Promise<SoundboardSound> {
-    return this['~guild'].fetchSoundboardSound(this.id);
+    return this['~requireGuild']().fetchSoundboardSound(this.id);
   }
 
   async edit(options: SoundboardSound.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildSoundboardSoundJSONBody>(options);
     const data = await this.client.api.guilds //
-      .editSoundboardSound(this['~guild'].id, this.id, body, { reason });
+      .editSoundboardSound(this['~requireGuild']().id, this.id, body, { reason });
     this['~patch'](data as Partial<Data>);
     return this;
   }
 
   async delete(reason?: string) {
     await this.client.api.guilds //
-      .deleteSoundboardSound(this['~guild'].id, this.id, { reason });
+      .deleteSoundboardSound(this['~requireGuild']().id, this.id, { reason });
   }
 
-  protected get '~guild'() {
+  '~requireGuild'() {
     if (!this.guild) throw new Error('A standard sound has no guild, so cannot be changed');
     return this.guild;
   }
@@ -91,7 +91,7 @@ export class SoundboardSound extends PartialSoundboardSound<APISoundboardSound> 
 
   override async fetch() {
     const data = await this.client.api.guilds //
-      .getSoundboardSound(this['~guild'].id, this.id);
+      .getSoundboardSound(this['~requireGuild']().id, this.id);
     this['~patch'](data);
     return this;
   }

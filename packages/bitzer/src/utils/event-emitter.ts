@@ -3,25 +3,37 @@ export namespace EventEmitter {
   export type Listener<Args extends unknown[]> = (...args: Args) => unknown;
 }
 
-export class EventEmitter<E extends EventEmitter.Events> {
+export class EventEmitter<Events extends EventEmitter.Events> {
   // Each listener against whether it is removed after its first call
   readonly #listeners = new Map<string, Map<EventEmitter.Listener<any>, boolean>>();
 
-  on<K extends keyof E & string>(event: K, listener: EventEmitter.Listener<E[K]>) {
+  on<Name extends keyof Events & string>(
+    event: Name,
+    listener: EventEmitter.Listener<Events[Name]>,
+  ) {
     this.#add(event, listener, false);
   }
-  once<K extends keyof E & string>(event: K, listener: EventEmitter.Listener<E[K]>) {
+  once<Name extends keyof Events & string>(
+    event: Name,
+    listener: EventEmitter.Listener<Events[Name]>,
+  ) {
     this.#add(event, listener, true);
   }
-  off<K extends keyof E & string>(event: K, listener: EventEmitter.Listener<E[K]>) {
+  off<Name extends keyof Events & string>(
+    event: Name,
+    listener: EventEmitter.Listener<Events[Name]>,
+  ) {
     this.#listeners.get(event)?.delete(listener);
   }
 
-  listenerCount(event: keyof E & string) {
+  listenerCount(event: keyof Events & string) {
     return this.#listeners.get(event)?.size ?? 0;
   }
 
-  async emit<K extends keyof E & string>(event: K, ...args: E[K]): Promise<void> {
+  async emit<Name extends keyof Events & string>(
+    event: Name,
+    ...args: Events[Name]
+  ): Promise<void> {
     const listeners = this.#listeners.get(event);
     if (!listeners) return;
 

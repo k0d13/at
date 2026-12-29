@@ -1,15 +1,11 @@
 import type { APIEntitlement } from 'discord-api-types/v10';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 
-export class Entitlement extends Base<APIEntitlement> {
-  get id() {
-    return this['~data'].id;
-  }
-
+export class Entitlement extends BaseSnowflake<APIEntitlement> {
   get type() {
     return this['~data'].type;
   }
-  get skuId() {
+  get productId() {
     return this['~data'].sku_id;
   }
   get applicationId() {
@@ -42,10 +38,6 @@ export class Entitlement extends Base<APIEntitlement> {
     const id = this['~data'].guild_id;
     if (!id) return undefined;
     return this.client.guilds['~get']({ id });
-  }
-
-  complete() {
-    return true;
   }
 
   async fetch() {

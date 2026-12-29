@@ -663,3 +663,5 @@ pnpm check
 ```
 
 Build first: packages import each other through `dist`.
+
+Members that start with `~` are for the packages here to use between themselves. They are public to TypeScript, and sort last in autocomplete, but can change at any time.

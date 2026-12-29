@@ -8,7 +8,7 @@ import type { Client } from '#/client/client.js';
 import type { ApplicationCommandManager } from '#/managers/application-command-manager.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace ApplicationCommand {
   export type Resolvable = Snowflake | ApplicationCommand;
@@ -16,16 +16,12 @@ export namespace ApplicationCommand {
   export type EditOptions = Payload.Write<RESTPatchAPIApplicationCommandJSONBody>;
 }
 
-export class ApplicationCommand extends Base<APIApplicationCommand> {
-  readonly '~manager': ApplicationCommandManager;
+export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
+  readonly #manager: ApplicationCommandManager;
 
   constructor(client: Client, data: APIApplicationCommand, manager: ApplicationCommandManager) {
     super(client, data);
-    this['~manager'] = manager;
-  }
-
-  get id() {
-    return this['~data'].id;
+    this.#manager = manager;
   }
 
   // Only slash commands can be mentioned, and one with subcommands only by them
@@ -54,18 +50,14 @@ export class ApplicationCommand extends Base<APIApplicationCommand> {
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
-  complete() {
-    return true;
-  }
-
   async fetch() {
-    return this['~manager'].fetch(this);
+    return this.#manager.fetch(this);
   }
 
   async edit(options: ApplicationCommand.EditOptions) {
-    return this['~manager'].edit(this, options);
+    return this.#manager.edit(this, options);
   }
   async delete() {
-    await this['~manager'].delete(this);
+    await this.#manager.delete(this);
   }
 }

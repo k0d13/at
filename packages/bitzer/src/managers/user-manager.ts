@@ -1,5 +1,6 @@
 import type { APIUser } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { Base } from '#/structures/base.js';
 import { PartialUser, User } from '#/structures/user.js';
 import { BaseManager } from './base-manager.js';
 
@@ -8,10 +9,10 @@ export class UserManager extends BaseManager<User, PartialUser> {
     super(client, client['~limits'].users);
   }
 
-  protected '~idOf'(data: APIUser) {
+  '~idOf'(data: APIUser) {
     return data.id;
   }
-  protected '~create'(data: APIUser) {
+  '~create'(data: APIUser) {
     return new User(this.client, data);
   }
 
@@ -21,6 +22,6 @@ export class UserManager extends BaseManager<User, PartialUser> {
   }
 
   async fetch(resolvable: User.Resolvable) {
-    return this['~add'](await this.client.api.users.get(this.resolveId(resolvable)));
+    return this['~add'](await this.client.api.users.get(Base['~resolveId'](resolvable)));
   }
 }

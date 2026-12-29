@@ -5,12 +5,13 @@ import {
   ComponentType,
   MenuActionItemStyle,
 } from 'discord-api-types/v10';
-import { Action } from './action.js';
+import { BaseAction } from './base-action.js';
 
 export namespace OverflowItem {
   // What run is given, for an item to say with its own class
-  export type Interaction<I extends OverflowItem> = ComponentInteraction & Action.Proof<I>;
-  export type State<I extends OverflowItem> = Action.State<I>;
+  export type Interaction<Self extends OverflowItem> = ComponentInteraction &
+    BaseAction.Proof<Self>;
+  export type State<Self extends OverflowItem> = BaseAction.State<Self>;
 
   export interface Options {
     label?: string;
@@ -22,17 +23,17 @@ export namespace OverflowItem {
 }
 
 // Something to pick from an overflow menu
-export abstract class OverflowItem extends Action {
+export abstract class OverflowItem extends BaseAction {
   abstract readonly label: string;
   readonly description: string | undefined;
   readonly emoji: OverflowItem.Options['emoji'];
   readonly style: MenuActionItemStyle = MenuActionItemStyle.Default;
 
   // This item for a menu. The options are for when one differs from the rest
-  static with<I extends OverflowItem>(
-    this: new () => I,
-    ...[state, options]: Action.With<I, OverflowItem.Options>
-  ): Action.Sent<APIMenuActionItemComponentWithCustomId> {
+  static with<Self extends OverflowItem>(
+    this: new () => Self,
+    ...[state, options]: BaseAction.With<Self, OverflowItem.Options>
+  ): BaseAction.Sent<APIMenuActionItemComponentWithCustomId> {
     const item = new this();
     const { label, description, emoji, style } = item;
 

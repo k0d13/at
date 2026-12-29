@@ -4,17 +4,17 @@ export namespace Event {
   export type Type = new (client: any) => Event<any>;
 
   // What run is given, for an event to say with its own class
-  export type Args<E extends Event<any>> = E['~plugin']['~events'][E['name']];
+  export type Args<Self extends Event<any>> = Self['~plugin']['~events'][Self['name']];
 }
 
 // P is the plugin the event comes from. Unlike commands, one is made for each client
-export abstract class Event<P extends Plugin<any, any>> {
+export abstract class Event<Source extends Plugin<any, any>> {
   // Only a type
-  declare readonly '~plugin': P;
-  readonly client: Client<[P]>;
-  abstract readonly name: keyof P['~events'] & string;
+  declare readonly '~plugin': Source;
+  readonly client: Client<[Source]>;
+  abstract readonly name: keyof Source['~events'] & string;
 
-  constructor(client: Client<[P]>) {
+  constructor(client: Client<[Source]>) {
     this.client = client;
   }
 

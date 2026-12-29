@@ -1,10 +1,10 @@
 import type { ModalInteraction, PartialRole } from 'bitzer';
 import { ComponentType } from 'discord-api-types/v10';
-import { Field } from './field.js';
+import { BaseField } from './base-field.js';
 
-export class RoleSelectField extends Field<
+export class RoleSelectField extends BaseField<
   ComponentType.RoleSelect,
-  Field.Data<ComponentType.RoleSelect>
+  BaseField.Data<ComponentType.RoleSelect>
 > {
   readonly type = ComponentType.RoleSelect;
 
