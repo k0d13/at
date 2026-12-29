@@ -294,6 +294,21 @@ importers:
         specifier: ^0.38.65
         version: 0.38.65
 
+  examples/ateveryone-giveaways:
+    dependencies:
+      '@atsomeone/gateway':
+        specifier: workspace:^
+        version: link:../../packages/atsomeone-gateway
+      ateveryone:
+        specifier: workspace:^
+        version: link:../../packages/ateveryone
+      atsomeone:
+        specifier: workspace:^
+        version: link:../../packages/atsomeone
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+
   examples/ateveryone-linked-roles:
     dependencies:
       '@atsomeone/http':
@@ -448,6 +463,9 @@ importers:
       commander:
         specifier: ^15.1.0
         version: 15.1.0
+      croner:
+        specifier: ^11.2.1
+        version: 11.2.1
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -2593,6 +2611,10 @@ packages:
   cookie@1.1.1:
     resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
     engines: {node: '>=18'}
+
+  croner@11.2.1:
+    resolution: {integrity: sha512-hjI6YpuuHXKEuNp6JvNqqtz0KUxgTFGBoqQQ9A77kN5kF+INZdQoqFI9J7nQF8H9LXK/vKMVBt27X2qSljrd5A==}
+    engines: {node: '>=18.0'}
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
@@ -5504,6 +5526,8 @@ snapshots:
   compute-scroll-into-view@3.2.2: {}
 
   cookie@1.1.1: {}
+
+  croner@11.2.1: {}
 
   csstype@3.2.4: {}
 

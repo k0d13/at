@@ -48,3 +48,4 @@ export * from './middlewares/bot-permissions.js';
 export * from './middlewares/middleware.js';
 export * from './middlewares/purchases.js';
 export * from './middlewares/user-permissions.js';
+export * from './tasks/task.js';

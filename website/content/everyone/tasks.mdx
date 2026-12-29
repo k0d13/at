@@ -1,0 +1,108 @@
+---
+title: Tasks
+description: Run something on a schedule
+---
+
+A `Task` runs by itself, such as every minute or every morning. It says when, as a [cron expression](https://crontab.guru), and has a `client` to do things with:
+
+```ts
+class DailyQuestion extends Task {
+  schedule = '0 9 * * *';
+
+  async run() {
+    const channel = await this.client.channels.fetch(channelId);
+    if (channel instanceof TextChannel) await channel.send('What are you reading?');
+  }
+}
+
+export default new App({ client, commands: [Hug], tasks: [DailyQuestion] });
+```
+
+One is made for each client, like [events](/everyone/events). Something still has to keep time, which depends on where the bot runs.
+
+## Schedules
+
+| Schedule       | When it runs                  |
+| -------------- | ----------------------------- |
+| `* * * * *`    | Every minute, the most it can |
+| `*/15 * * * *` | Every 15 minutes              |
+| `0 9 * * *`    | Every day at 9:00             |
+| `0 9 * * MON`  | Every Monday at 9:00          |
+| `0 0 1 * *`    | The first day of every month  |
+
+Times are in UTC everywhere, and do not move when the clocks change.
+
+<Callout>
+  Write weekdays as names, as hosts do not agree on the numbers. `app.start()` has Monday as 1, but
+  on Cloudflare that is Sunday.
+</Callout>
+
+## On a server
+
+`app.start()` runs the tasks for as long as the bot is on, and connects the gateway if there is one. Over HTTP, call it as well as making a server:
+
+```ts
+createServer(toNodeHandler(app)).listen(3000);
+await app.start();
+```
+
+A task that throws is logged, and still runs the next time. One that was due while the bot was off is missed.
+
+Every process that calls `start` runs every task. If you have several, such as for shards, give `tasks` to only one.
+
+## On Cloudflare Workers
+
+Exporting the app is enough for the code, but Cloudflare has to know the schedules too. List each one, written exactly the same:
+
+```jsonc title="wrangler.jsonc"
+{
+  "triggers": { "crons": ["0 9 * * *"] },
+}
+```
+
+Cloudflare says nothing about a task that is not listed. [`ateveryone deploy`](/everyone/registering) does, if it is run from the folder with the config.
+
+Schedules do not run on your machine. With `wrangler dev`, open this to run a task yourself, with its schedule at the end:
+
+```
+http://localhost:8787/cdn-cgi/local/scheduled?cron=0+9+*+*+*
+```
+
+## On Vercel
+
+Vercel calls an address of yours when it is time. Pass that on, after checking that it is Vercel:
+
+```ts title="api/daily.ts"
+import { waitUntil } from '@vercel/functions';
+import app from '../src/app.ts';
+
+export async function GET(request: Request) {
+  const { CRON_SECRET } = process.env;
+  const isVercel = request.headers.get('authorization') === `Bearer ${CRON_SECRET}`;
+  if (!CRON_SECRET || !isVercel) return new Response(null, { status: 401 });
+
+  await app.scheduled({ cron: '0 9 * * *' }, { waitUntil });
+  return new Response();
+}
+```
+
+Set `CRON_SECRET` to anything long and random, and list the address and schedule under `crons` in `vercel.json`.
+
+## Something at its own time
+
+A task has the same schedule each time the bot runs, so it cannot be made for one reminder or one giveaway. Keep when each is due in a database, and have a task look for any that are:
+
+```ts
+class Remind extends Task {
+  schedule = '* * * * *';
+
+  async run() {
+    for (const { userId, text } of await reminders.takeDue(new Date())) {
+      const user = await this.client.users.fetch(userId);
+      await user.send(text);
+    }
+  }
+}
+```
+
+Each can be up to a minute late, but a restart loses none. The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) is a whole bot made this way.

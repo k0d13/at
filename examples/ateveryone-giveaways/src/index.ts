@@ -1,0 +1,14 @@
+import { Gateway } from '@atsomeone/gateway';
+import { App } from 'ateveryone';
+import { Client } from 'atsomeone';
+import { GatewayIntentBits } from 'discord-api-types/v10';
+import { Draw } from './draw.ts';
+import { Giveaway } from './giveaway.ts';
+
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+});
+client.on(Gateway.Events.Error, console.error);
+
+export default new App({ client, commands: [Giveaway], tasks: [Draw] });

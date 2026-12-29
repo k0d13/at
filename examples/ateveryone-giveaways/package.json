@@ -1,0 +1,16 @@
+{
+  "name": "@ateveryone/giveaways-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "register": "ateveryone deploy src/index.ts --env-file ../.env",
+    "start": "node --env-file=../.env src/start.ts"
+  },
+  "dependencies": {
+    "@atsomeone/gateway": "workspace:^",
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  }
+}

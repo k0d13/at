@@ -11,6 +11,7 @@
     "actions",
     "modals",
     "events",
+    "tasks",
     "---Around commands---",
     "middlewares",
     "permissions",

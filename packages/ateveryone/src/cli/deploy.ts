@@ -4,6 +4,7 @@ import { styleText } from 'node:util';
 import { Command } from '@commander-js/extra-typings';
 import { ApplicationCommandType } from 'discord-api-types/v10';
 import { AppFile } from './app-file.js';
+import { WranglerConfig } from './wrangler-config.js';
 
 export const deploy = new Command('deploy')
   .description('Register the commands and linked role of an app, replacing the ones already there')
@@ -69,6 +70,10 @@ export const deploy = new Command('deploy')
         const count = `${commands.length} command${commands.length === 1 ? '' : 's'}`;
         console.log(`Registered ${count}${hasLinkedRole ? ' and a linked role' : ''}`);
       }
+
+      const config = new WranglerConfig();
+      for (const schedule of config.missing(app['~schedules'] ?? []))
+        console.log(styleText('yellow', `Add "${schedule}" to the crons in ${config.path}`));
     } catch (error) {
       command.error(error instanceof Error ? error.message : String(error));
     }

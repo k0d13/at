@@ -5,8 +5,10 @@ import type { Event } from '../events/event.js';
 import type { Extension } from '../extensions/extension.js';
 import type { LinkedRole } from '../linked-roles/linked-role.js';
 import type { Middleware } from '../middlewares/middleware.js';
+import type { Task } from '../tasks/task.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
+import { Scheduler } from './scheduler.js';
 
 export namespace App {
   /** What `commands` takes: the class of a command or command group. */
@@ -26,6 +28,8 @@ export namespace App {
     linkedRole?: LinkedRole.Type;
     /** Run around every command and action, before any of their own */
     middlewares?: readonly Middleware.Type[];
+    /** What to run on a schedule */
+    tasks?: readonly Task.Type[];
   }
 
   /** A client with plugins for interactions and each event. */
@@ -46,11 +50,16 @@ export namespace App {
       (request: Request, context?: Plugin.RequestContext): Promise<Response>;
       (request: Request, env: unknown, context: Plugin.RequestContext): Promise<Response>;
     };
+    /** Do what is due on a schedule */
+    scheduled: {
+      (controller: { cron: string }, context?: Plugin.RequestContext): Promise<void>;
+      (controller: { cron: string }, env: unknown, context: Plugin.RequestContext): Promise<void>;
+    };
   }
 }
 
 /**
- * Runs the commands, actions and events of a bot on an `atsomeone` client.
+ * Runs the commands, actions, events and tasks of a bot on an `atsomeone` client.
  *
  * @example
  * ```ts
@@ -70,6 +79,7 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
   readonly #events: readonly Event.Type[];
   readonly #linkedRole: LinkedRole.Type | undefined;
   readonly #runner: Runner;
+  readonly #scheduler: Scheduler;
   readonly #attached = new WeakSet<App.ClientFor<Events>>();
 
   constructor({
@@ -79,6 +89,7 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
     extensions,
     linkedRole,
     middlewares,
+    tasks,
   }: App.Options<Events>) {
     this.#types = commands;
     this.#events = events ?? [];
@@ -86,6 +97,7 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
 
     const registry = new Registry(commands.map((type) => new type()));
     this.#runner = new Runner(registry, extensions ?? [], middlewares ?? []);
+    this.#scheduler = new Scheduler(tasks ?? []);
 
     if (typeof client === 'function') {
       this.#client = () => this.#attach(client());
@@ -123,14 +135,20 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
   }
 
   /**
-   * Connect the plugins that keep a connection open, such as the gateway.
+   * Connect the plugins that keep a connection open, such as the gateway, and run tasks on time.
    *
-   * @throws If the client has no such plugin
+   * @throws If there is no such plugin or task
    */
   async start() {
-    const plugins = this.#client().plugins.filter((plugin) => plugin.connect);
-    if (!plugins.length) throw new Error('The client has no plugin to connect, such as Gateway');
+    const client = this.#client();
+    const plugins = client.plugins.filter((plugin) => plugin.connect);
+    if (!plugins.length && this.#scheduler.isEmpty) {
+      throw new Error('The app has no tasks, and no plugin to connect, such as Gateway');
+    }
+
     await Promise.all(plugins.map((plugin) => plugin.connect?.()));
+
+    this.#scheduler.start(client);
   }
 
   /**
@@ -165,6 +183,24 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
 
     return plugin.handle(request, this.#contextOf(envOrContext, context));
   };
+
+  /**
+   * Run the tasks with a schedule, for hosts that keep time themselves.
+   *
+   * @throws If no task has it
+   */
+  readonly scheduled: App.DefaultExport['scheduled'] = async (
+    { cron }: { cron: string },
+    envOrContext?: unknown,
+    context?: Plugin.RequestContext,
+  ) => {
+    this.#scheduler.run(this.#client(), cron, this.#contextOf(envOrContext, context));
+  };
+
+  // For deploy, to compare with what the host has
+  get '~schedules'() {
+    return this.#scheduler.tasks(this.#client()).map((task) => task.schedule);
+  }
 
   // A host that gives none stays on after the response, so only errors need catching
   #contextOf(envOrContext: unknown, context?: Plugin.RequestContext): Plugin.RequestContext {
