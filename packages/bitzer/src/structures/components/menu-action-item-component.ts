@@ -1,7 +1,7 @@
 import { type APIMenuActionItemComponent, MenuActionItemStyle } from 'discord-api-types/v10';
-import { Component } from './component.js';
+import { BaseComponent } from './base-component.js';
 
-export class MenuActionItemComponent extends Component<APIMenuActionItemComponent> {
+export class MenuActionItemComponent extends BaseComponent<APIMenuActionItemComponent> {
   get style() {
     return this['~data'].style ?? MenuActionItemStyle.Default;
   }

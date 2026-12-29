@@ -1,4 +1,4 @@
-import { type Client, type Interaction, interactions, type Plugin } from 'bitzer';
+import { type Client, Interaction, type Plugin } from 'bitzer';
 import {
   type APIInteraction,
   InteractionResponseType,
@@ -23,7 +23,7 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
     if (data.type === InteractionType.Ping)
       return Response.json({ type: InteractionResponseType.Pong });
 
-    const interaction = new interactions[data.type](client, data);
+    const interaction = Interaction.create(client, data);
     const listeners = client
       .emit('interactionCreate', interaction)
       .then(() => interaction['~response']);

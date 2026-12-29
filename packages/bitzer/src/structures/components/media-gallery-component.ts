@@ -1,8 +1,8 @@
 import type { APIMediaGalleryComponent } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Component } from './component.js';
+import { BaseComponent } from './base-component.js';
 
-export class MediaGalleryComponent extends Component<APIMediaGalleryComponent> {
+export class MediaGalleryComponent extends BaseComponent<APIMediaGalleryComponent> {
   get items() {
     return this['~data'].items.map(({ media, description, spoiler }) => ({
       media: Payload.read(media),

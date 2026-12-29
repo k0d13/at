@@ -1,8 +1,9 @@
 import type { APIOverflowMenuComponent } from 'discord-api-types/v10';
-import { Component } from './component.js';
+import { BaseComponent } from './base-component.js';
+import type { Component } from './component.js';
 import { MenuActionItemComponent } from './menu-action-item-component.js';
 
-export class OverflowMenuComponent extends Component<APIOverflowMenuComponent> {
+export class OverflowMenuComponent extends BaseComponent<APIOverflowMenuComponent> {
   get groups() {
     return this['~data'].groups.map(({ label, components }) => ({
       label,

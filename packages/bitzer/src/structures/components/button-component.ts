@@ -1,7 +1,7 @@
 import type { APIButtonComponent } from 'discord-api-types/v10';
-import { Component } from './component.js';
+import { BaseComponent } from './base-component.js';
 
-export class ButtonComponent extends Component<APIButtonComponent> {
+export class ButtonComponent extends BaseComponent<APIButtonComponent> {
   get style() {
     return this['~data'].style;
   }
