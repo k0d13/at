@@ -2,6 +2,7 @@ import { Collection } from '@discordjs/collection';
 import type { BaseImageURLOptions } from '@discordjs/rest';
 import type {
   APIApplication,
+  RESTPatchCurrentApplicationJSONBody,
   RESTPostAPIApplicationEmojiJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
@@ -11,6 +12,10 @@ import { Payload } from '#/utils/payload.js';
 import { Emoji } from './emoji.js';
 import type { Guild } from './guild.js';
 import { Resource } from './resource.js';
+
+export namespace Application {
+  export type EditOptions = Payload.Body<RESTPatchCurrentApplicationJSONBody>;
+}
 
 export class Application extends Resource<APIApplication> {
   readonly commands: ApplicationCommandManager;
@@ -69,6 +74,12 @@ export class Application extends Resource<APIApplication> {
   async fetchEmojis() {
     const { items } = await this.client.api.applications.getEmojis(this.id);
     return new Collection(items.map((data) => [data.id, new Emoji(this.client, data, this)]));
+  }
+
+  async edit(options: Application.EditOptions) {
+    const body = Payload.write<RESTPatchCurrentApplicationJSONBody>(options);
+    this['~patch'](await this.client.api.applications.editCurrent(body));
+    return this;
   }
 
   async createEmoji(options: Emoji.ApplicationOptions) {
