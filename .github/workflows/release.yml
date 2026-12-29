@@ -6,8 +6,7 @@ name: Release
 # lands on main, never by hand.
 on:
   push:
-    # The rewrite only gets the checks, until it is merged. Remove it from here then
-    branches: [main, rewrite]
+    branches: [main]
     paths:
       - 'mise.toml'
       - 'package.json'
