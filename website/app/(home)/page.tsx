@@ -161,7 +161,7 @@ export default function HomePage() {
 
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-[76rem] flex-wrap justify-between gap-4 px-4 py-8 text-sm text-fd-muted-foreground sm:px-6 lg:px-10">
-          <p>Both are early and not on npm yet. Anything can change.</p>
+          <p>Both are early, and anything can change.</p>
           <Link href="/llms-full.txt" className="hover:text-fd-foreground">
             For language models
           </Link>

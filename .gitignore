@@ -2,5 +2,7 @@
 node_modules/
 .turbo/
 .wrangler/
+.coverage/
 dist/
+RELEASE_NOTES.md
 .env

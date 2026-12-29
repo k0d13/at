@@ -11,17 +11,28 @@
     "check": "turbo run check",
     "lint": "oxlint",
     "format": "oxfmt",
+    "test": "vitest",
+    "coverage": "vitest run --coverage",
     "build": "turbo run build --filter=\"./packages/*\"",
-    "dev": "turbo watch build --filter=\"./packages/*\""
+    "dev": "turbo watch build --filter=\"./packages/*\"",
+    "release:version": "changeset version",
+    "release:snapshot:version": "changeset version --snapshot beta",
+    "release:publish": "pnpm build && changeset publish --no-git-tag",
+    "release:snapshot:publish": "pnpm build && changeset publish --tag beta --no-git-tag"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@changesets/config": "^4.1.0",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "lefthook": "^2.3.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
+    "pkg-pr-new": "^0.0.95",
     "tsdown": "^0.23.10",
     "turbo": "^2.11.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.29.0"
 }
