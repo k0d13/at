@@ -7,7 +7,16 @@
     "discord",
     "discord.js"
   ],
+  "homepage": "https://github.com/k0d13/at/tree/main/packages/ateveryone#readme",
+  "bugs": {
+    "url": "https://github.com/k0d13/at/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k0d13/at.git",
+    "directory": "packages/ateveryone"
+  },
   "bin": {
     "ateveryone": "./dist/cli.mjs"
   },

@@ -1,0 +1,62 @@
+comment: false
+
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+    patch:
+      default:
+        target: auto
+
+# One flag per tested package so each can carry its own badge and only counts
+# its own sources. `carryforward` keeps a flag's last coverage when a build did
+# not touch that package.
+flag_management:
+  default_rules:
+    carryforward: true
+
+flags:
+  athere:
+    paths:
+      - packages/athere/
+  athere-http:
+    paths:
+      - packages/athere-http/
+  athere-gateway:
+    paths:
+      - packages/athere-gateway/
+  ateveryone:
+    paths:
+      - packages/ateveryone/
+  ateveryone-saykit:
+    paths:
+      - packages/ateveryone-saykit/
+
+# Components are path-based slices of the single merged report (no extra
+# uploads). They drive per-package PR status checks and dashboard breakdown.
+# Every package is listed so untested ones stay visible as we push toward full
+# coverage. Statuses are informational so a 0% package never blocks a PR.
+component_management:
+  default_rules:
+    statuses:
+      - type: project
+        target: auto
+        informational: true
+  individual_components:
+    - component_id: athere
+      name: athere
+      paths: [packages/athere/**]
+    - component_id: athere-http
+      name: athere-http
+      paths: [packages/athere-http/**]
+    - component_id: athere-gateway
+      name: athere-gateway
+      paths: [packages/athere-gateway/**]
+    - component_id: ateveryone
+      name: ateveryone
+      paths: [packages/ateveryone/**]
+    - component_id: ateveryone-saykit
+      name: ateveryone-saykit
+      paths: [packages/ateveryone-saykit/**]

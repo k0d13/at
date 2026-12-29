@@ -9,6 +9,7 @@
   "explorer.compactFolders": true,
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.patterns": {
+    "*.ts": "$(capture).test.ts",
     "package.json": "pnpm-lock.yaml, pnpm-workspace.yaml, .npmrc",
     "*.po": "$(capture).po.d.ts",
     "*.js": "$(capture).js.map, $(capture).d.ts, $(capture).d.ts.map, $(capture).cjs",

@@ -14,7 +14,7 @@
 In code they are `athere` and `ateveryone`, as npm keeps `@` for scopes.
 
 > [!WARNING]
-> Both are early, and not on npm yet. Each covers a lot of Discord, but only some of each part, and anything can change.
+> Both are early. Each covers a lot of Discord, but only some of each part, and anything can change.
 
 ## Highlights
 
@@ -168,10 +168,12 @@ To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
 
 ```sh
 pnpm install
-pnpm build    # build all packages
-pnpm check    # type-check packages and examples
-pnpm lint     # oxlint
-pnpm format   # oxfmt
+pnpm build      # build all packages
+pnpm check      # type-check packages and examples
+pnpm test run   # run the tests once
+pnpm coverage   # run them with coverage
+pnpm lint       # oxlint
+pnpm format     # oxfmt
 ```
 
 Build first: packages import each other through `dist`.
@@ -183,3 +185,13 @@ The repo uses [Turborepo](https://turbo.build/) to run tasks. The logos are in [
 ```sh
 pnpm --filter website dev
 ```
+
+## Releasing
+
+Every package has the same version, and [Changesets](https://github.com/changesets/changesets) looks after it:
+
+1. Run `pnpm changeset` with a change that people should hear about, and commit the file it makes.
+2. Once it is on `main`, a pull request called **Pending Releases** opens, or is updated. A `beta` of what is waiting is published too.
+3. Merge that to publish to npm, with a tag and a GitHub release.
+
+To try a pull request before then, give it the `preview` label.
