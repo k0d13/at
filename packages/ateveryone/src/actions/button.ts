@@ -38,7 +38,7 @@ export namespace Button {
  *   override state = { from: String };
  *
  *   async run(interaction: Button.Interaction<HugBack>, { from }: Button.State<HugBack>) {
- *     await interaction.update({ content: `Hugged <@${from}> back`, components: [] });
+ *     await interaction.update({ content: `<@${from}> and ${interaction.user} hug`, components: [] });
  *   }
  * }
  *

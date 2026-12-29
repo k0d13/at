@@ -65,6 +65,9 @@ Give the client the [`Gateway`](/someone/gateway) plugin, and start the app:
 
 ```ts
 client.on(Gateway.Events.Error, console.error);
+
+const app = new App({ client, commands: [Hug] });
+await app.register();
 await app.start();
 ```
 

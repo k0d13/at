@@ -6,7 +6,7 @@ import {
   StreamType,
 } from '@discordjs/voice';
 import { AttachmentOption, Command } from 'ateveryone';
-import { MessageFlags } from 'discord-api-types/v10';
+import { InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 
 export class Play extends Command {
   name = 'play';
@@ -14,6 +14,7 @@ export class Play extends Command {
   override options = {
     file: new AttachmentOption({ description: 'An .ogg file, with Opus audio', required: true }),
   };
+  override contexts = [InteractionContextType.Guild];
 
   async run(interaction: Command.Interaction<Play>, { file }: Command.Options<Play>) {
     const { guild, user } = interaction;

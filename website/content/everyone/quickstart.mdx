@@ -54,7 +54,7 @@ export class Hug extends Command {
   async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
     const button = HugBack.with({ from: interaction.user.id });
     await interaction.reply({
-      content: `Hugs ${who}`,
+      content: `${interaction.user} hugs ${who}`,
       components: [{ type: ComponentType.ActionRow, components: [button] }],
     });
   }
@@ -66,12 +66,15 @@ export class HugBack extends Button {
   override state = { from: String };
 
   async run(interaction: Button.Interaction<HugBack>, { from }: Button.State<HugBack>) {
-    await interaction.update({ content: `Hugged <@${from}> back`, components: [] });
+    await interaction.update({
+      content: `<@${from}> and ${interaction.user} hug`,
+      components: [],
+    });
   }
 }
 ```
 
-The button remembers who sent the hug, with nothing stored. `state` says what to keep, and `run` gets it back.
+The button remembers who sent the hug, with nothing stored. `state` says what to keep, and `run` gets it back. Whoever presses the button is `interaction.user`, so the message can name them both.
 
 </Step>
 
@@ -130,7 +133,7 @@ The second prints a temporary public address. In the developer portal, set it as
 
 ### Try it
 
-Use `/hug` in your server, and press **Hug back**.
+Use `/hug` in your server, and press **Hug back**. The message changes to say that you both hug.
 
 </Step>
 

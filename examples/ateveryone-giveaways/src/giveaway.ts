@@ -1,5 +1,5 @@
 import { Command, IntegerOption, StringOption } from 'ateveryone';
-import { ComponentType } from 'discord-api-types/v10';
+import { ComponentType, InteractionContextType } from 'discord-api-types/v10';
 import { Enter } from './enter.ts';
 import { giveaways } from './giveaways.ts';
 
@@ -10,6 +10,7 @@ export class Giveaway extends Command {
     prize: new StringOption({ description: 'What to give away', required: true, maxLength: 100 }),
     minutes: new IntegerOption({ description: 'How long it is open', required: true, minValue: 1 }),
   };
+  override contexts = [InteractionContextType.Guild];
   override actions = [Enter];
 
   async run(

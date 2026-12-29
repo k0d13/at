@@ -26,12 +26,12 @@ The first two need `publicKey` in the client's `env`, next to `token`. It is on 
 
 ```ts
 import { Interactions } from '@atsomeone/http/interactions';
-import { Client } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 
 export default {
-  fetch(request, env, ctx) {
+  fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
     const client = new Client({
-      env: { token: env.DISCORD_TOKEN, publicKey: env.DISCORD_PUBLIC_KEY },
+      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
       plugins: [new Interactions()],
     });
 

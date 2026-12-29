@@ -10,7 +10,7 @@ Make a text channel, and the bot says **First!** in it. It is the same bot as [`
 pnpm -C examples/atsomeone-durable-object start
 ```
 
-A schedule starts the bot once deployed, but schedules do not run on your machine. So open <http://localhost:8791/cdn-cgi/handler/scheduled> to start it yourself. Once it says it is ready, make a text channel.
+A schedule starts the bot once deployed, but schedules do not run on your machine. So open <http://localhost:8791/cdn-cgi/local/scheduled> to start it yourself. Once it says it is ready, make a text channel.
 
 ## Where to look
 

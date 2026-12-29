@@ -27,7 +27,7 @@ export namespace Command {
  *   override options = { who: new UserOption({ description: 'Who to hug', required: true }) };
  *
  *   async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
- *     await interaction.reply(`Hugs ${who}`);
+ *     await interaction.reply(`${interaction.user} hugs ${who}`);
  *   }
  * }
  * ```

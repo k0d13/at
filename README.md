@@ -73,7 +73,7 @@ export class Hug extends Command {
   async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
     const button = HugBack.with({ from: interaction.user.id });
     await interaction.reply({
-      content: `Hugs ${who}`,
+      content: `${interaction.user} hugs ${who}`,
       components: [{ type: ComponentType.ActionRow, components: [button] }],
     });
   }
@@ -85,7 +85,10 @@ export class HugBack extends Button {
   override state = { from: String };
 
   async run(interaction: Button.Interaction<HugBack>, { from }: Button.State<HugBack>) {
-    await interaction.update({ content: `Hugged <@${from}> back`, components: [] });
+    await interaction.update({
+      content: `<@${from}> and ${interaction.user} hug`,
+      components: [],
+    });
   }
 }
 ```

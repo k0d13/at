@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "register": "ateveryone deploy src/index.ts --env-file ../.env",
-    "start": "node --env-file=../.env src/start.ts"
+    "start": "node --env-file=../.env src/index.ts"
   },
   "dependencies": {
     "@atsomeone/gateway": "workspace:^",

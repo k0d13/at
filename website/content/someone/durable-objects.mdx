@@ -14,7 +14,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 
 export class Bot extends DurableObject {
-  client = new Client({
+  readonly client = new Client({
     env: { token: process.env.DISCORD_TOKEN },
     plugins: [new Gateway({ store: this.ctx.storage, intents: GatewayIntentBits.GuildMembers })],
   });
@@ -26,13 +26,13 @@ export class Bot extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + 30_000);
   }
 
-  async alarm() {
+  override async alarm() {
     await this.start();
   }
 }
 
 export default {
-  async scheduled(event, env) {
+  async scheduled(_event: unknown, env: { BOT: DurableObjectNamespace<Bot> }) {
     await env.BOT.getByName('bot').start();
   },
 };
@@ -67,7 +67,7 @@ Call [`app.start()`](/everyone/hosting#over-the-gateway) in place of `connect()`
 }
 ```
 
-Schedules do not run on your machine. With `wrangler dev`, open `/cdn-cgi/handler/scheduled` to start it yourself.
+Schedules do not run on your machine. With `wrangler dev`, open `/cdn-cgi/local/scheduled` to start it yourself.
 
 <Callout>
   Set the alarm after `connect()`, not before. Then a bot that Discord refuses does not try again

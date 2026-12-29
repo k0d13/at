@@ -11,4 +11,7 @@ const client = new Client({
 });
 client.on(Gateway.Events.Error, console.error);
 
-export default new App({ client, commands: [Giveaway], tasks: [Draw] });
+const app = new App({ client, commands: [Giveaway], tasks: [Draw] });
+await app.register();
+await app.start();
+console.log('Ready, try /giveaway');

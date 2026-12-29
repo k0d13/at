@@ -1,6 +1,6 @@
 import { BotPermissions, Command, IntegerOption, UserPermissions } from 'ateveryone';
 import type { RepliableInteraction } from 'atsomeone';
-import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
+import { InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 
 export class Slowmode extends Command {
   name = 'slowmode';
@@ -13,6 +13,7 @@ export class Slowmode extends Command {
       maxValue: 21_600,
     }),
   };
+  override contexts = [InteractionContextType.Guild];
   override middlewares = [ManagersOnly, BotCanManage];
 
   async run(interaction: Command.Interaction<Slowmode>, { seconds }: Command.Options<Slowmode>) {

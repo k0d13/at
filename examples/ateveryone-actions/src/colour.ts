@@ -23,11 +23,12 @@ export class Colour extends Command {
   override actions = [PickColour, OpenCustom];
 
   async run(interaction: Command.Interaction<Colour>, { name }: Command.Options<Colour>) {
+    const color = colours[name]!;
     await interaction.reply({
-      embeds: [{ title: name, color: colours[name] }],
+      embeds: [{ title: name, color }],
       components: [
         { type: ComponentType.ActionRow, components: [PickColour.with()] },
-        { type: ComponentType.ActionRow, components: [OpenCustom.with({ from: name })] },
+        { type: ComponentType.ActionRow, components: [OpenCustom.with({ from: color })] },
       ],
     });
   }
@@ -39,18 +40,26 @@ export class PickColour extends StringSelect {
   choices = Object.keys(colours);
 
   async run(interaction: StringSelect.Interaction<PickColour>, [name]: string[]) {
-    await interaction.update({ embeds: [{ title: name, color: colours[name!] }] });
+    const color = colours[name!]!;
+    // Sent again, so that the button has the new colour
+    await interaction.update({
+      embeds: [{ title: name, color }],
+      components: [
+        { type: ComponentType.ActionRow, components: [PickColour.with()] },
+        { type: ComponentType.ActionRow, components: [OpenCustom.with({ from: color })] },
+      ],
+    });
   }
 }
 
 export class OpenCustom extends Button {
   id = 'open-custom';
   label = 'Use my own';
-  override state = { from: String };
+  override state = { from: Number };
   override actions = [CustomColour];
 
   async run(interaction: Button.Interaction<OpenCustom>, { from }: Button.State<OpenCustom>) {
-    const value = `#${colours[from]!.toString(16).padStart(6, '0')}`;
+    const value = `#${from.toString(16).padStart(6, '0')}`;
     await interaction.showModal(CustomColour.with({}, { fields: { hex: { value } } }));
   }
 }
@@ -73,6 +82,12 @@ export class CustomColour extends Modal {
     }
 
     const color = Number.parseInt(hex.replace('#', ''), 16);
-    await interaction.update({ embeds: [{ title: name, color }] });
+    await interaction.update({
+      embeds: [{ title: name, color }],
+      components: [
+        { type: ComponentType.ActionRow, components: [PickColour.with()] },
+        { type: ComponentType.ActionRow, components: [OpenCustom.with({ from: color })] },
+      ],
+    });
   }
 }

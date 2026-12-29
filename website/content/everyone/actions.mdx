@@ -14,7 +14,10 @@ class HugBack extends Button {
   override state = { from: String };
 
   async run(interaction: Button.Interaction<HugBack>, { from }: Button.State<HugBack>) {
-    await interaction.update({ content: `Hugged <@${from}> back`, components: [] });
+    await interaction.update({
+      content: `<@${from}> and ${interaction.user} hug`,
+      components: [],
+    });
   }
 }
 ```
@@ -24,7 +27,7 @@ Send one with `with`, in an action row:
 ```ts
 const button = HugBack.with({ from: interaction.user.id });
 await interaction.reply({
-  content: 'Hug!',
+  content: `${interaction.user} hugs ${who}`,
   components: [{ type: ComponentType.ActionRow, components: [button] }],
 });
 ```
@@ -105,7 +108,7 @@ Buttons, select menus and overflow items can also go inside builders from `@disc
 
 ```ts
 const card = new ContainerBuilder()
-  .addTextDisplayComponents((text) => text.setContent(`Hugs ${who}`))
+  .addTextDisplayComponents((text) => text.setContent(`${interaction.user} hugs ${who}`))
   .addActionRowComponents({
     type: ComponentType.ActionRow,
     components: [HugBack.with({ from: interaction.user.id })],

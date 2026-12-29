@@ -35,12 +35,12 @@ The bot receives them with `RelayedEvents`, and the same `relaySecret`, which ca
 
 ```ts
 import { RelayedEvents } from '@atsomeone/gateway/relay';
-import { Client } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 
 export default {
-  fetch(request, env, ctx) {
+  fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
     const client = new Client({
-      env: { token: env.DISCORD_TOKEN, relaySecret: env.RELAY_SECRET },
+      env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
       plugins: [new RelayedEvents()],
     });
 

@@ -20,7 +20,7 @@ client.on(InteractionCreate, async (interaction) => {
       ApplicationCommandOptionType.User,
       true,
     );
-    await interaction.reply(\`Hugs \${who}\`);
+    await interaction.reply(\`\${interaction.user} hugs \${who}\`);
   }
 });`;
 
@@ -35,7 +35,7 @@ const EVERYONE_EXAMPLE = `class Hug extends Command {
     interaction: Command.Interaction<Hug>,
     { who }: Command.Options<Hug>,
   ) {
-    await interaction.reply(\`Hugs \${who}\`);
+    await interaction.reply(\`\${interaction.user} hugs \${who}\`);
   }
 }`;
 

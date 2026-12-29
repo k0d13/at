@@ -76,10 +76,17 @@ await application.commandsIn(guildId).set([]);
 
 ## From code
 
-For a bot that would rather do it as it starts:
+A bot on a server can do it as it starts, so its file has no app to export:
+
+```ts title="src/index.ts"
+const app = new App({ client, commands: [Hug] });
+await app.register();
+await app.start();
+```
+
+Do not give a file like this to `ateveryone deploy`, which would start the bot by importing it. There is also:
 
 ```ts
-await app.register(); // Everywhere, with any linked role
 await app.register(guildId); // In one server
 await app.describe(); // What Discord would be sent
 ```

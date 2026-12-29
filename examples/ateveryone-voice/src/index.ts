@@ -20,4 +20,7 @@ const client = new Client({
 });
 client.on(Gateway.Events.Error, console.error);
 
-export default new App({ client, commands: [Play, Stop] });
+const app = new App({ client, commands: [Play, Stop] });
+await app.register();
+await app.start();
+console.log('Ready, join a voice channel and try /play');

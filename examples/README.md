@@ -36,4 +36,4 @@ Then follow the README of the one you want to run.
 
 ## Switching between them
 
-`register` replaces every global command the application has, so run it again when you switch to another example, or change its commands.
+Registering replaces every global command the application has. Those on Cloudflare have a `register` script, so run it again when you switch to one, or change its commands. `ateveryone-giveaways` and `ateveryone-voice` register as they start.
