@@ -1,7 +1,7 @@
 {
   "name": "@atsomeone/gateway",
   "version": "0.0.0",
-  "description": "Gateway and relay plugins for @someone",
+  "description": "Gateway, voice and relay plugins for @someone",
   "keywords": [
     "bot",
     "discord",
@@ -34,6 +34,10 @@
     "./relay": {
       "types": "./dist/relay.d.mts",
       "default": "./dist/relay.mjs"
+    },
+    "./voice": {
+      "types": "./dist/voice.d.mts",
+      "default": "./dist/voice.mjs"
     }
   },
   "publishConfig": {
@@ -49,9 +53,16 @@
     "discord-api-types": "^0.38.65"
   },
   "devDependencies": {
+    "@discordjs/voice": "^0.19.2",
     "atsomeone": "workspace:^"
   },
   "peerDependencies": {
+    "@discordjs/voice": "^0.19.2",
     "atsomeone": "*"
+  },
+  "peerDependenciesMeta": {
+    "@discordjs/voice": {
+      "optional": true
+    }
   }
 }

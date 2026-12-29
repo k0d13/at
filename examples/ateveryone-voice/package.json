@@ -1,0 +1,17 @@
+{
+  "name": "@ateveryone/voice-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "register": "ateveryone deploy src/index.ts --env-file ../.env",
+    "start": "node --env-file=../.env src/start.ts"
+  },
+  "dependencies": {
+    "@atsomeone/gateway": "workspace:^",
+    "@discordjs/voice": "^0.19.2",
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  }
+}

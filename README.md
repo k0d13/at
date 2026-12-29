@@ -21,6 +21,7 @@ In code they are `atsomeone` and `ateveryone`, as npm keeps `@` for scopes.
 - The same `client.on` for events over HTTP, the gateway or a relay
 - Runs on Cloudflare Workers, Vercel, Bun, Deno and Node
 - A gateway that also runs in a Durable Object, so there is no server to keep
+- Voice channels, to play audio or listen
 - Options, state and modal fields typed from the class they are on
 - Buttons that remember things without a database
 - Nothing cached unless you ask
@@ -151,19 +152,20 @@ To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
 | [`ateveryone-commands`](./examples/ateveryone-commands)           | Cloudflare Workers | Options, autocomplete, subcommands and permissions |
 | [`ateveryone-actions`](./examples/ateveryone-actions)             | Cloudflare Workers | Buttons, select menus and modals                   |
 | [`ateveryone-events`](./examples/ateveryone-events)               | Node               | Event classes                                      |
+| [`ateveryone-voice`](./examples/ateveryone-voice)                 | Node               | Playing audio in a voice channel, and a status     |
 | [`ateveryone-cooldowns`](./examples/ateveryone-cooldowns)         | Cloudflare Workers | Writing a middleware                               |
 | [`ateveryone-linked-roles`](./examples/ateveryone-linked-roles)   | Cloudflare Workers | A role for people who link their account           |
 | [`ateveryone-saykit`](./examples/ateveryone-saykit)               | Cloudflare Workers | A bot in English and French                        |
 
 ## Packages
 
-| Package                                              | Description                                                          |
-| ---------------------------------------------------- | -------------------------------------------------------------------- |
-| [`atsomeone`](./packages/atsomeone)                  | The client, structures, managers and plugin support                  |
-| [`@atsomeone/http`](./packages/atsomeone-http)       | Receives interactions and webhook events over HTTP                   |
-| [`@atsomeone/gateway`](./packages/atsomeone-gateway) | Receives events over a WebSocket, also on Cloudflare, or relays them |
-| [`ateveryone`](./packages/ateveryone)                | The app, commands and actions, and the command line                  |
-| [`@ateveryone/saykit`](./packages/ateveryone-saykit) | Translates commands and actions with SayKit                          |
+| Package                                              | Description                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`atsomeone`](./packages/atsomeone)                  | The client, structures, managers and plugin support                     |
+| [`@atsomeone/http`](./packages/atsomeone-http)       | Receives interactions and webhook events over HTTP                      |
+| [`@atsomeone/gateway`](./packages/atsomeone-gateway) | Receives events over a WebSocket, relays them, and joins voice channels |
+| [`ateveryone`](./packages/ateveryone)                | The app, commands and actions, and the command line                     |
+| [`@ateveryone/saykit`](./packages/ateveryone-saykit) | Translates commands and actions with SayKit                             |
 
 ## Development
 

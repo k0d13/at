@@ -1,0 +1,83 @@
+---
+title: Voice
+description: Join voice channels, to play audio or listen
+---
+
+`Voice` goes beside the [gateway](/someone/gateway), and joins channels. The audio itself is up to [`@discordjs/voice`](https://discordjs.guide/voice), which you install too:
+
+```sh
+pnpm add atsomeone @atsomeone/gateway @discordjs/voice discord-api-types
+```
+
+```ts
+import { Gateway } from '@atsomeone/gateway';
+import { Voice } from '@atsomeone/gateway/voice';
+import { Client } from 'atsomeone';
+import { GatewayIntentBits } from 'discord-api-types/v10';
+
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [
+    new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildVoiceStates }),
+    new Voice(),
+  ],
+});
+```
+
+It needs the `GuildVoiceStates` intent, and somewhere that is always on and can use UDP. That rules out Workers and Durable Objects.
+
+## Joining
+
+```ts
+const voice = client.plugin(Voice);
+const connection = await voice.join(channel);
+```
+
+`join` is done once the bot can be heard, and throws if it is not within 20 seconds, such as without permission to connect. In a server where it is already in a channel, it moves.
+
+`voice.get(guild)` finds the connection again later. To leave, call `destroy()` on it. If someone disconnects the bot, that is done for you.
+
+## Playing audio
+
+```ts
+import { createAudioPlayer, createAudioResource, StreamType } from '@discordjs/voice';
+
+const player = createAudioPlayer();
+player.on('error', console.error); // Without this, a broken file stops the process
+connection.subscribe(player);
+player.play(createAudioResource('song.ogg', { inputType: StreamType.OggOpus }));
+```
+
+Discord takes Opus, so a file that has it already, in Ogg or WebM, needs nothing else. For any other, such as an MP3, install [FFmpeg](https://ffmpeg.org) and `opusscript`, and leave out `inputType`. Or convert it once:
+
+```sh
+ffmpeg -i song.mp3 -c:a libopus song.ogg
+```
+
+## Listening
+
+The bot joins deafened, so it is not sent what people say. To hear them, join with `deafened: false`:
+
+```ts
+const connection = await voice.join(channel, { deafened: false });
+
+connection.receiver.speaking.on('start', (userId) => {
+  const audio = connection.receiver.subscribe(userId); // A stream of Opus packets
+});
+```
+
+Tell people if you record them.
+
+## The channel someone is in
+
+With a [cache](/someone/caching) of `guilds` and `voiceStates`, the gateway keeps track of it:
+
+```ts
+const guild = interaction.guild;
+const state = guild?.complete() ? guild.voiceStates.cache.get(interaction.user.id) : undefined;
+if (state?.channel) await voice.join(state.channel);
+```
+
+## Errors
+
+A connection that fails is heard about in `Gateway.Events.Error`, along with the rest of the [gateway's errors](/someone/gateway#errors).

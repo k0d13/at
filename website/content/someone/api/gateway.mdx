@@ -1,11 +1,12 @@
 ---
 title: '@atsomeone/gateway'
-description: API reference for the gateway and relay
+description: API reference for the gateway, voice and relay
 ---
 
 ```ts
 import { Gateway } from '@atsomeone/gateway';
 import { Relay, RelayedEvents } from '@atsomeone/gateway/relay';
+import { Voice } from '@atsomeone/gateway/voice';
 ```
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
@@ -23,18 +24,36 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       description: 'Somewhere that outlasts the process, to carry on from after a restart.',
       type: 'Gateway.Store',
     },
+    presence: {
+      description: 'How the bot shows up in member lists, until setPresence changes it.',
+      type: 'Gateway.Presence',
+    },
   }}
 />
 
-| Member           | What it is                                                         |
-| ---------------- | ------------------------------------------------------------------ |
-| `Gateway.Events` | Every event, and `Error` for listeners that throw                  |
-| `connect()`      | Connects, and is done once ready. Does nothing if it already is    |
-| `destroy()`      | Disconnects. With a `store`, connecting later carries on from here |
+| Member                  | What it is                                                         |
+| ----------------------- | ------------------------------------------------------------------ |
+| `Gateway.Events`        | Every event, and `Error` for listeners that throw                  |
+| `connect()`             | Connects, and is done once ready. Does nothing if it already is    |
+| `destroy()`             | Disconnects. With a `store`, connecting later carries on from here |
+| `setPresence(presence)` | Changes how the bot shows up in member lists                       |
+
+### `Gateway.Presence`
+
+Can have a `status`, which is online unless given, and an `activity` with a `type`, `name`, `state` and `url`.
 
 ### `Gateway.Store`
 
 `get(key)`, `put(key, value)` and `delete(key)`, all with promises. The storage of a Durable Object is one already.
+
+## `Voice`
+
+Goes on the same client as a `Gateway` with the `GuildVoiceStates` intent. Takes no options, and needs `@discordjs/voice`. See [voice](/someone/voice).
+
+| Member                    | What it is                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `join(channel, options?)` | Joins or moves to a channel, and gives a `VoiceConnection` once ready. Can be `muted`, and is `deafened` unless told not to be |
+| `get(guild)`              | The connection in a server, if there is one                                                                                    |
 
 ## `Relay`
 

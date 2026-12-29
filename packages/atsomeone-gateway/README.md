@@ -4,7 +4,7 @@
 
 # @atsomeone/gateway
 
-> Gateway events for [@someone](../atsomeone), from a server, a Durable Object or a relay.
+> Gateway events and voice for [@someone](../atsomeone), from a server, a Durable Object or a relay.
 
 Most events, such as messages and new members, only come over the gateway. This is a WebSocket that something has to keep open, which can be any of these:
 
@@ -47,9 +47,32 @@ Discord only sends what you ask for in `intents`. `GuildMembers`, `GuildPresence
 
 Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners that throw. Without it, one that does stops the process.
 
+## Status
+
+```ts
+client.plugin(Gateway).setPresence({
+  activity: { type: ActivityType.Playing, name: 'with a biscuit' },
+});
+```
+
+Or give `presence` to the `Gateway`, to have one from the start.
+
+## Voice
+
+Install `@discordjs/voice`, and add `Voice` beside a `Gateway` that has the `GuildVoiceStates` intent:
+
+```ts
+import { Voice } from '@atsomeone/gateway/voice';
+
+const connection = await client.plugin(Voice).join(channel);
+```
+
+The connection is from [`@discordjs/voice`](https://discordjs.guide/voice), which plays audio and listens. This does not work on Cloudflare, which has no UDP.
+
 ## Documentation
 
 - [The gateway](../../website/content/someone/gateway.mdx), with intents and carrying on after a restart
 - [Durable Objects](../../website/content/someone/durable-objects.mdx) and [relaying events](../../website/content/someone/relay.mdx)
+- [Voice](../../website/content/someone/voice.mdx), with playing and listening
 - [API reference](../../website/content/someone/api/gateway.mdx)
-- Examples: [gateway](../../examples/atsomeone-gateway), [relay](../../examples/atsomeone-relay), [Durable Object](../../examples/atsomeone-durable-object)
+- Examples: [gateway](../../examples/atsomeone-gateway), [relay](../../examples/atsomeone-relay), [Durable Object](../../examples/atsomeone-durable-object), [voice](../../examples/ateveryone-voice)

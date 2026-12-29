@@ -1,5 +1,12 @@
 import { type Client, Payload, Plugin } from 'atsomeone';
-import type { GatewayDispatchPayload, GatewayIntentBits } from 'discord-api-types/v10';
+import {
+  type GatewayActivityUpdateData,
+  type GatewayDispatchPayload,
+  type GatewayIntentBits,
+  type GatewaySendPayload,
+  PresenceUpdateStatus,
+  type Snowflake,
+} from 'discord-api-types/v10';
 import { Events, handlers, type RawEvents } from './events.js';
 import { GatewayInfo } from './gateway-info.js';
 import { Shard } from './shard.js';
@@ -24,12 +31,22 @@ export namespace Gateway {
     delete(key: string): Promise<unknown>;
   }
 
+  /** How the bot shows up in member lists. */
+  export interface Presence {
+    /** The dot on its avatar, which is online unless given */
+    status?: PresenceUpdateStatus;
+    /** What it is doing, such as playing something, or a status of its own */
+    activity?: GatewayActivityUpdateData;
+  }
+
   /** How to connect to the gateway. */
   export interface Options {
     /** Which events Discord should send */
     intents: GatewayIntentBits | 0;
     /** With one, a restarted bot carries on from where it was, and gets the events it missed */
     store?: Store;
+    /** How the bot shows up in member lists, until `setPresence` changes it */
+    presence?: Presence;
   }
 
   /** What the gateway keeps in the store. */
@@ -67,10 +84,12 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   #saving: ReturnType<typeof setInterval> | undefined;
   #refusal: Error | undefined;
   #isConnected = false;
+  #presence: Gateway.Presence | undefined;
 
   constructor(options: Gateway.Options) {
     super();
     this.#options = options;
+    this.#presence = options.presence;
   }
 
   /** Attach to a client, which calls this as it is made. */
@@ -104,6 +123,26 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = false;
   }
 
+  /**
+   * Change how the bot shows up in member lists, replacing all of what it was.
+   *
+   * It lasts until the process ends, and can be set before connecting.
+   */
+  setPresence(presence: Gateway.Presence) {
+    this.#presence = presence;
+    for (const shard of this.#shards) shard.sendPresence();
+  }
+
+  get '~intents'() {
+    return this.#options.intents;
+  }
+
+  // Each guild is on one shard. False if that one is not connected
+  '~send'(guildId: Snowflake, payload: GatewaySendPayload) {
+    const id = Number((BigInt(guildId) >> 22n) % BigInt(this.#shards.length || 1));
+    return this.#shards[id]?.send(payload) ?? false;
+  }
+
   // For plugins that pass events on as Discord sent them, such as a relay
   '~forward'(forward: Gateway.Forward) {
     this.#forwards.push(forward);
@@ -117,7 +156,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     // Now and then and not for every event, as writing could be slow or cost something
     if (this.#options.store)
       this.#saving = setInterval(() => {
-        this.#save().catch((error) => this.#fail(client, error));
+        this.#save().catch((error) => this['~fail'](error));
       }, 30_000);
 
     return Array.from({ length: count }, (_, id) => {
@@ -127,11 +166,16 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
         info,
         intents: this.#options.intents,
         session: saved?.sessions[id],
+        presence: () => this.#presence && this.#writePresence(this.#presence),
         onDispatch: (payload) => void this.#dispatch(client, payload),
-        onError: (error) => void this.#fail(client, error),
+        onError: (error) => void this['~fail'](error),
         onRefused: (error) => void this.#refuse(client, error),
       });
     });
+  }
+
+  #writePresence({ status = PresenceUpdateStatus.Online, activity }: Gateway.Presence) {
+    return { status, activities: activity ? [activity] : [], since: null, afk: false };
   }
 
   // Trying again without changing anything would only use up the bot's new sessions
@@ -143,7 +187,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
     await this.#options.store?.delete('gateway');
     // Before that, connect throws it
-    if (this.#isConnected) await this.#fail(client, error);
+    if (this.#isConnected) await this['~fail'](error);
   }
 
   async #load(client: Client<[Gateway]>) {
@@ -170,10 +214,10 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     const isLoading = payload.t === Events.GuildCreate && this.#loading.has(payload.d.id);
     if (!isLoading)
       for (const forward of this.#forwards)
-        void forward(payload.t, payload.d).catch((error) => this.#fail(client, error));
+        void forward(payload.t, payload.d).catch((error) => this['~fail'](error));
 
     // A new session, which makes the saved one useless
-    if (payload.t === Events.Ready) void this.#save().catch((error) => this.#fail(client, error));
+    if (payload.t === Events.Ready) void this.#save().catch((error) => this['~fail'](error));
 
     try {
       // Before emitting, so listeners see the cache as it is after the event
@@ -182,12 +226,12 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
       else if (client.listenerCount(payload.t))
         await client.emit(payload.t, ...([Payload.read(payload.d)] as any));
     } catch (error) {
-      await this.#fail(client, error);
+      await this['~fail'](error);
     }
   }
 
-  async #fail(client: Client<[Gateway]>, error: unknown) {
-    if (!client.listenerCount(Events.Error)) throw error;
-    await client.emit(Events.Error, error);
+  async '~fail'(error: unknown) {
+    if (!this.#client?.listenerCount(Events.Error)) throw error;
+    await this.#client.emit(Events.Error, error);
   }
 }

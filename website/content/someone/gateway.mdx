@@ -38,6 +38,30 @@ Join several with `|`, and only ask for what you use:
 new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers });
 ```
 
+## Status
+
+`presence` is how the bot shows up in member lists, and `setPresence` changes it later:
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [
+    new Gateway({
+      intents: GatewayIntentBits.Guilds,
+      presence: { activity: { type: ActivityType.Playing, name: 'with a biscuit' } },
+    }),
+  ],
+});
+
+client.plugin(Gateway).setPresence({
+  status: PresenceUpdateStatus.Idle,
+  // Only the state is shown for this type, though Discord wants a name
+  activity: { type: ActivityType.Custom, name: 'Custom', state: 'Having a nap' },
+});
+```
+
+It replaces all of what was there, so `setPresence({})` goes back to being online with nothing under the name. Change it now and then and not all the time, as Discord disconnects bots that send too much.
+
 ## Errors
 
 Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners that throw. Without it, one that does stops the process.
@@ -63,6 +87,10 @@ Discord only waits a few minutes, and after a crash the last 30 seconds of event
 ## Big bots
 
 Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
+
+## Voice
+
+To join voice channels, add [`Voice`](/someone/voice) beside it.
 
 ## With no server
 

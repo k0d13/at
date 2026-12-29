@@ -38,6 +38,10 @@ Everything @someone gives you has the `client` it came from, so there is no need
 const channel = await interaction.client.channels.fetch(channelId);
 ```
 
+## Its plugins
+
+`client.plugin(Gateway)` gets a plugin by its class. It works on the client of anything Discord sent too, such as `interaction.client.plugin(Voice)`, and throws if there is none.
+
 ## Parts of things
 
 Discord often sends only some of a thing, such as a server with an id and little else. These have their own classes, such as `PartialGuild`, whose fields may be undefined. `complete()` says whether it is all there, and `fetch()` gets the rest:

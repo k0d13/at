@@ -120,9 +120,13 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   /**
    * Get the plugin of this class, so one made in the options can still be reached.
    *
+   * The client on a structure can have any plugin, as its type does not say which it was made with.
+   *
    * @throws If the client has none
    */
-  plugin<Kind extends Plugins[number]>(type: new (...args: any[]) => Kind): Kind {
+  plugin<Kind extends (Plugins extends readonly [] ? Plugin<any, any> : Plugins[number])>(
+    type: new (...args: any[]) => Kind,
+  ): Kind {
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
     if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
     return plugin as Kind;

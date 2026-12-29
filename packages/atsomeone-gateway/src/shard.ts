@@ -4,6 +4,7 @@ import {
   GatewayDispatchEvents,
   type GatewayDispatchPayload,
   GatewayOpcodes,
+  type GatewayPresenceUpdateData,
   type GatewayReceivePayload,
   type GatewaySendPayload,
 } from 'discord-api-types/v10';
@@ -24,6 +25,8 @@ export namespace Shard {
     info: GatewayInfo;
     // To carry on from, if there is one
     session: Session | undefined;
+    // Asked for each time, as it can change while connected
+    presence(): GatewayPresenceUpdateData | undefined;
     onDispatch(payload: GatewayDispatchPayload): void;
     onError(error: unknown): void;
     // Discord turned it away, and would again
@@ -83,6 +86,18 @@ export class Shard {
     this.#started.resolve();
     clearTimeout(this.#reopen);
     this.#drop(keepSession);
+  }
+
+  // False if it is not ready, when Discord would not take it
+  send(payload: GatewaySendPayload) {
+    if (!this.#isReady) return false;
+    this.#send(payload);
+    return true;
+  }
+
+  sendPresence() {
+    const presence = this.#options.presence();
+    if (presence) this.send({ op: GatewayOpcodes.PresenceUpdate, d: presence });
   }
 
   async #connect() {
@@ -159,7 +174,7 @@ export class Shard {
     const properties = { os: 'unknown', browser: 'atsomeone', device: 'atsomeone' };
     this.#send({
       op: GatewayOpcodes.Identify,
-      d: { token, intents, properties, shard: [id, count] },
+      d: { token, intents, properties, shard: [id, count], presence: this.#options.presence() },
     });
   }
 
@@ -171,7 +186,11 @@ export class Shard {
       this.#session = { id, url, sequence: payload.s };
       this.#onReady();
     }
-    if (payload.t === GatewayDispatchEvents.Resumed) this.#onReady();
+    if (payload.t === GatewayDispatchEvents.Resumed) {
+      this.#onReady();
+      // It could have changed since the session began
+      this.sendPresence();
+    }
 
     this.#options.onDispatch(payload);
   }
