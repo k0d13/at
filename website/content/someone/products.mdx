@@ -15,4 +15,4 @@ await test.delete();
 
 To hear about purchases as they happen, use [webhook events](/someone/webhook-events) or the gateway. Both have `EntitlementCreate`, `EntitlementUpdate` and `EntitlementDelete`.
 
-What someone has bought also comes with every interaction, as `interaction.entitlements`.
+What someone has bought also comes with every interaction, as `interaction.entitlements`. Look at `active` on each, which is false for ones that ended or were used up. With @everyone, a [middleware](/everyone/permissions#sell-it) does this for you.

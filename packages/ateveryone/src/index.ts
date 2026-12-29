@@ -46,4 +46,5 @@ export * from './linked-roles/requirements/date-requirement.js';
 export * from './linked-roles/requirements/integer-requirement.js';
 export * from './middlewares/bot-permissions.js';
 export * from './middlewares/middleware.js';
+export * from './middlewares/purchases.js';
 export * from './middlewares/user-permissions.js';

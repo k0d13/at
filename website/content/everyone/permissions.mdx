@@ -42,3 +42,35 @@ class Ban extends Command {
 - `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher, so Discord can still refuse to ban someone above the bot.
 - A middleware can say what an interaction is known to have after it, as `Middleware<{ guild: Guild }>`. `UserPermissions` does for `guild` and `member`, as nobody passes it outside of a server.
 - Actions do not get the middlewares of the command that sent them, so give them their own if not everyone should press them.
+
+## Sell it
+
+`Purchases` is the same for things people [buy](/someone/products). Any one of its `products` is enough, bought by the user or for the server. Give people without it a button to buy it, which Discord names and handles by itself:
+
+```ts
+class PremiumOnly extends Purchases {
+  products = ['1234567890123456789'];
+
+  async denied(interaction: RepliableInteraction) {
+    const buy = {
+      type: ComponentType.Button,
+      style: ButtonStyle.Premium,
+      skuId: this.products[0]!,
+    } as const;
+
+    await interaction.reply({
+      content: 'This is only for people with premium',
+      components: [{ type: ComponentType.ActionRow, components: [buy] }],
+    });
+  }
+}
+```
+
+For something that is used up, the command does that once it has done its part:
+
+```ts
+const potion = interaction.entitlements.find(
+  ({ active, productId }) => active && productId === potionId,
+);
+await potion?.consume();
+```

@@ -29,6 +29,14 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return ends ? new Date(ends) : undefined;
   }
 
+  /** Whether it gives access now, so it has started, and has not ended or been used up. */
+  get active() {
+    const { startsAt, endsAt, deleted, consumed } = this;
+    const now = new Date();
+    if (deleted || consumed || (startsAt && startsAt > now)) return false;
+    return !endsAt || endsAt > now;
+  }
+
   get user() {
     const id = this['~data'].user_id;
     if (!id) return undefined;
