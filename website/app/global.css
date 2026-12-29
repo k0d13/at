@@ -2,6 +2,11 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
+/* So that pages do not shift when the scroll bar comes and goes */
+html {
+  scrollbar-gutter: stable;
+}
+
 :root {
   --ink: #17181c;
   --someone: #ffc53d;
