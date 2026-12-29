@@ -2,8 +2,10 @@ import { Collection } from '@discordjs/collection';
 import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuild,
+  AuditLogEvent,
   RESTGetAPIGuildBansQuery,
   RESTPatchAPIGuildJSONBody,
+  RESTPostAPIAutoModerationRuleJSONBody,
   RESTPostAPIGuildChannelJSONBody,
   RESTPostAPIGuildEmojiJSONBody,
   RESTPostAPIGuildScheduledEventJSONBody,
@@ -14,6 +16,8 @@ import { GuildMemberManager } from '#/managers/guild-member-manager.js';
 import { RoleManager } from '#/managers/role-manager.js';
 import { VoiceStateManager } from '#/managers/voice-state-manager.js';
 import { Payload } from '#/utils/payload.js';
+import { AuditLogEntry } from './audit-log-entry.js';
+import { AutoModerationRule } from './auto-moderation-rule.js';
 import { Ban } from './ban.js';
 import type { Channel } from './channel.js';
 import { Emoji } from './emoji.js';
@@ -122,6 +126,45 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   async fetchBans(query: RESTGetAPIGuildBansQuery = {}) {
     const bans = await this.client.api.guilds.getMemberBans(this.id, query);
     return new Collection(bans.map((data) => [data.user.id, new Ban(this.client, data, this)]));
+  }
+
+  // Up to 100 at a time, newest first
+  async fetchAuditLog({ user, type, before, after, limit }: Guild.AuditLogOptions = {}) {
+    const log = await this.client.api.guilds.getAuditLogs(this.id, {
+      user_id: user && this.client.users.resolveId(user),
+      action_type: type,
+      before,
+      after,
+      limit,
+    });
+
+    return new Collection(
+      log.audit_log_entries.map((entry) => {
+        const data = { ...entry, user: log.users.find(({ id }) => id === entry.user_id) };
+        return [entry.id, new AuditLogEntry(this.client, data, this)];
+      }),
+    );
+  }
+
+  async fetchAutoModerationRule(id: Snowflake) {
+    const data = await this.client.api.guilds.getAutoModerationRule(this.id, id);
+    return new AutoModerationRule(this.client, data);
+  }
+
+  async fetchAutoModerationRules() {
+    const rules = await this.client.api.guilds.getAutoModerationRules(this.id);
+    return new Collection(
+      rules.map((data) => [data.id, new AutoModerationRule(this.client, data)]),
+    );
+  }
+
+  // How many members prune would remove
+  async fetchPruneCount({ days, roles }: Guild.PruneOptions = {}) {
+    const { pruned } = await this.client.api.guilds.getPruneCount(this.id, {
+      days,
+      include_roles: roles?.map((role) => (typeof role === 'string' ? role : role.id)).join(','),
+    });
+    return pruned;
   }
 
   async fetchEmoji(id: Snowflake) {
@@ -235,12 +278,48 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return new Sticker(this.client, data);
   }
 
+  async createAutoModerationRule(options: AutoModerationRule.Options, reason?: string) {
+    const body = Payload.write<RESTPostAPIAutoModerationRuleJSONBody>(options);
+    const data = await this.client.api.guilds //
+      .createAutoModerationRule(this.id, body, { reason });
+    return new AutoModerationRule(this.client, data);
+  }
+
   // Works on anyone, including users who are not in the guild
   async ban(user: User.Resolvable, options: Guild.BanOptions = {}, reason?: string) {
     const id = this.client.users.resolveId(user);
     await this.client.api.guilds //
       .banUser(this.id, id, Payload.write<RESTPutAPIGuildBanJSONBody>(options), { reason });
     if (this.complete()) this.members['~remove'](id);
+  }
+
+  // Up to 200 at once. Failed has those already banned, or that the client cannot ban
+  async banMany(
+    users: readonly User.Resolvable[],
+    options: Guild.BanOptions = {},
+    reason?: string,
+  ) {
+    const body = {
+      ...Payload.write<RESTPutAPIGuildBanJSONBody>(options),
+      user_ids: users.map((user) => this.client.users.resolveId(user)),
+    };
+
+    const result = await this.client.api.guilds.bulkBanUsers(this.id, body, { reason });
+    if (this.complete()) for (const id of result.banned_users) this.members['~remove'](id);
+
+    return { bannedIds: result.banned_users, failedIds: result.failed_users };
+  }
+
+  // Removes members who have not been on for some days, 7 unless given. Those with any role are
+  // left alone, apart from the roles given
+  async prune({ days, roles }: Guild.PruneOptions = {}, reason?: string) {
+    const body = {
+      days,
+      include_roles: roles?.map((role) => (typeof role === 'string' ? role : role.id)),
+      // Discord takes too long to count them in a large guild
+      compute_prune_count: false,
+    };
+    await this.client.api.guilds.beginPrune(this.id, body, { reason });
   }
 
   async unban(user: User.Resolvable, reason?: string) {
@@ -264,6 +343,18 @@ export namespace Guild {
   export interface RoleMove {
     role: Role.Resolvable;
     position: number;
+  }
+
+  export interface AuditLogOptions {
+    user?: User.Resolvable;
+    type?: AuditLogEvent;
+    before?: Snowflake;
+    after?: Snowflake;
+    limit?: number;
+  }
+  export interface PruneOptions {
+    days?: number;
+    roles?: readonly Role.Resolvable[];
   }
 
   export type BanOptions = Payload.Body<Pick<RESTPutAPIGuildBanJSONBody, 'delete_message_seconds'>>;

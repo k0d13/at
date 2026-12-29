@@ -36,6 +36,13 @@ export class GuildMemberManager extends Manager<GuildMember, PartialGuildMember>
     return this.#fetchMany(target);
   }
 
+  // By the start of a username or nickname, up to 1000
+  async search(query: string, { limit }: GuildMemberManager.FetchOptions = {}) {
+    const members = await this.client.api.guilds //
+      .searchForMembers(this['~guild'].id, { query, limit });
+    return new Collection(members.map((data) => [data.user.id, this['~add'](data)]));
+  }
+
   async #fetchMany({ limit = Infinity }: GuildMemberManager.FetchOptions) {
     const members = new Collection<Snowflake, GuildMember>();
 

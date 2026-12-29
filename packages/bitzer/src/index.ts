@@ -11,6 +11,8 @@ export * from './managers/user-manager.js';
 export * from './managers/voice-state-manager.js';
 export * from './resources/application-command.js';
 export * from './resources/application.js';
+export * from './resources/audit-log-entry.js';
+export * from './resources/auto-moderation-rule.js';
 export * from './resources/ban.js';
 export * from './resources/channel.js';
 export * from './resources/components/action-row-component.js';

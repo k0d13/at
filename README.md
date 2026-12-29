@@ -218,6 +218,24 @@ await channel.setPermissions(role, {
 await channel.clearPermissions(role);
 ```
 
+### Moderation
+
+```ts
+const log = await guild.fetchAuditLog({ type: AuditLogEvent.MemberBanAdd, limit: 10 });
+const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
+
+await guild.createAutoModerationRule({
+  name: 'No invites',
+  eventType: AutoModerationRuleEventType.MessageSend,
+  triggerType: AutoModerationRuleTriggerType.Keyword,
+  triggerMetadata: { keywordFilter: ['*discord.gg/*'] },
+  actions: [{ type: AutoModerationActionType.BlockMessage }],
+  enabled: true,
+});
+```
+
+Over the gateway, `guildAuditLogEntryCreate` gives each entry as it happens.
+
 ### Images
 
 Anything with an image has a method for its URL, which is undefined if there is no image. `displayAvatarUrl` always gives one, as Discord has its own for people without:
