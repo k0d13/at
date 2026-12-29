@@ -17,8 +17,8 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/[...slug]
       title={page.data.title}
       description={page.data.description}
       site={frameworks[name].title}
-      primaryColor={name === 'someone' ? 'rgba(63,214,138,0.3)' : 'rgba(255,197,61,0.3)'}
-      primaryTextColor={name === 'someone' ? '#3fd68a' : '#ffc53d'}
+      primaryColor={name === 'someone' ? 'rgba(255,197,61,0.3)' : 'rgba(92,200,255,0.3)'}
+      primaryTextColor={name === 'someone' ? '#ffc53d' : '#5cc8ff'}
     />,
     {
       width: 1200,

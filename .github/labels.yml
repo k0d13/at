@@ -34,7 +34,7 @@
 
 - name: 'package: atsomeone'
   description: Related to the @someone client
-  color: '3fd68a'
+  color: 'ffc53d'
 
 - name: 'package: @atsomeone/http'
   description: 'Related to @atsomeone/http'
@@ -46,7 +46,7 @@
 
 - name: 'package: ateveryone'
   description: 'Related to @everyone and its CLI'
-  color: 'ffc53d'
+  color: '5cc8ff'
 
 - name: 'package: @ateveryone/saykit'
   description: 'Related to @ateveryone/saykit'
