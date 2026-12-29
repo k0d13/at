@@ -1,7 +1,9 @@
 import { Collection } from '@discordjs/collection';
+import type { StartForumThreadOptions } from '@discordjs/core/http-only';
 import { channelMention } from '@discordjs/formatters';
 import { DiscordSnowflake } from '@sapphire/snowflake';
 import type {
+  APIGuildForumTag,
   APIOverwrite,
   APIThreadMetadata,
   ChannelType,
@@ -17,6 +19,8 @@ import { Payload } from '#/utils/payload.js';
 import { Invite } from './invite.js';
 import { Message } from './message.js';
 import { Resource } from './resource.js';
+import { ThreadMember } from './thread-member.js';
+import type { User } from './user.js';
 import { Webhook } from './webhook.js';
 
 export namespace PartialChannel {
@@ -64,6 +68,14 @@ export class PartialChannel<
 
   get threadMetadata(): Payload.Read<D['thread_metadata']> {
     return Payload.read<D['thread_metadata']>(this['~data'].thread_metadata);
+  }
+
+  // Those a forum has, and those one of its posts has by id
+  get availableTags(): Payload.Read<D['available_tags']> {
+    return Payload.read<D['available_tags']>(this['~data'].available_tags);
+  }
+  get appliedTagIds(): D['applied_tags'] {
+    return this['~data'].applied_tags;
   }
 
   get lastPinAt() {
@@ -146,6 +158,27 @@ export class PartialChannel<
     return new Collection(webhooks.map((data) => [data.id, new Webhook(this.client, data)]));
   }
 
+  // Up to 100 at a time, from the last archived
+  async fetchArchivedThreads({ isPrivate, before, limit }: Channel.ArchivedThreadsOptions = {}) {
+    const { threads } = await this.client.api.channels //
+      .getArchivedThreads(this.id, isPrivate ? 'private' : 'public', {
+        before: before?.toISOString(),
+        limit,
+      });
+
+    return new Collection(
+      threads.map((data) => [data.id, this.client.channels['~add'](data as Channel.Data)]),
+    );
+  }
+
+  // Who is in it, if this is a thread
+  async fetchMembers(): Promise<Collection<Snowflake, ThreadMember>> {
+    const members = (await this.client.api.threads.getAllMembers(this.id)) as ThreadMember.Data[];
+    return new Collection(
+      members.map((data) => [data.user_id, new ThreadMember(this.client, data, this)]),
+    );
+  }
+
   async send(options: Message.Options) {
     const data = await this.client.api.channels //
       .createMessage(this.id, Message['~body'](options));
@@ -160,6 +193,34 @@ export class PartialChannel<
     const data = await this.client.api.channels //
       .createThread(this.id, Payload.write(options), undefined, { reason });
     return this.client.channels['~add'](data);
+  }
+
+  // In a forum or media channel, which only have threads
+  async createPost({ message, ...options }: Channel.PostOptions, reason?: string) {
+    const data = await this.client.api.channels.createForumThread(
+      this.id,
+      {
+        ...Payload.write<Omit<StartForumThreadOptions, 'message'>>(options),
+        message: Message['~body']<StartForumThreadOptions['message']>(message),
+      },
+      { reason },
+    );
+    return this.client.channels['~add'](data);
+  }
+
+  // The rest here are for threads
+  async join() {
+    await this.client.api.threads.join(this.id);
+  }
+  async leave() {
+    await this.client.api.threads.leave(this.id);
+  }
+
+  async addMember(user: User.Resolvable) {
+    await this.client.api.threads.addMember(this.id, this.client.users.resolveId(user));
+  }
+  async removeMember(user: User.Resolvable) {
+    await this.client.api.threads.removeMember(this.id, this.client.users.resolveId(user));
   }
 
   async createInvite(options: Invite.Options = {}, reason?: string) {
@@ -210,10 +271,21 @@ export namespace Channel {
     last_pin_timestamp?: string | null;
     status?: string | null;
     voice_start_time?: number | null;
+    available_tags?: APIGuildForumTag[];
+    applied_tags?: Snowflake[];
   }
   export type Resolvable = Snowflake | PartialChannel;
   export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody>;
   export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;
+  export type PostOptions = Payload.Body<Omit<StartForumThreadOptions, 'message'>> & {
+    message: Message.With<StartForumThreadOptions['message']>;
+  };
+
+  export interface ArchivedThreadsOptions {
+    isPrivate?: boolean;
+    before?: Date;
+    limit?: number;
+  }
 }
 
 export class Channel extends PartialChannel<Channel.Data> {

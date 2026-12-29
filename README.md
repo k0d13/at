@@ -189,6 +189,23 @@ const application = await client.fetchApplication();
 await application.commands.create(new SlashCommandBuilder().setName('hi').setDescription('Say hi'));
 ```
 
+### Posts and threads
+
+Threads are channels too, and so are the posts of a forum:
+
+```ts
+const post = await forum.createPost({
+  name: 'Bot is down',
+  message: { content: 'Since this morning' },
+  appliedTags: [tagId],
+});
+await post.addMember(user);
+await post.edit({ archived: true });
+
+const open = await guild.fetchActiveThreads();
+const old = await channel.fetchArchivedThreads({ limit: 10 });
+```
+
 ### Images
 
 Anything with an image has a method for its URL, which is undefined if there is no image. `displayAvatarUrl` always gives one, as Discord has its own for people without:
