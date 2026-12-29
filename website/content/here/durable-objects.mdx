@@ -36,7 +36,7 @@ export default {
 };
 ```
 
-A cron trigger, such as every five minutes, starts it after you deploy and again if it ever stops. The [example](https://github.com/k0d13/bitzer-maclary/tree/main/examples/athere-durable-object) has the Wrangler config for it all.
+A cron trigger, such as every five minutes, starts it after you deploy and again if it ever stops. The [example](https://github.com/k0d13/at/tree/main/examples/athere-durable-object) has the Wrangler config for it all.
 
 - Cloudflare restarts objects now and then, and when you deploy, which is why it needs the `store`.
 - It is always on, which uses about 10,800 GB-s a day. The free plan has 13,000, so one bot fits if nothing else in your account uses much.
