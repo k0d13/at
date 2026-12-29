@@ -1,7 +1,9 @@
 packages:
   - packages/*
   - examples/*
+  - website
 allowBuilds:
   esbuild: true
   lefthook: true
+  sharp: true
   workerd: true

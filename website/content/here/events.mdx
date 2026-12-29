@@ -1,0 +1,75 @@
+---
+title: Events
+description: Listen for things, wherever they come from
+---
+
+The client gets events from plugins. `client.on` is the same for all of them, so a listener does not care which one is behind it.
+
+```ts
+import { Interactions } from '@athere/http/interactions';
+import { Client } from 'athere';
+
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
+  plugins: [new Interactions()],
+});
+
+client.on(Interactions.Events.InteractionCreate, (interaction) => {
+  console.log(`Used by ${interaction.user}`);
+});
+```
+
+A client only has the events of its plugins, so TypeScript stops you listening for one that would never come.
+
+## Which one you need
+
+| Plugin                                  | From                          | For                                     |
+| --------------------------------------- | ----------------------------- | --------------------------------------- |
+| [`Interactions`](/here/http)            | `@athere/http/interactions`   | Commands, buttons and modals, over HTTP |
+| [`WebhookEvents`](/here/webhook-events) | `@athere/http/webhook-events` | Installs and purchases, over HTTP       |
+| [`Gateway`](/here/gateway)              | `@athere/gateway`             | Everything else, over a WebSocket       |
+| [`RelayedEvents`](/here/relay)          | `@athere/gateway/relay`       | Gateway events in a serverless bot      |
+
+Each has the names of its events, such as `Gateway.Events`. Several can be on one client.
+
+| Your bot needs                | Use                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| Commands, buttons and modals  | `Interactions`, on anything serverless                                   |
+| Those, and purchases          | The same, with `WebhookEvents`                                           |
+| Those, and a few other events | The same, with `RelayedEvents`                                           |
+| Messages, members, or a cache | `Gateway`, on a server                                                   |
+| The gateway, but no server    | `Gateway`, in a [Durable Object](/here/durable-objects), for a small bot |
+
+You can change your mind later, as listeners stay the same. A script that only sends things needs none of them.
+
+## Listening
+
+| Method                        | What it does                  |
+| ----------------------------- | ----------------------------- |
+| `client.on(event, fn)`        | Calls `fn` every time         |
+| `client.once(event, fn)`      | Calls `fn` the next time only |
+| `client.off(event, fn)`       | Stops calling `fn`            |
+| `client.listenerCount(event)` | Says how many are listening   |
+
+Listeners of one event run at the same time, and the client waits for them all.
+
+## Reaching a plugin
+
+`client.plugin` finds one by its class, for its own methods:
+
+```ts
+await client.plugin(Gateway).connect();
+```
+
+## When a listener throws
+
+It depends on the plugin, as each has someone else to tell:
+
+| Plugin          | What happens                                                                         |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `Interactions`  | `handle` rejects if nothing was answered yet, or else `waitUntil` is given the error |
+| `WebhookEvents` | `handle` rejects, and Discord sends the event again                                  |
+| `Gateway`       | `Gateway.Events.Error` is emitted, or the process stops if nothing listens for it    |
+| `RelayedEvents` | `waitUntil` is given the error, and the event is not sent again                      |
+
+To write a plugin of your own, see the [guide](/here/plugins).

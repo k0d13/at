@@ -1,0 +1,19 @@
+{
+  "name": "@athere/relay-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "pnpm run \"/^start:/\"",
+    "start:relay": "node --env-file=../.env src/relay.ts",
+    "start:worker": "wrangler dev --port 8790 --env-file ../.env"
+  },
+  "dependencies": {
+    "@athere/gateway": "workspace:^",
+    "athere": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

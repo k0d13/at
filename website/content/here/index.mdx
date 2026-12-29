@@ -1,0 +1,53 @@
+---
+title: Introduction
+description: 'What @here is, and when to use it'
+---
+
+@here talks to Discord. It has a client, and a class for everything Discord sends. You listen for something, then do something about it:
+
+```ts
+client.on(Interactions.Events.InteractionCreate, async (interaction) => {
+  if (interaction.isCommand()) await interaction.reply(`Hi ${interaction.user}`);
+});
+```
+
+- **Events from anywhere.** `client.on` is the same for events over HTTP, the gateway or a relay, so you can change how a bot is hosted and keep its listeners.
+- **Serverless first.** Discord can send commands and button clicks as requests, so a bot only has to run when someone uses it.
+- **Nothing kept unless you ask.** There is no cache until you [turn one on](/here/caching), and you pick what goes in it.
+
+<Callout type="warn">
+  It is early, and not on npm yet. Until then, [clone the
+  repository](https://github.com/k0d13/bitzer-maclary) and try it in its [examples](/here/examples).
+  Anything can change.
+</Callout>
+
+## Packages
+
+| Package           | What it has                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `athere`          | The client, and everything Discord sends                                             |
+| `@athere/http`    | [Interactions](/here/http) and [webhook events](/here/webhook-events), as requests   |
+| `@athere/gateway` | [The gateway](/here/gateway), and a [relay](/here/relay) from it to a serverless bot |
+
+In code it is `athere`, as npm keeps `@` for scopes. You also need `discord-api-types`, for enums such as `ChannelType`, and an ES module project.
+
+## With lots of commands
+
+@here leaves how to organise a bot to you. That suits scripts, small bots and frameworks of your own. For a bot with more than a few commands, [@everyone](/everyone) makes each one a class, and runs on the same client.
+
+## Where to next?
+
+<Cards>
+  <Card
+    title="Quickstart"
+    href="/here/quickstart"
+    description="Make a bot that answers a command."
+  />
+  <Card title="The client" href="/here/client" description="Fetch things, and change them." />
+  <Card title="Events" href="/here/events" description="Pick where they come from, and listen." />
+  <Card
+    title="Examples"
+    href="/here/examples"
+    description="Bots to run, one for each way to host."
+  />
+</Cards>

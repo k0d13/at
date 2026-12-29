@@ -1,0 +1,35 @@
+---
+title: Events
+description: A class for each thing to listen for
+---
+
+An `Event` says which plugin it comes from. Its name has to be `readonly`, for TypeScript to know what `run` is given. An app only takes a client that has every event it uses. Not every event has something with a `client` on it, so the event itself has one, as `this.client`.
+
+```ts
+class Welcome extends Event<Gateway> {
+  readonly name = Gateway.Events.GuildMemberAdd;
+
+  async run(...[member]: Event.Args<Welcome>) {
+    await member.user.send(`Welcome to ${member.guild}`);
+  }
+}
+
+const app = new App({ client, commands: [Tag, AccountAge], events: [Welcome] });
+```
+
+One is made for each client, unlike commands, which are shared.
+
+## Which events
+
+Any that a plugin of the client has. For `Event<Gateway>` that is everything in `Gateway.Events`. The same goes for `Event<WebhookEvents>` and `Event<RelayedEvents>`.
+
+## Starting
+
+For the gateway, `app.start()` connects. Add a listener for errors to the client itself, or one that throws stops the process:
+
+```ts
+client.on(Gateway.Events.Error, console.error);
+await app.start();
+```
+
+Over HTTP there is nothing to start, as `app.handle` passes each request to the right plugin.

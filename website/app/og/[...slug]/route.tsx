@@ -1,0 +1,36 @@
+import { generate as DefaultImage } from 'fumadocs-ui/og/takumi';
+import { notFound } from 'next/navigation';
+import { ImageResponse } from 'takumi-js/response';
+import { frameworks, isName } from '@/lib/frameworks';
+import { getPageImage, source } from '@/lib/source';
+
+export const revalidate = false;
+
+export async function GET(_req: Request, { params }: RouteContext<'/og/[...slug]'>) {
+  const { slug } = await params;
+  const page = source.getPage(slug.slice(0, -1));
+  const [name] = slug;
+  if (!page || !isName(name)) notFound();
+
+  return new ImageResponse(
+    <DefaultImage
+      title={page.data.title}
+      description={page.data.description}
+      site={frameworks[name].title}
+      primaryColor={name === 'here' ? 'rgba(63,214,138,0.3)' : 'rgba(255,197,61,0.3)'}
+      primaryTextColor={name === 'here' ? '#3fd68a' : '#ffc53d'}
+    />,
+    {
+      width: 1200,
+      height: 630,
+      format: 'webp',
+    },
+  );
+}
+
+export function generateStaticParams() {
+  return source.getPages().map((page) => ({
+    lang: page.locale,
+    slug: getPageImage(page).segments,
+  }));
+}

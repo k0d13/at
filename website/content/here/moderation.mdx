@@ -1,0 +1,46 @@
+---
+title: Moderation
+description: Bans, the audit log and auto moderation
+---
+
+## Bans
+
+```ts
+await guild.ban(user, {}, 'Spam');
+await guild.unban(user);
+const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
+```
+
+`banMany` takes many at once, and says which could not be banned.
+
+## The audit log
+
+```ts
+const log = await guild.fetchAuditLog({ type: AuditLogEvent.MemberBanAdd, limit: 10 });
+```
+
+Over the gateway, `Gateway.Events.GuildAuditLogEntryCreate` gives each entry as it happens.
+
+## Auto moderation
+
+Discord checks messages by itself, so this works even while the bot is off:
+
+```ts
+await guild.createAutoModerationRule({
+  name: 'No invites',
+  eventType: AutoModerationRuleEventType.MessageSend,
+  triggerType: AutoModerationRuleTriggerType.Keyword,
+  triggerMetadata: { keywordFilter: ['*discord.gg/*'] },
+  actions: [{ type: AutoModerationActionType.BlockMessage }],
+  enabled: true,
+});
+```
+
+## Clearing out members
+
+```ts
+const count = await guild.fetchPruneCount({ days: 30 });
+await guild.prune({ days: 30 }, 'Spring cleaning');
+```
+
+This kicks people who have not been seen for that long and have no roles.

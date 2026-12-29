@@ -1,0 +1,40 @@
+---
+title: Extensions
+description: Change how a whole app works
+---
+
+An `Extension` does what a middleware cannot. `prepare` runs around everything, including middlewares and autocomplete. `describe` runs around how a command is registered.
+
+```ts
+class Logger extends Extension {
+  override async prepare(interaction: Interaction, next: () => Promise<void>) {
+    console.log(`Used by ${interaction.user.username}`);
+    await next();
+  }
+}
+
+const app = new App({ client, commands: [Tag], extensions: [new Logger()] });
+```
+
+The first is the outermost, so it runs before the others and finishes after them.
+
+A middleware is enough for most things. Use an extension when it has to:
+
+- run for autocomplete too
+- set something up before middlewares run, such as an `AsyncLocalStorage`
+- change what Discord is sent when registering
+
+## Changing how commands are registered
+
+`next` makes the command, and gives what Discord would be sent. Change it and pass it on:
+
+```ts
+class Beta extends Extension {
+  override async describe(next: () => Promise<Extension.Body>) {
+    const body = await next();
+    return { ...body, name: `beta-${body.name}` };
+  }
+}
+```
+
+Each call to `next` makes the command again, which is how [translations](/everyone/translations) gets one for each language.

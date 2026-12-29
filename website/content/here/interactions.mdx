@@ -1,0 +1,70 @@
+---
+title: Answering interactions
+description: Answer commands, buttons, menus and modals
+---
+
+An interaction is someone using something of your bot's. Discord gives you three seconds to answer. There is one event for every kind, so check which it is:
+
+```ts
+client.on(Interactions.Events.InteractionCreate, async (interaction) => {
+  if (interaction.isCommand() && interaction.commandName === 'colour') {
+    const name = interaction.options.get('name', ApplicationCommandOptionType.String, true);
+    await interaction.reply(`You picked ${name}`);
+  }
+});
+```
+
+| Check              | For                                  | Has                                                     |
+| ------------------ | ------------------------------------ | ------------------------------------------------------- |
+| `isCommand()`      | Slash commands, and right click ones | `commandName`, `options`, `targetUser`, `targetMessage` |
+| `isComponent()`    | Buttons and select menus             | `customId`, `values`, `message`                         |
+| `isModal()`        | Modals that were submitted           | `customId`, `fields`                                    |
+| `isAutocomplete()` | Someone typing an option             | `options.focused`, `respond()`                          |
+
+With more than a few to check for, [@everyone](/everyone) can do this part for you.
+
+## Answering
+
+| Method          | What it does                                                   |
+| --------------- | -------------------------------------------------------------- |
+| `reply()`       | Sends a message                                                |
+| `deferReply()`  | Shows that the bot is thinking, for `editReply()` later        |
+| `showModal()`   | Opens a modal. Not from another modal                          |
+| `update()`      | Edits the message that a button, menu or modal came from       |
+| `deferUpdate()` | Says nothing yet, for `editReply()` to edit that message later |
+
+An interaction is answered once, with one of these. After that, use `editReply()`, `deleteReply()`, `fetchReply()` and `followUp()`, for up to 15 minutes.
+
+```ts
+await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+const report = await makeReport(); // Takes a while
+await interaction.editReply(report);
+await interaction.followUp('Anything else?');
+```
+
+`Ephemeral` makes a reply that only the user sees. It has to be chosen in the first answer.
+
+## Suggesting options
+
+```ts
+if (interaction.isAutocomplete()) {
+  const typed = String(interaction.options.focused?.value ?? '');
+  const names = colours.filter((name) => name.startsWith(typed));
+  await interaction.respond(names.slice(0, 25).map((name) => ({ name, value: name })));
+}
+```
+
+Discord takes 25 at most. Someone can still send anything, so check the option when the command is used.
+
+## Registering commands
+
+```ts
+const application = await client.fetchApplication();
+await application.commands.set([new SlashCommandBuilder().setName('hi').setDescription('Say hi')]);
+```
+
+`set` replaces every command, while `create` adds or replaces one. For the commands of one server, use `application.commandsIn(guildId)` in place of `application.commands`.
+
+## Who and where
+
+Every interaction has `user` and `locale`. In a server it also has `guild`, `member` and `memberPermissions`. `appPermissions` is what the bot can do in the channel.

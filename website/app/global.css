@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+:root {
+  --ink: #17181c;
+  --here: #3fd68a;
+  --everyone: #ffc53d;
+  --color-fd-primary: #0a7441;
+  --color-fd-primary-foreground: #ffffff;
+}
+
+.dark {
+  --color-fd-primary: #3fd68a;
+  --color-fd-primary-foreground: #17181c;
+}
+
+/* The docs of @here use the green above */
+.docs-everyone {
+  --color-fd-primary: #855800;
+}
+
+.dark .docs-everyone {
+  --color-fd-primary: #ffc53d;
+}
+
+/*
+ * fumadocs-ui 17.0.1 passes a function `className` to the plain `div` heading of a
+ * `collapsible: false` sidebar folder, so React drops it. Remove once fixed upstream.
+ */
+:is(#nd-sidebar, #nd-sidebar-mobile) div[style*='padding-inline-start']:not([class]) {
+  @apply flex w-full flex-row items-center gap-2 rounded-lg p-2 text-fd-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0;
+}
