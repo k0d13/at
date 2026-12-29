@@ -6,6 +6,7 @@ import type {
 } from 'discord-api-types/v10';
 
 export namespace BaseOption {
+  /** The types of option a command can take. */
   export type Type = keyof CommandOptions.Types;
 
   type Suggestable =
@@ -17,6 +18,8 @@ export namespace BaseOption {
     APIApplicationCommandBasicOption,
     { type: Kind; autocomplete?: false }
   >;
+
+  /** What an option is made with. */
   export type Data<Kind extends Type, IsRequired extends boolean> = Payload.Body<
     Omit<Raw<Kind>, 'type' | 'name' | 'required' | 'autocomplete' | 'choices'>
   > & {
@@ -25,7 +28,7 @@ export namespace BaseOption {
     required?: IsRequired;
   } & (Kind extends Suggestable ? Autocomplete<Kind> : {});
 
-  // Just a string or number when what is shown is also the value
+  /** Something to pick. Just a string or number when what is shown is also the value. */
   export type Choice<Input extends string | number> =
     | Input
     | Payload.Body<APIApplicationCommandOptionChoice<Input>>;
@@ -33,13 +36,18 @@ export namespace BaseOption {
   type Autocomplete<Kind extends Suggestable> =
     | { autocomplete?: undefined; choices?: readonly Choice<CommandOptions.Types[Kind]>[] }
     | { autocomplete: Suggest<CommandOptions.Types[Kind]>; choices?: undefined };
-  // Middlewares do not run around this, as nothing can be said to someone still typing
+
+  /**
+   * Suggests choices as someone types. Only the first 25 are shown.
+   *
+   * Middlewares do not run around this, as nothing can be said to someone still typing.
+   */
   export type Suggest<Input extends string | number> = (
     interaction: AutocompleteInteraction,
     typed: string,
   ) => readonly Choice<Input>[] | Promise<readonly Choice<Input>[]>;
 
-  // What a command is given for one
+  /** What a command is given for an option. */
   export type Value<Self> =
     Self extends BaseOption<infer Kind, infer IsRequired>
       ? IsRequired extends true
@@ -48,12 +56,17 @@ export namespace BaseOption {
       : never;
 }
 
+/** Something that can be filled in when using a slash command. */
 export abstract class BaseOption<
   Kind extends BaseOption.Type = BaseOption.Type,
   IsRequired extends boolean = boolean,
 > {
   abstract readonly type: Kind;
+
+  /** What Discord calls it. Its key in `options` when `undefined`. */
   readonly name: string | undefined;
+
+  /** `false` unless given. */
   readonly required: IsRequired;
   readonly '~data': BaseOption.Data<Kind, IsRequired> & {
     autocomplete?: BaseOption.Suggest<any> | undefined;

@@ -11,11 +11,17 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace ApplicationCommand {
+  /** A command, or its id. */
   export type Resolvable = Snowflake | ApplicationCommand;
+
+  /** What a new command is made from. */
   export type Options = Payload.Write<RESTPostAPIApplicationCommandsJSONBody>;
+
+  /** What can be changed about a command. */
   export type EditOptions = Payload.Write<RESTPatchAPIApplicationCommandJSONBody>;
 }
 
+/** A command as it is registered with Discord. */
 export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   readonly #manager: ApplicationCommandManager;
 
@@ -41,6 +47,8 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   get options() {
     return Payload.read(this['~data'].options ?? []);
   }
+
+  /** Undefined for a global command. */
   get guildId() {
     return this['~data'].guild_id;
   }
@@ -50,13 +58,17 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
+  /** Fetch the command again. */
   async fetch() {
     return this.#manager.fetch(this);
   }
 
+  /** Change the command. */
   async edit(options: ApplicationCommand.EditOptions) {
     return this.#manager.edit(this, options);
   }
+
+  /** Delete the command. */
   async delete() {
     await this.#manager.delete(this);
   }

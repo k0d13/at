@@ -5,9 +5,27 @@ import { names } from './events.js';
 import { handlers } from './handlers.js';
 
 export namespace WebhookEvents {
+  /** The webhook events, each with what its listeners get. */
   export type Events = { [Name in keyof typeof handlers]: ReturnType<(typeof handlers)[Name]> };
 }
 
+/**
+ * Receives webhook events over HTTP.
+ *
+ * Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
+ *
+ * @example
+ * ```ts
+ * const client = new Client({
+ *   env: { token: env.DISCORD_TOKEN, publicKey: env.DISCORD_PUBLIC_KEY },
+ *   plugins: [new WebhookEvents()],
+ * });
+ *
+ * client.on('entitlementCreate', (entitlement) => console.log(entitlement.id));
+ *
+ * return client.plugin(WebhookEvents).handle(request, ctx);
+ * ```
+ */
 export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
   // Interactions have an application id too, but these never have a token
   override accepts(data: object) {

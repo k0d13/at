@@ -4,15 +4,34 @@ import type { RelayedEvents } from './relayed-events.js';
 import { Signer } from './signer.js';
 
 export namespace Relay {
+  /** Where to send events, and which. */
   export interface Options {
-    // Where the bot with RelayedEvents is
+    /** Where the bot with `RelayedEvents` is */
     url: string | URL;
-    // Only these are sent, as each one is a request
+    /** Only these are sent, as each one is a request */
     events: readonly (keyof RelayedEvents.Events)[];
   }
 }
 
-// Goes beside a Gateway, and sends what it gets to a bot that cannot keep a connection open
+/**
+ * Goes beside a `Gateway`, and sends what it gets to a bot that cannot keep a connection open.
+ *
+ * An event is tried up to four times, then lost. Events can arrive out of order, or twice.
+ *
+ * @example
+ * ```ts
+ * const client = new Client({
+ *   env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
+ *   plugins: [
+ *     new Gateway({ intents: GatewayIntentBits.GuildMembers }),
+ *     new Relay({ url: 'https://bot.example.com', events: ['guildMemberAdd'] }),
+ *   ],
+ * });
+ *
+ * client.on('error', console.error); // Such as when an event could not be sent
+ * await client.plugin(Gateway).connect();
+ * ```
+ */
 export class Relay extends Plugin<{}, 'relaySecret'> {
   readonly #options: Relay.Options;
 
@@ -21,6 +40,11 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
     this.#options = options;
   }
 
+  /**
+   * Start relaying from the client's gateway.
+   *
+   * @throws If the client has no `Gateway`, or `relaySecret` is missing
+   */
   setup(client: Client<readonly Plugin<{}, 'relaySecret'>[]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
     if (!gateway) throw new Error('Relay needs the Gateway plugin on the same client');

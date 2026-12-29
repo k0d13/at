@@ -6,12 +6,13 @@ import { GuildThreadedChannel } from './guild-threaded-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
 
 export namespace GuildForumChannel {
+  /** A new post: the thread and its first message. */
   export type PostOptions = Payload.Body<Omit<StartForumThreadOptions, 'message'>> & {
     message: Message.With<StartForumThreadOptions['message']>;
   };
 }
 
-// This only has threads, which are its posts
+/** A forum channel, which only has threads, its posts. */
 export class GuildForumChannel<
   Type extends ChannelType.GuildForum | ChannelType.GuildMedia = ChannelType.GuildForum,
 > extends GuildThreadedChannel<Type> {
@@ -19,6 +20,11 @@ export class GuildForumChannel<
     return Payload.read(this['~data'].available_tags);
   }
 
+  /**
+   * Create a post.
+   *
+   * @param reason Shown in the audit log
+   */
   async createPost(
     { message, ...options }: GuildForumChannel.PostOptions,
     reason?: string,

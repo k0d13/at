@@ -1,6 +1,7 @@
 import { type APIMenuActionItemComponent, MenuActionItemStyle } from 'discord-api-types/v10';
 import { BaseComponent } from './base-component.js';
 
+/** An item in an overflow menu. */
 export class MenuActionItemComponent extends BaseComponent<APIMenuActionItemComponent> {
   get style() {
     return this['~data'].style ?? MenuActionItemStyle.Default;
@@ -18,7 +19,7 @@ export class MenuActionItemComponent extends BaseComponent<APIMenuActionItemComp
     return this['~data'].disabled ?? false;
   }
 
-  // One of these, depending on the style
+  /** One of `customId` and `url` is set, depending on the style. */
   get customId() {
     return 'custom_id' in this['~data'] ? this['~data'].custom_id : undefined;
   }

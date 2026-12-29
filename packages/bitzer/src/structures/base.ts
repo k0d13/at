@@ -1,5 +1,6 @@
 import type { Client } from '#/client/client.js';
 
+/** Something Discord sends, wrapped with the client. */
 export abstract class Base<Data extends object> {
   readonly client: Client;
   readonly '~data': Data;
@@ -26,9 +27,12 @@ export abstract class Base<Data extends object> {
     return this.id;
   }
 
+  /** Whether this is the whole thing, rather than a partial. */
   complete(): boolean {
     return true;
   }
+
+  /** Whether this has less on it than the whole thing. */
   partial() {
     return !this.complete();
   }

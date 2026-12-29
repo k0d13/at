@@ -12,9 +12,11 @@ import { BaseSnowflake } from './base-snowflake.js';
 import type { Channel } from './channels/channel.js';
 
 export namespace PartialScheduledEvent {
+  /** The least that is known of an event: its id and its guild. */
   export type Data = Pick<ScheduledEvent.Data, 'id' | 'guild_id'> & Partial<ScheduledEvent.Data>;
 }
 
+/** A scheduled event that Discord may have sent only some of. */
 export class PartialScheduledEvent<
   Data extends PartialScheduledEvent.Data = PartialScheduledEvent.Data,
 > extends BaseSnowflake<Data> {
@@ -39,17 +41,27 @@ export class PartialScheduledEvent<
     return this instanceof ScheduledEvent;
   }
 
+  /** Fetch the whole event. */
   async fetch(): Promise<ScheduledEvent> {
     return this.guild.fetchScheduledEvent(this.id);
   }
 
-  // Up to 100 at a time, by user id
+  /**
+   * Fetch the users interested in the event, by user id.
+   *
+   * Discord gives at most 100 at a time.
+   */
   async fetchUsers(options: ScheduledEvent.UsersOptions = {}) {
     const interested = await this.client.api.guilds //
       .getScheduledEventUsers(this.guild.id, this.id, options);
     return new Collection(interested.map(({ user }) => [user.id, this.client.users['~add'](user)]));
   }
 
+  /**
+   * Change the event.
+   *
+   * @param reason Shown in the audit log
+   */
   async edit(options: ScheduledEvent.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildScheduledEventJSONBody>(options);
     const data = await this.client.api.guilds //
@@ -58,6 +70,7 @@ export class PartialScheduledEvent<
     return this;
   }
 
+  /** Delete the event. */
   async delete(reason?: string) {
     await this.client.api.guilds //
       .deleteScheduledEvent(this.guild.id, this.id, { reason });
@@ -65,12 +78,20 @@ export class PartialScheduledEvent<
 }
 
 export namespace ScheduledEvent {
+  /** Discord's scheduled event. */
   export type Data = APIGuildScheduledEventBase<GuildScheduledEventEntityType>;
+
+  /** A new scheduled event. */
   export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody>;
+
+  /** Which of the interested users to get. */
   export type UsersOptions = Omit<RESTGetAPIGuildScheduledEventUsersQuery, 'with_member'>;
+
+  /** What to change on a scheduled event. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildScheduledEventJSONBody>;
 }
 
+/** A scheduled event with everything Discord sends. */
 export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   get description() {
     return this['~data'].description ?? undefined;
@@ -85,6 +106,11 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
     return this['~data'].image ?? undefined;
   }
 
+  /**
+   * Get the URL of the cover image.
+   *
+   * @returns Undefined if it has none
+   */
   imageUrl(options?: BaseImageURLOptions) {
     const hash = this['~data'].image;
     return hash ? this.client.rest.cdn.guildScheduledEventCover(this.id, hash, options) : undefined;
@@ -106,7 +132,7 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
     return Payload.read(this['~data'].recurrence_rule);
   }
 
-  // Either somewhere else, or in a channel
+  /** Where it is, if it is somewhere else rather than in a channel. */
   get location() {
     return this['~data'].entity_metadata?.location;
   }

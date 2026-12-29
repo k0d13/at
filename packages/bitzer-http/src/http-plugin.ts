@@ -1,6 +1,6 @@
 import { type Client, type EventEmitter, Plugin } from 'bitzer';
 
-// Discord signs what it sends over HTTP, and checks that anything unsigned is turned away
+/** Receives what Discord signs and sends over HTTP, turning away anything it did not sign. */
 export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plugin<
   Events,
   'publicKey'

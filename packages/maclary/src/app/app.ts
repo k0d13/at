@@ -7,20 +7,24 @@ import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 
 export namespace App {
+  /** What `commands` takes: the class of a command or command group. */
   export type CommandType = new () => Registry.Runnable | CommandGroup;
 
+  /** What an app is made of. */
   export interface Options<Events extends readonly Event.Type[]> {
-    // One to share, or how to make one. Workers needs a new one for each request
+    /** A client to share, or how to make one. Workers needs a new one for each request */
     client: ClientFor<Events> | (() => ClientFor<Events>);
+    /** Every command and command group of the app */
     commands: readonly CommandType[];
+    /** Events to listen for */
     events?: Events;
-    // The first is the outermost, so it runs before the others and finishes after them
+    /** The first is the outermost, so it runs before the others and finishes after them */
     extensions?: readonly Extension[];
-    // Around every command and action, before any of their own
+    /** Run around every command and action, before any of their own */
     middlewares?: readonly Middleware.Type[];
   }
 
-  // A client with plugins for interactions and each event. As a method, on would allow one without
+  /** A client with plugins for interactions and each event. */
   export interface ClientFor<Events extends readonly Event.Type[]> extends Pick<
     Client,
     'plugins' | 'fetchApplication'
@@ -32,6 +36,21 @@ export namespace App {
   }
 }
 
+/**
+ * Runs the commands, actions and events of a bot on a Bitzer client.
+ *
+ * @example
+ * ```ts
+ * export default new App({
+ *   client: () =>
+ *     new Client({
+ *       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
+ *       plugins: [new Interactions()],
+ *     }),
+ *   commands: [Hug],
+ * });
+ * ```
+ */
 export class App<const Events extends readonly Event.Type[] = []> {
   readonly #types: readonly App.CommandType[];
   readonly #client: () => App.ClientFor<Events>;
@@ -54,30 +73,40 @@ export class App<const Events extends readonly Event.Type[] = []> {
     }
   }
 
+  /** Fetch the application of the bot. */
   async fetchApplication() {
     return this.#client().fetchApplication();
   }
 
-  // Every command as Discord is sent it, with what extensions add
+  /** Get every command as Discord is sent it, with what extensions add. */
   async describe(): Promise<Extension.Body[]> {
     return Promise.all(this.#types.map((type) => this.#runner.describe(() => new type().toJSON())));
   }
 
-  // Replaces every command the application has everywhere, or the ones it has in one guild
+  /** Replace every command the application has everywhere, or the ones it has in one guild. */
   async register(guild?: Guild.Resolvable) {
     const application = await this.fetchApplication();
     const manager = guild ? application.commandsIn(guild) : application.commands;
     await manager.set(await this.describe());
   }
 
-  // For plugins that keep a connection open, such as the gateway
+  /**
+   * Connect the plugins that keep a connection open, such as the gateway.
+   *
+   * @throws If the client has no such plugin
+   */
   async start() {
     const plugins = this.#client().plugins.filter((plugin) => plugin.connect);
     if (!plugins.length) throw new Error('The client has no plugin to connect, such as Gateway');
     await Promise.all(plugins.map((plugin) => plugin.connect?.()));
   }
 
-  // For plugins that get requests, such as Interactions
+  /**
+   * Answer a request with the plugin that takes it, such as `Interactions`.
+   *
+   * @returns A 400 response if the body is not a JSON object or no plugin takes it
+   * @throws If the client has no plugin for requests
+   */
   async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
     const { plugins } = this.#client();
     if (!plugins.some((plugin) => plugin.handle)) {
@@ -96,12 +125,12 @@ export class App<const Events extends readonly Event.Type[] = []> {
     return plugin?.handle?.(request, context) ?? new Response(null, { status: 400 });
   }
 
-  // As Workers calls it, so an app can be what a worker exports
+  /** `handle` as Workers calls it, so an app can be what a worker exports. */
   readonly fetch = (request: Request, _env: unknown, context: Plugin.RequestContext) => {
     return this.handle(request, context);
   };
 
-  // On a Node server
+  /** Serve `handle` on a Node server, resolving once it is listening. */
   async listen(port: number, host?: string) {
     // Imported this way, bundlers for other hosts do not go looking for it
     const { createServer } = process.getBuiltinModule('node:http');

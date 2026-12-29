@@ -4,7 +4,7 @@ import type { Extension } from '../extensions/extension.js';
 import type { Middleware } from '../middlewares/middleware.js';
 import type { Registry } from './registry.js';
 
-// Runs what was used, through every extension and its middlewares
+/** Runs what was used, through every extension and its middlewares. */
 export class Runner {
   readonly #registry: Registry;
   readonly #extensions: readonly Extension[];

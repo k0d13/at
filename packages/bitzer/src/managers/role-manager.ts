@@ -5,6 +5,7 @@ import type { Guild } from '#/structures/guild.js';
 import { type PartialRole, Role } from '#/structures/role.js';
 import { BaseManager } from './base-manager.js';
 
+/** The roles of a guild. */
 export class RoleManager extends BaseManager<Role, PartialRole> {
   readonly #guild: Guild;
 
@@ -20,7 +21,9 @@ export class RoleManager extends BaseManager<Role, PartialRole> {
     return new Role(this.client, data, this.#guild);
   }
 
+  /** Fetch a role. */
   fetch(resolvable: Role.Resolvable): Promise<Role>;
+  /** Fetch every role. */
   fetch(): Promise<Collection<Snowflake, Role>>;
   async fetch(resolvable?: Role.Resolvable) {
     const { guilds } = this.client.api;

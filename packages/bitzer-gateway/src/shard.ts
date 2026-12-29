@@ -31,7 +31,7 @@ export namespace Shard {
   }
 }
 
-// One connection to Discord, which it opens again whenever it drops
+/** One connection to Discord, which it opens again whenever it drops. */
 export class Shard {
   static readonly #refusals = new Set<number | undefined>([
     GatewayCloseCodes.AuthenticationFailed,

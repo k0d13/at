@@ -1,12 +1,14 @@
 import { PermissionFlagsBits } from 'discord-api-types/v10';
 import { BitField } from './bit-field.js';
 
+/** Permissions. With `Administrator`, `has` is true for all of them. */
 export class PermissionsBitField extends BitField<bigint> {
   // Administrators can do everything
   override has(...bits: BitField.Resolvable<bigint>[]) {
     return super.has(PermissionFlagsBits.Administrator) || super.has(...bits);
   }
 
+  /** Get which of these are not held, which is none for an administrator. */
   missing(...bits: BitField.Resolvable<bigint>[]) {
     return this.has(...bits)
       ? new PermissionsBitField()

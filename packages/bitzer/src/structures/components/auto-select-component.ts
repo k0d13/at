@@ -1,7 +1,7 @@
 import type { APIAutoPopulatedSelectMenuComponent } from 'discord-api-types/v10';
 import { SelectComponent } from './select-component.js';
 
-// Discord fills these in, so they only have what was picked to begin with
+/** A select menu that Discord fills in, so it only has what was picked to begin with. */
 export abstract class AutoSelectComponent<
   Data extends APIAutoPopulatedSelectMenuComponent = APIAutoPopulatedSelectMenuComponent,
 > extends SelectComponent<Data> {

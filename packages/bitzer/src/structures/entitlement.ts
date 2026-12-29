@@ -1,6 +1,7 @@
 import type { APIEntitlement } from 'discord-api-types/v10';
 import { BaseSnowflake } from './base-snowflake.js';
 
+/** What a user or guild has access to, from a product. */
 export class Entitlement extends BaseSnowflake<APIEntitlement> {
   get type() {
     return this['~data'].type;
@@ -40,6 +41,7 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return this.client.guilds['~get']({ id });
   }
 
+  /** Fetch the entitlement again. */
   async fetch() {
     const data = await this.client.api.monetization //
       .getEntitlement(this.applicationId, this.id);
@@ -47,12 +49,17 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return this;
   }
 
-  // Only for ones made with createTestEntitlement
+  /**
+   * Delete a test entitlement.
+   *
+   * Only for ones made with `createTestEntitlement`.
+   */
   async delete() {
     await this.client.api.monetization //
       .deleteTestEntitlement(this.applicationId, this.id);
   }
 
+  /** Mark a consumable as used up. */
   async consume() {
     await this.client.api.monetization //
       .consumeEntitlement(this.applicationId, this.id);

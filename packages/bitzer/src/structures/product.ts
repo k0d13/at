@@ -7,16 +7,21 @@ import { Subscription } from './subscription.js';
 import type { User } from './user.js';
 
 export namespace Product {
+  /** A product, or its id. */
   export type Resolvable = Snowflake | Product;
 
+  /** Which subscriptions to get. */
   export interface SubscriptionsOptions {
+    /** Only those before this subscription id */
     before?: Snowflake;
+    /** Only those after this subscription id */
     after?: Snowflake;
+    /** From 1 to 100, 50 by default */
     limit?: number;
   }
 }
 
-// Something an application sells, which Discord calls a SKU
+/** Something an application sells, which Discord calls a SKU. */
 export class Product extends BaseSnowflake<APISKU> {
   override toString() {
     return this.name;
@@ -38,12 +43,17 @@ export class Product extends BaseSnowflake<APISKU> {
     return new ProductFlagsBitField(this['~data'].flags);
   }
 
+  /** Fetch one subscription to this product. */
   async fetchSubscription(id: Snowflake) {
     const data = await this.client.api.monetization.getSKUSubscription(this.id, id);
     return new Subscription(this.client, data);
   }
 
-  // Up to 100 at a time. Discord only gives a bot one user's
+  /**
+   * Fetch a user's subscriptions to this product, by id.
+   *
+   * Discord only gives a bot those of one user at a time, up to 100 at once.
+   */
   async fetchSubscriptions(user: User.Resolvable, options: Product.SubscriptionsOptions = {}) {
     const subscriptions = await this.client.api.monetization.getSKUSubscriptions(this.id, {
       ...options,

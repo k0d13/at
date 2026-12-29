@@ -13,8 +13,11 @@ import { Base } from '#/structures/base.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
 
+/** The application's commands, either the global ones or those of one guild. Never cached. */
 export class ApplicationCommandManager extends BaseManager<ApplicationCommand, ApplicationCommand> {
   readonly #application: Application;
+
+  /** Undefined for global commands. */
   readonly guildId: Snowflake | undefined;
 
   constructor(application: Application, guildId?: Snowflake) {
@@ -30,7 +33,9 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     return new ApplicationCommand(this.client, data, this);
   }
 
+  /** Fetch a command. */
   fetch(resolvable: ApplicationCommand.Resolvable): Promise<ApplicationCommand>;
+  /** Fetch every command. */
   fetch(): Promise<Collection<Snowflake, ApplicationCommand>>;
   async fetch(resolvable?: ApplicationCommand.Resolvable) {
     const { guildId } = this;
@@ -52,7 +57,11 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     return this.#collect(commands);
   }
 
-  // Replaces a command of the same name and type, and leaves the rest alone
+  /**
+   * Create a command.
+   *
+   * Replaces a command of the same name and type, and leaves the rest alone.
+   */
   async create(options: ApplicationCommand.Options) {
     const { guildId } = this;
     const { id } = this.#application;
@@ -66,7 +75,11 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     return this['~add'](data);
   }
 
-  // Replaces every command, so any not given are deleted
+  /**
+   * Replace every command, so any not given are deleted.
+   *
+   * The global Entry Point command of an app with Activities is kept if none is given.
+   */
   async set(options: readonly ApplicationCommand.Options[]) {
     const { guildId } = this;
     const { id } = this.#application;
@@ -85,6 +98,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     return this.#collect(await applicationCommands.bulkOverwriteGlobalCommands(id, body));
   }
 
+  /** Change a command. */
   async edit(resolvable: ApplicationCommand.Resolvable, options: ApplicationCommand.EditOptions) {
     const { guildId } = this;
     const { id } = this.#application;
@@ -99,6 +113,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     return this['~add'](data);
   }
 
+  /** Delete a command. */
   async delete(resolvable: ApplicationCommand.Resolvable) {
     const { guildId } = this;
     const { id } = this.#application;

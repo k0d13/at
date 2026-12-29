@@ -2,6 +2,7 @@ import type { APIComponentInContainer, APIContainerComponent } from 'discord-api
 import { BaseComponent } from './base-component.js';
 import { Component } from './component.js';
 
+/** A box around other components, with an optional accent colour. */
 export class ContainerComponent extends BaseComponent<APIContainerComponent> {
   get components(): Component.Of<APIComponentInContainer>[] {
     return this['~data'].components.map((data) => Component.create(this.client, data));

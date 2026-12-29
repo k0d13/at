@@ -2,6 +2,7 @@ import type { CommandOptions, ModalInteraction } from 'bitzer';
 import { type ApplicationCommandOptionType, ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
+/** A file upload in a modal, giving the attachments uploaded. */
 export class FileField extends BaseField<
   ComponentType.FileUpload,
   BaseField.Data<ComponentType.FileUpload>

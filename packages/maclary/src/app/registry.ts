@@ -22,7 +22,7 @@ export namespace Registry {
   }
 }
 
-// Every command and action an app has, to find the one that was used
+/** Every command and action an app has, to find the one that was used. */
 export class Registry {
   readonly #commands = new Map<string, Registry.Handler>();
   readonly #actions = new Map<string, BaseAction>();

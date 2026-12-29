@@ -2,6 +2,11 @@ import type { ModalInteraction } from 'bitzer';
 import { ComponentType, TextInputStyle } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
+/**
+ * A text input in a modal, giving what was written, or `undefined` if nothing was.
+ *
+ * It is a single line unless `style` says otherwise.
+ */
 export class TextField<const IsRequired extends boolean = true> extends BaseField<
   ComponentType.TextInput,
   BaseField.TextData & { required?: IsRequired }

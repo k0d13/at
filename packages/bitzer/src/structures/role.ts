@@ -10,9 +10,11 @@ import { BaseSnowflake } from './base-snowflake.js';
 import type { Guild, PartialGuild } from './guild.js';
 
 export namespace PartialRole {
+  /** What Discord sends of a partial role. */
   export type Data = Pick<APIRole, 'id'> & Partial<APIRole>;
 }
 
+/** A role with only some of its data, which may be no more than its id. */
 export class PartialRole<
   Data extends PartialRole.Data = PartialRole.Data,
 > extends BaseSnowflake<Data> {
@@ -49,12 +51,13 @@ export class PartialRole<
     return this['~data'].icon;
   }
 
+  /** Get the URL of its icon, if it has one. */
   iconUrl(options?: BaseImageURLOptions) {
     const hash = this['~data'].icon;
     return hash ? this.client.rest.cdn.roleIcon(this.id, hash, options) : undefined;
   }
 
-  // What it has if its icon is a standard emoji
+  /** What it has if its icon is a standard emoji. */
   get unicodeEmoji(): Data['unicode_emoji'] {
     return this['~data'].unicode_emoji;
   }
@@ -74,11 +77,17 @@ export class PartialRole<
     return this instanceof Role;
   }
 
+  /** Fetch the whole role, fetching the guild first if it is partial. */
   async fetch(): Promise<Role> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
     return guild.roles.fetch(this.id);
   }
 
+  /**
+   * Change the role.
+   *
+   * @param reason Shown in the audit log
+   */
   async edit(options: Role.Options, reason?: string) {
     const data = await this.client.api.guilds //
       .editRole(this.guild.id, this.id, Role['~body'](options), { reason });
@@ -86,6 +95,7 @@ export class PartialRole<
     return this;
   }
 
+  /** Delete the role. */
   async delete(reason?: string) {
     await this.client.api.guilds.deleteRole(this.guild.id, this.id, { reason });
     if (this.guild.complete()) this.guild.roles['~remove'](this.id);
@@ -93,12 +103,16 @@ export class PartialRole<
 }
 
 export namespace Role {
+  /** A role, or its id. */
   export type Resolvable = Snowflake | PartialRole;
+
+  /** What a role can be given when creating or changing it. */
   export type Options = Payload.Body<Omit<RESTPatchAPIGuildRoleJSONBody, 'permissions'>> & {
     permissions?: BitField.Resolvable<bigint>;
   };
 }
 
+/** A role in a guild. */
 export class Role extends PartialRole<APIRole> {
   declare readonly guild: Guild;
 

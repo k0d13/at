@@ -1,4 +1,4 @@
-// Proves a request is from the relay, as only it and the bot have the secret
+/** Proves a request is from the relay, as only it and the bot have the secret. */
 export class Signer {
   readonly #secret: string;
   #key?: Promise<CryptoKey>;

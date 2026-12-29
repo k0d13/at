@@ -4,18 +4,39 @@ import { Extension } from 'maclary';
 import type { Catalogue, Scope } from 'saykit';
 
 export namespace SayKit {
+  /** What `SayKit` translates with. */
   export interface Options {
-    // Its first locale is the one commands are named in
+    /** Its first locale is the one commands are named in */
     catalogue: Catalogue;
-    // With an AsyncLocalStorage, or people using the bot at once would get each other's language
+    /**
+     * With an `AsyncLocalStorage`, or people using the bot at once would get each other's language
+     */
     scope: Scope;
   }
 }
 
+/**
+ * Registers commands in every language, and answers in that of whoever used them.
+ *
+ * @example
+ * ```ts
+ * class Hug extends Command {
+ *   name = say`hug`;
+ *   description = say`Hug someone`;
+ * }
+ *
+ * const app = new App({
+ *   client,
+ *   commands: [Hug],
+ *   extensions: [new SayKit({ catalogue, scope })],
+ * });
+ * ```
+ */
 export class SayKit extends Extension {
   readonly #catalogue: Catalogue;
   readonly #scope: Scope;
 
+  /** Also makes the first locale of `catalogue` the current one of `scope`. */
   constructor({ catalogue, scope }: SayKit.Options) {
     super();
     this.#catalogue = catalogue;

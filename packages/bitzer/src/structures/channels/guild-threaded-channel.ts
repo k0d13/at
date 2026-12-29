@@ -5,14 +5,18 @@ import { GuildChildChannel } from './guild-child-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
 
 export namespace GuildThreadedChannel {
+  /** Which archived threads to get. */
   export interface ArchivedThreadsOptions {
+    /** Get private threads instead of public ones */
     private?: boolean;
+    /** Only threads archived before this */
     before?: Date;
+    /** The most to get, up to 100 */
     limit?: number;
   }
 }
 
-// Any that can have threads in it
+/** Any channel that can have threads in it. */
 export abstract class GuildThreadedChannel<
   Type extends ChannelType = ChannelType,
 > extends GuildChildChannel<Type> {
@@ -20,7 +24,11 @@ export abstract class GuildThreadedChannel<
     return this['~data'].topic ?? undefined;
   }
 
-  // Up to 100 at a time, from the last archived
+  /**
+   * Fetch archived threads, by id, from the last archived.
+   *
+   * Discord gives at most 100 at a time.
+   */
   async fetchArchivedThreads({
     private: isPrivate,
     before,

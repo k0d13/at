@@ -2,18 +2,25 @@ import type { ChannelType } from 'discord-api-types/v10';
 import type { SoundboardSound } from '../soundboard-sound.js';
 import { GuildVoicedChannel } from './guild-voiced-channel.js';
 
+/** A voice channel in a guild. */
 export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice> {
-  // Both only from the gateway
+  /** Only from the gateway. */
   get status() {
     return this['~data'].status ?? undefined;
   }
 
+  /** Only from the gateway. */
   get voiceStartedAt() {
     const started = this['~data'].voice_start_time;
     return started ? new Date(started * 1000) : undefined;
   }
 
-  // The client has to be in here. One from another guild has to say which
+  /**
+   * Play a soundboard sound here.
+   *
+   * The client has to be in the channel. A sound from another guild has to be given as the object,
+   * which says which guild that is.
+   */
   async playSound(sound: SoundboardSound.Resolvable) {
     const isId = typeof sound === 'string';
     await this.client.api.channels.sendSoundboardSound(this.id, {

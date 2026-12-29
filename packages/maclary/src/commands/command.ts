@@ -7,16 +7,40 @@ import { BaseCommand } from './base-command.js';
 import type { BaseOption } from './options/base-option.js';
 
 export namespace Command {
-  // What run is given, for a command to say with its own class
+  /** What `run` is given, for a command to say with its own class. */
   export type Interaction<Self extends Command> = CommandInteraction & BaseCommand.Proof<Self>;
+
+  /** The options `run` is given, keyed like `options`. */
   export type Options<Self extends Command> = {
     [Key in keyof Self['options']]: BaseOption.Value<Self['options'][Key]>;
   };
 }
 
+/**
+ * A slash command.
+ *
+ * @example
+ * ```ts
+ * class Hug extends Command {
+ *   name = 'hug';
+ *   description = 'Hug someone';
+ *   override options = { who: new UserOption({ description: 'Who to hug', required: true }) };
+ *
+ *   async run(interaction: Command.Interaction<Hug>, { who }: Command.Options<Hug>) {
+ *     await interaction.reply(`Hugs ${who}`);
+ *   }
+ * }
+ * ```
+ */
 export abstract class Command extends BaseCommand {
   readonly type = ApplicationCommandType.ChatInput;
   abstract readonly description: string;
+
+  /**
+   * What can be filled in. Each key is what the option is called, unless it has a `name`.
+   *
+   * Required ones are registered first, as Discord needs.
+   */
   readonly options: Record<string, BaseOption> = {};
 
   toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody {
@@ -34,6 +58,7 @@ export abstract class Command extends BaseCommand {
     });
   }
 
+  /** Answer a use of the command, with what was filled in. */
   abstract run(interaction: CommandInteraction, options: Record<string, unknown>): unknown;
 
   async '~handle'(interaction: CommandInteraction) {
