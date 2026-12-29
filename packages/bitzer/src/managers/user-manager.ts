@@ -4,6 +4,7 @@ import { Base } from '#/structures/base.js';
 import { PartialUser, User } from '#/structures/user.js';
 import { BaseManager } from './base-manager.js';
 
+/** The users the client can reach. */
 export class UserManager extends BaseManager<User, PartialUser> {
   constructor(client: Client) {
     super(client, client['~limits'].users);
@@ -21,6 +22,7 @@ export class UserManager extends BaseManager<User, PartialUser> {
     return this.cache.get(data.id) ?? new PartialUser(this.client, data);
   }
 
+  /** Fetch a user. */
   async fetch(resolvable: User.Resolvable) {
     return this['~add'](await this.client.api.users.get(Base['~resolveId'](resolvable)));
   }

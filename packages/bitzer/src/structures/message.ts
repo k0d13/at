@@ -28,12 +28,15 @@ import { User } from './user.js';
 import { PartialWebhook } from './webhook.js';
 
 export namespace PartialMessage {
+  /** The least that is known of a message: its id and its channel. */
   export type Data = Pick<APIMessage, 'id' | 'channel_id'> & Partial<Message.Data>;
 }
 
+/** A message that Discord may have sent only some of. */
 export class PartialMessage<
   Data extends PartialMessage.Data = PartialMessage.Data,
 > extends BaseSnowflake<Data> {
+  /** The author as they were when it was sent. Undefined if Discord did not send one. */
   readonly author: User | undefined;
 
   constructor(client: Client, data: Data) {
@@ -97,7 +100,11 @@ export class PartialMessage<
     return this['~data'].mention_everyone;
   }
 
-  // The message this replies to or forwards. Discord sends all of it for some replies
+  /**
+   * The message this replies to or forwards.
+   *
+   * Discord sends all of it for some replies.
+   */
   get reference(): PartialMessage | undefined {
     const { referenced_message, message_reference, guild_id } = this['~data'];
     if (referenced_message) return new Message(this.client, { ...referenced_message, guild_id });
@@ -110,7 +117,11 @@ export class PartialMessage<
     });
   }
 
-  // Also set on replies to interactions, where it is the application's id
+  /**
+   * The webhook that sent it.
+   *
+   * Also set on replies to interactions, where its id is the application's.
+   */
   get webhook() {
     const id = this['~data'].webhook_id;
     return id ? new PartialWebhook(this.client, { id }) : undefined;
@@ -123,10 +134,12 @@ export class PartialMessage<
     return this['~data'].channel_id;
   }
 
-  // Discord leaves this out of most messages, so it is only there if where it came from knew
+  /** Discord leaves this out of most messages, so it is only there if where it came from knew. */
   get guildId(): Data['guild_id'] {
     return this['~data'].guild_id;
   }
+
+  /** The cached channel, or else one that only has what is known, which can still be sent to. */
   get channel(): Channel.Text | TextChannel<undefined> {
     return this.client.channels['~getText']({
       id: this.channelId,
@@ -145,7 +158,7 @@ export class PartialMessage<
     return edited ? new Date(edited) : undefined;
   }
 
-  // Undefined if there is no telling whether it is in a guild
+  /** Undefined if there is no telling whether it is in a guild. */
   get url() {
     const { guildId, type } = this.channel;
     const isDM = type === ChannelType.DM || type === ChannelType.GroupDM;
@@ -153,7 +166,7 @@ export class PartialMessage<
     return place && `https://discord.com/channels/${place}/${this.channelId}/${this.id}`;
   }
 
-  // The one with this custom id, such as a button, wherever in the message it is
+  /** Find the component with this custom id, such as a button, wherever in the message it is. */
   resolveComponent(customId: string) {
     return Component.resolve(this.components ?? [], customId);
   }
@@ -162,13 +175,18 @@ export class PartialMessage<
     return this instanceof Message;
   }
 
+  /** Fetch the whole message. */
   async fetch(): Promise<Message> {
     const data = await this.client.api.channels //
       .getMessage(this.channelId, this.id);
     return new Message(this.client, { ...data, guild_id: this.guildId });
   }
 
-  // Who reacted with an emoji, up to 100 at a time, by user id
+  /**
+   * Fetch who reacted with an emoji, by user id.
+   *
+   * Discord gives 25 unless `limit` says otherwise, and at most 100 at a time.
+   */
   async fetchReactionUsers(emoji: Emoji.Resolvable, options: Message.ReactionUsersOptions = {}) {
     const identifier = PartialEmoji['~resolveIdentifier'](emoji);
     const users = await this.client.api.channels //
@@ -176,6 +194,7 @@ export class PartialMessage<
     return new Collection(users.map((data) => [data.id, this.client.users['~add'](data)]));
   }
 
+  /** Reply to this message. */
   async reply(options: Message.Options) {
     const body = Message['~body']<CreateMessageOptions>(options);
     const data = await this.client.api.channels.createMessage(this.channelId, {
@@ -186,40 +205,52 @@ export class PartialMessage<
     return new Message(this.client, { ...data, guild_id: this.guildId });
   }
 
+  /** Edit the message, returning it as a new object. */
   async edit(options: Message.EditOptions): Promise<Message> {
     const data = await this.client.api.channels //
       .editMessage(this.channelId, this.id, Message['~body'](options));
     return new Message(this.client, { ...data, guild_id: this.guildId });
   }
 
+  /** Delete the message. */
   async delete() {
     await this.client.api.channels.deleteMessage(this.channelId, this.id);
   }
+
+  /** Pin the message in its channel. */
   async pin() {
     await this.client.api.channels.pinMessage(this.channelId, this.id);
   }
+
+  /** Unpin the message. */
   async unpin() {
     await this.client.api.channels.unpinMessage(this.channelId, this.id);
   }
 
-  // From an announcement channel, to every channel that follows it
+  /** Publish a message in an announcement channel to every channel that follows it. */
   async publish() {
     await this.client.api.channels.crosspostMessage(this.channelId, this.id);
   }
 
+  /**
+   * Start a thread from this message.
+   *
+   * @param reason Shown in the audit log
+   */
   async startThread(options: Message.ThreadOptions, reason?: string): Promise<ThreadChannel> {
     const data = await this.client.api.channels //
       .createThread(this.channelId, Payload.write(options), this.id, { reason });
     return this.client.channels['~add'](data) as ThreadChannel;
   }
 
+  /** React to the message as the client. */
   async react(emoji: Emoji.Resolvable) {
     const identifier = PartialEmoji['~resolveIdentifier'](emoji);
     await this.client.api.channels //
       .addMessageReaction(this.channelId, this.id, identifier);
   }
 
-  // The client's own, unless given a user
+  /** Remove the client's own reaction, or a user's if given one. */
   async removeReaction(emoji: Emoji.Resolvable, user?: User.Resolvable) {
     const { channels } = this.client.api;
     const identifier = PartialEmoji['~resolveIdentifier'](emoji);
@@ -231,7 +262,7 @@ export class PartialMessage<
     }
   }
 
-  // Everyone's, of one emoji or of them all
+  /** Remove everyone's reactions, of one emoji or of them all. */
   async clearReactions(emoji?: Emoji.Resolvable) {
     const { channels } = this.client.api;
     if (!emoji) return channels.deleteAllMessageReactions(this.channelId, this.id);
@@ -242,22 +273,34 @@ export class PartialMessage<
 }
 
 export namespace Message {
+  /** Discord's message, with the guild it is in if known. */
   export type Data = APIMessage & { guild_id?: Snowflake };
+
+  /** A message, or its id. */
   export type Resolvable = Snowflake | PartialMessage;
 
-  // Just a string for just content
+  /** The body of a message, or just a string for just its content. */
   export type With<Body> =
     | string
     | (Payload.Body<Omit<Body, 'flags' | 'files'>> & {
         flags?: BitField.Resolvable<MessageFlags>;
         files?: RawFile[];
       });
+
+  /** What to send in a new message. */
   export type Options = With<CreateMessageOptions>;
+
+  /** What to change on a message. */
   export type EditOptions = With<EditMessageOptions>;
+
+  /** Which of the users who reacted to get. */
   export type ReactionUsersOptions = RESTGetAPIChannelMessageReactionUsersQuery;
+
+  /** How to set up a thread started from a message. */
   export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;
 }
 
+/** A message with everything Discord sends. */
 export class Message extends PartialMessage<Message.Data> {
   declare readonly author: User;
 

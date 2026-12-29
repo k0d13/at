@@ -14,11 +14,13 @@ import { Base } from './base.js';
 import type { PartialGuild } from './guild.js';
 
 export namespace PartialEmoji {
+  /** Discord's emoji, which may be a standard one with no id. */
   export type Data = APIEmoji;
 }
 
+/** A standard or custom emoji, which may only be known from where it was used. */
 export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> extends Base<Data> {
-  // Unknown where the emoji was only used, as it can be from anywhere
+  /** Unknown where the emoji was only used, as it can be from anywhere. */
   readonly owner: PartialGuild | Application | undefined;
 
   constructor(client: Client, data: Data, owner?: PartialGuild | Application) {
@@ -26,7 +28,7 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     this.owner = owner;
   }
 
-  // A standard emoji has no id, only the character itself
+  /** A standard emoji has no id, so this is the character itself. */
   get id(): string {
     return this['~data'].id ?? this['~data'].name ?? '';
   }
@@ -41,7 +43,7 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     return this['~data'].id !== null;
   }
 
-  // Null if it is custom and has since been deleted
+  /** Null if it is custom and has since been deleted. */
   get name(): Data['name'] {
     return this['~data'].name;
   }
@@ -49,13 +51,17 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     return this['~data'].animated ?? false;
   }
 
-  // Standard emojis have none, as they are only text
+  /**
+   * Get the URL of its image.
+   *
+   * @returns Undefined for a standard emoji, which is only text
+   */
   imageUrl(options?: EmojiURLOptions) {
     if (!this.custom) return undefined;
     return this.client.rest.cdn.emoji(this.id, options ?? { animated: this.animated });
   }
 
-  // How Discord wants it for reactions
+  /** How Discord wants it for reactions. */
   get identifier() {
     return this.custom ? `${this.name ?? '_'}:${this.id}` : this.id;
   }
@@ -64,6 +70,11 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     return this instanceof Emoji;
   }
 
+  /**
+   * Fetch the whole emoji from its guild or application.
+   *
+   * @throws If its owner is not known
+   */
   async fetch(): Promise<Emoji> {
     if (!this.owner) throw new Error('Only an emoji with a known owner can be fetched');
     return this.owner.fetchEmoji(this.id);
@@ -75,14 +86,23 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
 }
 
 export namespace Emoji {
+  /** Discord's custom emoji, which always has an id and a name. */
   export type Data = APIEmoji & { id: Snowflake; name: string };
+
+  /** An emoji, or the string Discord takes for it in reactions. */
   export type Resolvable = string | PartialEmoji;
-  // The image is a data URI, such as data:image/png;base64,...
+
+  /** A new guild emoji. The image is a data URI, such as `data:image/png;base64,...` */
   export type Options = Payload.Body<RESTPostAPIGuildEmojiJSONBody>;
+
+  /** A new application emoji. */
   export type ApplicationOptions = Payload.Body<RESTPostAPIApplicationEmojiJSONBody>;
+
+  /** What to change on an emoji. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildEmojiJSONBody>;
 }
 
+/** A custom emoji that belongs to a guild or an application. */
 export class Emoji extends PartialEmoji<Emoji.Data> {
   declare readonly owner: PartialGuild | Application;
 
@@ -115,7 +135,12 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
     return this;
   }
 
-  // An application's emojis have no roles or audit log
+  /**
+   * Change the emoji.
+   * An application's emojis have no roles or audit log.
+   *
+   * @param reason Shown in the audit log
+   */
   async edit(options: Emoji.EditOptions, reason?: string) {
     const { api } = this.client;
     const body = Payload.write<RESTPatchAPIGuildEmojiJSONBody>(options);
@@ -127,6 +152,7 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
     return this;
   }
 
+  /** Delete the emoji. */
   async delete(reason?: string) {
     const { api } = this.client;
     if (this.owner instanceof Application) {

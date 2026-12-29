@@ -9,9 +9,11 @@ import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 
 export namespace PartialSoundboardSound {
+  /** The least that is known of a sound: its id. */
   export type Data = Pick<APISoundboardSound, 'sound_id'> & Partial<APISoundboardSound>;
 }
 
+/** A soundboard sound that Discord may have sent only some of. */
 export class PartialSoundboardSound<
   Data extends PartialSoundboardSound.Data = PartialSoundboardSound.Data,
 > extends Base<Data> {
@@ -37,7 +39,7 @@ export class PartialSoundboardSound<
     return id || name ? new PartialEmoji(this.client, { id, name }) : undefined;
   }
 
-  // Only one of the sounds everyone has comes without
+  /** Undefined for a standard sound, one of those everyone has. */
   get guild() {
     const id = this['~data'].guild_id;
     if (!id) return undefined;
@@ -48,10 +50,21 @@ export class PartialSoundboardSound<
     return this instanceof SoundboardSound;
   }
 
+  /**
+   * Fetch the whole sound from its guild.
+   *
+   * @throws If it has no guild, as a standard sound does not
+   */
   async fetch(): Promise<SoundboardSound> {
     return this['~requireGuild']().fetchSoundboardSound(this.id);
   }
 
+  /**
+   * Change the sound.
+   *
+   * @param reason Shown in the audit log
+   * @throws If it has no guild, as a standard sound does not
+   */
   async edit(options: SoundboardSound.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildSoundboardSoundJSONBody>(options);
     const data = await this.client.api.guilds //
@@ -60,6 +73,11 @@ export class PartialSoundboardSound<
     return this;
   }
 
+  /**
+   * Delete the sound.
+   *
+   * @throws If it has no guild, as a standard sound does not
+   */
   async delete(reason?: string) {
     await this.client.api.guilds //
       .deleteSoundboardSound(this['~requireGuild']().id, this.id, { reason });
@@ -72,14 +90,19 @@ export class PartialSoundboardSound<
 }
 
 export namespace SoundboardSound {
+  /** A sound, or its id. */
   export type Resolvable = Snowflake | PartialSoundboardSound;
-  // The sound is a data URI, such as data:audio/ogg;base64,...
+
+  /** A new guild sound. The sound is a data URI, such as `data:audio/ogg;base64,...` */
   export type Options = Payload.Body<RESTPostAPIGuildSoundboardSoundJSONBody>;
+
+  /** What to change on a sound. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildSoundboardSoundJSONBody>;
 }
 
+/** A soundboard sound with everything Discord sends. */
 export class SoundboardSound extends PartialSoundboardSound<APISoundboardSound> {
-  // Not while the guild has fewer boosts than it needs
+  /** False while it cannot be used, such as when the guild has lost boosts. */
   get available() {
     return this['~data'].available;
   }

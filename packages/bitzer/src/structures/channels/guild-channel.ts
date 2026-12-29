@@ -8,15 +8,19 @@ import type { PartialUser } from '../user.js';
 import { BaseChannel } from './base-channel.js';
 
 export namespace GuildChannel {
+  /** Who a permission overwrite is for. */
   export type PermissionTarget = PartialRole | PartialGuildMember | PartialUser;
 
+  /** What to set in a permission overwrite. */
   export interface PermissionOptions {
+    /** Permissions to allow */
     allow?: BitField.Resolvable<bigint>;
+    /** Permissions to deny */
     deny?: BitField.Resolvable<bigint>;
   }
 }
 
-// Any in a guild but threads, which go by the channel they are in
+/** Any channel in a guild but threads, which go by the channel they are in. */
 export abstract class GuildChannel<
   Type extends ChannelType = ChannelType,
 > extends BaseChannel<Type> {
@@ -24,7 +28,7 @@ export abstract class GuildChannel<
     return this['~data'].position;
   }
 
-  // What roles and members can do here, where it differs from the rest of the guild
+  /** What roles and members can do here, where it differs from the rest of the guild. */
   get permissionOverwrites() {
     return this['~data'].permission_overwrites?.map(({ id, type, allow, deny }) => ({
       id,
@@ -34,7 +38,13 @@ export abstract class GuildChannel<
     }));
   }
 
-  // Replaces what was set for them. Anything in neither list is as it is for the rest of the guild
+  /**
+   * Replace what was set for a role or member here.
+   *
+   * Anything in neither list is as it is for the rest of the guild.
+   *
+   * @param reason Shown in the audit log
+   */
   async setPermissions(
     target: GuildChannel.PermissionTarget,
     { allow = [], deny = [] }: GuildChannel.PermissionOptions,
@@ -50,6 +60,7 @@ export abstract class GuildChannel<
     await this.client.api.channels.editPermissionOverwrite(this.id, target.id, body, { reason });
   }
 
+  /** Remove the overwrite for a role or member. */
   async clearPermissions(target: Snowflake | GuildChannel.PermissionTarget, reason?: string) {
     const id = Base['~resolveId'](target);
     await this.client.api.channels.deletePermissionOverwrite(this.id, id, { reason });

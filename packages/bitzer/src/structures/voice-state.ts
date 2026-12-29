@@ -5,15 +5,17 @@ import { PartialGuildMember } from './guild-member.js';
 import { PartialUser } from './user.js';
 
 export namespace VoiceState {
+  /** What Discord sends of a voice state, with its guild's id. */
   export type Data = APIVoiceState & { guild_id: Snowflake };
 }
 
+/** A user's connection to voice in a guild. */
 export class VoiceState extends Base<VoiceState.Data> {
   get id() {
     return this['~data'].user_id;
   }
 
-  // None once they have left
+  /** Undefined once they have left. */
   get channel() {
     const id = this['~data'].channel_id;
     if (!id) return undefined;
@@ -44,10 +46,12 @@ export class VoiceState extends Base<VoiceState.Data> {
     return this['~data'].session_id;
   }
 
-  // By themselves, or by the server
+  /** Muted by themselves or by the server. */
   get muted() {
     return this['~data'].self_mute || this['~data'].mute;
   }
+
+  /** Deafened by themselves or by the server. */
   get deafened() {
     return this['~data'].self_deaf || this['~data'].deaf;
   }
@@ -64,7 +68,7 @@ export class VoiceState extends Base<VoiceState.Data> {
     return this['~data'].self_video;
   }
 
-  // In the audience of a stage
+  /** In the audience of a stage. */
   get suppressed() {
     return this['~data'].suppress;
   }
@@ -74,6 +78,7 @@ export class VoiceState extends Base<VoiceState.Data> {
     return requested ? new Date(requested) : undefined;
   }
 
+  /** Fetch the voice state as it is now. */
   async fetch() {
     const data = await this.client.api.voice //
       .getUserVoiceState(this.guild.id, this.id);
@@ -81,12 +86,17 @@ export class VoiceState extends Base<VoiceState.Data> {
     return this;
   }
 
+  /**
+   * Move them to another voice channel.
+   *
+   * @param reason Shown in the audit log
+   */
   async move(channel: Channel.Resolvable, reason?: string) {
     const id = Base['~resolveId'](channel);
     await this.member.edit({ channelId: id }, reason);
   }
 
-  // In a stage channel, moves them to the audience, or lets them speak
+  /** In a stage channel, move them to the audience, or let them speak. */
   async setSuppressed(suppressed: boolean, reason?: string) {
     await this.client.api.voice.editUserVoiceState(
       this.guild.id,
@@ -96,6 +106,7 @@ export class VoiceState extends Base<VoiceState.Data> {
     );
   }
 
+  /** Disconnect them from voice. */
   async disconnect(reason?: string) {
     await this.member.edit({ channelId: null }, reason);
   }

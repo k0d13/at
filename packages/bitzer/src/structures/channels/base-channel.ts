@@ -6,8 +6,11 @@ import { BaseSnowflake } from '../base-snowflake.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import type { Channel } from './channel.js';
 
-// What every kind has, and all there is when only an id is known. One Discord sent only some of,
-// such as with an interaction, is not complete
+/**
+ * What every kind of channel has, and all there is when only an id is known.
+ *
+ * One Discord sent only some of, such as with an interaction, is not complete.
+ */
 export class BaseChannel<
   Type extends ChannelType | undefined = ChannelType | undefined,
 > extends BaseSnowflake<Channel.PartialData> {
@@ -25,7 +28,8 @@ export class BaseChannel<
   get type() {
     return this['~data'].type as Type;
   }
-  // Not for a DM
+
+  /** Undefined in a DM. */
   get name() {
     return this['~data'].name ?? undefined;
   }
@@ -43,16 +47,28 @@ export class BaseChannel<
     return this['~isComplete'] && this.type !== undefined;
   }
 
+  /**
+   * Fetch the channel from Discord.
+   *
+   * @returns A new object if this was not complete or its type has changed
+   */
   async fetch(): Promise<Channel.Of<Type>> {
     return this['~refresh'](await this.client.api.channels.get(this.id));
   }
 
+  /**
+   * Change the channel.
+   *
+   * @param reason Shown in the audit log
+   * @returns A new object if this was not complete or its type has changed
+   */
   async edit(options: Channel.EditOptions, reason?: string): Promise<Channel.Of<Type>> {
     const data = await this.client.api.channels //
       .edit(this.id, Payload.write(options), { reason });
     return this['~refresh'](data);
   }
 
+  /** Delete the channel, and remove it from the cache. */
   async delete(reason?: string) {
     await this.client.api.channels.delete(this.id, { reason });
     this.client.channels['~remove'](this.id);

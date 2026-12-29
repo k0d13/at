@@ -14,10 +14,13 @@ import type { Interaction } from './interaction.js';
 import type { ModalInteraction } from './modal-interaction.js';
 import type { RepliableInteraction } from './repliable-interaction.js';
 
+/** What every kind of interaction has. */
 export abstract class BaseInteraction<
   Data extends Interaction.Data = Interaction.Data,
 > extends BaseSnowflake<Data> {
   readonly user: User;
+
+  /** Undefined outside a guild, and partial unless cached. */
   readonly guild: Guild | PartialGuild | undefined;
   readonly member: GuildMember | PartialGuildMember | undefined;
   readonly #responded = Promise.withResolvers<void>();
@@ -56,7 +59,7 @@ export abstract class BaseInteraction<
     return this['~data'].context;
   }
 
-  // Where it was used, so somewhere with messages
+  /** Where it was used, so somewhere with messages. */
   get channel() {
     const data = this['~data'].channel;
     if (!data) return undefined;
@@ -67,31 +70,44 @@ export abstract class BaseInteraction<
   get entitlements() {
     return this['~data'].entitlements.map((data) => new Entitlement(this.client, data));
   }
+
+  /** What the client can do in the channel it was used in. */
   get appPermissions() {
     return new PermissionsBitField(BigInt(this['~data'].app_permissions));
   }
 
+  /** Undefined outside a guild. */
   get memberPermissions() {
     const permissions = this['~data'].member?.permissions;
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
+  /** Check whether this is a slash, user or message command. */
   isCommand(): this is CommandInteraction {
     return this.type === InteractionType.ApplicationCommand;
   }
+
+  /** Check whether this is a command option being typed. */
   isAutocomplete(): this is AutocompleteInteraction {
     return this.type === InteractionType.ApplicationCommandAutocomplete;
   }
+
+  /** Check whether this is from a button, select menu or other component. */
   isComponent(): this is ComponentInteraction {
     return this.type === InteractionType.MessageComponent;
   }
+
+  /** Check whether this is a submitted modal. */
   isModal(): this is ModalInteraction {
     return this.type === InteractionType.ModalSubmit;
   }
+
+  /** Check whether this can be replied to, as all but autocomplete can. */
   isRepliable(): this is RepliableInteraction {
     return !this.isAutocomplete();
   }
 
+  /** Whether a first response has been sent, or is being sent. */
   get responded() {
     return this.#response !== undefined;
   }

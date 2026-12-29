@@ -24,11 +24,11 @@ import type { GuildVoicedChannel } from './guild-voiced-channel.js';
 import type { TextChannel } from './text-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
 
-// Any kind there is, which checking the type narrows down
+/** Any kind of channel there is, which checking the type narrows down. */
 export type Channel = Channel.Types[keyof Channel.Types];
 
 export namespace Channel {
-  // Every kind of channel in one, as Discord does: which fields are there depends on the type
+  /** Every kind of channel in one, as Discord does: which fields are there depends on the type. */
   export interface Data {
     id: Snowflake;
     type: ChannelType;
@@ -52,10 +52,17 @@ export namespace Channel {
     applied_tags?: Snowflake[];
     recipients?: APIUser[];
   }
+
+  /** The least that is known of a channel: its id. */
   export type PartialData = Pick<Data, 'id'> & Partial<Data>;
+
+  /** A channel, or its id. */
   export type Resolvable = Snowflake | BaseChannel;
+
+  /** What to change on a channel. */
   export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody>;
 
+  /** The class for each channel type. */
   export interface Types {
     [ChannelType.GuildText]: GuildTextChannel;
     [ChannelType.DM]: DMChannel;
@@ -71,12 +78,18 @@ export namespace Channel {
     [ChannelType.GuildMedia]: GuildMediaChannel;
   }
 
-  // The class for a type, or any if it is not known
+  /** The class for a type, or any channel if it is not known. */
   export type Of<Type> = Type extends keyof Types ? Types[Type] : Channel;
 
+  /** Any channel with messages. */
   export type Text = Extract<Channel, TextChannel>;
-  // Not threads
+
+  /** Any channel in a guild but threads. */
   export type Guild = Extract<Channel, GuildChannel>;
+
+  /** Any channel that can be joined. */
   export type Voice = Extract<Channel, GuildVoicedChannel>;
+
+  /** Any channel that can have threads in it. */
   export type Threaded = Extract<Channel, GuildThreadedChannel>;
 }

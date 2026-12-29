@@ -10,37 +10,58 @@ import { handlers } from './handlers.js';
 import { Shard } from './shard.js';
 
 export namespace Gateway {
+  /** The events the gateway adds to a client. */
   export type Events = {
     [Name in keyof RawEvents]: Name extends keyof typeof handlers
       ? ReturnType<(typeof handlers)[Name]>
       : [data: Payload.Read<RawEvents[Name]>];
   } & {
-    // From a listener that threw, or the connection. Without a listener for it, these are thrown
+    /**
+     * From a listener that threw, or the connection. Without a listener for it, these are thrown
+     */
     error: [error: unknown];
   };
 
+  /** Passes an event on as Discord sent it. */
   export type Forward = (event: keyof RawEvents, data: unknown) => Promise<void>;
 
-  // Somewhere that outlasts the process, such as Redis, or the storage of a Durable Object
+  /** Somewhere that outlasts the process, such as Redis, or the storage of a Durable Object. */
   export interface Store {
     get(key: string): Promise<unknown>;
     put(key: string, value: unknown): Promise<unknown>;
     delete(key: string): Promise<unknown>;
   }
 
+  /** How to connect to the gateway. */
   export interface Options {
+    /** Which events Discord should send */
     intents: GatewayIntentBits | 0;
-    // With one, a restarted bot carries on from where it was, and gets the events it missed
+    /** With one, a restarted bot carries on from where it was, and gets the events it missed */
     store?: Store;
   }
 
-  // What it keeps in the store
+  /** What the gateway keeps in the store. */
   export interface Saved {
+    /** The intents the sessions began with */
     intents: number;
+    /** One for each shard, in order */
     sessions: (Shard.Session | undefined)[];
   }
 }
 
+/**
+ * Receives events over a WebSocket, with as many shards as Discord suggests.
+ *
+ * @example
+ * ```ts
+ * const client = new Client({
+ *   env: { token: process.env.DISCORD_TOKEN },
+ *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+ * });
+ *
+ * await client.plugin(Gateway).connect();
+ * ```
+ */
 export class Gateway extends Plugin<Gateway.Events, 'token'> {
   readonly #options: Gateway.Options;
   readonly #loading = new Set<string>();
@@ -57,6 +78,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#options = options;
   }
 
+  /** Attach to a client, which calls this as it is made. */
   setup(client: Client<[Gateway]>) {
     this.#client = client;
   }
@@ -76,7 +98,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = true;
   }
 
-  // With a store, connecting again later still carries on from here
+  /** Disconnect. With a `store`, connecting again later still carries on from here. */
   async destroy() {
     await this.#starting?.catch(() => {});
     clearInterval(this.#saving);

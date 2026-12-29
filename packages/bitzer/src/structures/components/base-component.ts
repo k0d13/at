@@ -3,7 +3,11 @@ import type { Client } from '#/client/client.js';
 import { PartialEmoji } from '../emoji.js';
 import type { Component } from './component.js';
 
-// Also what a type of component that Bitzer does not know yet is given as
+/**
+ * What every component has.
+ *
+ * Also what a type of component that Bitzer does not know yet is given as.
+ */
 export class BaseComponent<Data extends Component.Data = Component.Data> {
   readonly client: Client;
   readonly '~data': Data;
@@ -22,7 +26,7 @@ export class BaseComponent<Data extends Component.Data = Component.Data> {
     return this['~data'].type;
   }
 
-  // Its place in the message, unlike the custom id of ones that can be used
+  /** Its place in the message, unlike the custom id of ones that can be used. */
   get id() {
     return this['~data'].id;
   }

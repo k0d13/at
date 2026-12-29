@@ -6,13 +6,16 @@ import { Resolved } from './resolved.js';
 import { UpdatableInteraction } from './updatable-interaction.js';
 
 export namespace ModalInteraction {
+  /** What one field of a modal was filled in with. */
   export type Value = string | number | boolean | string[] | null;
 }
 
+/** A modal being submitted. */
 export class ModalInteraction extends UpdatableInteraction<APIModalSubmitInteraction> {
-  // What was filled in, by custom id. Ids can be looked up in resolved
+  /** What was filled in, by custom id. Ids can be looked up in `resolved`. */
   readonly fields = new Collection<string, ModalInteraction.Value>();
-  // The message whose component opened this, if one did. Only then can it be updated
+
+  /** The message whose component opened this, if one did. Only then can it be updated. */
   readonly message: Message | undefined;
 
   constructor(client: Client, data: APIModalSubmitInteraction) {

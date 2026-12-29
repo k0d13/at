@@ -3,23 +3,27 @@ export namespace Payload {
     ? `${First}${Capitalize<CamelKey<Rest>>}`
     : Key;
 
-  // Something of Discord's, with its names in camel case
+  /** Something of Discord's, with its names in camel case. */
   export type Read<Value> = Value extends readonly (infer Item)[]
     ? Read<Item>[]
     : Value extends object
       ? { [Key in keyof Value as CamelKey<Key>]: Read<Value[Key]> }
       : Value;
 
-  // The same for sending, where anything inside can also be a builder
+  /** The same for sending, where anything inside can also be a builder. */
   export type Body<Value> = Value extends readonly (infer Item)[]
     ? readonly Write<Item>[]
     : Value extends object
       ? { [Key in keyof Value as CamelKey<Key>]: Write<Value[Key]> }
       : Value;
+
+  /** A `Body`, or a builder of it. */
   export type Write<Value> = Body<Value> | { toJSON(): Extract<Value, object> };
 }
 
+/** Converts between Discord's names and camel case. */
 export class Payload extends null {
+  /** Copy something from Discord with its names in camel case. */
   static read<Value>(value: Value): Payload.Read<Value>;
   static read(value: unknown): unknown {
     if (Array.isArray(value)) return value.map((item) => this.read(item));
@@ -33,6 +37,12 @@ export class Payload extends null {
     );
   }
 
+  /**
+   * Copy something to send, with Discord's names.
+   *
+   * Builders are turned to JSON and bigints to strings. Keys with a hyphen, such as `en-GB`, are
+   * kept.
+   */
   static write<Value>(value: Payload.Write<Value>): Value;
   static write(value: unknown): unknown {
     if (typeof value === 'bigint') return value.toString();

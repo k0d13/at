@@ -5,14 +5,30 @@ import { handlers } from '#/handlers.js';
 import { Signer } from './signer.js';
 
 export namespace RelayedEvents {
+  /** The gateway's events, without `error`. */
   export type Events = Omit<Gateway.Events, 'error'>;
 }
 
-// Listeners get the same as they would from the gateway
+/**
+ * Receives the events a `Relay` sends. Listeners get the same as they would from the gateway.
+ *
+ * @example
+ * ```ts
+ * const client = new Client({
+ *   env: { token: env.DISCORD_TOKEN, relaySecret: env.RELAY_SECRET },
+ *   plugins: [new RelayedEvents()],
+ * });
+ *
+ * client.on('guildMemberAdd', (member) => console.log(`${member.user} joined`));
+ *
+ * return client.plugin(RelayedEvents).handle(request, ctx);
+ * ```
+ */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
   #client?: Client<[RelayedEvents]>;
   #signer?: Signer;
 
+  /** Attach to a client, which calls this as it is made. */
   setup(client: Client<[RelayedEvents]>) {
     this.#client = client;
   }

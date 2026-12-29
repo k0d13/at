@@ -19,12 +19,14 @@ import { TextDisplayComponent } from './text-display-component.js';
 import { ThumbnailComponent } from './thumbnail-component.js';
 import { UserSelectComponent } from './user-select-component.js';
 
-// Any kind there is, which checking the type narrows down
+/** Any kind of component, which checking the type narrows down. */
 export type Component = Component.Types[keyof Component.Types];
 
 export namespace Component {
+  /** Any message component as Discord sends it. */
   export type Data = APIMessageComponent;
 
+  /** The class for each type of component. */
   export interface Types {
     [ComponentType.ActionRow]: ActionRowComponent;
     [ComponentType.Button]: ButtonComponent;
@@ -45,12 +47,17 @@ export namespace Component {
     [ComponentType.MenuActionItem]: MenuActionItemComponent;
   }
 
-  // The class for some of Discord's data, or each class if it could be several
+  /** The class for some of Discord's data, or each class if it could be several. */
   export type Of<Raw extends APIMessageComponent> = Types[Raw['type']];
 
-  // Ones a user can use, so an interaction can be for
+  /** The components with a custom id, which an interaction can be for. */
   export type Interactive = Of<Extract<APIMessageComponent, { custom_id: string }>>;
 
+  /**
+   * Make the class for a component as Discord sent it.
+   *
+   * A type Bitzer does not know is given as a `BaseComponent`.
+   */
   export function create<Raw extends APIMessageComponent>(client: Client, data: Raw): Of<Raw>;
   export function create(client: Client, data: APIMessageComponent): Component {
     switch (data.type) {
@@ -94,7 +101,7 @@ export namespace Component {
     }
   }
 
-  // However deep it is
+  /** Find the component with this custom id, however deep it is. */
   export function resolve(
     components: readonly Component[],
     customId: string,

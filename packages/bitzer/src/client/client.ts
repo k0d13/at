@@ -20,33 +20,70 @@ import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
 
 export namespace Client {
+  /** The env variables a client with these plugins needs. */
   export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<Plugins>;
 
-  // The most of each to keep, and none unless asked. Roles, members and voice states are per guild
+  /**
+   * The most of each to keep in the cache. Nothing is cached unless asked.
+   *
+   * Roles, members and voice states are kept per guild, on the guild, so they need `guilds` too.
+   */
   export interface CacheLimits {
+    /** The most guilds to keep */
     guilds?: number;
+    /** The most channels to keep */
     channels?: number;
+    /** The most roles to keep in each guild */
     roles?: number;
+    /** The most members to keep in each guild */
     members?: number;
+    /** The most voice states to keep in each guild */
     voiceStates?: number;
+    /** The most users to keep */
     users?: number;
   }
 
+  /** Which of the client's guilds to fetch. */
   export type GuildsOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
+
+  /** What to change about the client's own user. */
   export type EditMeOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody>;
 
+  /** What a client is made with. */
   export interface Options<Plugins extends readonly Plugin<any, any>[] = []> {
+    /** The token, and whatever else the plugins need */
     env: Env.Variables<EnvOf<Plugins>>;
+    /** Where events come from, and other additions to the client */
     plugins?: Plugins;
+    /** What to keep between events, which is nothing without it */
     cache?: CacheLimits;
   }
 }
 
+/**
+ * The connection to Discord's REST API, which gets events from its plugins.
+ *
+ * @example
+ * ```ts
+ * const client = new Client({
+ *   env: { token: process.env.DISCORD_TOKEN },
+ *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+ * });
+ *
+ * client.on('messageCreate', (message) => {
+ *   console.log(`${message.author.displayName}: ${message.content}`);
+ * });
+ *
+ * await client.plugin(Gateway).connect();
+ * ```
+ */
 export class Client<const Plugins extends readonly Plugin<any, any>[] = []> extends EventEmitter<
   Plugin.EventsOf<Plugins>
 > {
   readonly env: Env<Client.EnvOf<Plugins>>;
   readonly rest: REST;
+
+  /** For what Bitzer does not cover. It takes Discord's own names. */
   readonly api: API;
   readonly guilds: GuildManager;
   readonly channels: ChannelManager;
@@ -55,6 +92,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   readonly '~limits': Client.CacheLimits;
   #requests = 0;
 
+  /** @throws If `env.token` is missing, or a plugin cannot be set up. */
   constructor(options: Client.Options<Plugins>) {
     super();
     this.env = new Env(options.env);
@@ -77,42 +115,60 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     for (const plugin of this.plugins) plugin.setup(this);
   }
 
-  // By its class, so plugins can be made in the options and still be reached
+  /**
+   * Get the plugin of this class, so one made in the options can still be reached.
+   *
+   * @throws If the client has none
+   */
   plugin<Kind extends Plugins[number]>(type: new (...args: any[]) => Kind): Kind {
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
     if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
     return plugin as Kind;
   }
 
+  /** Fetch the client's application. */
   async fetchApplication() {
     return new Application(this, await this.api.applications.getCurrent());
   }
-  // The client's own user
+
+  /** Fetch the client's own user. */
   async fetchMe() {
     return this.users['~add'](await this.api.users.getCurrent());
   }
-  // Images are data URIs, such as data:image/png;base64,...
+
+  /** Edit the client's own user. Images are data URIs, such as `data:image/png;base64,...`. */
   async editMe(options: Client.EditMeOptions) {
     const body = Payload.write<RESTPatchAPICurrentUserJSONBody>(options);
     return this.users['~add'](await this.api.users.edit(body));
   }
-  // The ones it is in, up to 200 at a time, by id
+
+  /** Fetch the guilds the client is in, up to 200 at a time, by id. */
   async fetchGuilds(options: Client.GuildsOptions = {}) {
     const guilds = await this.api.users.getGuilds(options);
     return new Collection(guilds.map((data) => [data.id, this.guilds['~get'](data)]));
   }
+
+  /** Fetch an invite by its code, with member counts. */
   async fetchInvite(code: string) {
     return new Invite(this, await this.api.invites.get(code, { with_counts: true }));
   }
+
+  /** Fetch a sticker by its id. */
   async fetchSticker(id: Snowflake) {
     return new Sticker(this, await this.api.stickers.get(id));
   }
-  // The ones everyone has
+
+  /** Fetch the soundboard sounds everyone has, by id. */
   async fetchSoundboardSounds() {
     const sounds = await this.api.soundboardSounds.getSoundboardDefaultSounds();
     return new Collection(sounds.map((data) => [data.sound_id, new SoundboardSound(this, data)]));
   }
-  // With its token, this works for any webhook. Without, the client needs to manage it
+
+  /**
+   * Fetch a webhook.
+   *
+   * With its token this works for any webhook. Without, the client needs permission to manage it.
+   */
   async fetchWebhook(id: Snowflake, token?: string) {
     return new Webhook(this, await this.api.webhooks.get(id, { token }));
   }

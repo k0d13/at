@@ -13,10 +13,15 @@ import type { Role } from './role.js';
 import { PartialUser, type User } from './user.js';
 
 export namespace PartialGuildMember {
-  // Discord often leaves the user out, but always says whose member it is elsewhere
+  /**
+   * What Discord sends of a partial member.
+   *
+   * Discord often leaves the user out, but always says whose member it is elsewhere.
+   */
   export type Data = Partial<Omit<APIGuildMember, 'user'>> & { user: PartialUser.Data };
 }
 
+/** A member of a guild with only some of their data. */
 export class PartialGuildMember<
   Data extends PartialGuildMember.Data = PartialGuildMember.Data,
 > extends Base<Data> {
@@ -46,7 +51,7 @@ export class PartialGuildMember<
     return this['~data'].avatar;
   }
 
-  // Only if they have one for this guild
+  /** Get the URL of their avatar for this guild, if they have one. */
   avatarUrl(options?: ImageURLOptions) {
     const hash = this['~data'].avatar;
     return hash
@@ -54,6 +59,7 @@ export class PartialGuildMember<
       : undefined;
   }
 
+  /** Get the URL of the avatar people see, falling back to that of the user. */
   displayAvatarUrl(options?: ImageURLOptions): string | undefined {
     return this.avatarUrl(options) ?? this.user.displayAvatarUrl(options);
   }
@@ -61,6 +67,7 @@ export class PartialGuildMember<
     return this['~data'].banner;
   }
 
+  /** Get the URL of their banner for this guild, if they have one. */
   bannerUrl(options?: ImageURLOptions) {
     const hash = this['~data'].banner;
     return hash
@@ -68,6 +75,7 @@ export class PartialGuildMember<
       : undefined;
   }
 
+  /** Undefined unless they are timed out now. */
   get timedOutUntil() {
     const until = this['~data'].communication_disabled_until;
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
@@ -87,7 +95,7 @@ export class PartialGuildMember<
     return since ? new Date(since) : undefined;
   }
 
-  // Has yet to pass the guild's membership screening
+  /** Has yet to pass the guild's membership screening. */
   get pending(): Data['pending'] {
     return this['~data'].pending;
   }
@@ -96,11 +104,17 @@ export class PartialGuildMember<
     return this instanceof GuildMember;
   }
 
+  /** Fetch the whole member, fetching the guild first if it is partial. */
   async fetch(): Promise<GuildMember> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
     return guild.members.fetch(this.id);
   }
 
+  /**
+   * Change the member.
+   *
+   * @param reason Shown in the audit log
+   */
   async edit(options: GuildMember.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .editMember(this.guild.id, this.id, Payload.write(options), { reason });
@@ -108,11 +122,12 @@ export class PartialGuildMember<
     return this;
   }
 
-  // Up to 28 days away, or null to end one early
+  /** Time the member out until up to 28 days away, or end one early with null. */
   async timeout(until: Date | null, reason?: string) {
     return this.edit({ communicationDisabledUntil: until?.toISOString() ?? null }, reason);
   }
 
+  /** Give the member a role. */
   async addRole(role: Role.Resolvable, reason?: string) {
     const id = Base['~resolveId'](role);
     await this.client.api.guilds //
@@ -121,6 +136,7 @@ export class PartialGuildMember<
     if (roles && !roles.includes(id)) this['~patch']({ roles: [...roles, id] } as Partial<Data>);
   }
 
+  /** Take a role from the member. */
   async removeRole(role: Role.Resolvable, reason?: string) {
     const id = Base['~resolveId'](role);
     await this.client.api.guilds //
@@ -129,21 +145,27 @@ export class PartialGuildMember<
     if (roles) this['~patch']({ roles } as Partial<Data>);
   }
 
+  /** Remove the member from the guild. */
   async kick(reason?: string) {
     await this.client.api.guilds.removeMember(this.guild.id, this.id, { reason });
     if (this.guild.complete()) this.guild.members['~remove'](this.id);
   }
 
+  /** Ban the member from the guild. */
   async ban(options?: Guild.BanOptions, reason?: string) {
     await this.guild.ban(this.id, options, reason);
   }
 }
 
 export namespace GuildMember {
+  /** A member, or their user's id. */
   export type Resolvable = Snowflake | PartialGuildMember;
+
+  /** What can be changed about a member. */
   export type EditOptions = Payload.Write<RESTPatchAPIGuildMemberJSONBody>;
 }
 
+/** A user as a member of a guild. */
 export class GuildMember extends PartialGuildMember<APIGuildMember> {
   declare readonly guild: Guild;
   declare readonly user: User;

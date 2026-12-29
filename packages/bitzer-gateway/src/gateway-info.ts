@@ -1,7 +1,7 @@
 import type { Client } from 'bitzer';
 import type { APIGatewayBotInfo } from 'discord-api-types/v10';
 
-// What Discord says about connecting, and its limits on new sessions
+/** What Discord says about connecting, and its limits on new sessions. */
 export class GatewayInfo {
   readonly #client: Client;
   #info: APIGatewayBotInfo | undefined;

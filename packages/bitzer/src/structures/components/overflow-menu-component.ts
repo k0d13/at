@@ -3,6 +3,7 @@ import { BaseComponent } from './base-component.js';
 import type { Component } from './component.js';
 import { MenuActionItemComponent } from './menu-action-item-component.js';
 
+/** A menu of actions, in groups. */
 export class OverflowMenuComponent extends BaseComponent<APIOverflowMenuComponent> {
   get groups() {
     return this['~data'].groups.map(({ label, components }) => ({

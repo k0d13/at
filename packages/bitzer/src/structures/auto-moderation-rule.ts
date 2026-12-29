@@ -7,10 +7,14 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace AutoModerationRule {
+  /** What a new rule is made from. */
   export type Options = Payload.Body<RESTPostAPIAutoModerationRuleJSONBody>;
+
+  /** What can be changed about a rule. */
   export type EditOptions = Payload.Body<RESTPatchAPIAutoModerationRuleJSONBody>;
 }
 
+/** A rule that Discord moderates a guild with. */
 export class AutoModerationRule extends BaseSnowflake<APIAutoModerationRule> {
   override toString() {
     return this.name;
@@ -26,13 +30,15 @@ export class AutoModerationRule extends BaseSnowflake<APIAutoModerationRule> {
     return this['~data'].event_type;
   }
 
-  // What sets it off, and what it does then
+  /** What sets it off. */
   get triggerType() {
     return this['~data'].trigger_type;
   }
   get trigger() {
     return Payload.read(this['~data'].trigger_metadata);
   }
+
+  /** What it does when set off. */
   get actions() {
     return Payload.read(this['~data'].actions);
   }
@@ -51,6 +57,7 @@ export class AutoModerationRule extends BaseSnowflake<APIAutoModerationRule> {
     return this.client.users['~get']({ id: this['~data'].creator_id });
   }
 
+  /** Fetch the rule again. */
   async fetch() {
     const data = await this.client.api.guilds //
       .getAutoModerationRule(this.guild.id, this.id);
@@ -58,6 +65,11 @@ export class AutoModerationRule extends BaseSnowflake<APIAutoModerationRule> {
     return this;
   }
 
+  /**
+   * Change the rule.
+   *
+   * @param reason Shown in the audit log
+   */
   async edit(options: AutoModerationRule.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIAutoModerationRuleJSONBody>(options);
     const data = await this.client.api.guilds //
@@ -66,6 +78,7 @@ export class AutoModerationRule extends BaseSnowflake<APIAutoModerationRule> {
     return this;
   }
 
+  /** Delete the rule. */
   async delete(reason?: string) {
     await this.client.api.guilds //
       .deleteAutoModerationRule(this.guild.id, this.id, { reason });

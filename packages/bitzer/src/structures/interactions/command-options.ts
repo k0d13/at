@@ -11,7 +11,7 @@ import type { User } from '../user.js';
 import type { Resolved } from './resolved.js';
 
 export namespace CommandOptions {
-  // What each type of option gives
+  /** What each type of option gives. */
   export interface Types {
     [ApplicationCommandOptionType.String]: string;
     [ApplicationCommandOptionType.Integer]: number;
@@ -25,6 +25,7 @@ export namespace CommandOptions {
   }
 }
 
+/** The options of a slash command, taken from inside its subcommand if it has one. */
 export class CommandOptions {
   readonly group: string | undefined;
   readonly subcommand: string | undefined;
@@ -48,16 +49,26 @@ export class CommandOptions {
     this.#resolved = resolved;
   }
 
-  // The option being typed, when autocompleting
+  /** The option being typed, when autocompleting. */
   get focused() {
     return this['~data'].find((option) => 'focused' in option && option.focused);
   }
 
+  /**
+   * Get an option by name.
+   *
+   * @throws If it was not given, or is of another type
+   */
   get<Type extends keyof CommandOptions.Types>(
     name: string,
     type: Type,
     required: true,
   ): CommandOptions.Types[Type];
+  /**
+   * Get an option by name. Undefined if it was not given.
+   *
+   * @throws If it is of another type
+   */
   get<Type extends keyof CommandOptions.Types>(
     name: string,
     type: Type,
@@ -95,6 +106,11 @@ export class CommandOptions {
     }
   }
 
+  /**
+   * Get the member picked for a user option.
+   *
+   * Undefined if the option was not given or Discord sent no member, such as outside a guild.
+   */
   member(name: string) {
     const option = this['~data'].find((option) => option.name === name);
     return option && this.#resolved.member(String(option.value));

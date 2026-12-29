@@ -7,9 +7,29 @@ import {
 import { HttpPlugin } from '#/http-plugin.js';
 
 export namespace Interactions {
+  /** The event this adds to a client. */
   export type Events = { interactionCreate: [interaction: Interaction] };
 }
 
+/**
+ * Receives interactions over HTTP.
+ *
+ * A listener has to respond, or handling the request throws.
+ *
+ * @example
+ * ```ts
+ * const client = new Client({
+ *   env: { token: env.DISCORD_TOKEN, publicKey: env.DISCORD_PUBLIC_KEY },
+ *   plugins: [new Interactions()],
+ * });
+ *
+ * client.on('interactionCreate', async (interaction) => {
+ *   if (interaction.isCommand()) await interaction.reply(`Hi ${interaction.user}`);
+ * });
+ *
+ * return client.plugin(Interactions).handle(request, ctx);
+ * ```
+ */
 export class Interactions extends HttpPlugin<Interactions.Events> {
   override accepts(data: object) {
     return 'token' in data;

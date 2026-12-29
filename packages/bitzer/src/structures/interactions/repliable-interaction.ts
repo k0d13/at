@@ -11,18 +11,27 @@ import { BaseInteraction } from './base-interaction.js';
 import type { Interaction } from './interaction.js';
 
 export namespace RepliableInteraction {
+  /** A first reply, or just its content. */
   export type ReplyOptions = Message.With<Omit<CreateInteractionResponseOptions, 'with_response'>>;
+
+  /** A message after the first reply, or just its content. */
   export type FollowUpOptions = Message.With<CreateInteractionFollowUpResponseOptions>;
+
+  /** What to change about a reply, or just its new content. */
   export type EditOptions = Message.With<EditInteractionResponseOptions>;
 
+  /** How to defer a reply. */
   export interface DeferOptions {
+    /** Such as `Ephemeral`, for only the user to see the reply */
     flags?: BitField.Resolvable<MessageFlags>;
   }
 }
 
+/** An interaction that can be replied to. */
 export abstract class RepliableInteraction<
   Data extends Interaction.Data = Interaction.Data,
 > extends BaseInteraction<Data> {
+  /** Reply with a message, as the first response. */
   async reply(options: RepliableInteraction.ReplyOptions) {
     const result = await this['~respond'](() =>
       this.client.api.interactions //
@@ -38,6 +47,7 @@ export abstract class RepliableInteraction<
     });
   }
 
+  /** Show a loading state now, and send the reply later with `editReply`. */
   async deferReply({ flags = [] }: RepliableInteraction.DeferOptions = {}) {
     await this['~respond'](() =>
       this.client.api.interactions //
@@ -45,23 +55,26 @@ export abstract class RepliableInteraction<
     );
   }
 
-  // These are of the first reply, unless given the id of a follow up
+  /** Fetch the first reply. */
   async fetchReply() {
     const data = await this.client.api.interactions //
       .getOriginalReply(this.applicationId, this.token);
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
   }
 
+  /** Edit the first reply, or the follow up with this id. */
   async editReply(options: RepliableInteraction.EditOptions, id?: Snowflake) {
     const data = await this.client.api.interactions //
       .editReply(this.applicationId, this.token, Message['~body'](options), id);
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
   }
 
+  /** Delete the first reply, or the follow up with this id. */
   async deleteReply(id?: Snowflake) {
     await this.client.api.interactions.deleteReply(this.applicationId, this.token, id);
   }
 
+  /** Send another message after the first response. */
   async followUp(options: RepliableInteraction.FollowUpOptions) {
     const data = await this.client.api.interactions //
       .followUp(this.applicationId, this.token, Message['~body'](options));

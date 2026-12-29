@@ -6,13 +6,19 @@ import type { PartialGuild } from './guild.js';
 import type { PartialUser } from './user.js';
 
 export namespace AuditLogEntry {
-  // Discord sends who did it apart from the entry, and only when fetching
+  /**
+   * What Discord sends of an audit log entry, with the user who did it.
+   *
+   * Discord sends who did it apart from the entry, and only when fetching.
+   */
   export type Data = APIAuditLogEntry & { user?: APIUser };
 }
 
+/** One action in a guild's audit log. */
 export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
   readonly guild: PartialGuild;
-  // Who did it, if that is known
+
+  /** Who did it, if that is known. */
   readonly user: PartialUser | undefined;
 
   constructor(client: Client, data: AuditLogEntry.Data, guild: PartialGuild) {
@@ -26,7 +32,8 @@ export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
   get type() {
     return this['~data'].action_type;
   }
-  // What this is the id of depends on the type
+
+  /** What this is the id of depends on the type. */
   get targetId() {
     return this['~data'].target_id ?? undefined;
   }
@@ -34,7 +41,7 @@ export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
     return this['~data'].reason;
   }
 
-  // Each has the name Discord gives what changed, such as rate_limit_per_user
+  /** Each has the name Discord gives what changed, such as `rate_limit_per_user`. */
   get changes() {
     return Payload.read(this['~data'].changes ?? []);
   }

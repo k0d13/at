@@ -2,6 +2,7 @@ import type { ModalInteraction, User } from 'bitzer';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
+/** A menu of users in a modal, giving the users picked. */
 export class UserSelectField extends BaseField<
   ComponentType.UserSelect,
   BaseField.Data<ComponentType.UserSelect>

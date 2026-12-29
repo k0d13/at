@@ -7,14 +7,27 @@ import { BaseCommand } from './base-command.js';
 import type { Command } from './command.js';
 
 export namespace CommandGroup {
+  /** What a group can hold: the class of a command or of another group. */
   export type Child = new () => Command | CommandGroup;
 }
 
-// Its middlewares run before those of the command inside that was used
+/**
+ * A slash command made of subcommands. Its middlewares run before those of the one that was used.
+ *
+ * @example
+ * ```ts
+ * class Tag extends CommandGroup {
+ *   name = 'tag';
+ *   description = 'Manage tags';
+ *   commands = [TagShow, TagCreate];
+ * }
+ * ```
+ */
 export abstract class CommandGroup extends BaseCommand {
   readonly type = ApplicationCommandType.ChatInput;
   abstract readonly description: string;
-  // These can be groups too, but only one deep
+
+  /** The subcommands. These can be groups too, but only one deep. */
   abstract readonly commands: readonly CommandGroup.Child[];
 
   toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody {

@@ -2,6 +2,7 @@ import { Collection, type ReadonlyCollection } from '@discordjs/collection';
 import type { Client } from '#/client/client.js';
 import type { Base } from '#/structures/base.js';
 
+/** Gets one kind of structure, and keeps those the cache has room for. */
 export abstract class BaseManager<
   Complete extends Incomplete & Base<Data>,
   Incomplete extends Base<any>,
@@ -18,6 +19,11 @@ export abstract class BaseManager<
     this.#limit = limit;
   }
 
+  /**
+   * Empty unless the client's `cache` option gives a limit.
+   *
+   * Past the limit, the one Discord sent longest ago is dropped.
+   */
   get cache(): ReadonlyCollection<string, Complete> {
     return this.#cache;
   }

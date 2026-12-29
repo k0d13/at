@@ -2,6 +2,7 @@ import type { APIActionRowComponent, APIComponentInMessageActionRow } from 'disc
 import { BaseComponent } from './base-component.js';
 import { Component } from './component.js';
 
+/** A row of buttons, or a select menu. */
 export class ActionRowComponent extends BaseComponent<
   APIActionRowComponent<APIComponentInMessageActionRow>
 > {

@@ -16,6 +16,7 @@ import { TextChannel } from '#/structures/channels/text-channel.js';
 import { ThreadChannel } from '#/structures/channels/thread-channel.js';
 import { BaseManager } from './base-manager.js';
 
+/** The channels the client can reach. */
 export class ChannelManager extends BaseManager<Channel, BaseChannel> {
   constructor(client: Client) {
     super(client, client['~limits'].channels);
@@ -82,6 +83,7 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
     return cached ?? new TextChannel<undefined>(this.client, data, false);
   }
 
+  /** Fetch a channel. */
   async fetch(resolvable: Channel.Resolvable) {
     return this['~add'](await this.client.api.channels.get(Base['~resolveId'](resolvable)));
   }

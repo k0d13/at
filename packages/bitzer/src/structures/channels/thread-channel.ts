@@ -8,8 +8,9 @@ import type { BaseChannel } from './base-channel.js';
 import type { Channel } from './channel.js';
 import { TextChannel } from './text-channel.js';
 
-// Posts in a forum are threads too
+/** A thread, including a post in a forum. */
 export class ThreadChannel extends TextChannel<ThreadChannelType> {
+  /** How many seconds a user has to wait between messages. */
   get slowmode() {
     return this['~data'].rate_limit_per_user;
   }
@@ -19,7 +20,8 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
   get ownerId() {
     return this['~data'].owner_id;
   }
-  // Of the tags its forum has
+
+  /** Of the tags its forum has. */
   get appliedTagIds() {
     return this['~data'].applied_tags;
   }
@@ -33,6 +35,7 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     return this.client.channels['~get']<Channel.Threaded>({ id, guild_id });
   }
 
+  /** Fetch who is in the thread, by user id. */
   async fetchMembers(): Promise<Collection<Snowflake, ThreadMember>> {
     const members = (await this.client.api.threads.getAllMembers(this.id)) as ThreadMember.Data[];
     return new Collection(
@@ -40,16 +43,22 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     );
   }
 
+  /** Add the client to the thread. */
   async join() {
     await this.client.api.threads.join(this.id);
   }
+
+  /** Remove the client from the thread. */
   async leave() {
     await this.client.api.threads.leave(this.id);
   }
 
+  /** Add a user to the thread. */
   async addMember(user: User.Resolvable) {
     await this.client.api.threads.addMember(this.id, Base['~resolveId'](user));
   }
+
+  /** Remove a user from the thread. */
   async removeMember(user: User.Resolvable) {
     await this.client.api.threads.removeMember(this.id, Base['~resolveId'](user));
   }

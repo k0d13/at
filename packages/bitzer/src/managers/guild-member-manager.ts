@@ -6,11 +6,14 @@ import type { Guild } from '#/structures/guild.js';
 import { BaseManager } from './base-manager.js';
 
 export namespace GuildMemberManager {
+  /** How many members to get. */
   export interface FetchOptions {
+    /** At most this many */
     limit?: number;
   }
 }
 
+/** The members of a guild. */
 export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMember> {
   readonly #guild: Guild;
 
@@ -26,7 +29,9 @@ export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMem
     return new GuildMember(this.client, data, this.#guild);
   }
 
+  /** Fetch a member. */
   fetch(resolvable: GuildMember.Resolvable): Promise<GuildMember>;
+  /** Fetch many members. Without a `limit`, that is every one, in pages of 1000. */
   fetch(options?: GuildMemberManager.FetchOptions): Promise<Collection<Snowflake, GuildMember>>;
   async fetch(target: GuildMember.Resolvable | GuildMemberManager.FetchOptions = {}) {
     if (typeof target === 'string' || target instanceof PartialGuildMember) {
@@ -37,7 +42,11 @@ export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMem
     return this.#fetchMany(target);
   }
 
-  // By the start of a username or nickname, up to 1000
+  /**
+   * Find members by the start of a username or nickname.
+   *
+   * Gets one unless given a `limit`, which can be up to 1000.
+   */
   async search(query: string, { limit }: GuildMemberManager.FetchOptions = {}) {
     const members = await this.client.api.guilds //
       .searchForMembers(this.#guild.id, { query, limit });

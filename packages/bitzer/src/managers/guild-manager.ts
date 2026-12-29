@@ -3,6 +3,7 @@ import { Base } from '#/structures/base.js';
 import { Guild, PartialGuild } from '#/structures/guild.js';
 import { BaseManager } from './base-manager.js';
 
+/** The guilds the client can reach. */
 export class GuildManager extends BaseManager<Guild, PartialGuild> {
   constructor(client: Client) {
     super(client, client['~limits'].guilds);
@@ -27,6 +28,7 @@ export class GuildManager extends BaseManager<Guild, PartialGuild> {
     return this.cache.get(data.id) ?? new PartialGuild(this.client, data);
   }
 
+  /** Fetch a guild. */
   async fetch(resolvable: Guild.Resolvable) {
     return this['~add'](await this.client.api.guilds.get(Base['~resolveId'](resolvable)));
   }

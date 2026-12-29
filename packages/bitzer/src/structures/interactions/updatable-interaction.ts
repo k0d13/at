@@ -6,7 +6,7 @@ import type {
 import { Message } from '../message.js';
 import { RepliableInteraction } from './repliable-interaction.js';
 
-// Any that can come from a message, and change it
+/** An interaction that can come from a message, and change it. */
 export abstract class UpdatableInteraction<
   Data extends APIMessageComponentInteraction | APIModalSubmitInteraction =
     | APIMessageComponentInteraction
@@ -16,6 +16,7 @@ export abstract class UpdatableInteraction<
     return this['~data'].data.custom_id;
   }
 
+  /** Edit the message it came from, as the first response. */
   async update(options: RepliableInteraction.EditOptions) {
     const result = await this['~respond'](() =>
       this.client.api.interactions //
@@ -31,6 +32,7 @@ export abstract class UpdatableInteraction<
     });
   }
 
+  /** Acknowledge without a loading state, to edit the message later with `editReply`. */
   async deferUpdate() {
     await this['~respond'](() =>
       this.client.api.interactions.deferMessageUpdate(this.id, this.token),
