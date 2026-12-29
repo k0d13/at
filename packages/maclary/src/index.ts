@@ -3,6 +3,7 @@ export * from './actions/button.js';
 export * from './actions/choice.js';
 export * from './actions/field.js';
 export * from './actions/modal.js';
+export * from './actions/overflow-item.js';
 export * from './actions/select-menu.js';
 export * from './app/app.js';
 export * from './commands/base-command.js';

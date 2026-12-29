@@ -10,7 +10,7 @@ Maclary runs on a Bitzer client, and Bitzer works just as well without it. Neith
 They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 > [!WARNING]
-> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, modals, middlewares, events and extensions.
+> Both are early. Bitzer covers guilds, channels, members, roles, users, messages, emojis, stickers, polls, invites, webhooks, bans, scheduled events, voice states, entitlements, interactions and application commands, and only some of each. Maclary covers slash, user and message commands, autocomplete, buttons, select menus, overflow menus, modals, middlewares, events and extensions.
 
 | Package                                        | What it does                                                         |
 | ---------------------------------------------- | -------------------------------------------------------------------- |
@@ -313,9 +313,33 @@ maclary deploy src/app.ts --dry-run    # Only show what would change
 
 This replaces the commands already there. `await app.register()` does the same from code, for a bot that would rather do it as it starts.
 
-The state of a button, select menu or modal is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
+The state of a button, select menu, overflow item or modal is kept in its custom id, so nothing has to be stored between a message and a click. It has room for 100 characters, and is not secret.
 
-Buttons and select menus can also go inside builders from `@discordjs/builders`. For `addComponents`, which only takes builders, wrap one first, such as `new ButtonBuilder(HugBack.with({ from }))`:
+The items of an overflow menu are actions too. Discord has these in preview, so your bot may not be able to send them yet:
+
+```ts
+class Delete extends OverflowItem {
+  id = 'delete';
+  label = 'Delete';
+  override style = MenuActionItemStyle.Danger;
+  override state = { note: String };
+
+  async run(interaction: OverflowItem.Interaction<Delete>, { note }: OverflowItem.State<Delete>) {
+    await interaction.reply(`Deleted ${note}`);
+  }
+}
+
+const menu = {
+  type: ComponentType.OverflowMenu,
+  groups: [{ label: 'Note', components: [Edit.with({ note }), Delete.with({ note })] }],
+} as const;
+await interaction.reply({
+  components: [{ type: ComponentType.ActionRow, components: [menu] }],
+  flags: MessageFlags.IsComponentsV2,
+});
+```
+
+Buttons, select menus and overflow items can also go inside builders from `@discordjs/builders`. For `addComponents`, which only takes builders, wrap one first, such as `new ButtonBuilder(HugBack.with({ from }))`:
 
 ```ts
 const card = new ContainerBuilder()
