@@ -13,6 +13,12 @@ const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
 
 `banMany` takes many at once, and says which could not be banned.
 
+<WithEveryone title="Keep commands to moderators with @everyone">
+
+A [middleware](/everyone/permissions) checks what someone can do before your command runs, and you say what they are told if they cannot.
+
+</WithEveryone>
+
 ## Raids
 
 Stop invites, and direct messages between members, for up to 24 hours:

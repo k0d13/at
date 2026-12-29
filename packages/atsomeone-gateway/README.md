@@ -76,7 +76,7 @@ The connection is from [`@discordjs/voice`](https://discordjs.guide/voice), whic
 
 ## Documentation
 
-- [The gateway](../../website/content/someone/gateway.mdx), with intents and carrying on after a restart
+- [Gateway](../../website/content/someone/gateway.mdx), with intents and carrying on after a restart
 - [Durable Objects](../../website/content/someone/durable-objects.mdx) and [relaying events](../../website/content/someone/relay.mdx)
 - [Voice](../../website/content/someone/voice.mdx), with playing and listening
 - [API reference](../../website/content/someone/api/gateway.mdx)

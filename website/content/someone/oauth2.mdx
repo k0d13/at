@@ -1,9 +1,9 @@
 ---
-title: Logging in
+title: OAuth2
 description: Have people log in with Discord, and act for them
 ---
 
-Some things need a user to agree first, such as [linked roles](/everyone/linked-roles). The `OAuth2` plugin sends people to Discord to log in, and gives you an event when they come back:
+Some things need a user to agree first, such as [linked roles](/someone/linked-roles). The `OAuth2` plugin sends people to Discord to log in, and gives you an event when they come back:
 
 ```ts
 import { OAuth2 } from '@atsomeone/http/oauth2';
@@ -36,6 +36,12 @@ People log in by opening the address you handle this at, and Discord sends them 
 
 They are sent on once every listener is done. If someone says no, there is no event.
 
+<WithEveryone title="Logging in fits right into an @everyone app">
+
+`Authorize` can be [a class](/everyone/events) like any other event, and people can log in at [the same address](/everyone/hosting#paths) as your commands.
+
+</WithEveryone>
+
 The address comes from the request. If there is a proxy in front of yours, it has to keep the host and path as they are, and send `X-Forwarded-Proto`.
 
 ## Acting for them later
@@ -55,41 +61,15 @@ if (authorization.expired) {
 
 `refresh()` throws if they have since removed your app, so that is when to forget them. The [`ApplicationDeauthorized`](/someone/webhook-events) webhook event says so too.
 
-| Method                                            | What it does                           |
-| ------------------------------------------------- | -------------------------------------- |
-| `fetchUser()`                                     | Fetches who it is for                  |
-| `setRoleConnection(connection)`                   | Says what they have, for a linked role |
-| `fetchRoleConnection()`, `deleteRoleConnection()` | Gets or deletes that                   |
-| `revoke()`                                        | Gives up the tokens                    |
+| Method                                            | What it does                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| `fetchUser()`                                     | Fetches who it is for                                           |
+| `setRoleConnection(connection)`                   | Says what they have, for a [linked role](/someone/linked-roles) |
+| `fetchRoleConnection()`, `deleteRoleConnection()` | Gets or deletes that                                            |
+| `revoke()`                                        | Gives up the tokens                                             |
 
 For anything else they agreed to, `authorization.api` is Discord's API as them, with its own names:
 
 ```ts
 const guilds = await authorization.api.users.getGuilds();
 ```
-
-## Linked roles
-
-With @everyone, [a class](/everyone/linked-roles) does this for you. Without, say what servers can ask for once, then what each person has:
-
-```ts
-import { ApplicationRoleConnectionMetadataType } from 'discord-api-types/v10';
-
-const application = await client.fetchApplication();
-await application.setRoleConnectionMetadata([
-  {
-    key: 'cookies',
-    name: 'Cookies',
-    description: 'Cookies baked, at least',
-    type: ApplicationRoleConnectionMetadataType.IntegerGreaterThanOrEqual,
-  },
-]);
-
-await authorization.setRoleConnection({
-  platformName: 'Biscuit Club',
-  platformUsername: 'biscuit',
-  metadata: { cookies: 12 },
-});
-```
-
-A value can be a number, a boolean, a `Date` or a string.

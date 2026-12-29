@@ -99,4 +99,4 @@ Each plugin takes requests at any address, so they can share one. To give one it
 
 ## Documentation
 
-[Interactions over HTTP](../../website/content/someone/http.mdx) · [Webhook events](../../website/content/someone/webhook-events.mdx) · [Logging in](../../website/content/someone/oauth2.mdx) · [API reference](../../website/content/someone/api/http.mdx) · [Example](../../examples/atsomeone-interactions)
+[HTTP interactions](../../website/content/someone/http.mdx) · [Webhook events](../../website/content/someone/webhook-events.mdx) · [OAuth2](../../website/content/someone/oauth2.mdx) · [Linked roles](../../website/content/someone/linked-roles.mdx) · [API reference](../../website/content/someone/api/http.mdx) · [Example](../../examples/atsomeone-interactions)

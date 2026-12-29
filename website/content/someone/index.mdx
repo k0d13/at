@@ -11,6 +11,12 @@ client.on(Interactions.Events.InteractionCreate, async (interaction) => {
 });
 ```
 
+<WithEveryone title="Making a bot with commands? Try @everyone">
+
+It runs on this same client, and makes each command, button and event a class. You write less, and nothing here goes to waste. [See what it does](/everyone), or [make a bot with it](/everyone/quickstart).
+
+</WithEveryone>
+
 - **Events from anywhere.** `client.on` is the same for events over HTTP, the gateway or a relay, so you can change how a bot is hosted and keep its listeners.
 - **Serverless first.** Discord can send commands and button clicks as requests, so a bot only has to run when someone uses it.
 - **Nothing kept unless you ask.** There is no cache until you [turn one on](/someone/caching), and you pick what goes in it.
@@ -29,9 +35,9 @@ client.on(Interactions.Events.InteractionCreate, async (interaction) => {
 
 In code it is `atsomeone`, as npm keeps `@` for scopes. You also need `discord-api-types`, for enums such as `ChannelType`, and an ES module project.
 
-## With lots of commands
+## When to use it
 
-@someone leaves how to organise a bot to you. That suits scripts, small bots and frameworks of your own. For a bot with more than a few commands, [@everyone](/everyone) makes each one a class, and runs on the same client.
+@someone leaves how to organise a bot to you. That suits scripts, small bots and frameworks of your own.
 
 ## Where to next?
 
@@ -41,7 +47,7 @@ In code it is `atsomeone`, as npm keeps `@` for scopes. You also need `discord-a
     href="/someone/quickstart"
     description="Make a bot that answers a command."
   />
-  <Card title="The client" href="/someone/client" description="Fetch things, and change them." />
+  <Card title="Client" href="/someone/client" description="Fetch things, and change them." />
   <Card
     title="Events"
     href="/someone/events"
@@ -51,5 +57,10 @@ In code it is `atsomeone`, as npm keeps `@` for scopes. You also need `discord-a
     title="Examples"
     href="/someone/examples"
     description="Bots to run, one for each way to host."
+  />
+  <Card
+    title="More with @everyone"
+    href="/everyone"
+    description="A class for each command, button and event."
   />
 </Cards>

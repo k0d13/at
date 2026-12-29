@@ -41,6 +41,12 @@ for (const component of message.components ?? []) {
 const button = message.resolveComponent('confirm'); // However deep it is
 ```
 
+<WithEveryone title="Buttons remember what they are for with @everyone">
+
+A [button or menu](/everyone/actions) is a class, with the code for when it is used. What it is about travels inside it, so there is nothing to store.
+
+</WithEveryone>
+
 ## Reading
 
 ```ts

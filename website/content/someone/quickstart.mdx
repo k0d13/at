@@ -5,6 +5,12 @@ description: Make a bot that answers a command, on Cloudflare Workers
 
 You will make a bot with a `/hug` command. It runs on your machine to start with, and can be deployed as it is.
 
+<WithEveryone title="There is an easier way, with @everyone">
+
+[Its quickstart](/everyone/quickstart) makes the same command as a class, adds a button, and registers it from that class.
+
+</WithEveryone>
+
 <Steps>
 
 <Step>
@@ -110,6 +116,8 @@ await application.commands.set([
 node --env-file=.env src/register.ts
 ```
 
+With @everyone, a command is one class, and [`ateveryone deploy`](/everyone/registering) tells Discord about it from that.
+
 </Step>
 
 <Step>
@@ -140,7 +148,7 @@ pnpm wrangler deploy
 
 <Cards>
   <Card
-    title="Answering interactions"
+    title="Interactions"
     href="/someone/interactions"
     description="Buttons, menus, modals and replies that take a while."
   />
@@ -148,5 +156,10 @@ pnpm wrangler deploy
     title="Events"
     href="/someone/events"
     description="Hear about messages, members and purchases too."
+  />
+  <Card
+    title="The same with @everyone"
+    href="/everyone/quickstart"
+    description="This bot again, with a class for its command and a button."
   />
 </Cards>

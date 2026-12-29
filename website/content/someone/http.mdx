@@ -1,5 +1,5 @@
 ---
-title: Interactions over HTTP
+title: HTTP interactions
 description: Get commands, buttons and modals as requests
 ---
 
@@ -46,3 +46,9 @@ On Cloudflare Workers, create the client inside `fetch` as above. Requests there
 | A server           | `{ waitUntil: (work) => work.catch(console.error) }` |
 
 A listener has to answer the interaction. If none does, `handle` throws.
+
+<WithEveryone title="Hosting is a line or two with @everyone">
+
+An app runs on Workers, Vercel, Bun, Deno and Node, and [each needs very little](/everyone/hosting). The rest of the bot stays the same.
+
+</WithEveryone>

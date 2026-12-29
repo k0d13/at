@@ -43,6 +43,12 @@ A cron trigger, such as every five minutes, starts it after you deploy and again
 - It cannot join [voice channels](/someone/voice), as Workers have no UDP.
 - An object has 128 MB of memory, so a bot in a lot of servers is better off on one of your own.
 
+<WithEveryone title="This works with @everyone too">
+
+Call [`app.start()`](/everyone/hosting#over-the-gateway) in place of `connect()`, and your commands and events run in there.
+
+</WithEveryone>
+
 ## Wrangler config
 
 ```jsonc title="wrangler.jsonc"

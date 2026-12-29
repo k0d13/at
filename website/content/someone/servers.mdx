@@ -29,6 +29,14 @@ await onboarding.edit({ defaultChannelIds: [rules.id, chat.id] });
 
 When editing onboarding, `prompts` replaces every prompt there is, so include the ones to keep.
 
+To greet each person as they join, listen for `Gateway.Events.GuildMemberAdd`.
+
+<WithEveryone title="Welcome messages are a few lines with @everyone">
+
+An [event](/everyone/events) is a class, and its docs start with one that welcomes people.
+
+</WithEveryone>
+
 ## Invites for certain people
 
 An invite can be for only some users:

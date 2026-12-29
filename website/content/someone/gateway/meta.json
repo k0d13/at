@@ -1,0 +1,4 @@
+{
+  "pagesIndex": "../gateway",
+  "pages": ["../durable-objects", "../relay", "../voice"]
+}

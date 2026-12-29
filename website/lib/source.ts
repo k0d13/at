@@ -4,6 +4,7 @@ import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { defineDocs } from 'fumadocs-mdx/macro';
+import { withMentions } from '@/components/mention';
 import { frameworks, type Name } from './frameworks';
 import { rehypeMentions } from './mentions';
 
@@ -24,7 +25,15 @@ const docs = defineDocs({
 export const source = loader({
   baseUrl: '/',
   source: docs.toFumadocsSource(),
-  plugins: [lucideIconsPlugin()],
+  plugins: [
+    lucideIconsPlugin(),
+    {
+      transformPageTree: {
+        // Shown on the links to the previous and next page
+        file: (node) => ({ ...node, description: withMentions(node.description) }),
+      },
+    },
+  ],
 });
 
 /** The pages of one framework, without the other's. */

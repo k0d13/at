@@ -1,0 +1,4 @@
+{
+  "pagesIndex": "../middlewares",
+  "pages": ["../permissions", "../cooldowns"]
+}

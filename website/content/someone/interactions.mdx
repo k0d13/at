@@ -1,5 +1,5 @@
 ---
-title: Answering interactions
+title: Interactions
 description: Answer commands, buttons, menus and modals
 ---
 
@@ -21,7 +21,11 @@ client.on(Interactions.Events.InteractionCreate, async (interaction) => {
 | `isModal()`        | Modals that were submitted           | `customId`, `fields`                                    |
 | `isAutocomplete()` | Someone typing an option             | `options.focused`, `respond()`                          |
 
-With more than a few to check for, [@everyone](/everyone) can do this part for you.
+<WithEveryone title="More than a few to check for? Let @everyone do it">
+
+Each [command](/everyone/commands), [button](/everyone/actions) and [modal](/everyone/modals) is a class, and the right one runs by itself.
+
+</WithEveryone>
 
 ## Answering
 
@@ -54,7 +58,7 @@ if (interaction.isAutocomplete()) {
 }
 ```
 
-Discord takes 25 at most. Someone can still send anything, so check the option when the command is used.
+Discord takes 25 at most. Someone can still send anything, so check the option when the command is used. With @everyone, this is [a function on the option](/everyone/commands#autocomplete).
 
 ## Registering commands
 
@@ -63,8 +67,8 @@ const application = await client.fetchApplication();
 await application.commands.set([new SlashCommandBuilder().setName('hi').setDescription('Say hi')]);
 ```
 
-`set` replaces every command, while `create` adds or replaces one. For the commands of one server, use `application.commandsIn(guildId)` in place of `application.commands`.
+`set` replaces every command, while `create` adds or replaces one. For the commands of one server, use `application.commandsIn(guildId)` in place of `application.commands`. With @everyone, [`ateveryone deploy`](/everyone/registering) does this from your classes.
 
 ## Who and where
 
-Every interaction has `user` and `locale`. In a server it also has `guild`, `member` and `memberPermissions`. `appPermissions` is what the bot can do in the channel.
+Every interaction has `user` and `locale`. In a server it also has `guild`, `member` and `memberPermissions`. `appPermissions` is what the bot can do in the channel. With @everyone, a [middleware](/everyone/permissions) checks these for you, and replies can be [in their language](/everyone/translations).

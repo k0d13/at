@@ -20,6 +20,12 @@ const full = await message.channel.fetch();
 
 To narrow by what a channel can do, not what it is, look for the class it shares: a `TextChannel` has messages, a `GuildChannel` has permissions, and a `GuildThreadedChannel` has threads.
 
+<WithEveryone title="Commands can ask for a channel with @everyone">
+
+A [`ChannelOption`](/everyone/commands#options) gives your command the channel, and `channelTypes` keeps it to the kinds you want.
+
+</WithEveryone>
+
 ## Making one
 
 ```ts

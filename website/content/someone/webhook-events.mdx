@@ -33,3 +33,9 @@ client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(e
 It has a `handle` like the one above. In the developer portal, set the address under Webhooks and pick the events you want.
 
 Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
+
+<WithEveryone title="One address for everything with @everyone">
+
+An app [passes each request](/everyone/hosting#paths) to the plugin it is for, so these can share an address with your commands. Each can be [a class](/everyone/events) too.
+
+</WithEveryone>

@@ -14,10 +14,10 @@ pnpm --filter website dev
 ## Edit a page
 
 1. Find it under [content](./content). Each starts with a title and description.
-2. For a new page, add its file name, without `.mdx`, to the `meta.json` next to it, under the heading it suits. Its address follows its path under `content`, such as `/someone/channels`.
+2. For a new page, add its file name, without `.mdx`, to the `meta.json` next to it, under the heading it suits. Its address follows its path under `content`, such as `/someone/channels`. To put it in a submenu, add it to that one's `meta.json` instead, such as [the gateway's](./content/someone/gateway/meta.json).
 3. Run `pnpm --filter website types:check` and `pnpm --filter website build` before publishing.
 
-Write @someone and @everyone as they are here. The site gives each its own @ and colour, other than in code.
+Write @someone and @everyone as they are here. The site gives each its own @ and colour, other than in code. In the docs of @someone, `<WithEveryone title="…">` is a callout for what @everyone makes easier. Give each guide one.
 
 ## Where things are
 

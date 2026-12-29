@@ -77,6 +77,12 @@ const state = guild?.complete() ? guild.voiceStates.cache.get(interaction.user.i
 await state?.channel?.join();
 ```
 
+<WithEveryone title="See it in a bot made with @everyone">
+
+The [voice example](/everyone/examples) has `/play` and `/stop` commands, ready to run.
+
+</WithEveryone>
+
 ## Errors
 
 A connection that fails is heard about in `Gateway.Events.Error`, along with the rest of the [gateway's errors](/someone/gateway#errors).

@@ -51,7 +51,7 @@ export default async function Layout({ children, params }: LayoutProps<'/[name]'
         ),
       }}
       sidebar={{
-        // Folders are only headings here, so nothing is hidden
+        // Submenus start open, so nothing is hidden
         defaultOpenLevel: 1,
         footer: (
           <div className="mt-2 border-t pt-2">

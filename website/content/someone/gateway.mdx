@@ -1,5 +1,5 @@
 ---
-title: The gateway
+title: Gateway
 description: Get every event, over a connection that stays open
 ---
 
@@ -27,6 +27,12 @@ await client.plugin(Gateway).connect();
 ```
 
 `connect()` is done once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
+
+<WithEveryone title="Commands and events in one app, with @everyone">
+
+`app.start()` [connects for you](/everyone/hosting#over-the-gateway), and each event can be [a class](/everyone/events) beside your commands.
+
+</WithEveryone>
 
 ## Intents
 
