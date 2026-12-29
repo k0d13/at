@@ -15,6 +15,7 @@ import { RoleManager } from '#/managers/role-manager.js';
 import { VoiceStateManager } from '#/managers/voice-state-manager.js';
 import { Payload } from '#/utils/payload.js';
 import { Ban } from './ban.js';
+import type { Channel } from './channel.js';
 import { Emoji } from './emoji.js';
 import { Invite } from './invite.js';
 import { Resource } from './resource.js';
@@ -148,6 +149,18 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     const events = await this.client.api.guilds //
       .getScheduledEvents(this.id, { with_user_count: true });
     return new Collection(events.map((data) => [data.id, new ScheduledEvent(this.client, data)]));
+  }
+
+  // Every thread that is not archived
+  async fetchActiveThreads() {
+    const { threads } = await this.client.api.guilds.getActiveThreads(this.id);
+
+    return new Collection(
+      threads.map((data) => {
+        const thread = { ...(data as Channel.Data), guild_id: this.id };
+        return [data.id, this.client.channels['~add'](thread)];
+      }),
+    );
   }
 
   async fetchInvites() {
