@@ -14,10 +14,6 @@ export abstract class Base<Data extends object> {
     Object.assign(this['~data'], data);
     return this;
   }
-  '~copy'(): this {
-    const copy = Object.create(Object.getPrototypeOf(this));
-    return Object.assign(copy, this, { '~data': { ...this['~data'] } });
-  }
 
   abstract get id(): string;
   valueOf() {

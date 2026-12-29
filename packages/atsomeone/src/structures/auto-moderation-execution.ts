@@ -3,7 +3,6 @@ import { Payload } from '#/utils/payload.js';
 import { PartialAutoModerationRule } from './auto-moderation-rule.js';
 import { Base } from './base.js';
 import { PartialGuildMember } from './guild-member.js';
-import { PartialMessage } from './message.js';
 
 /** One thing a rule did as someone set it off. A rule with several actions does each of them. */
 export class AutoModerationExecution extends Base<GatewayAutoModerationActionExecutionDispatchData> {
@@ -46,7 +45,7 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
   get message() {
     const { message_id: id, channel_id, guild_id } = this['~data'];
     if (!id || !channel_id) return undefined;
-    return new PartialMessage(this.client, { id, channel_id, guild_id });
+    return this.client.messages['~get']({ id, channel_id, guild_id });
   }
 
   /** The alert Discord sent. Undefined for any other action. */
@@ -54,7 +53,7 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
     const { alert_system_message_id: id, action, guild_id } = this['~data'];
     const channel_id = action.metadata?.channel_id;
     if (!id || !channel_id) return undefined;
-    return new PartialMessage(this.client, { id, channel_id, guild_id });
+    return this.client.messages['~get']({ id, channel_id, guild_id });
   }
 
   /** What they wrote. Empty without the `MessageContent` intent. */

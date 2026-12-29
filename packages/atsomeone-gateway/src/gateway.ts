@@ -205,8 +205,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   }
 
   async #load(client: Client<[Gateway]>) {
-    // A cache starts out empty, and Discord only fills it for a new session
-    const isCaching = Object.values(client['~limits']).some((limit) => limit > 0);
+    // A cache starts out empty, and Discord only fills it for a new session. Never with messages
+    const { messages: _messages, ...filled } = client['~limits'];
+    const isCaching = Object.values(filled).some((limit) => limit > 0);
     if (isCaching) return undefined;
 
     const saved = (await this.#options.store?.get('gateway')) as Gateway.Saved | undefined;

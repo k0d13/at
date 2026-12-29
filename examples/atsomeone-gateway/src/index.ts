@@ -1,25 +1,24 @@
 import { Gateway } from '@atsomeone/gateway';
 import { Client } from 'atsomeone';
-import { ChannelType, GatewayIntentBits } from 'discord-api-types/v10';
+import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
-  // Kept so that update events can say how something was before
-  cache: { guilds: Infinity, channels: Infinity },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages })],
+  // Kept so that a deleted message can say who wrote it
+  cache: { messages: 1000 },
 });
 
 client.on(Gateway.Events.Ready, (user) =>
-  console.log(`Ready as ${user.username}, try renaming a channel`),
+  console.log(`Ready as ${user.username}, try deleting a message`),
 );
 client.on(Gateway.Events.GuildCreate, (guild, joined) => {
   if (joined) console.log(`Added to ${guild}`);
 });
 
-client.on(Gateway.Events.ChannelUpdate, async (channel, old) => {
-  if (channel.type !== ChannelType.GuildText) return;
-  if (!old || old.name === channel.name) return;
-  await channel.send(`This used to be called ${old.name}`);
+client.on(Gateway.Events.MessageDelete, async (message) => {
+  if (!message.complete() || message.author.bot) return;
+  await message.channel.send(`${message.author.username} had a message here`);
 });
 
 // Without this, a listener that throws would stop the bot

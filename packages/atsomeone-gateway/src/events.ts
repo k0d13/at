@@ -108,9 +108,8 @@ export const handlers = {
     // Channels are kept on the client, so only this guild's can be replaced
     const all = [...channels, ...threads];
     const ids = new Set(all.map((channel) => channel.id));
-    for (const channel of client.channels.cache.values()) {
-      const gone = channel.guildId === data.id && !ids.has(channel.id);
-      if (gone) client.channels['~remove'](channel.id);
+    for (const id of client.channels['~idsIn'](data.id)) {
+      if (!ids.has(id)) client.channels['~remove'](id);
     }
 
     for (const channel of all) client.channels['~add']({ ...channel, guild_id: data.id });
@@ -118,9 +117,8 @@ export const handlers = {
     return [guild, joined];
   },
 
-  [Events.GuildUpdate](client, data): [guild: Guild, old?: Guild] {
-    const old = client.guilds.cache.get(data.id)?.['~copy']();
-    return [client.guilds['~add'](data), old];
+  [Events.GuildUpdate](client, data): [guild: Guild] {
+    return [client.guilds['~add'](data)];
   },
 
   [Events.GuildDelete](client, data, loading): [guild: Guild | PartialGuild] {
@@ -140,19 +138,22 @@ export const handlers = {
     return [client.channels['~add'](data) as Channel.Guild];
   },
 
-  [Events.ChannelUpdate](client, data): [channel: Channel.Guild, old?: Channel.Guild] {
-    const old = client.channels.cache.get(data.id)?.['~copy']() as Channel.Guild | undefined;
-    return [client.channels['~add'](data) as Channel.Guild, old];
+  [Events.ChannelUpdate](client, data): [channel: Channel.Guild] {
+    return [client.channels['~add'](data) as Channel.Guild];
   },
 
   [Events.ChannelDelete](client, data): [channel: Channel.Guild] {
     const channel = client.channels['~add'](data) as Channel.Guild;
     client.channels['~remove'](data.id);
+    client.messages['~removeIn'](data.id);
 
     // Its threads go with it, without an event of their own
     for (const thread of client.channels.cache.values()) {
       const isInside = thread instanceof ThreadChannel && thread.parentId === data.id;
-      if (isInside) client.channels['~remove'](thread.id);
+      if (!isInside) continue;
+
+      client.channels['~remove'](thread.id);
+      client.messages['~removeIn'](thread.id);
     }
 
     return [channel];
@@ -165,43 +166,29 @@ export const handlers = {
     return [channel];
   },
 
-  [Events.VoiceChannelStatusUpdate](
-    client,
-    data,
-  ): [channel: GuildVoiceChannel, old?: GuildVoiceChannel] {
+  [Events.VoiceChannelStatusUpdate](client, data): [channel: GuildVoiceChannel] {
     const cached = client.channels.cache.get(data.id) as GuildVoiceChannel | undefined;
-    const old = cached?.['~copy']();
     const type = ChannelType.GuildVoice;
-    return [
-      cached?.['~patch'](data) ?? new GuildVoiceChannel(client, { ...data, type }, false),
-      old,
-    ];
+    return [cached?.['~patch'](data) ?? new GuildVoiceChannel(client, { ...data, type }, false)];
   },
 
-  [Events.VoiceChannelStartTimeUpdate](
-    client,
-    data,
-  ): [channel: GuildVoiceChannel, old?: GuildVoiceChannel] {
+  [Events.VoiceChannelStartTimeUpdate](client, data): [channel: GuildVoiceChannel] {
     const cached = client.channels.cache.get(data.id) as GuildVoiceChannel | undefined;
-    const old = cached?.['~copy']();
     const type = ChannelType.GuildVoice;
-    return [
-      cached?.['~patch'](data) ?? new GuildVoiceChannel(client, { ...data, type }, false),
-      old,
-    ];
+    return [cached?.['~patch'](data) ?? new GuildVoiceChannel(client, { ...data, type }, false)];
   },
 
   [Events.ThreadCreate](client, data): [thread: ThreadChannel] {
     return [client.channels['~add'](data) as ThreadChannel];
   },
 
-  [Events.ThreadUpdate](client, data): [thread: ThreadChannel, old?: ThreadChannel] {
-    const old = client.channels.cache.get(data.id)?.['~copy']() as ThreadChannel | undefined;
-    return [client.channels['~add'](data) as ThreadChannel, old];
+  [Events.ThreadUpdate](client, data): [thread: ThreadChannel] {
+    return [client.channels['~add'](data) as ThreadChannel];
   },
 
   [Events.ThreadDelete](client, data): [thread: ThreadChannel] {
     const cached = client.channels['~remove'](data.id) as ThreadChannel | undefined;
+    client.messages['~removeIn'](data.id);
     return [cached ?? new ThreadChannel(client, data, false)];
   },
 
@@ -222,10 +209,9 @@ export const handlers = {
     return [new PartialRole(client, data.role, new PartialGuild(client, { id: data.guild_id }))];
   },
 
-  [Events.GuildRoleUpdate](client, data): [role: Role | PartialRole, old?: Role] {
+  [Events.GuildRoleUpdate](client, data): [role: Role | PartialRole] {
     const guild = client.guilds.cache.get(data.guild_id);
-    const old = guild?.roles.cache.get(data.role.id)?.['~copy']();
-    if (guild) return [guild.roles['~add'](data.role), old];
+    if (guild) return [guild.roles['~add'](data.role)];
     return [new PartialRole(client, data.role, new PartialGuild(client, { id: data.guild_id }))];
   },
 
@@ -269,17 +255,23 @@ export const handlers = {
 
   // These have every emoji or sticker the guild now has, not only what changed
   [Events.GuildEmojisUpdate](client, data): [guild: Guild | PartialGuild, emojis: Emoji[]] {
+    const cached = client.guilds.cache.get(data.guild_id);
     const guild =
-      client.guilds.cache.get(data.guild_id)?.['~patch']({ emojis: data.emojis }) ??
+      cached?.['~patch']({ emojis: data.emojis }) ??
       new PartialGuild(client, { id: data.guild_id });
-    return [guild, data.emojis.map((emoji) => new Emoji(client, emoji as Emoji.Data, guild))];
+    const emojis = data.emojis.map((emoji) => new Emoji(client, emoji as Emoji.Data, guild));
+
+    return [guild, emojis];
   },
 
   [Events.GuildStickersUpdate](client, data): [guild: Guild | PartialGuild, stickers: Sticker[]] {
+    const cached = client.guilds.cache.get(data.guild_id);
     const guild =
-      client.guilds.cache.get(data.guild_id)?.['~patch']({ stickers: data.stickers }) ??
+      cached?.['~patch']({ stickers: data.stickers }) ??
       new PartialGuild(client, { id: data.guild_id });
-    return [guild, data.stickers.map((sticker) => new Sticker(client, sticker))];
+    const stickers = data.stickers.map((sticker) => new Sticker(client, sticker));
+
+    return [guild, stickers];
   },
 
   [Events.GuildMemberAdd](
@@ -295,13 +287,11 @@ export const handlers = {
   [Events.GuildMemberUpdate](
     client,
     { guild_id, ...data },
-  ): [member: GuildMember | PartialGuildMember, old?: GuildMember] {
+  ): [member: GuildMember | PartialGuildMember] {
     const guild = client.guilds.cache.get(guild_id);
     const cached = guild?.members.cache.get(data.user.id);
-    // Before the user is patched, or it would have the new one
-    const old = cached?.['~copy']();
     client.users['~add'](data.user);
-    if (cached) return [cached['~patch'](data), old];
+    if (cached) return [cached['~patch'](data)];
 
     const partial = guild ?? new PartialGuild(client, { id: guild_id });
 
@@ -327,31 +317,42 @@ export const handlers = {
   },
 
   [Events.MessageCreate](client, data): [message: Message] {
-    return [new Message(client, data)];
+    const { author, member, guild_id } = data;
+    const guild = guild_id ? client.guilds.cache.get(guild_id) : undefined;
+    if (member) guild?.members['~add']({ ...member, user: author });
+
+    return [client.messages['~add'](data)];
   },
+
   [Events.MessageUpdate](client, data): [message: Message] {
-    return [new Message(client, data)];
+    return [client.messages['~add'](data)];
   },
-  [Events.MessageDelete](client, data): [message: PartialMessage] {
-    return [new PartialMessage(client, data)];
+
+  [Events.MessageDelete](client, data): [message: Message | PartialMessage] {
+    return [client.messages['~remove'](data.id) ?? new PartialMessage(client, data)];
   },
 
   [Events.MessageDeleteBulk](
     client,
     data,
-  ): [messages: PartialMessage[], channel: Channel.Text | TextChannel<undefined>] {
+  ): [messages: (Message | PartialMessage)[], channel: Channel.Text | TextChannel<undefined>] {
     const { ids, channel_id, guild_id } = data;
     const channel = client.channels['~getText']({ id: channel_id, guild_id });
-    return [ids.map((id) => new PartialMessage(client, { id, channel_id, guild_id })), channel];
+    const messages = ids.map((id) => {
+      const cached = client.messages['~remove'](id);
+      return cached ?? new PartialMessage(client, { id, channel_id, guild_id });
+    });
+
+    return [messages, channel];
   },
 
   [Events.MessageReactionAdd](
     client,
     data,
-  ): [emoji: PartialEmoji, message: PartialMessage, user: User | PartialUser] {
+  ): [emoji: PartialEmoji, message: Message | PartialMessage, user: User | PartialUser] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     const user = client.users['~get']({ id: user_id });
-    const message = new PartialMessage(client, { id, channel_id, guild_id });
+    const message = client.messages['~get']({ id, channel_id, guild_id });
 
     return [new PartialEmoji(client, data.emoji), message, user];
   },
@@ -359,10 +360,10 @@ export const handlers = {
   [Events.MessageReactionRemove](
     client,
     data,
-  ): [emoji: PartialEmoji, message: PartialMessage, user: User | PartialUser] {
+  ): [emoji: PartialEmoji, message: Message | PartialMessage, user: User | PartialUser] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     const user = client.users['~get']({ id: user_id });
-    const message = new PartialMessage(client, { id, channel_id, guild_id });
+    const message = client.messages['~get']({ id, channel_id, guild_id });
 
     return [new PartialEmoji(client, data.emoji), message, user];
   },
@@ -370,36 +371,36 @@ export const handlers = {
   [Events.MessageReactionRemoveEmoji](
     client,
     data,
-  ): [emoji: PartialEmoji, message: PartialMessage] {
+  ): [emoji: PartialEmoji, message: Message | PartialMessage] {
     const { message_id: id, channel_id, guild_id } = data;
-    const message = new PartialMessage(client, { id, channel_id, guild_id });
+    const message = client.messages['~get']({ id, channel_id, guild_id });
     return [new PartialEmoji(client, data.emoji), message];
   },
 
-  [Events.MessageReactionRemoveAll](client, data): [message: PartialMessage] {
+  [Events.MessageReactionRemoveAll](client, data): [message: Message | PartialMessage] {
     const { message_id: id, channel_id, guild_id } = data;
-    return [new PartialMessage(client, { id, channel_id, guild_id })];
+    return [client.messages['~get']({ id, channel_id, guild_id })];
   },
 
   // The answer by its id, as in the poll's answers. Fetch the message for the poll itself
   [Events.MessagePollVoteAdd](
     client,
     data,
-  ): [answerId: number, message: PartialMessage, user: User | PartialUser] {
+  ): [answerId: number, message: Message | PartialMessage, user: User | PartialUser] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     const user = client.users['~get']({ id: user_id });
 
-    return [data.answer_id, new PartialMessage(client, { id, channel_id, guild_id }), user];
+    return [data.answer_id, client.messages['~get']({ id, channel_id, guild_id }), user];
   },
 
   [Events.MessagePollVoteRemove](
     client,
     data,
-  ): [answerId: number, message: PartialMessage, user: User | PartialUser] {
+  ): [answerId: number, message: Message | PartialMessage, user: User | PartialUser] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     const user = client.users['~get']({ id: user_id });
 
-    return [data.answer_id, new PartialMessage(client, { id, channel_id, guild_id }), user];
+    return [data.answer_id, client.messages['~get']({ id, channel_id, guild_id }), user];
   },
 
   // The member is only there in guilds
@@ -424,8 +425,7 @@ export const handlers = {
     return [channel, user, new PartialGuildMember(client, member, partial)];
   },
 
-  // Comparing channels tells joining, moving and leaving apart, so needs voice states cached
-  [Events.VoiceStateUpdate](client, data): [state: VoiceState, old?: VoiceState] {
+  [Events.VoiceStateUpdate](client, data): [state: VoiceState] {
     const state = data as VoiceState.Data;
     const guild = client.guilds.cache.get(state.guild_id);
     if (data.member) {
@@ -435,12 +435,11 @@ export const handlers = {
 
     if (!guild) return [new VoiceState(client, state)];
 
-    const old = guild.voiceStates.cache.get(data.user_id)?.['~copy']();
-    if (data.channel_id) return [guild.voiceStates['~add'](state), old];
+    if (data.channel_id) return [guild.voiceStates['~add'](state)];
 
     const left = guild.voiceStates['~remove'](data.user_id);
 
-    return [left?.['~patch'](state) ?? new VoiceState(client, state), old];
+    return [left?.['~patch'](state) ?? new VoiceState(client, state)];
   },
 
   // Has either an emoji, or a sound that is only in the data, and maybe both
@@ -575,9 +574,8 @@ export const handlers = {
     return [new Subscription(client, data)];
   },
 
-  [Events.UserUpdate](client, data): [user: User, old?: User] {
-    const old = client.users.cache.get(data.id)?.['~copy']();
-    return [client.users['~add'](data), old];
+  [Events.UserUpdate](client, data): [user: User] {
+    return [client.users['~add'](data)];
   },
 } satisfies {
   // Loading has the guilds the client is in that Discord has yet to send

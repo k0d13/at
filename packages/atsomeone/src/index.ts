@@ -6,6 +6,7 @@ export * from './managers/base-manager.js';
 export * from './managers/channel-manager.js';
 export * from './managers/guild-manager.js';
 export * from './managers/guild-member-manager.js';
+export * from './managers/message-manager.js';
 export * from './managers/role-manager.js';
 export * from './managers/user-manager.js';
 export * from './managers/voice-state-manager.js';

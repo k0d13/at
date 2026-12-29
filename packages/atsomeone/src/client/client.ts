@@ -8,6 +8,7 @@ import type {
 } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
+import { MessageManager } from '#/managers/message-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { Application } from '#/structures/application.js';
 import { GuildTemplate } from '#/structures/guild-template.js';
@@ -35,6 +36,8 @@ export namespace Client {
     guilds?: number;
     /** The most channels to keep */
     channels?: number;
+    /** The most messages to keep, in every channel together */
+    messages?: number;
     /** The most roles to keep in each guild */
     roles?: number;
     /** The most members to keep in each guild */
@@ -89,6 +92,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   readonly api: API;
   readonly guilds: GuildManager;
   readonly channels: ChannelManager;
+  readonly messages: MessageManager;
   readonly users: UserManager;
   readonly plugins: readonly Plugin<any, any>[];
   readonly '~limits': Client.CacheLimits;
@@ -112,6 +116,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     this['~limits'] = options.cache ?? {};
     this.guilds = new GuildManager(this);
     this.channels = new ChannelManager(this);
+    this.messages = new MessageManager(this);
     this.users = new UserManager(this);
     this.plugins = options.plugins ?? [];
     for (const plugin of this.plugins) plugin.setup(this);

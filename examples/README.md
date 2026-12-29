@@ -4,12 +4,12 @@ One for each big feature, each with one way to run it. They all share one `.env`
 
 ## With @someone
 
-| Example                                                  | Read it for                                               | Try                   |
-| -------------------------------------------------------- | --------------------------------------------------------- | --------------------- |
-| [`atsomeone-gateway`](./atsomeone-gateway)               | Events over the gateway, and what a cache is for          | Rename a text channel |
-| [`atsomeone-interactions`](./atsomeone-interactions)     | Commands, buttons and modals over HTTP, without @everyone | `/colour`             |
-| [`atsomeone-relay`](./atsomeone-relay)                   | Gateway events in a serverless bot                        | Make a text channel   |
-| [`atsomeone-durable-object`](./atsomeone-durable-object) | The gateway on Cloudflare, with no server                 | Make a text channel   |
+| Example                                                  | Read it for                                               | Try                 |
+| -------------------------------------------------------- | --------------------------------------------------------- | ------------------- |
+| [`atsomeone-gateway`](./atsomeone-gateway)               | Events over the gateway, and what a cache is for          | Delete a message    |
+| [`atsomeone-interactions`](./atsomeone-interactions)     | Commands, buttons and modals over HTTP, without @everyone | `/colour`           |
+| [`atsomeone-relay`](./atsomeone-relay)                   | Gateway events in a serverless bot                        | Make a text channel |
+| [`atsomeone-durable-object`](./atsomeone-durable-object) | The gateway on Cloudflare, with no server                 | Make a text channel |
 
 ## With @everyone
 

@@ -15,21 +15,31 @@ const client = new Client({
 
 Roles, members and `voiceStates` are kept per guild, on the guild, so they need `guilds` too. The gateway keeps them all up to date, as far as its intents allow: without `GuildMembers`, member changes go unseen. With no gateway, a cache only changes when you fetch.
 
-Update events for these also pass the structure as it was, if it was cached:
+Events only have how something is now, as the cache is up to date by the time they come. For how it was before, `Gateway.Events.GuildAuditLogEntryCreate` has the old and new values from Discord, for what is in the [audit log](/someone/moderation#the-audit-log).
+
+What was deleted comes from the cache, if it was there. Roles the bot deletes itself, and members it kicks or bans, are already gone from it, so those are only an id.
+
+## Messages
+
+Discord only gives the id of a deleted message. `messages` keeps them, up to a limit for every channel together, so the event can have the whole message:
 
 ```ts
-client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
-  if (old && old.user.username !== member.user.username) console.log('Renamed');
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [
+    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+  ],
+  cache: { messages: 1000 },
+});
+
+client.on(Gateway.Events.MessageDelete, (message) => {
+  if (message.complete()) console.log(`${message.author.username} said ${message.content}`);
 });
 ```
 
-Voice states are worth caching for the same reason, as Discord only says where someone is now:
+Only messages since the bot started are there, along with any it fetched. Events for reactions and poll votes have the cached message too, but its `reactions` and `poll` are only as Discord last sent them, so `fetch()` it for those.
 
-```ts
-client.on(Gateway.Events.VoiceStateUpdate, (state, old) => {
-  if (state.channel && !old?.channel) console.log(`${state.user} joined ${state.channel}`);
-});
-```
+## Servers that load
 
 `Gateway.Events.GuildCreate` comes for every server each time the bot connects, so it also says whether the bot just joined:
 

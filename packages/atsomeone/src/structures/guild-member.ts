@@ -180,11 +180,6 @@ export class GuildMember extends PartialGuildMember<APIGuildMember> {
     return super['~patch'](data);
   }
 
-  // The user is patched along with the member, so has to be copied along with it too
-  override '~copy'() {
-    return Object.assign(super['~copy'](), { user: this.user['~copy']() });
-  }
-
   override get displayName() {
     return super.displayName!;
   }

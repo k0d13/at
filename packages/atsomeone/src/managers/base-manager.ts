@@ -10,7 +10,7 @@ export abstract class BaseManager<
 > {
   readonly client: Client;
   readonly #cache = new Collection<string, Complete>();
-  // Ids by when Discord last sent them. Apart from the cache, so its order never changes mid-loop
+  // Ids by when Discord last sent them, if there is a limit to go past. Apart from the cache, so its order never changes mid-loop
   readonly #recent = new Set<string>();
   readonly #limit: number;
 
@@ -37,6 +37,8 @@ export abstract class BaseManager<
     if (this.#limit <= 0) return structure;
 
     this.#cache.set(id, structure);
+    if (this.#limit === Infinity) return structure;
+
     this.#recent.delete(id);
     this.#recent.add(id);
     if (this.#recent.size > this.#limit) {

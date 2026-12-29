@@ -110,7 +110,7 @@ export class PartialMessage<
     if (referenced_message) return new Message(this.client, { ...referenced_message, guild_id });
     if (!message_reference?.message_id) return undefined;
 
-    return new PartialMessage(this.client, {
+    return this.client.messages['~get']({
       id: message_reference.message_id,
       channel_id: message_reference.channel_id,
       guild_id: message_reference.guild_id,
@@ -179,7 +179,7 @@ export class PartialMessage<
   async fetch(): Promise<Message> {
     const data = await this.client.api.channels //
       .getMessage(this.channelId, this.id);
-    return new Message(this.client, { ...data, guild_id: this.guildId });
+    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
   /**
@@ -202,14 +202,14 @@ export class PartialMessage<
       message_reference: { ...body.message_reference, message_id: this.id },
     });
 
-    return new Message(this.client, { ...data, guild_id: this.guildId });
+    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
   /** Edit the message, returning it as a new object. */
   async edit(options: Message.EditOptions): Promise<Message> {
     const data = await this.client.api.channels //
       .editMessage(this.channelId, this.id, Message['~body'](options));
-    return new Message(this.client, { ...data, guild_id: this.guildId });
+    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
   /** Delete the message. */
@@ -310,7 +310,8 @@ export class Message extends PartialMessage<Message.Data> {
 
   override '~patch'(data: Partial<Message.Data>) {
     if (data.author) this.author['~patch'](data.author);
-    return super['~patch'](data);
+    // Only what comes from the gateway says which guild
+    return super['~patch']({ ...data, guild_id: data.guild_id ?? this.guildId });
   }
 
   override toString() {

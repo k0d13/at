@@ -34,6 +34,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | Member                                        | What it is                                        |
 | --------------------------------------------- | ------------------------------------------------- |
 | `guilds`, `channels`, `users`                 | Managers, each with `fetch` and `cache`           |
+| `messages`                                    | A manager with only `cache`                       |
 | `api`                                         | Discord's API as it is, with its own names        |
 | `rest`                                        | The REST client behind `api`                      |
 | `env.get(name, required?)`                    | A variable it was made with                       |
@@ -53,7 +54,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 ### `Client.CacheLimits`
 
-`guilds`, `channels` and `users` are for the whole client. `roles`, `members` and `voiceStates` are for each server, and need `guilds`. See [caching](/someone/caching).
+`guilds`, `channels`, `messages` and `users` are for the whole client. `roles`, `members` and `voiceStates` are for each server, and need `guilds`. See [caching](/someone/caching).
 
 ## `Plugin`
 

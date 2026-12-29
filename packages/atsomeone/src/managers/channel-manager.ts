@@ -1,4 +1,4 @@
-import { ChannelType } from 'discord-api-types/v10';
+import { ChannelType, type Snowflake } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Base } from '#/structures/base.js';
 import { BaseChannel } from '#/structures/channels/base-channel.js';
@@ -19,6 +19,9 @@ import { BaseManager } from './base-manager.js';
 
 /** The channels the client can reach. */
 export class ChannelManager extends BaseManager<Channel, BaseChannel> {
+  // Ids by guild, as looking through every channel for those of one is slow for a big bot
+  readonly #byGuild = new Map<Snowflake, Set<Snowflake>>();
+
   constructor(client: Client) {
     super(client, client['~limits'].channels);
   }
@@ -62,7 +65,29 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
   override '~add'(data: Channel.Data) {
     const cached = this.cache.get(data.id);
     if (cached && cached.type !== data.type) this['~remove'](data.id);
-    return super['~add'](data);
+
+    const channel = super['~add'](data);
+    const { guildId } = channel;
+    if (!guildId || !this.cache.has(channel.id)) return channel;
+
+    const ids = this.#byGuild.get(guildId) ?? new Set();
+    this.#byGuild.set(guildId, ids.add(channel.id));
+    return channel;
+  }
+
+  override '~remove'(id: Snowflake) {
+    const channel = super['~remove'](id);
+    if (!channel?.guildId) return channel;
+
+    const ids = this.#byGuild.get(channel.guildId);
+    ids?.delete(id);
+    if (!ids?.size) this.#byGuild.delete(channel.guildId);
+    return channel;
+  }
+
+  // The ids of those cached, which can be removed while looping
+  '~idsIn'(guildId: Snowflake): ReadonlySet<Snowflake> {
+    return this.#byGuild.get(guildId) ?? new Set();
   }
 
   // The cached one, or else one with what is known, which has its class if the type is

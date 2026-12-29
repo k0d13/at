@@ -80,7 +80,7 @@ const store: Gateway.Store = {
 new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
 ```
 
-Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again. With a `cache` it starts over instead, to fill it, so events in between are lost.
+Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again. With a `cache` of anything but messages it starts over instead, to fill it, so events in between are lost.
 
 `await client.plugin(Gateway).destroy()` disconnects. With a `store`, connecting again later still carries on from there.
 

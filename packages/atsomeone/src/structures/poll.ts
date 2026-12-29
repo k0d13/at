@@ -3,7 +3,7 @@ import type { APIPoll, RESTGetAPIPollAnswerVotersQuery } from 'discord-api-types
 import type { Client } from '#/client/client.js';
 import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
-import { Message, type PartialMessage } from './message.js';
+import type { PartialMessage } from './message.js';
 
 export namespace Poll {
   /** Which of an answer's voters to get. */
@@ -84,6 +84,6 @@ export class Poll extends Base<APIPoll> {
   async end() {
     const data = await this.client.api.poll //
       .expirePoll(this.message.channelId, this.message.id);
-    return new Message(this.client, { ...data, guild_id: this.message.guildId });
+    return this.client.messages['~add']({ ...data, guild_id: this.message.guildId });
   }
 }

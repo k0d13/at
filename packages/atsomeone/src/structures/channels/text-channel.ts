@@ -40,7 +40,7 @@ export class TextChannel<
   /** Fetch one message from here. */
   async fetchMessage(id: Snowflake) {
     const data = await this.client.api.channels.getMessage(this.id, id);
-    return new Message(this.client, { ...data, guild_id: this.guildId });
+    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
   /**
@@ -53,7 +53,7 @@ export class TextChannel<
 
     return new Collection(
       messages.map((data) => {
-        return [data.id, new Message(this.client, { ...data, guild_id: this.guildId })];
+        return [data.id, this.client.messages['~add']({ ...data, guild_id: this.guildId })];
       }),
     );
   }
@@ -70,7 +70,7 @@ export class TextChannel<
     })) as RESTGetAPIChannelMessagesPinsResult;
 
     return items.map(({ message, pinned_at }) => ({
-      message: new Message(this.client, { ...message, guild_id: this.guildId }),
+      message: this.client.messages['~add']({ ...message, guild_id: this.guildId }),
       pinnedAt: new Date(pinned_at),
     }));
   }
@@ -79,7 +79,7 @@ export class TextChannel<
   async send(options: Message.Options) {
     const data = await this.client.api.channels //
       .createMessage(this.id, Message['~body'](options));
-    return new Message(this.client, { ...data, guild_id: this.guildId });
+    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
   /** Show the client as typing here. */
