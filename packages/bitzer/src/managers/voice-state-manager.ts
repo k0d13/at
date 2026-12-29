@@ -1,10 +1,10 @@
 import type { APIVoiceState } from 'discord-api-types/v10';
-import type { Guild } from '#/resources/guild.js';
-import type { User } from '#/resources/user.js';
-import { VoiceState } from '#/resources/voice-state.js';
-import { Manager } from './manager.js';
+import type { Guild } from '#/structures/guild.js';
+import type { User } from '#/structures/user.js';
+import { VoiceState } from '#/structures/voice-state.js';
+import { BaseManager } from './base-manager.js';
 
-export class VoiceStateManager extends Manager<VoiceState, VoiceState> {
+export class VoiceStateManager extends BaseManager<VoiceState, VoiceState> {
   readonly '~guild': Guild;
 
   constructor(guild: Guild) {

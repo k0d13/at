@@ -1,10 +1,10 @@
 import { Collection } from '@discordjs/collection';
 import type { APIRole, Snowflake } from 'discord-api-types/v10';
-import type { Guild } from '#/resources/guild.js';
-import { type PartialRole, Role } from '#/resources/role.js';
-import { Manager } from './manager.js';
+import type { Guild } from '#/structures/guild.js';
+import { type PartialRole, Role } from '#/structures/role.js';
+import { BaseManager } from './base-manager.js';
 
-export class RoleManager extends Manager<Role, PartialRole> {
+export class RoleManager extends BaseManager<Role, PartialRole> {
   readonly '~guild': Guild;
 
   constructor(guild: Guild) {

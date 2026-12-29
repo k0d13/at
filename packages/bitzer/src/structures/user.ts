@@ -4,14 +4,14 @@ import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { UserFlagsBitField } from '#/utils/bit-fields/user-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import type { Message } from './message.js';
-import { Resource } from './resource.js';
 
 export namespace PartialUser {
   export type Data = Pick<APIUser, 'id'> & Partial<APIUser>;
 }
 
-export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends Resource<D> {
+export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends Base<D> {
   get id() {
     return this['~data'].id;
   }

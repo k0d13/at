@@ -5,8 +5,8 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
-import { Resource } from './resource.js';
 
 export namespace PartialSoundboardSound {
   export type Data = Pick<APISoundboardSound, 'sound_id'> & Partial<APISoundboardSound>;
@@ -14,7 +14,7 @@ export namespace PartialSoundboardSound {
 
 export class PartialSoundboardSound<
   Data extends PartialSoundboardSound.Data = PartialSoundboardSound.Data,
-> extends Resource<Data> {
+> extends Base<Data> {
   get id() {
     return this['~data'].sound_id;
   }

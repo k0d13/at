@@ -15,11 +15,11 @@ import type { Client } from '#/client/client.js';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import { Components } from './components/components.js';
 import { Embed } from './embed.js';
 import { type Emoji, PartialEmoji } from './emoji.js';
 import { Poll } from './poll.js';
-import { Resource } from './resource.js';
 import { PartialSticker } from './sticker.js';
 import { User } from './user.js';
 import { PartialWebhook } from './webhook.js';
@@ -28,9 +28,7 @@ export namespace PartialMessage {
   export type Data = Pick<APIMessage, 'id' | 'channel_id'> & Partial<Message.Data>;
 }
 
-export class PartialMessage<
-  D extends PartialMessage.Data = PartialMessage.Data,
-> extends Resource<D> {
+export class PartialMessage<D extends PartialMessage.Data = PartialMessage.Data> extends Base<D> {
   readonly author: User | undefined;
 
   constructor(client: Client, data: D) {

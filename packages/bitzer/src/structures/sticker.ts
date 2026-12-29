@@ -6,15 +6,13 @@ import {
   StickerFormatType,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
 export namespace PartialSticker {
   export type Data = Pick<APISticker, 'id'> & Partial<APISticker>;
 }
 
-export class PartialSticker<
-  D extends PartialSticker.Data = PartialSticker.Data,
-> extends Resource<D> {
+export class PartialSticker<D extends PartialSticker.Data = PartialSticker.Data> extends Base<D> {
   get id() {
     return this['~data'].id;
   }

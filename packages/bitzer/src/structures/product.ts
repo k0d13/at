@@ -1,7 +1,7 @@
 import { Collection } from '@discordjs/collection';
 import type { APISKU, Snowflake } from 'discord-api-types/v10';
 import { SkuFlagsBitField } from '#/utils/bit-fields/sku-flags-bit-field.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 import { Subscription } from './subscription.js';
 import type { User } from './user.js';
 
@@ -16,7 +16,7 @@ export namespace Product {
 }
 
 // Something an application sells, which Discord calls a SKU
-export class Product extends Resource<APISKU> {
+export class Product extends Base<APISKU> {
   get id() {
     return this['~data'].id;
   }

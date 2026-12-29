@@ -11,17 +11,15 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import { Message } from './message.js';
-import { Resource } from './resource.js';
 
 export namespace PartialWebhook {
   export type Data = Pick<APIWebhook, 'id'> & Partial<APIWebhook>;
 }
 
 // Its id and token are enough to send with, even in a guild the client is not in
-export class PartialWebhook<
-  D extends PartialWebhook.Data = PartialWebhook.Data,
-> extends Resource<D> {
+export class PartialWebhook<D extends PartialWebhook.Data = PartialWebhook.Data> extends Base<D> {
   get id() {
     return this['~data'].id;
   }

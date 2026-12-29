@@ -1,8 +1,8 @@
 import type { Client } from '#/client/client.js';
-import { Guild, PartialGuild } from '#/resources/guild.js';
-import { Manager } from './manager.js';
+import { Guild, PartialGuild } from '#/structures/guild.js';
+import { BaseManager } from './base-manager.js';
 
-export class GuildManager extends Manager<Guild, PartialGuild> {
+export class GuildManager extends BaseManager<Guild, PartialGuild> {
   constructor(client: Client) {
     super(client, client['~limits'].guilds);
   }

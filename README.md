@@ -14,7 +14,7 @@ They are named after Hairy Maclary and his friend Bitzer Maloney.
 
 | Package                                        | What it does                                                         |
 | ---------------------------------------------- | -------------------------------------------------------------------- |
-| [`bitzer`](./packages/bitzer)                  | The client, resources, managers and plugin support                   |
+| [`bitzer`](./packages/bitzer)                  | The client, structures, managers and plugin support                  |
 | [`@bitzer/http`](./packages/bitzer-http)       | Receives interactions and webhook events over HTTP                   |
 | [`@bitzer/gateway`](./packages/bitzer-gateway) | Receives events over a WebSocket, also on Cloudflare, or relays them |
 | [`maclary`](./packages/maclary)                | The app, commands and actions, and the command line                  |
@@ -294,7 +294,7 @@ const client = new Client({
 
 Roles, members and `voiceStates` are kept per guild, on the guild, so they need `guilds` too. The gateway keeps them all up to date, as far as its intents allow: without `GuildMembers`, member changes go unseen. With no gateway, a cache only changes when you fetch.
 
-Update events for these also pass the resource as it was, if it was cached:
+Update events for these also pass the structure as it was, if it was cached:
 
 ```ts
 client.on('guildMemberUpdate', (member, old) => {

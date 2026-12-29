@@ -7,8 +7,8 @@ import type {
 import type { Client } from '#/client/client.js';
 import { GuildMemberFlagsBitField } from '#/utils/bit-fields/guild-member-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import type { Guild, PartialGuild } from './guild.js';
-import { Resource } from './resource.js';
 import type { Role } from './role.js';
 import { PartialUser, type User } from './user.js';
 
@@ -19,7 +19,7 @@ export namespace PartialGuildMember {
 
 export class PartialGuildMember<
   D extends PartialGuildMember.Data = PartialGuildMember.Data,
-> extends Resource<D> {
+> extends Base<D> {
   readonly guild: PartialGuild;
   readonly user: PartialUser;
 

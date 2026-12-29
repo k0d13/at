@@ -10,14 +10,14 @@ import type {
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
 import { Application } from './application.js';
+import { Base } from './base.js';
 import type { PartialGuild } from './guild.js';
-import { Resource } from './resource.js';
 
 export namespace PartialEmoji {
   export type Data = APIEmoji;
 }
 
-export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> extends Resource<D> {
+export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> extends Base<D> {
   // Unknown where the emoji was only used, as it can be from anywhere
   readonly owner: PartialGuild | Application | undefined;
 

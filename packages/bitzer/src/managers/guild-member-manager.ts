@@ -1,8 +1,8 @@
 import { Collection } from '@discordjs/collection';
 import type { APIGuildMember, Snowflake } from 'discord-api-types/v10';
-import { GuildMember, PartialGuildMember } from '#/resources/guild-member.js';
-import type { Guild } from '#/resources/guild.js';
-import { Manager } from './manager.js';
+import { GuildMember, PartialGuildMember } from '#/structures/guild-member.js';
+import type { Guild } from '#/structures/guild.js';
+import { BaseManager } from './base-manager.js';
 
 export namespace GuildMemberManager {
   export interface FetchOptions {
@@ -10,7 +10,7 @@ export namespace GuildMemberManager {
   }
 }
 
-export class GuildMemberManager extends Manager<GuildMember, PartialGuildMember> {
+export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMember> {
   readonly '~guild': Guild;
 
   constructor(guild: Guild) {

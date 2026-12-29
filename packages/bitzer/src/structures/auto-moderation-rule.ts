@@ -4,14 +4,14 @@ import type {
   RESTPostAPIAutoModerationRuleJSONBody,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
 export namespace AutoModerationRule {
   export type Options = Payload.Body<RESTPostAPIAutoModerationRuleJSONBody>;
   export type EditOptions = Payload.Body<RESTPatchAPIAutoModerationRuleJSONBody>;
 }
 
-export class AutoModerationRule extends Resource<APIAutoModerationRule> {
+export class AutoModerationRule extends Base<APIAutoModerationRule> {
   get id() {
     return this['~data'].id;
   }

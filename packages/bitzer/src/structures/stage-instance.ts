@@ -4,7 +4,7 @@ import type {
   RESTPostAPIStageInstanceJSONBody,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
 export namespace StageInstance {
   export type Options = Payload.Body<Omit<RESTPostAPIStageInstanceJSONBody, 'channel_id'>>;
@@ -12,7 +12,7 @@ export namespace StageInstance {
 }
 
 // A stage channel while it is live
-export class StageInstance extends Resource<APIStageInstance> {
+export class StageInstance extends Base<APIStageInstance> {
   get id() {
     return this['~data'].id;
   }

@@ -1,10 +1,10 @@
 import { Collection, type ReadonlyCollection } from '@discordjs/collection';
 import type { Client } from '#/client/client.js';
-import type { Resource } from '#/resources/resource.js';
+import type { Base } from '#/structures/base.js';
 
-export abstract class Manager<
-  R extends P & Resource<D>,
-  P extends Resource<any>,
+export abstract class BaseManager<
+  R extends P & Base<D>,
+  P extends Base<any>,
   D extends object = R['~data'],
 > {
   readonly client: Client;
@@ -37,10 +37,10 @@ export abstract class Manager<
 
   '~add'(data: D): R {
     const id = this['~idOf'](data);
-    const resource = this.#cache.get(id)?.['~patch'](data) ?? this['~create'](data);
-    if (this.#limit <= 0) return resource;
+    const structure = this.#cache.get(id)?.['~patch'](data) ?? this['~create'](data);
+    if (this.#limit <= 0) return structure;
 
-    this.#cache.set(id, resource);
+    this.#cache.set(id, structure);
     this.#recent.delete(id);
     this.#recent.add(id);
     if (this.#recent.size > this.#limit) {
@@ -48,14 +48,14 @@ export abstract class Manager<
       this['~remove'](oldest!);
     }
 
-    return resource;
+    return structure;
   }
 
   '~remove'(id: string) {
-    const resource = this.#cache.get(id);
+    const structure = this.#cache.get(id);
     this.#cache.delete(id);
     this.#recent.delete(id);
-    return resource;
+    return structure;
   }
 
   '~replace'(data: readonly D[]) {

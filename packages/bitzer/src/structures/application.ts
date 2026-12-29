@@ -11,11 +11,11 @@ import {
 import type { Client } from '#/client/client.js';
 import { ApplicationCommandManager } from '#/managers/application-command-manager.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import { Emoji } from './emoji.js';
 import { Entitlement } from './entitlement.js';
 import { type Guild, PartialGuild } from './guild.js';
 import { Product } from './product.js';
-import { Resource } from './resource.js';
 import type { PartialUser, User } from './user.js';
 
 export namespace Application {
@@ -32,7 +32,7 @@ export namespace Application {
   }
 }
 
-export class Application extends Resource<APIApplication> {
+export class Application extends Base<APIApplication> {
   readonly commands: ApplicationCommandManager;
 
   constructor(client: Client, data: APIApplication) {

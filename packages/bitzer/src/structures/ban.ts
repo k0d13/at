@@ -1,14 +1,14 @@
 import type { APIBan } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { Base } from './base.js';
 import type { PartialGuild } from './guild.js';
-import { Resource } from './resource.js';
 import type { User } from './user.js';
 
 export namespace PartialBan {
   export type Data = Pick<APIBan, 'user'> & Partial<APIBan>;
 }
 
-export class PartialBan<D extends PartialBan.Data = PartialBan.Data> extends Resource<D> {
+export class PartialBan<D extends PartialBan.Data = PartialBan.Data> extends Base<D> {
   readonly guild: PartialGuild;
   readonly user: User;
 

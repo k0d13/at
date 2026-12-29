@@ -1,7 +1,7 @@
 import type { APIEntitlement } from 'discord-api-types/v10';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
-export class Entitlement extends Resource<APIEntitlement> {
+export class Entitlement extends Base<APIEntitlement> {
   get id() {
     return this['~data'].id;
   }

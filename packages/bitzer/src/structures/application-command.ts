@@ -8,7 +8,7 @@ import type { Client } from '#/client/client.js';
 import type { ApplicationCommandManager } from '#/managers/application-command-manager.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
 export namespace ApplicationCommand {
   export type Resolvable = Snowflake | ApplicationCommand;
@@ -16,7 +16,7 @@ export namespace ApplicationCommand {
   export type EditOptions = Payload.Write<RESTPatchAPIApplicationCommandJSONBody>;
 }
 
-export class ApplicationCommand extends Resource<APIApplicationCommand> {
+export class ApplicationCommand extends Base<APIApplicationCommand> {
   readonly '~manager': ApplicationCommandManager;
 
   constructor(client: Client, data: APIApplicationCommand, manager: ApplicationCommandManager) {

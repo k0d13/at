@@ -1,6 +1,6 @@
 import type { Client } from '#/client/client.js';
 
-export abstract class Resource<D extends object> {
+export abstract class Base<D extends object> {
   readonly client: Client;
   readonly '~data': D;
 
