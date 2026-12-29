@@ -1,10 +1,9 @@
 import { userMention } from '@discordjs/formatters';
 import { calculateUserDefaultAvatarIndex, type ImageURLOptions } from '@discordjs/rest';
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { UserFlagsBitField } from '#/utils/bit-fields/user-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import type { DMChannel } from './channels/dm-channel.js';
 import type { Message } from './message.js';
 
@@ -12,21 +11,20 @@ export namespace PartialUser {
   export type Data = Pick<APIUser, 'id'> & Partial<APIUser>;
 }
 
-export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends Base<D> {
-  get id() {
-    return this['~data'].id;
-  }
+export class PartialUser<
+  Data extends PartialUser.Data = PartialUser.Data,
+> extends BaseSnowflake<Data> {
   override toString() {
     return userMention(this.id);
   }
 
-  get username(): D['username'] {
+  get username(): Data['username'] {
     return this['~data'].username;
   }
-  get globalName(): D['global_name'] {
+  get globalName(): Data['global_name'] {
     return this['~data'].global_name;
   }
-  get discriminator(): D['discriminator'] {
+  get discriminator(): Data['discriminator'] {
     return this['~data'].discriminator;
   }
 
@@ -34,7 +32,7 @@ export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends 
   get displayName(): string | undefined {
     return this.globalName ?? this.username;
   }
-  get avatar(): D['avatar'] {
+  get avatar(): Data['avatar'] {
     return this['~data'].avatar;
   }
 
@@ -55,8 +53,8 @@ export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends 
     return this.client.rest.cdn.defaultAvatar(index);
   }
 
-  get avatarDecoration(): Payload.Read<D['avatar_decoration_data']> {
-    return Payload.read<D['avatar_decoration_data']>(this['~data'].avatar_decoration_data);
+  get avatarDecoration(): Payload.Read<Data['avatar_decoration_data']> {
+    return Payload.read<Data['avatar_decoration_data']>(this['~data'].avatar_decoration_data);
   }
 
   avatarDecorationUrl() {
@@ -65,7 +63,7 @@ export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends 
   }
 
   // Discord only sends banners and accent colours with users you fetch
-  get banner(): D['banner'] {
+  get banner(): Data['banner'] {
     return this['~data'].banner;
   }
 
@@ -74,20 +72,13 @@ export class PartialUser<D extends PartialUser.Data = PartialUser.Data> extends 
     return hash ? this.client.rest.cdn.banner(this.id, hash, options) : undefined;
   }
 
-  get accentColor(): D['accent_color'] {
+  get accentColor(): Data['accent_color'] {
     return this['~data'].accent_color;
   }
   get bot(): boolean | undefined {
     return this['~data'].bot;
   }
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete(): this is User {
+  override complete(): this is User {
     return this instanceof User;
   }
 

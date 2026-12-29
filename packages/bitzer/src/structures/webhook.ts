@@ -3,7 +3,6 @@ import type {
   EditWebhookMessageOptions,
 } from '@discordjs/core/http-only';
 import type { ImageURLOptions } from '@discordjs/rest';
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import type {
   APIWebhook,
   RESTPatchAPIWebhookJSONBody,
@@ -11,7 +10,7 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import { Message } from './message.js';
 
 export namespace PartialWebhook {
@@ -19,22 +18,20 @@ export namespace PartialWebhook {
 }
 
 // Its id and token are enough to send with, even in a guild the client is not in
-export class PartialWebhook<D extends PartialWebhook.Data = PartialWebhook.Data> extends Base<D> {
-  get id() {
-    return this['~data'].id;
-  }
-
+export class PartialWebhook<
+  Data extends PartialWebhook.Data = PartialWebhook.Data,
+> extends BaseSnowflake<Data> {
   // Only on webhooks this client can send with
-  get token(): D['token'] {
+  get token(): Data['token'] {
     return this['~data'].token;
   }
   get url() {
     return this.token && `https://discord.com/api/webhooks/${this.id}/${this.token}`;
   }
-  get name(): D['name'] {
+  get name(): Data['name'] {
     return this['~data'].name;
   }
-  get avatar(): D['avatar'] {
+  get avatar(): Data['avatar'] {
     return this['~data'].avatar;
   }
 
@@ -43,7 +40,7 @@ export class PartialWebhook<D extends PartialWebhook.Data = PartialWebhook.Data>
     return hash ? this.client.rest.cdn.avatar(this.id, hash, options) : undefined;
   }
 
-  get applicationId(): D['application_id'] {
+  get applicationId(): Data['application_id'] {
     return this['~data'].application_id;
   }
 
@@ -59,14 +56,7 @@ export class PartialWebhook<D extends PartialWebhook.Data = PartialWebhook.Data>
     return this.client.guilds['~get']({ id });
   }
 
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete(): this is Webhook {
+  override complete(): this is Webhook {
     return this instanceof Webhook;
   }
 
@@ -79,7 +69,7 @@ export class PartialWebhook<D extends PartialWebhook.Data = PartialWebhook.Data>
     // The token cannot move it to another channel, which takes the client's permissions
     const token = body.channel_id ? undefined : this.token;
     const data = await this.client.api.webhooks.edit(this.id, body, { token, reason });
-    this['~patch'](data as Partial<D>);
+    this['~patch'](data as Partial<Data>);
     return this;
   }
 
@@ -121,7 +111,6 @@ export class PartialWebhook<D extends PartialWebhook.Data = PartialWebhook.Data>
 }
 
 export namespace Webhook {
-  export type Resolvable = Snowflake | PartialWebhook;
   export type Options = Payload.Body<RESTPostAPIChannelWebhookJSONBody>;
   export type EditOptions = Payload.Body<RESTPatchAPIWebhookJSONBody>;
   export type MessageOptions = Message.With<Omit<CreateWebhookMessageOptions, 'wait'>>;

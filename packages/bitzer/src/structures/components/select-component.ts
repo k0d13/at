@@ -2,8 +2,8 @@ import type { APISelectMenuComponent } from 'discord-api-types/v10';
 import { BaseComponent } from './base-component.js';
 
 export abstract class SelectComponent<
-  D extends APISelectMenuComponent = APISelectMenuComponent,
-> extends BaseComponent<D> {
+  Data extends APISelectMenuComponent = APISelectMenuComponent,
+> extends BaseComponent<Data> {
   get customId() {
     return this['~data'].custom_id;
   }

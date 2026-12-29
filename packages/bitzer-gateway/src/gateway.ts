@@ -11,9 +11,9 @@ import { Shard } from './shard.js';
 
 export namespace Gateway {
   export type Events = {
-    [K in keyof RawEvents]: K extends keyof typeof handlers
-      ? ReturnType<(typeof handlers)[K]>
-      : [data: Payload.Read<RawEvents[K]>];
+    [Name in keyof RawEvents]: Name extends keyof typeof handlers
+      ? ReturnType<(typeof handlers)[Name]>
+      : [data: Payload.Read<RawEvents[Name]>];
   } & {
     // From a listener that threw, or the connection. Without a listener for it, these are thrown
     error: [error: unknown];

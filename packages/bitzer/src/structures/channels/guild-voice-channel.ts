@@ -1,21 +1,8 @@
 import type { ChannelType } from 'discord-api-types/v10';
-import { Mixin } from '#/utils/mixin.js';
 import type { SoundboardSound } from '../soundboard-sound.js';
-import { GuildChildChannel } from './guild-child-channel.js';
-import { TextChannel } from './text-channel.js';
+import { GuildVoicedChannel } from './guild-voiced-channel.js';
 
-export class GuildVoiceChannel extends Mixin(
-  GuildChildChannel,
-  TextChannel,
-)<ChannelType.GuildVoice> {
-  get bitrate() {
-    return this['~data'].bitrate;
-  }
-  // 0 is no limit
-  get userLimit() {
-    return this['~data'].user_limit;
-  }
-
+export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice> {
   // Both only from the gateway
   get status() {
     return this['~data'].status ?? undefined;

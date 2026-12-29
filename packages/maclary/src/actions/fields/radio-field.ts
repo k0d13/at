@@ -1,14 +1,14 @@
 import type { ModalInteraction } from 'bitzer';
 import { ComponentType } from 'discord-api-types/v10';
-import { Field } from './field.js';
+import { BaseField } from './base-field.js';
 
-export class RadioField<const R extends boolean = true> extends Field<
+export class RadioField<const IsRequired extends boolean = true> extends BaseField<
   ComponentType.RadioGroup,
-  Field.ChoiceData<ComponentType.RadioGroup> & { required?: R }
+  BaseField.ChoiceData<ComponentType.RadioGroup> & { required?: IsRequired }
 > {
   readonly type = ComponentType.RadioGroup;
 
   '~read'(value: ModalInteraction.Value) {
-    return (value ?? undefined) as R extends true ? string : string | undefined;
+    return (value ?? undefined) as IsRequired extends true ? string : string | undefined;
   }
 }

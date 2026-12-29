@@ -4,17 +4,14 @@ import type {
   RESTPostAPIAutoModerationRuleJSONBody,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace AutoModerationRule {
   export type Options = Payload.Body<RESTPostAPIAutoModerationRuleJSONBody>;
   export type EditOptions = Payload.Body<RESTPatchAPIAutoModerationRuleJSONBody>;
 }
 
-export class AutoModerationRule extends Base<APIAutoModerationRule> {
-  get id() {
-    return this['~data'].id;
-  }
+export class AutoModerationRule extends BaseSnowflake<APIAutoModerationRule> {
   override toString() {
     return this.name;
   }
@@ -52,10 +49,6 @@ export class AutoModerationRule extends Base<APIAutoModerationRule> {
   }
   get creator() {
     return this.client.users['~get']({ id: this['~data'].creator_id });
-  }
-
-  complete() {
-    return true;
   }
 
   async fetch() {

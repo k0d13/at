@@ -74,10 +74,6 @@ export class VoiceState extends Base<VoiceState.Data> {
     return requested ? new Date(requested) : undefined;
   }
 
-  complete() {
-    return true;
-  }
-
   async fetch() {
     const data = await this.client.api.voice //
       .getUserVoiceState(this.guild.id, this.id);
@@ -86,7 +82,7 @@ export class VoiceState extends Base<VoiceState.Data> {
   }
 
   async move(channel: Channel.Resolvable, reason?: string) {
-    const id = this.client.channels.resolveId(channel);
+    const id = Base['~resolveId'](channel);
     await this.member.edit({ channelId: id }, reason);
   }
 

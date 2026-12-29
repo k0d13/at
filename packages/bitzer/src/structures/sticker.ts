@@ -2,28 +2,26 @@ import type { RawFile } from '@discordjs/rest';
 import {
   type APISticker,
   type RESTPatchAPIGuildStickerJSONBody,
-  type Snowflake,
   StickerFormatType,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace PartialSticker {
   export type Data = Pick<APISticker, 'id'> & Partial<APISticker>;
 }
 
-export class PartialSticker<D extends PartialSticker.Data = PartialSticker.Data> extends Base<D> {
-  get id() {
-    return this['~data'].id;
-  }
+export class PartialSticker<
+  Data extends PartialSticker.Data = PartialSticker.Data,
+> extends BaseSnowflake<Data> {
   override toString() {
     return this['~data'].name ?? this.id;
   }
 
-  get name(): D['name'] {
+  get name(): Data['name'] {
     return this['~data'].name;
   }
-  get format(): D['format_type'] {
+  get format(): Data['format_type'] {
     return this['~data'].format_type;
   }
 
@@ -35,7 +33,7 @@ export class PartialSticker<D extends PartialSticker.Data = PartialSticker.Data>
     return this.client.rest.cdn.sticker(this.id, extension);
   }
 
-  complete(): this is Sticker {
+  override complete(): this is Sticker {
     return this instanceof Sticker;
   }
 
@@ -45,7 +43,6 @@ export class PartialSticker<D extends PartialSticker.Data = PartialSticker.Data>
 }
 
 export namespace Sticker {
-  export type Resolvable = Snowflake | PartialSticker;
   export type EditOptions = Payload.Body<RESTPatchAPIGuildStickerJSONBody>;
 
   export interface Options {
@@ -61,7 +58,7 @@ export class Sticker extends PartialSticker<APISticker> {
     return this['~data'].type;
   }
   get description() {
-    return this['~data'].description;
+    return this['~data'].description ?? undefined;
   }
   get tags() {
     return this['~data'].tags;

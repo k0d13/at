@@ -1,25 +1,12 @@
 import type { ChannelType, RESTPostAPIStageInstanceJSONBody } from 'discord-api-types/v10';
-import { Mixin } from '#/utils/mixin.js';
 import { Payload } from '#/utils/payload.js';
 import { StageInstance } from '../stage-instance.js';
-import { GuildChildChannel } from './guild-child-channel.js';
-import { TextChannel } from './text-channel.js';
+import { GuildVoicedChannel } from './guild-voiced-channel.js';
 
-export class GuildStageChannel extends Mixin(
-  GuildChildChannel,
-  TextChannel,
-)<ChannelType.GuildStageVoice> {
+export class GuildStageChannel extends GuildVoicedChannel<ChannelType.GuildStageVoice> {
   get topic() {
     return this['~data'].topic ?? undefined;
   }
-  get bitrate() {
-    return this['~data'].bitrate;
-  }
-  // 0 is no limit
-  get userLimit() {
-    return this['~data'].user_limit;
-  }
-
   // Only while it is live
   async fetchStage() {
     return new StageInstance(this.client, await this.client.api.stageInstances.get(this.id));

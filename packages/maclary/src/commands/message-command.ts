@@ -7,7 +7,8 @@ import { BaseCommand } from './base-command.js';
 
 export namespace MessageCommand {
   // What run is given, for a command to say with its own class
-  export type Interaction<C extends MessageCommand> = CommandInteraction & BaseCommand.Proof<C>;
+  export type Interaction<Self extends MessageCommand> = CommandInteraction &
+    BaseCommand.Proof<Self>;
 }
 
 // Used by right clicking a message

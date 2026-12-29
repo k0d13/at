@@ -33,5 +33,5 @@ export const handlers = {
     return [];
   },
 } satisfies {
-  [K in keyof RawEvents]: (client: Client, data: RawEvents[K]) => unknown[];
+  [Name in keyof RawEvents]: (client: Client, data: RawEvents[Name]) => unknown[];
 };

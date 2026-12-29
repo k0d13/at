@@ -1,9 +1,8 @@
 import { channelMention } from '@discordjs/formatters';
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { ChannelType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
-import { Base } from '../base.js';
+import { BaseSnowflake } from '../base-snowflake.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import type { Channel } from './channel.js';
 
@@ -11,7 +10,7 @@ import type { Channel } from './channel.js';
 // such as with an interaction, is not complete
 export class BaseChannel<
   Type extends ChannelType | undefined = ChannelType | undefined,
-> extends Base<Channel.PartialData> {
+> extends BaseSnowflake<Channel.PartialData> {
   readonly '~isComplete': boolean;
 
   constructor(client: Client, data: Channel.PartialData, isComplete = true) {
@@ -19,9 +18,6 @@ export class BaseChannel<
     this['~isComplete'] = isComplete;
   }
 
-  get id() {
-    return this['~data'].id;
-  }
   override toString() {
     return channelMention(this.id);
   }
@@ -43,14 +39,7 @@ export class BaseChannel<
     return this.client.guilds['~get']({ id });
   }
 
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete() {
+  override complete() {
     return this['~isComplete'] && this.type !== undefined;
   }
 

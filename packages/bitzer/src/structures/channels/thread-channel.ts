@@ -1,6 +1,7 @@
 import { Collection } from '@discordjs/collection';
 import type { Snowflake, ThreadChannelType } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
+import { Base } from '../base.js';
 import { ThreadMember } from '../thread-member.js';
 import type { User } from '../user.js';
 import type { BaseChannel } from './base-channel.js';
@@ -47,9 +48,9 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
   }
 
   async addMember(user: User.Resolvable) {
-    await this.client.api.threads.addMember(this.id, this.client.users.resolveId(user));
+    await this.client.api.threads.addMember(this.id, Base['~resolveId'](user));
   }
   async removeMember(user: User.Resolvable) {
-    await this.client.api.threads.removeMember(this.id, this.client.users.resolveId(user));
+    await this.client.api.threads.removeMember(this.id, Base['~resolveId'](user));
   }
 }

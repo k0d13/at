@@ -1,5 +1,6 @@
 import { ChannelType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { Base } from '#/structures/base.js';
 import { BaseChannel } from '#/structures/channels/base-channel.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import { DMChannel } from '#/structures/channels/dm-channel.js';
@@ -20,10 +21,10 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
     super(client, client['~limits'].channels);
   }
 
-  protected '~idOf'(data: Channel.Data) {
+  '~idOf'(data: Channel.Data) {
     return data.id;
   }
-  protected '~create'(data: Channel.PartialData, isComplete = true): Channel {
+  '~create'(data: Channel.PartialData, isComplete = true): Channel {
     const { client } = this;
 
     switch (data.type) {
@@ -82,6 +83,6 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
   }
 
   async fetch(resolvable: Channel.Resolvable) {
-    return this['~add'](await this.client.api.channels.get(this.resolveId(resolvable)));
+    return this['~add'](await this.client.api.channels.get(Base['~resolveId'](resolvable)));
   }
 }

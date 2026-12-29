@@ -20,6 +20,7 @@ import type { GuildStageChannel } from './guild-stage-channel.js';
 import type { GuildTextChannel } from './guild-text-channel.js';
 import type { GuildThreadedChannel } from './guild-threaded-channel.js';
 import type { GuildVoiceChannel } from './guild-voice-channel.js';
+import type { GuildVoicedChannel } from './guild-voiced-channel.js';
 import type { TextChannel } from './text-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
 
@@ -76,6 +77,6 @@ export namespace Channel {
   export type Text = Extract<Channel, TextChannel>;
   // Not threads
   export type Guild = Extract<Channel, GuildChannel>;
-  export type Voice = GuildVoiceChannel | GuildStageChannel;
+  export type Voice = Extract<Channel, GuildVoicedChannel>;
   export type Threaded = Extract<Channel, GuildThreadedChannel>;
 }

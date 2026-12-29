@@ -1,12 +1,15 @@
 export namespace BitField {
-  export type Resolvable<B extends number | bigint> = B | BitField<B> | readonly Resolvable<B>[];
+  export type Resolvable<Flag extends number | bigint> =
+    | Flag
+    | BitField<Flag>
+    | readonly Resolvable<Flag>[];
 }
 
 // B is the enum its flags come from, or bigint for permissions as they are not one
-export class BitField<B extends number | bigint> {
+export class BitField<Flag extends number | bigint> {
   readonly #value: bigint;
 
-  constructor(bits: BitField.Resolvable<B> = []) {
+  constructor(bits: BitField.Resolvable<Flag> = []) {
     this.#value = BitField.resolve(bits);
   }
 
@@ -19,15 +22,15 @@ export class BitField<B extends number | bigint> {
     return this.#value.toString();
   }
 
-  has(...bits: BitField.Resolvable<B>[]) {
+  has(...bits: BitField.Resolvable<Flag>[]) {
     const wanted = BitField.resolve(bits);
     return (this.#value & wanted) === wanted;
   }
 
-  add(...bits: BitField.Resolvable<B>[]): this {
+  add(...bits: BitField.Resolvable<Flag>[]): this {
     return this.#with(this.#value | BitField.resolve(bits));
   }
-  remove(...bits: BitField.Resolvable<B>[]): this {
+  remove(...bits: BitField.Resolvable<Flag>[]): this {
     return this.#with(this.#value & ~BitField.resolve(bits));
   }
 

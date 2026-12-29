@@ -5,7 +5,7 @@ import type {
   ModalInteraction,
 } from 'bitzer';
 import { ApplicationCommandType } from 'discord-api-types/v10';
-import type { Action } from '../actions/action.js';
+import type { BaseAction } from '../actions/base-action.js';
 import { Modal } from '../actions/modal.js';
 import { CommandGroup } from '../commands/command-group.js';
 import type { Command } from '../commands/command.js';
@@ -25,7 +25,7 @@ export namespace Registry {
 // Every command and action an app has, to find the one that was used
 export class Registry {
   readonly #commands = new Map<string, Registry.Handler>();
-  readonly #actions = new Map<string, Action>();
+  readonly #actions = new Map<string, BaseAction>();
 
   constructor(commands: readonly (Registry.Runnable | CommandGroup)[]) {
     for (const command of commands) this.#addCommand(command);
@@ -68,7 +68,7 @@ export class Registry {
     this.#commands.set(key, { command, middlewares });
   }
 
-  #addAction(action: Action) {
+  #addAction(action: BaseAction) {
     if (action.id.includes(':')) throw new Error(`Action ${action.id} cannot have a : in its id`);
 
     const existing = this.#actions.get(action.id);

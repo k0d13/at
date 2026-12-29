@@ -17,11 +17,11 @@ export namespace PartialEmoji {
   export type Data = APIEmoji;
 }
 
-export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> extends Base<D> {
+export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> extends Base<Data> {
   // Unknown where the emoji was only used, as it can be from anywhere
   readonly owner: PartialGuild | Application | undefined;
 
-  constructor(client: Client, data: D, owner?: PartialGuild | Application) {
+  constructor(client: Client, data: Data, owner?: PartialGuild | Application) {
     super(client, data);
     this.owner = owner;
   }
@@ -42,7 +42,7 @@ export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> exten
   }
 
   // Null if it is custom and has since been deleted
-  get name(): D['name'] {
+  get name(): Data['name'] {
     return this['~data'].name;
   }
   get animated() {
@@ -60,13 +60,17 @@ export class PartialEmoji<D extends PartialEmoji.Data = PartialEmoji.Data> exten
     return this.custom ? `${this.name ?? '_'}:${this.id}` : this.id;
   }
 
-  complete(): this is Emoji {
+  override complete(): this is Emoji {
     return this instanceof Emoji;
   }
 
   async fetch(): Promise<Emoji> {
     if (!this.owner) throw new Error('Only an emoji with a known owner can be fetched');
     return this.owner.fetchEmoji(this.id);
+  }
+
+  static '~resolveIdentifier'(emoji: Emoji.Resolvable) {
+    return typeof emoji === 'string' ? emoji : emoji.identifier;
   }
 }
 

@@ -1,9 +1,9 @@
 import { ApplicationCommandOptionType } from 'discord-api-types/v10';
-import { Option } from './option.js';
+import { BaseOption } from './base-option.js';
 
-export class MentionableOption<const R extends boolean = false> extends Option<
+export class MentionableOption<const IsRequired extends boolean = false> extends BaseOption<
   ApplicationCommandOptionType.Mentionable,
-  R
+  IsRequired
 > {
   readonly type = ApplicationCommandOptionType.Mentionable;
 }

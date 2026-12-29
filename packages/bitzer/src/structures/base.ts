@@ -1,15 +1,15 @@
 import type { Client } from '#/client/client.js';
 
-export abstract class Base<D extends object> {
+export abstract class Base<Data extends object> {
   readonly client: Client;
-  readonly '~data': D;
+  readonly '~data': Data;
 
-  constructor(client: Client, data: D) {
+  constructor(client: Client, data: Data) {
     this.client = client;
     // Copied, so patching does not write to an object the caller still holds
     this['~data'] = { ...data };
   }
-  '~patch'(data: Partial<D>) {
+  '~patch'(data: Partial<Data>) {
     Object.assign(this['~data'], data);
     return this;
   }
@@ -26,8 +26,14 @@ export abstract class Base<D extends object> {
     return this.id;
   }
 
-  abstract complete(): boolean;
+  complete(): boolean {
+    return true;
+  }
   partial() {
     return !this.complete();
+  }
+
+  static '~resolveId'(resolvable: string | Base<any>) {
+    return typeof resolvable === 'string' ? resolvable : resolvable.id;
   }
 }

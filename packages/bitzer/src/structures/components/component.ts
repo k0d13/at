@@ -46,12 +46,12 @@ export namespace Component {
   }
 
   // The class for some of Discord's data, or each class if it could be several
-  export type Of<T extends APIMessageComponent> = Types[T['type']];
+  export type Of<Raw extends APIMessageComponent> = Types[Raw['type']];
 
   // Ones a user can use, so an interaction can be for
   export type Interactive = Of<Extract<APIMessageComponent, { custom_id: string }>>;
 
-  export function create<T extends APIMessageComponent>(client: Client, data: T): Of<T>;
+  export function create<Raw extends APIMessageComponent>(client: Client, data: Raw): Of<Raw>;
   export function create(client: Client, data: APIMessageComponent): Component {
     switch (data.type) {
       case ComponentType.ActionRow:

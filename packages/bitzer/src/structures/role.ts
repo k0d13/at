@@ -1,29 +1,26 @@
 import { roleMention } from '@discordjs/formatters';
 import type { BaseImageURLOptions } from '@discordjs/rest';
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { APIRole, RESTPatchAPIGuildRoleJSONBody, Snowflake } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { RoleFlagsBitField } from '#/utils/bit-fields/role-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import type { Guild, PartialGuild } from './guild.js';
 
 export namespace PartialRole {
   export type Data = Pick<APIRole, 'id'> & Partial<APIRole>;
 }
 
-export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends Base<D> {
+export class PartialRole<
+  Data extends PartialRole.Data = PartialRole.Data,
+> extends BaseSnowflake<Data> {
   readonly guild: PartialGuild;
 
-  constructor(client: Client, data: D, guild: PartialGuild) {
+  constructor(client: Client, data: Data, guild: PartialGuild) {
     super(client, data);
     this.guild = guild;
-  }
-
-  get id() {
-    return this['~data'].id;
   }
 
   override toString() {
@@ -31,10 +28,10 @@ export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends 
     return roleMention(this.id);
   }
 
-  get name(): D['name'] {
+  get name(): Data['name'] {
     return this['~data'].name;
   }
-  get color(): D['color'] {
+  get color(): Data['color'] {
     return this['~data'].color;
   }
 
@@ -48,7 +45,7 @@ export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends 
     return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
   }
 
-  get icon(): D['icon'] {
+  get icon(): Data['icon'] {
     return this['~data'].icon;
   }
 
@@ -58,29 +55,22 @@ export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends 
   }
 
   // What it has if its icon is a standard emoji
-  get unicodeEmoji(): D['unicode_emoji'] {
+  get unicodeEmoji(): Data['unicode_emoji'] {
     return this['~data'].unicode_emoji;
   }
-  get position(): D['position'] {
+  get position(): Data['position'] {
     return this['~data'].position;
   }
-  get hoisted(): D['hoist'] {
+  get hoisted(): Data['hoist'] {
     return this['~data'].hoist;
   }
-  get managed(): D['managed'] {
+  get managed(): Data['managed'] {
     return this['~data'].managed;
   }
-  get mentionable(): D['mentionable'] {
+  get mentionable(): Data['mentionable'] {
     return this['~data'].mentionable;
   }
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete(): this is Role {
+  override complete(): this is Role {
     return this instanceof Role;
   }
 
@@ -92,7 +82,7 @@ export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends 
   async edit(options: Role.Options, reason?: string) {
     const data = await this.client.api.guilds //
       .editRole(this.guild.id, this.id, Role['~body'](options), { reason });
-    this['~patch'](data as Partial<D>);
+    this['~patch'](data as Partial<Data>);
     return this;
   }
 

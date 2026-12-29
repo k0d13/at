@@ -20,7 +20,7 @@ import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
 
 export namespace Client {
-  export type EnvOf<P extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<P>;
+  export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<Plugins>;
 
   // The most of each to keep, and none unless asked. Roles, members and voice states are per guild
   export interface CacheLimits {
@@ -32,19 +32,20 @@ export namespace Client {
     users?: number;
   }
 
+  export type GuildsOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
   export type EditMeOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody>;
 
-  export interface Options<P extends readonly Plugin<any, any>[] = []> {
-    env: Env.Variables<EnvOf<P>>;
-    plugins?: P;
+  export interface Options<Plugins extends readonly Plugin<any, any>[] = []> {
+    env: Env.Variables<EnvOf<Plugins>>;
+    plugins?: Plugins;
     cache?: CacheLimits;
   }
 }
 
-export class Client<const P extends readonly Plugin<any, any>[] = []> extends EventEmitter<
-  Plugin.EventsOf<P>
+export class Client<const Plugins extends readonly Plugin<any, any>[] = []> extends EventEmitter<
+  Plugin.EventsOf<Plugins>
 > {
-  readonly env: Env<Client.EnvOf<P>>;
+  readonly env: Env<Client.EnvOf<Plugins>>;
   readonly rest: REST;
   readonly api: API;
   readonly guilds: GuildManager;
@@ -54,7 +55,7 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
   readonly '~limits': Client.CacheLimits;
   #requests = 0;
 
-  constructor(options: Client.Options<P>) {
+  constructor(options: Client.Options<Plugins>) {
     super();
     this.env = new Env(options.env);
     this.rest = new REST({
@@ -77,10 +78,10 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
   }
 
   // By its class, so plugins can be made in the options and still be reached
-  plugin<T extends P[number]>(type: new (...args: any[]) => T): T {
+  plugin<Kind extends Plugins[number]>(type: new (...args: any[]) => Kind): Kind {
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
     if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
-    return plugin as T;
+    return plugin as Kind;
   }
 
   async fetchApplication() {
@@ -96,8 +97,8 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
     return this.users['~add'](await this.api.users.edit(body));
   }
   // The ones it is in, up to 200 at a time, by id
-  async fetchGuilds(query: RESTGetAPICurrentUserGuildsQuery = {}) {
-    const guilds = await this.api.users.getGuilds(query);
+  async fetchGuilds(options: Client.GuildsOptions = {}) {
+    const guilds = await this.api.users.getGuilds(options);
     return new Collection(guilds.map((data) => [data.id, this.guilds['~get'](data)]));
   }
   async fetchInvite(code: string) {

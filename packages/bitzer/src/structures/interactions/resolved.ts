@@ -9,12 +9,12 @@ import { PartialRole, type Role } from '../role.js';
 export class Resolved {
   readonly client: Client;
   readonly '~data': APIInteractionDataResolved;
-  readonly '~guild': Guild | PartialGuild | undefined;
+  readonly #guild: Guild | PartialGuild | undefined;
 
   constructor(client: Client, data: APIInteractionDataResolved = {}, guild?: Guild | PartialGuild) {
     this.client = client;
     this['~data'] = data;
-    this['~guild'] = guild;
+    this.#guild = guild;
   }
 
   user(id: Snowflake) {
@@ -25,9 +25,9 @@ export class Resolved {
   member(id: Snowflake) {
     const data = this['~data'].members?.[id];
     const user = this['~data'].users?.[id];
-    if (!data || !user || !this['~guild']) return undefined;
+    if (!data || !user || !this.#guild) return undefined;
 
-    const guild = this['~guild'];
+    const guild = this.#guild;
     const cached = guild.complete() ? guild.members.cache.get(id) : undefined;
     if (cached) return cached['~patch']({ ...data, user });
 
@@ -36,15 +36,15 @@ export class Resolved {
 
   role(id: Snowflake): Role | PartialRole | undefined {
     const data = this['~data'].roles?.[id];
-    if (!data || !this['~guild']) return undefined;
-    if (this['~guild'].complete()) return this['~guild'].roles['~add'](data);
-    return new PartialRole(this.client, data, this['~guild']);
+    if (!data || !this.#guild) return undefined;
+    if (this.#guild.complete()) return this.#guild.roles['~add'](data);
+    return new PartialRole(this.client, data, this.#guild);
   }
 
   channel(id: Snowflake) {
     const data = this['~data'].channels?.[id];
     if (!data) return undefined;
-    return this.client.channels['~get']({ ...data, guild_id: this['~guild']?.id });
+    return this.client.channels['~get']({ ...data, guild_id: this.#guild?.id });
   }
 
   attachment(id: Snowflake) {

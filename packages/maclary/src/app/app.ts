@@ -9,11 +9,11 @@ import { Runner } from './runner.js';
 export namespace App {
   export type CommandType = new () => Registry.Runnable | CommandGroup;
 
-  export interface Options<E extends readonly Event.Type[]> {
+  export interface Options<Events extends readonly Event.Type[]> {
     // One to share, or how to make one. Workers needs a new one for each request
-    client: ClientFor<E> | (() => ClientFor<E>);
+    client: ClientFor<Events> | (() => ClientFor<Events>);
     commands: readonly CommandType[];
-    events?: E;
+    events?: Events;
     // The first is the outermost, so it runs before the others and finishes after them
     extensions?: readonly Extension[];
     // Around every command and action, before any of their own
@@ -21,31 +21,29 @@ export namespace App {
   }
 
   // A client with plugins for interactions and each event. As a method, on would allow one without
-  export interface ClientFor<E extends readonly Event.Type[]> extends Pick<
+  export interface ClientFor<Events extends readonly Event.Type[]> extends Pick<
     Client,
     'plugins' | 'fetchApplication'
   > {
     on: (
-      event: 'interactionCreate' | InstanceType<E[number]>['name'],
+      event: 'interactionCreate' | InstanceType<Events[number]>['name'],
       listener: (...args: any[]) => unknown,
     ) => void;
   }
 }
 
-export class App<const E extends readonly Event.Type[] = []> {
-  readonly commands: readonly (Registry.Runnable | CommandGroup)[];
+export class App<const Events extends readonly Event.Type[] = []> {
   readonly #types: readonly App.CommandType[];
-  readonly #client: () => App.ClientFor<E>;
+  readonly #client: () => App.ClientFor<Events>;
   readonly #events: readonly Event.Type[];
   readonly #runner: Runner;
-  readonly #attached = new WeakSet<App.ClientFor<E>>();
+  readonly #attached = new WeakSet<App.ClientFor<Events>>();
 
-  constructor({ client, commands, events, extensions, middlewares }: App.Options<E>) {
-    this.commands = commands.map((type) => new type());
+  constructor({ client, commands, events, extensions, middlewares }: App.Options<Events>) {
     this.#types = commands;
     this.#events = events ?? [];
 
-    const registry = new Registry(this.commands);
+    const registry = new Registry(commands.map((type) => new type()));
     this.#runner = new Runner(registry, extensions ?? [], middlewares ?? []);
 
     if (typeof client === 'function') {
@@ -135,7 +133,7 @@ export class App<const E extends readonly Event.Type[] = []> {
     });
   }
 
-  #attach(client: App.ClientFor<E>) {
+  #attach(client: App.ClientFor<Events>) {
     // How a client is made can give the same one again, which already has these listeners
     if (this.#attached.has(client)) return client;
 

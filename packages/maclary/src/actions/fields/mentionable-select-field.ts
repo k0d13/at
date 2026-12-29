@@ -1,10 +1,10 @@
 import type { ModalInteraction, PartialRole, User } from 'bitzer';
 import { ComponentType } from 'discord-api-types/v10';
-import { Field } from './field.js';
+import { BaseField } from './base-field.js';
 
-export class MentionableSelectField extends Field<
+export class MentionableSelectField extends BaseField<
   ComponentType.MentionableSelect,
-  Field.Data<ComponentType.MentionableSelect>
+  BaseField.Data<ComponentType.MentionableSelect>
 > {
   readonly type = ComponentType.MentionableSelect;
 

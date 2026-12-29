@@ -29,7 +29,7 @@ export class CommandOptions {
   readonly group: string | undefined;
   readonly subcommand: string | undefined;
   readonly '~data': readonly APIApplicationCommandInteractionDataBasicOption[];
-  readonly '~resolved': Resolved;
+  readonly #resolved: Resolved;
 
   constructor(data: readonly APIApplicationCommandInteractionDataOption[], resolved: Resolved) {
     let [first] = data;
@@ -45,7 +45,7 @@ export class CommandOptions {
     }
 
     this['~data'] = data as readonly APIApplicationCommandInteractionDataBasicOption[];
-    this['~resolved'] = resolved;
+    this.#resolved = resolved;
   }
 
   // The option being typed, when autocompleting
@@ -53,16 +53,16 @@ export class CommandOptions {
     return this['~data'].find((option) => 'focused' in option && option.focused);
   }
 
-  get<T extends keyof CommandOptions.Types>(
+  get<Type extends keyof CommandOptions.Types>(
     name: string,
-    type: T,
+    type: Type,
     required: true,
-  ): CommandOptions.Types[T];
-  get<T extends keyof CommandOptions.Types>(
+  ): CommandOptions.Types[Type];
+  get<Type extends keyof CommandOptions.Types>(
     name: string,
-    type: T,
+    type: Type,
     required?: boolean,
-  ): CommandOptions.Types[T] | undefined;
+  ): CommandOptions.Types[Type] | undefined;
 
   get(name: string, type: keyof CommandOptions.Types, required = false) {
     const option = this['~data'].find((option) => option.name === name);
@@ -81,15 +81,15 @@ export class CommandOptions {
 
     switch (option.type) {
       case ApplicationCommandOptionType.User:
-        return this['~resolved'].user(option.value);
+        return this.#resolved.user(option.value);
       case ApplicationCommandOptionType.Role:
-        return this['~resolved'].role(option.value);
+        return this.#resolved.role(option.value);
       case ApplicationCommandOptionType.Channel:
-        return this['~resolved'].channel(option.value);
+        return this.#resolved.channel(option.value);
       case ApplicationCommandOptionType.Mentionable:
-        return this['~resolved'].user(option.value) ?? this['~resolved'].role(option.value);
+        return this.#resolved.user(option.value) ?? this.#resolved.role(option.value);
       case ApplicationCommandOptionType.Attachment:
-        return this['~resolved'].attachment(option.value);
+        return this.#resolved.attachment(option.value);
       default:
         return option.value;
     }
@@ -97,6 +97,6 @@ export class CommandOptions {
 
   member(name: string) {
     const option = this['~data'].find((option) => option.name === name);
-    return option && this['~resolved'].member(String(option.value));
+    return option && this.#resolved.member(String(option.value));
   }
 }

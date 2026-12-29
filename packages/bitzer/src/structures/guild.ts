@@ -22,6 +22,7 @@ import { Payload } from '#/utils/payload.js';
 import { AuditLogEntry } from './audit-log-entry.js';
 import { AutoModerationRule } from './auto-moderation-rule.js';
 import { Ban } from './ban.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { ThreadChannel } from './channels/thread-channel.js';
@@ -39,10 +40,9 @@ export namespace PartialGuild {
   export type Data = Pick<APIGuild, 'id'> & Partial<Guild.Data>;
 }
 
-export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> extends Base<D> {
-  get id() {
-    return this['~data'].id;
-  }
+export class PartialGuild<
+  Data extends PartialGuild.Data = PartialGuild.Data,
+> extends BaseSnowflake<Data> {
   override toString() {
     return this['~data'].name ?? this.id;
   }
@@ -51,10 +51,10 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   get unavailable() {
     return this['~data'].unavailable ?? false;
   }
-  get name(): D['name'] {
+  get name(): Data['name'] {
     return this['~data'].name;
   }
-  get icon(): D['icon'] {
+  get icon(): Data['icon'] {
     return this['~data'].icon;
   }
 
@@ -63,7 +63,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return hash ? this.client.rest.cdn.icon(this.id, hash, options) : undefined;
   }
 
-  get splash(): D['splash'] {
+  get splash(): Data['splash'] {
     return this['~data'].splash;
   }
 
@@ -72,7 +72,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return hash ? this.client.rest.cdn.splash(this.id, hash, options) : undefined;
   }
 
-  get discoverySplash(): D['discovery_splash'] {
+  get discoverySplash(): Data['discovery_splash'] {
     return this['~data'].discovery_splash;
   }
 
@@ -81,7 +81,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return hash ? this.client.rest.cdn.discoverySplash(this.id, hash, options) : undefined;
   }
 
-  get banner(): D['banner'] {
+  get banner(): Data['banner'] {
     return this['~data'].banner;
   }
 
@@ -90,31 +90,31 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return hash ? this.client.rest.cdn.banner(this.id, hash, options) : undefined;
   }
 
-  get description(): D['description'] {
+  get description(): Data['description'] {
     return this['~data'].description;
   }
-  get features(): D['features'] {
+  get features(): Data['features'] {
     return this['~data'].features;
   }
-  get verificationLevel(): D['verification_level'] {
+  get verificationLevel(): Data['verification_level'] {
     return this['~data'].verification_level;
   }
 
   // The language it is set to, for guilds with the Community feature
-  get preferredLocale(): D['preferred_locale'] {
+  get preferredLocale(): Data['preferred_locale'] {
     return this['~data'].preferred_locale;
   }
-  get boostTier(): D['premium_tier'] {
+  get boostTier(): Data['premium_tier'] {
     return this['~data'].premium_tier;
   }
-  get boostCount(): D['premium_subscription_count'] {
+  get boostCount(): Data['premium_subscription_count'] {
     return this['~data'].premium_subscription_count;
   }
-  get vanityUrlCode(): D['vanity_url_code'] {
+  get vanityUrlCode(): Data['vanity_url_code'] {
     return this['~data'].vanity_url_code;
   }
 
-  complete(): this is Guild {
+  override complete(): this is Guild {
     return this instanceof Guild;
   }
 
@@ -123,21 +123,21 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   }
 
   async fetchBan(user: User.Resolvable) {
-    const id = this.client.users.resolveId(user);
+    const id = Base['~resolveId'](user);
     const data = await this.client.api.guilds.getMemberBan(this.id, id);
     return new Ban(this.client, data, this);
   }
 
   // Up to 1000 at a time, by user id
-  async fetchBans(query: RESTGetAPIGuildBansQuery = {}) {
-    const bans = await this.client.api.guilds.getMemberBans(this.id, query);
+  async fetchBans(options: Guild.BansOptions = {}) {
+    const bans = await this.client.api.guilds.getMemberBans(this.id, options);
     return new Collection(bans.map((data) => [data.user.id, new Ban(this.client, data, this)]));
   }
 
   // Up to 100 at a time, newest first
   async fetchAuditLog({ user, type, before, after, limit }: Guild.AuditLogOptions = {}) {
     const log = await this.client.api.guilds.getAuditLogs(this.id, {
-      user_id: user && this.client.users.resolveId(user),
+      user_id: user && Base['~resolveId'](user),
       action_type: type,
       before,
       after,
@@ -168,7 +168,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   async fetchPruneCount({ days, roles }: Guild.PruneOptions = {}) {
     const { pruned } = await this.client.api.guilds.getPruneCount(this.id, {
       days,
-      include_roles: roles?.map((role) => (typeof role === 'string' ? role : role.id)).join(','),
+      include_roles: roles?.map((role) => Base['~resolveId'](role)).join(','),
     });
     return pruned;
   }
@@ -212,6 +212,17 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
     return new Collection(events.map((data) => [data.id, new ScheduledEvent(this.client, data)]));
   }
 
+  async fetchChannels() {
+    const channels = await this.client.api.guilds.getChannels(this.id);
+
+    return new Collection(
+      channels.map((data) => {
+        const channel = this.client.channels['~add']({ ...data, guild_id: this.id });
+        return [data.id, channel as Channel.Guild];
+      }),
+    );
+  }
+
   // Every thread that is not archived
   async fetchActiveThreads() {
     const { threads } = await this.client.api.guilds.getActiveThreads(this.id);
@@ -237,7 +248,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   async edit(options: Guild.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .edit(this.id, Payload.write(options), { reason });
-    this['~patch'](data as Partial<D>);
+    this['~patch'](data as Partial<Data>);
     return this;
   }
 
@@ -271,9 +282,9 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   // Only the ones that move need to be given
   async moveChannels(moves: readonly Guild.ChannelMove[], reason?: string) {
     const body = moves.map(({ channel, position, parent, syncPermissions }) => ({
-      id: this.client.channels.resolveId(channel),
+      id: Base['~resolveId'](channel),
       position,
-      parent_id: parent && this.client.channels.resolveId(parent),
+      parent_id: parent && Base['~resolveId'](parent),
       lock_permissions: syncPermissions,
     }));
     await this.client.api.guilds.setChannelPositions(this.id, body, { reason });
@@ -281,7 +292,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
 
   async moveRoles(moves: readonly Guild.RoleMove[], reason?: string) {
     const body = moves.map(({ role, position }) => ({
-      id: typeof role === 'string' ? role : role.id,
+      id: Base['~resolveId'](role),
       position,
     }));
 
@@ -328,7 +339,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   // The client's own, in a stage channel
   async editVoiceState({ channel, suppressed, requestToSpeakAt }: Guild.VoiceStateOptions) {
     await this.client.api.voice.editVoiceState(this.id, {
-      channel_id: channel && this.client.channels.resolveId(channel),
+      channel_id: channel && Base['~resolveId'](channel),
       suppress: suppressed,
       request_to_speak_timestamp: requestToSpeakAt && requestToSpeakAt.toISOString(),
     });
@@ -336,7 +347,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
 
   // Works on anyone, including users who are not in the guild
   async ban(user: User.Resolvable, options: Guild.BanOptions = {}, reason?: string) {
-    const id = this.client.users.resolveId(user);
+    const id = Base['~resolveId'](user);
     await this.client.api.guilds //
       .banUser(this.id, id, Payload.write<RESTPutAPIGuildBanJSONBody>(options), { reason });
     if (this.complete()) this.members['~remove'](id);
@@ -350,7 +361,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   ) {
     const body = {
       ...Payload.write<RESTPutAPIGuildBanJSONBody>(options),
-      user_ids: users.map((user) => this.client.users.resolveId(user)),
+      user_ids: users.map((user) => Base['~resolveId'](user)),
     };
 
     const result = await this.client.api.guilds.bulkBanUsers(this.id, body, { reason });
@@ -364,7 +375,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   async prune({ days, roles }: Guild.PruneOptions = {}, reason?: string) {
     const body = {
       days,
-      include_roles: roles?.map((role) => (typeof role === 'string' ? role : role.id)),
+      include_roles: roles?.map((role) => Base['~resolveId'](role)),
       // Discord takes too long to count them in a large guild
       compute_prune_count: false,
     };
@@ -372,7 +383,7 @@ export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> exten
   }
 
   async unban(user: User.Resolvable, reason?: string) {
-    const id = this.client.users.resolveId(user);
+    const id = Base['~resolveId'](user);
     await this.client.api.guilds.unbanUser(this.id, id, { reason });
   }
 }
@@ -418,6 +429,7 @@ export namespace Guild {
     roles?: readonly Role.Resolvable[];
   }
 
+  export type BansOptions = RESTGetAPIGuildBansQuery;
   export type BanOptions = Payload.Body<Pick<RESTPutAPIGuildBanJSONBody, 'delete_message_seconds'>>;
 }
 
@@ -445,14 +457,6 @@ export class Guild extends PartialGuild<Guild.Data> {
     const data = await this.client.api.guilds.get(this.id);
     this['~patch'](data);
     return this;
-  }
-
-  async fetchChannels() {
-    const data = await this.client.api.guilds.getChannels(this.id);
-    return data.map((channel) => {
-      const added = this.client.channels['~add']({ ...channel, guild_id: this.id });
-      return added as Channel.Guild;
-    });
   }
 
   async fetchOwner() {

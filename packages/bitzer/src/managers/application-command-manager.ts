@@ -9,23 +9,24 @@ import {
 } from 'discord-api-types/v10';
 import { ApplicationCommand } from '#/structures/application-command.js';
 import type { Application } from '#/structures/application.js';
+import { Base } from '#/structures/base.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
 
 export class ApplicationCommandManager extends BaseManager<ApplicationCommand, ApplicationCommand> {
-  readonly '~application': Application;
+  readonly #application: Application;
   readonly guildId: Snowflake | undefined;
 
   constructor(application: Application, guildId?: Snowflake) {
     super(application.client);
-    this['~application'] = application;
+    this.#application = application;
     this.guildId = guildId;
   }
 
-  protected '~idOf'(data: APIApplicationCommand) {
+  '~idOf'(data: APIApplicationCommand) {
     return data.id;
   }
-  protected '~create'(data: APIApplicationCommand) {
+  '~create'(data: APIApplicationCommand) {
     return new ApplicationCommand(this.client, data, this);
   }
 
@@ -33,11 +34,11 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
   fetch(): Promise<Collection<Snowflake, ApplicationCommand>>;
   async fetch(resolvable?: ApplicationCommand.Resolvable) {
     const { guildId } = this;
-    const { id } = this['~application'];
+    const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
     if (resolvable !== undefined) {
-      const commandId = this.resolveId(resolvable);
+      const commandId = Base['~resolveId'](resolvable);
       const data = guildId
         ? await applicationCommands.getGuildCommand(id, guildId, commandId)
         : await applicationCommands.getGlobalCommand(id, commandId);
@@ -54,7 +55,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
   // Replaces a command of the same name and type, and leaves the rest alone
   async create(options: ApplicationCommand.Options) {
     const { guildId } = this;
-    const { id } = this['~application'];
+    const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
     const body = Payload.write(options);
@@ -68,7 +69,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
   // Replaces every command, so any not given are deleted
   async set(options: readonly ApplicationCommand.Options[]) {
     const { guildId } = this;
-    const { id } = this['~application'];
+    const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
     const body = options.map((command) => Payload.write(command));
@@ -86,10 +87,10 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
 
   async edit(resolvable: ApplicationCommand.Resolvable, options: ApplicationCommand.EditOptions) {
     const { guildId } = this;
-    const { id } = this['~application'];
+    const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
-    const commandId = this.resolveId(resolvable);
+    const commandId = Base['~resolveId'](resolvable);
     const body = Payload.write(options);
     const data = guildId
       ? await applicationCommands.editGuildCommand(id, guildId, commandId, body as GuildEdit)
@@ -100,10 +101,10 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
 
   async delete(resolvable: ApplicationCommand.Resolvable) {
     const { guildId } = this;
-    const { id } = this['~application'];
+    const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
-    const commandId = this.resolveId(resolvable);
+    const commandId = Base['~resolveId'](resolvable);
     if (guildId) await applicationCommands.deleteGuildCommand(id, guildId, commandId);
     else await applicationCommands.deleteGlobalCommand(id, commandId);
     this['~remove'](commandId);
@@ -116,7 +117,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     if (replacing.some((command) => command.type === type)) return undefined;
 
     const existing = await this.client.api.applicationCommands //
-      .getGlobalCommands(this['~application'].id, { with_localizations: true });
+      .getGlobalCommands(this.#application.id, { with_localizations: true });
     const entryPoint = existing.find((command) => command.type === type);
 
     return entryPoint as RESTPostAPIApplicationCommandsJSONBody | undefined;

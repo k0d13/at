@@ -7,39 +7,39 @@ import {
 } from 'discord-api-types/v10';
 import { Choice } from '../choice.js';
 
-export namespace Field {
+export namespace BaseField {
   export type Type = APIComponentInLabel['type'];
 
-  type Raw<T extends Type> = Extract<APIComponentInLabel, { type: T }>;
-  export type Data<T extends Type> = Payload.Body<
-    Omit<Raw<T>, 'type' | 'id' | 'custom_id' | 'label' | 'style' | 'options' | 'disabled'>
+  type Raw<Kind extends Type> = Extract<APIComponentInLabel, { type: Kind }>;
+  export type Data<Kind extends Type> = Payload.Body<
+    Omit<Raw<Kind>, 'type' | 'id' | 'custom_id' | 'label' | 'style' | 'options' | 'disabled'>
   > & { label: string; description?: string };
-  export type ChoiceData<T extends Type> = Data<T> & { choices: readonly Choice.Data[] };
+  export type ChoiceData<Kind extends Type> = Data<Kind> & { choices: readonly Choice.Data[] };
   export type TextData = Data<ComponentType.TextInput> & { style?: TextInputStyle };
 
   // What a modal is given for one
-  export type Value<F extends Field> = ReturnType<F['~read']>;
+  export type Value<Self extends BaseField> = ReturnType<Self['~read']>;
 }
 
 // Unlike the options of a command, Discord requires these to be filled in unless told otherwise
-export abstract class Field<
-  T extends Field.Type = Field.Type,
-  D extends Field.Data<any> = Field.Data<any>,
+export abstract class BaseField<
+  Kind extends BaseField.Type = BaseField.Type,
+  Data extends BaseField.Data<any> = BaseField.Data<any>,
 > {
-  abstract readonly type: T;
-  readonly '~data': D;
+  abstract readonly type: Kind;
+  readonly '~data': Data;
 
-  constructor(data: D) {
+  constructor(data: Data) {
     this['~data'] = data;
   }
 
   abstract '~read'(value: ModalInteraction.Value, interaction: ModalInteraction): unknown;
 
-  '~write'(customId: string, overrides: Partial<D> = {}) {
+  '~write'(customId: string, overrides: Partial<Data> = {}) {
     const { label, description, choices, ...data } = {
       ...this['~data'],
       ...overrides,
-    } as D & Partial<Field.ChoiceData<any>>;
+    } as Data & Partial<BaseField.ChoiceData<any>>;
 
     return {
       type: ComponentType.Label,
@@ -49,7 +49,7 @@ export abstract class Field<
         ...data,
         type: this.type,
         customId,
-        options: choices?.map((choice) => Choice.write(choice)),
+        options: choices?.map((choice) => Choice['~write'](choice)),
       },
     } as Payload.Body<APILabelComponent>;
   }

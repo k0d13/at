@@ -1,16 +1,14 @@
 import { Collection } from '@discordjs/collection';
 import type { BaseImageURLOptions } from '@discordjs/rest';
-import { DiscordSnowflake } from '@sapphire/snowflake';
 import type {
   APIGuildScheduledEventBase,
   GuildScheduledEventEntityType,
   RESTGetAPIGuildScheduledEventUsersQuery,
   RESTPatchAPIGuildScheduledEventJSONBody,
   RESTPostAPIGuildScheduledEventJSONBody,
-  Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Base } from './base.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import type { Channel } from './channels/channel.js';
 
 export namespace PartialScheduledEvent {
@@ -18,12 +16,8 @@ export namespace PartialScheduledEvent {
 }
 
 export class PartialScheduledEvent<
-  D extends PartialScheduledEvent.Data = PartialScheduledEvent.Data,
-> extends Base<D> {
-  get id() {
-    return this['~data'].id;
-  }
-
+  Data extends PartialScheduledEvent.Data = PartialScheduledEvent.Data,
+> extends BaseSnowflake<Data> {
   // Shows as a card for the event when sent
   override toString() {
     return this.url;
@@ -32,7 +26,7 @@ export class PartialScheduledEvent<
   get url() {
     return `https://discord.com/events/${this.guild.id}/${this.id}`;
   }
-  get name(): D['name'] {
+  get name(): Data['name'] {
     return this['~data'].name;
   }
 
@@ -41,14 +35,7 @@ export class PartialScheduledEvent<
     return this.client.guilds['~get']({ id });
   }
 
-  get createdTimestamp() {
-    return DiscordSnowflake.timestampFrom(this.id);
-  }
-  get createdAt() {
-    return new Date(this.createdTimestamp);
-  }
-
-  complete(): this is ScheduledEvent {
+  override complete(): this is ScheduledEvent {
     return this instanceof ScheduledEvent;
   }
 
@@ -57,9 +44,9 @@ export class PartialScheduledEvent<
   }
 
   // Up to 100 at a time, by user id
-  async fetchUsers(query: RESTGetAPIGuildScheduledEventUsersQuery = {}) {
+  async fetchUsers(options: ScheduledEvent.UsersOptions = {}) {
     const interested = await this.client.api.guilds //
-      .getScheduledEventUsers(this.guild.id, this.id, query);
+      .getScheduledEventUsers(this.guild.id, this.id, options);
     return new Collection(interested.map(({ user }) => [user.id, this.client.users['~add'](user)]));
   }
 
@@ -67,7 +54,7 @@ export class PartialScheduledEvent<
     const body = Payload.write<RESTPatchAPIGuildScheduledEventJSONBody>(options);
     const data = await this.client.api.guilds //
       .editScheduledEvent(this.guild.id, this.id, body, { reason });
-    this['~patch'](data as Partial<D>);
+    this['~patch'](data as Partial<Data>);
     return this;
   }
 
@@ -79,14 +66,14 @@ export class PartialScheduledEvent<
 
 export namespace ScheduledEvent {
   export type Data = APIGuildScheduledEventBase<GuildScheduledEventEntityType>;
-  export type Resolvable = Snowflake | PartialScheduledEvent;
   export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody>;
+  export type UsersOptions = Omit<RESTGetAPIGuildScheduledEventUsersQuery, 'with_member'>;
   export type EditOptions = Payload.Body<RESTPatchAPIGuildScheduledEventJSONBody>;
 }
 
 export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   get description() {
-    return this['~data'].description;
+    return this['~data'].description ?? undefined;
   }
   get status() {
     return this['~data'].status;
@@ -95,7 +82,7 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
     return this['~data'].entity_type;
   }
   get image() {
-    return this['~data'].image;
+    return this['~data'].image ?? undefined;
   }
 
   imageUrl(options?: BaseImageURLOptions) {

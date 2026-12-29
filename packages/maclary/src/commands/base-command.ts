@@ -5,11 +5,11 @@ import type {
   InteractionContextType,
   RESTPostAPIApplicationCommandsJSONBody,
 } from 'discord-api-types/v10';
-import type { Action } from '#/actions/action.js';
+import type { BaseAction } from '#/actions/base-action.js';
 import type { Middleware } from '#/middlewares/middleware.js';
 
 export namespace BaseCommand {
-  export type Proof<C extends BaseCommand> = Middleware.Proof<C['middlewares'][number]>;
+  export type Proof<Self extends BaseCommand> = Middleware.Proof<Self['middlewares'][number]>;
 }
 
 // One is made for the whole app, so nothing about a single run should be kept on it
@@ -24,10 +24,10 @@ export abstract class BaseCommand {
   readonly nsfw: boolean | undefined;
   readonly middlewares: readonly Middleware.Type[] = [];
   // The buttons, menus and modals this sends, so that they are answered
-  readonly actions: readonly Action.Type[] = [];
+  readonly actions: readonly BaseAction.Type[] = [];
 
   // Discord only takes these for a whole command, so they do nothing on one in a group
-  protected get '~settings'() {
+  get '~settings'() {
     const { defaultMemberPermissions: permissions, contexts, integrationTypes, nsfw } = this;
     const isRestricted = permissions !== undefined;
 

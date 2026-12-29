@@ -5,7 +5,7 @@ import { names } from './events.js';
 import { handlers } from './handlers.js';
 
 export namespace WebhookEvents {
-  export type Events = { [K in keyof typeof handlers]: ReturnType<(typeof handlers)[K]> };
+  export type Events = { [Name in keyof typeof handlers]: ReturnType<(typeof handlers)[Name]> };
 }
 
 export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {

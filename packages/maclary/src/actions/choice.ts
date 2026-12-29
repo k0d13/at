@@ -7,7 +7,7 @@ export namespace Choice {
 }
 
 export class Choice extends null {
-  static write(choice: Choice.Data): Payload.Body<APISelectMenuOption> {
+  static '~write'(choice: Choice.Data): Payload.Body<APISelectMenuOption> {
     return typeof choice === 'string' ? { label: choice, value: choice } : choice;
   }
 }

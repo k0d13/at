@@ -12,7 +12,9 @@ export namespace PartialInvite {
   export type Data = Pick<APIInvite, 'code'> & Partial<Invite.Data>;
 }
 
-export class PartialInvite<D extends PartialInvite.Data = PartialInvite.Data> extends Base<D> {
+export class PartialInvite<
+  Data extends PartialInvite.Data = PartialInvite.Data,
+> extends Base<Data> {
   get id() {
     return this.code;
   }
@@ -81,7 +83,7 @@ export class PartialInvite<D extends PartialInvite.Data = PartialInvite.Data> ex
     return event && new ScheduledEvent(this.client, event);
   }
 
-  complete(): this is Invite {
+  override complete(): this is Invite {
     return this instanceof Invite;
   }
 

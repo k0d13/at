@@ -8,11 +8,11 @@ export namespace PartialBan {
   export type Data = Pick<APIBan, 'user'> & Partial<APIBan>;
 }
 
-export class PartialBan<D extends PartialBan.Data = PartialBan.Data> extends Base<D> {
+export class PartialBan<Data extends PartialBan.Data = PartialBan.Data> extends Base<Data> {
   readonly guild: PartialGuild;
   readonly user: User;
 
-  constructor(client: Client, data: D, guild: PartialGuild) {
+  constructor(client: Client, data: Data, guild: PartialGuild) {
     super(client, data);
     this.guild = guild;
     this.user = client.users['~add'](data.user);
@@ -25,11 +25,11 @@ export class PartialBan<D extends PartialBan.Data = PartialBan.Data> extends Bas
     return this.user.toString();
   }
 
-  get reason(): D['reason'] {
+  get reason(): Data['reason'] {
     return this['~data'].reason;
   }
 
-  complete(): this is Ban {
+  override complete(): this is Ban {
     return this instanceof Ban;
   }
 
@@ -37,7 +37,7 @@ export class PartialBan<D extends PartialBan.Data = PartialBan.Data> extends Bas
     return this.guild.fetchBan(this.id);
   }
 
-  async remove(reason?: string) {
+  async delete(reason?: string) {
     await this.guild.unban(this.id, reason);
   }
 }

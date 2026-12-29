@@ -11,6 +11,7 @@ import {
 import type { Client } from '#/client/client.js';
 import { ApplicationCommandManager } from '#/managers/application-command-manager.js';
 import { Payload } from '#/utils/payload.js';
+import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import { Emoji } from './emoji.js';
 import { Entitlement } from './entitlement.js';
@@ -32,7 +33,7 @@ export namespace Application {
   }
 }
 
-export class Application extends Base<APIApplication> {
+export class Application extends BaseSnowflake<APIApplication> {
   readonly commands: ApplicationCommandManager;
 
   constructor(client: Client, data: APIApplication) {
@@ -40,9 +41,6 @@ export class Application extends Base<APIApplication> {
     this.commands = new ApplicationCommandManager(this);
   }
 
-  get id() {
-    return this['~data'].id;
-  }
   override toString() {
     return this.name;
   }
@@ -51,7 +49,7 @@ export class Application extends Base<APIApplication> {
     return this['~data'].name;
   }
   get icon() {
-    return this['~data'].icon;
+    return this['~data'].icon ?? undefined;
   }
 
   iconUrl(options?: BaseImageURLOptions) {
@@ -69,10 +67,6 @@ export class Application extends Base<APIApplication> {
   }
   get guildCount() {
     return this['~data'].approximate_guild_count;
-  }
-
-  complete() {
-    return true;
   }
 
   async fetch() {
@@ -106,11 +100,9 @@ export class Application extends Base<APIApplication> {
   }: Application.EntitlementsOptions = {}) {
     const entitlements = await this.client.api.monetization.getEntitlements(this.id, {
       ...page,
-      user_id: user && this.client.users.resolveId(user),
-      guild_id: guild && this.client.guilds.resolveId(guild),
-      sku_ids: products
-        ?.map((product) => (typeof product === 'string' ? product : product.id))
-        .join(','),
+      user_id: user && Base['~resolveId'](user),
+      guild_id: guild && Base['~resolveId'](guild),
+      sku_ids: products?.map((product) => Base['~resolveId'](product)).join(','),
       exclude_ended: excludeEnded,
     });
 
@@ -135,7 +127,7 @@ export class Application extends Base<APIApplication> {
   async createTestEntitlement(product: Product.Resolvable, owner: PartialUser | PartialGuild) {
     const isGuild = owner instanceof PartialGuild;
     const data = await this.client.api.monetization.createTestEntitlement(this.id, {
-      sku_id: typeof product === 'string' ? product : product.id,
+      sku_id: Base['~resolveId'](product),
       owner_id: owner.id,
       owner_type: isGuild ? EntitlementOwnerType.Guild : EntitlementOwnerType.User,
     });
@@ -144,6 +136,6 @@ export class Application extends Base<APIApplication> {
 
   // Commands only in one guild, which are separate from the ones everywhere
   commandsIn(guild: Guild.Resolvable) {
-    return new ApplicationCommandManager(this, this.client.guilds.resolveId(guild));
+    return new ApplicationCommandManager(this, Base['~resolveId'](guild));
   }
 }

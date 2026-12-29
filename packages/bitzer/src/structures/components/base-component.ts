@@ -4,11 +4,11 @@ import { PartialEmoji } from '../emoji.js';
 import type { Component } from './component.js';
 
 // Also what a type of component that Bitzer does not know yet is given as
-export class BaseComponent<D extends Component.Data = Component.Data> {
+export class BaseComponent<Data extends Component.Data = Component.Data> {
   readonly client: Client;
-  readonly '~data': D;
+  readonly '~data': Data;
 
-  constructor(client: Client, data: D) {
+  constructor(client: Client, data: Data) {
     this.client = client;
     this['~data'] = data;
   }
@@ -18,7 +18,7 @@ export class BaseComponent<D extends Component.Data = Component.Data> {
     return this['~data'];
   }
 
-  get type(): D['type'] {
+  get type(): Data['type'] {
     return this['~data'].type;
   }
 
@@ -31,7 +31,7 @@ export class BaseComponent<D extends Component.Data = Component.Data> {
     return [];
   }
 
-  protected '~emoji'(data: APIMessageComponentEmoji | undefined) {
+  '~emoji'(data: APIMessageComponentEmoji | undefined) {
     if (!data) return undefined;
     const { id = null, name = null, animated } = data;
     return new PartialEmoji(this.client, { id, name, animated });

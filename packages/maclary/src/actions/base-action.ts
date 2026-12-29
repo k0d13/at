@@ -1,31 +1,33 @@
 import { type ComponentInteraction, type ModalInteraction, Payload } from 'bitzer';
 import type { Middleware } from '#/middlewares/middleware.js';
 
-export namespace Action {
-  export type Type = new () => Action;
+export namespace BaseAction {
+  export type Type = new () => BaseAction;
 
-  export type Proof<A extends Action> = Middleware.Proof<A['middlewares'][number]>;
-  export type State<A extends Action> = string extends keyof A['state']
+  export type Proof<Self extends BaseAction> = Middleware.Proof<Self['middlewares'][number]>;
+  export type State<Self extends BaseAction> = string extends keyof Self['state']
     ? Record<string, never>
-    : { [K in keyof A['state']]: ReturnType<A['state'][K]> };
+    : { [Key in keyof Self['state']]: ReturnType<Self['state'][Key]> };
 
   // Something as Discord takes it, which can go in a message or in a builder
-  export type Sent<T> = T & { toJSON(): T };
+  export type Sent<Body> = Body & { toJSON(): Body };
 
   // What with takes, where state can be left out if there is none
-  export type With<A extends Action, O> =
-    {} extends State<A> ? [state?: State<A>, options?: O] : [state: State<A>, options?: O];
+  export type With<Self extends BaseAction, Options> =
+    {} extends State<Self>
+      ? [state?: State<Self>, options?: Options]
+      : [state: State<Self>, options?: Options];
 }
 
 // Something a user can use after it was sent. One is made for the whole app, so nothing about a
 // single use should be kept on it
-export abstract class Action {
+export abstract class BaseAction {
   abstract readonly id: string;
   // Kept in the custom id, which anyone can read and only has room for 100 characters
   readonly state: Record<string, typeof String | typeof Number> = {};
   readonly middlewares: readonly Middleware.Type[] = [];
   // Any others that this sends, so that they are answered too
-  readonly actions: readonly Action.Type[] = [];
+  readonly actions: readonly BaseAction.Type[] = [];
 
   abstract '~handle'(interaction: ComponentInteraction | ModalInteraction): Promise<void>;
 
@@ -37,10 +39,12 @@ export abstract class Action {
     return customId;
   }
 
-  protected '~send'<T extends object>(data: Payload.Write<T>): Action.Sent<T> {
-    const body = Payload.write<T>(data);
+  '~send'<Body extends object>(data: Payload.Write<Body>): BaseAction.Sent<Body> {
+    const body = Payload.write<Body>(data);
     // Hidden from spreading, or a builder would copy it and lose what is changed after
-    return Object.defineProperty(body, 'toJSON', { value: () => ({ ...body }) }) as Action.Sent<T>;
+    return Object.defineProperty(body, 'toJSON', {
+      value: () => ({ ...body }),
+    }) as BaseAction.Sent<Body>;
   }
 
   '~state'(customId: string): Record<string, unknown> {

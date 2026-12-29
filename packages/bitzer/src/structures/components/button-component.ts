@@ -22,7 +22,7 @@ export class ButtonComponent extends BaseComponent<APIButtonComponent> {
   get url() {
     return 'url' in this['~data'] ? this['~data'].url : undefined;
   }
-  get skuId() {
+  get productId() {
     return 'sku_id' in this['~data'] ? this['~data'].sku_id : undefined;
   }
 }

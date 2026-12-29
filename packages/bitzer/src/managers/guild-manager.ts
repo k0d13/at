@@ -1,4 +1,5 @@
 import type { Client } from '#/client/client.js';
+import { Base } from '#/structures/base.js';
 import { Guild, PartialGuild } from '#/structures/guild.js';
 import { BaseManager } from './base-manager.js';
 
@@ -7,10 +8,10 @@ export class GuildManager extends BaseManager<Guild, PartialGuild> {
     super(client, client['~limits'].guilds);
   }
 
-  protected '~idOf'(data: Guild.Data) {
+  '~idOf'(data: Guild.Data) {
     return data.id;
   }
-  protected '~create'(data: Guild.Data) {
+  '~create'(data: Guild.Data) {
     return new Guild(this.client, data);
   }
 
@@ -27,6 +28,6 @@ export class GuildManager extends BaseManager<Guild, PartialGuild> {
   }
 
   async fetch(resolvable: Guild.Resolvable) {
-    return this['~add'](await this.client.api.guilds.get(this.resolveId(resolvable)));
+    return this['~add'](await this.client.api.guilds.get(Base['~resolveId'](resolvable)));
   }
 }

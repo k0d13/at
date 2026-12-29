@@ -1,10 +1,10 @@
 import type { ModalInteraction, User } from 'bitzer';
 import { ComponentType } from 'discord-api-types/v10';
-import { Field } from './field.js';
+import { BaseField } from './base-field.js';
 
-export class UserSelectField extends Field<
+export class UserSelectField extends BaseField<
   ComponentType.UserSelect,
-  Field.Data<ComponentType.UserSelect>
+  BaseField.Data<ComponentType.UserSelect>
 > {
   readonly type = ComponentType.UserSelect;
 
