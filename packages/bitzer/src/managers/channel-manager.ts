@@ -1,8 +1,8 @@
 import type { Client } from '#/client/client.js';
-import { Channel, PartialChannel } from '#/resources/channel.js';
-import { Manager } from './manager.js';
+import { Channel, PartialChannel } from '#/structures/channel.js';
+import { BaseManager } from './base-manager.js';
 
-export class ChannelManager extends Manager<Channel, PartialChannel> {
+export class ChannelManager extends BaseManager<Channel, PartialChannel> {
   constructor(client: Client) {
     super(client, client['~limits'].channels);
   }

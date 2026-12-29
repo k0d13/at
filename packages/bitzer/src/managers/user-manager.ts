@@ -1,9 +1,9 @@
 import type { APIUser } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { PartialUser, User } from '#/resources/user.js';
-import { Manager } from './manager.js';
+import { PartialUser, User } from '#/structures/user.js';
+import { BaseManager } from './base-manager.js';
 
-export class UserManager extends Manager<User, PartialUser> {
+export class UserManager extends BaseManager<User, PartialUser> {
   constructor(client: Client) {
     super(client, client['~limits'].users);
   }

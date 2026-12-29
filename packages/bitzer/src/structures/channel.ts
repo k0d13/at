@@ -22,10 +22,10 @@ import {
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import type { PartialGuildMember } from './guild-member.js';
 import { Invite } from './invite.js';
 import { Message } from './message.js';
-import { Resource } from './resource.js';
 import { PartialRole } from './role.js';
 import type { SoundboardSound } from './soundboard-sound.js';
 import { StageInstance } from './stage-instance.js';
@@ -37,9 +37,7 @@ export namespace PartialChannel {
   export type Data = Pick<Channel.Data, 'id'> & Partial<Channel.Data>;
 }
 
-export class PartialChannel<
-  D extends PartialChannel.Data = PartialChannel.Data,
-> extends Resource<D> {
+export class PartialChannel<D extends PartialChannel.Data = PartialChannel.Data> extends Base<D> {
   get id() {
     return this['~data'].id;
   }

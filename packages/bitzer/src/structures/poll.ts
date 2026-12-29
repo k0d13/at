@@ -1,11 +1,11 @@
 import { Collection } from '@discordjs/collection';
 import type { APIPoll, RESTGetAPIPollAnswerVotersQuery } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 import { Message, type PartialMessage } from './message.js';
-import { Resource } from './resource.js';
 
-export class Poll extends Resource<APIPoll> {
+export class Poll extends Base<APIPoll> {
   readonly message: PartialMessage;
 
   constructor(client: Client, data: APIPoll, message: PartialMessage) {

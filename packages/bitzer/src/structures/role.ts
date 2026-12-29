@@ -7,14 +7,14 @@ import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { RoleFlagsBitField } from '#/utils/bit-fields/role-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import type { Guild, PartialGuild } from './guild.js';
-import { Resource } from './resource.js';
 
 export namespace PartialRole {
   export type Data = Pick<APIRole, 'id'> & Partial<APIRole>;
 }
 
-export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends Resource<D> {
+export class PartialRole<D extends PartialRole.Data = PartialRole.Data> extends Base<D> {
   readonly guild: PartialGuild;
 
   constructor(client: Client, data: D, guild: PartialGuild) {

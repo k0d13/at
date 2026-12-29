@@ -6,10 +6,10 @@ import {
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
+import { Base } from '../base.js';
 import { Entitlement } from '../entitlement.js';
 import { type GuildMember, PartialGuildMember } from '../guild-member.js';
 import { type Guild, PartialGuild } from '../guild.js';
-import { Resource } from '../resource.js';
 import type { User } from '../user.js';
 import type { AutocompleteInteraction } from './autocomplete-interaction.js';
 import type { CommandInteraction } from './command-interaction.js';
@@ -21,9 +21,7 @@ export namespace Interaction {
   export type Data = Exclude<APIInteraction, APIPingInteraction>;
 }
 
-export abstract class Interaction<
-  D extends Interaction.Data = Interaction.Data,
-> extends Resource<D> {
+export abstract class Interaction<D extends Interaction.Data = Interaction.Data> extends Base<D> {
   readonly user: User;
   readonly guild: Guild | PartialGuild | undefined;
   readonly member: GuildMember | PartialGuildMember | undefined;

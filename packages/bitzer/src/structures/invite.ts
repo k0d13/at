@@ -5,14 +5,14 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import type { Payload } from '#/utils/payload.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 import { ScheduledEvent } from './scheduled-event.js';
 
 export namespace PartialInvite {
   export type Data = Pick<APIInvite, 'code'> & Partial<Invite.Data>;
 }
 
-export class PartialInvite<D extends PartialInvite.Data = PartialInvite.Data> extends Resource<D> {
+export class PartialInvite<D extends PartialInvite.Data = PartialInvite.Data> extends Base<D> {
   get id() {
     return this.code;
   }

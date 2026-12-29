@@ -9,11 +9,11 @@ import type {
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
-import { Application } from '#/resources/application.js';
-import { Invite } from '#/resources/invite.js';
-import { SoundboardSound } from '#/resources/soundboard-sound.js';
-import { Sticker } from '#/resources/sticker.js';
-import { Webhook } from '#/resources/webhook.js';
+import { Application } from '#/structures/application.js';
+import { Invite } from '#/structures/invite.js';
+import { SoundboardSound } from '#/structures/soundboard-sound.js';
+import { Sticker } from '#/structures/sticker.js';
+import { Webhook } from '#/structures/webhook.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Payload } from '#/utils/payload.js';
 import { Env } from './env.js';

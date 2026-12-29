@@ -2,8 +2,8 @@ import { DiscordSnowflake } from '@sapphire/snowflake';
 import type { APIAuditLogEntry, APIUser } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
+import { Base } from './base.js';
 import type { PartialGuild } from './guild.js';
-import { Resource } from './resource.js';
 import type { PartialUser } from './user.js';
 
 export namespace AuditLogEntry {
@@ -11,7 +11,7 @@ export namespace AuditLogEntry {
   export type Data = APIAuditLogEntry & { user?: APIUser };
 }
 
-export class AuditLogEntry extends Resource<AuditLogEntry.Data> {
+export class AuditLogEntry extends Base<AuditLogEntry.Data> {
   readonly guild: PartialGuild;
   // Who did it, if that is known
   readonly user: PartialUser | undefined;

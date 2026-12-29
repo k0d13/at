@@ -1,8 +1,8 @@
 import type { APISubscription } from 'discord-api-types/v10';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
 // To know what someone can use now, look at their entitlements instead
-export class Subscription extends Resource<APISubscription> {
+export class Subscription extends Base<APISubscription> {
   get id() {
     return this['~data'].id;
   }

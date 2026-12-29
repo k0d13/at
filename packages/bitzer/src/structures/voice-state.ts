@@ -1,14 +1,14 @@
 import type { APIVoiceState, Snowflake } from 'discord-api-types/v10';
+import { Base } from './base.js';
 import { type Channel } from './channel.js';
 import { PartialGuildMember } from './guild-member.js';
-import { Resource } from './resource.js';
 import { PartialUser } from './user.js';
 
 export namespace VoiceState {
   export type Data = APIVoiceState & { guild_id: Snowflake };
 }
 
-export class VoiceState extends Resource<VoiceState.Data> {
+export class VoiceState extends Base<VoiceState.Data> {
   get id() {
     return this['~data'].user_id;
   }

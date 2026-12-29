@@ -7,12 +7,12 @@ import {
   type RESTPostAPIApplicationGuildCommandsJSONBody as GuildCommand,
   type Snowflake,
 } from 'discord-api-types/v10';
-import { ApplicationCommand } from '#/resources/application-command.js';
-import type { Application } from '#/resources/application.js';
+import { ApplicationCommand } from '#/structures/application-command.js';
+import type { Application } from '#/structures/application.js';
 import { Payload } from '#/utils/payload.js';
-import { Manager } from './manager.js';
+import { BaseManager } from './base-manager.js';
 
-export class ApplicationCommandManager extends Manager<ApplicationCommand, ApplicationCommand> {
+export class ApplicationCommandManager extends BaseManager<ApplicationCommand, ApplicationCommand> {
   readonly '~application': Application;
   readonly guildId: Snowflake | undefined;
 

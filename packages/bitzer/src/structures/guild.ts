@@ -21,11 +21,11 @@ import { Payload } from '#/utils/payload.js';
 import { AuditLogEntry } from './audit-log-entry.js';
 import { AutoModerationRule } from './auto-moderation-rule.js';
 import { Ban } from './ban.js';
+import { Base } from './base.js';
 import type { Channel } from './channel.js';
 import { Emoji } from './emoji.js';
 import { type GuildMember, PartialGuildMember } from './guild-member.js';
 import { Invite } from './invite.js';
-import { Resource } from './resource.js';
 import { PartialRole, Role } from './role.js';
 import { ScheduledEvent } from './scheduled-event.js';
 import { SoundboardSound } from './soundboard-sound.js';
@@ -37,7 +37,7 @@ export namespace PartialGuild {
   export type Data = Pick<APIGuild, 'id'> & Partial<Guild.Data>;
 }
 
-export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> extends Resource<D> {
+export class PartialGuild<D extends PartialGuild.Data = PartialGuild.Data> extends Base<D> {
   get id() {
     return this['~data'].id;
   }

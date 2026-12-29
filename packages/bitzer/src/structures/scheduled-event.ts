@@ -10,7 +10,7 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
-import { Resource } from './resource.js';
+import { Base } from './base.js';
 
 export namespace PartialScheduledEvent {
   export type Data = Pick<ScheduledEvent.Data, 'id' | 'guild_id'> & Partial<ScheduledEvent.Data>;
@@ -18,7 +18,7 @@ export namespace PartialScheduledEvent {
 
 export class PartialScheduledEvent<
   D extends PartialScheduledEvent.Data = PartialScheduledEvent.Data,
-> extends Resource<D> {
+> extends Base<D> {
   get id() {
     return this['~data'].id;
   }
