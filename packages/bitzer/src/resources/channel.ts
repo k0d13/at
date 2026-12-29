@@ -15,6 +15,7 @@ import {
   type RESTPostAPIChannelInviteJSONBody,
   type RESTPostAPIChannelThreadsJSONBody,
   type RESTPostAPIChannelWebhookJSONBody,
+  type RESTPostAPIStageInstanceJSONBody,
   Routes,
   type Snowflake,
 } from 'discord-api-types/v10';
@@ -25,6 +26,8 @@ import { Invite } from './invite.js';
 import { Message } from './message.js';
 import { Resource } from './resource.js';
 import { PartialRole } from './role.js';
+import type { SoundboardSound } from './soundboard-sound.js';
+import { StageInstance } from './stage-instance.js';
 import { ThreadMember } from './thread-member.js';
 import type { PartialUser, User } from './user.js';
 import { PartialWebhook, Webhook } from './webhook.js';
@@ -154,6 +157,11 @@ export class PartialChannel<
     );
   }
 
+  // Only while a stage channel is live
+  async fetchStage(): Promise<StageInstance> {
+    return new StageInstance(this.client, await this.client.api.stageInstances.get(this.id));
+  }
+
   // Up to 50 at a time, from the last pinned
   async fetchPins({ before, limit }: Channel.PinsOptions = {}) {
     const query = makeURLSearchParams({ before: before?.toISOString(), limit });
@@ -242,6 +250,22 @@ export class PartialChannel<
     await this.client.api.threads.removeMember(this.id, this.client.users.resolveId(user));
   }
 
+  // The client has to be in this voice channel. One from another guild has to say which
+  async playSound(sound: SoundboardSound.Resolvable) {
+    const isId = typeof sound === 'string';
+    await this.client.api.channels.sendSoundboardSound(this.id, {
+      sound_id: isId ? sound : sound.id,
+      source_guild_id: isId ? undefined : sound.guild?.id,
+    });
+  }
+
+  async startStage(options: StageInstance.Options, reason?: string): Promise<StageInstance> {
+    const body = Payload.write<Omit<RESTPostAPIStageInstanceJSONBody, 'channel_id'>>(options);
+    const data = await this.client.api.stageInstances //
+      .create({ ...body, channel_id: this.id }, { reason });
+    return new StageInstance(this.client, data);
+  }
+
   async createInvite(options: Invite.Options = {}, reason?: string) {
     const body = Payload.write<RESTPostAPIChannelInviteJSONBody>(options);
     const data = await this.client.api.channels.createInvite(this.id, body, { reason });
@@ -255,7 +279,7 @@ export class PartialChannel<
   }
 
   // Sends what this announcement channel publishes to another channel too, through a webhook
-  async follow(into: Channel.Resolvable, reason?: string) {
+  async follow(into: Channel.Resolvable, reason?: string): Promise<PartialWebhook> {
     const target = this.client.channels.resolveId(into);
     const { webhook_id: id } = await this.client.api.channels //
       .followAnnouncements(this.id, target, { reason });

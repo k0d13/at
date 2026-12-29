@@ -1,3 +1,4 @@
+import { Collection } from '@discordjs/collection';
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
 import type { Snowflake } from 'discord-api-types/v10';
@@ -6,6 +7,7 @@ import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { Application } from '#/resources/application.js';
 import { Invite } from '#/resources/invite.js';
+import { SoundboardSound } from '#/resources/soundboard-sound.js';
 import { Sticker } from '#/resources/sticker.js';
 import { Webhook } from '#/resources/webhook.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
@@ -82,6 +84,11 @@ export class Client<const P extends readonly Plugin<any, any>[] = []> extends Ev
   }
   async fetchSticker(id: Snowflake) {
     return new Sticker(this, await this.api.stickers.get(id));
+  }
+  // The ones everyone has
+  async fetchSoundboardSounds() {
+    const sounds = await this.api.soundboardSounds.getSoundboardDefaultSounds();
+    return new Collection(sounds.map((data) => [data.sound_id, new SoundboardSound(this, data)]));
   }
   // With its token, this works for any webhook. Without, the client needs to manage it
   async fetchWebhook(id: Snowflake, token?: string) {

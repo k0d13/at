@@ -90,6 +90,16 @@ export class VoiceState extends Resource<VoiceState.Data> {
     await this.member.edit({ channelId: id }, reason);
   }
 
+  // In a stage channel, moves them to the audience, or lets them speak
+  async setSuppressed(suppressed: boolean, reason?: string) {
+    await this.client.api.voice.editUserVoiceState(
+      this.guild.id,
+      this.id,
+      { channel_id: this['~data'].channel_id ?? undefined, suppress: suppressed },
+      { reason },
+    );
+  }
+
   async disconnect(reason?: string) {
     await this.member.edit({ channelId: null }, reason);
   }

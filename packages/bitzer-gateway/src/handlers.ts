@@ -19,10 +19,13 @@ import {
   PartialMessage,
   PartialRole,
   PartialScheduledEvent,
+  PartialSoundboardSound,
   PartialUser,
   Payload,
   type Role,
   ScheduledEvent,
+  SoundboardSound,
+  StageInstance,
   Sticker,
   type User,
   VoiceState,
@@ -400,6 +403,35 @@ export const handlers = {
       emoji ? new PartialEmoji(client, emoji) : undefined,
       Payload.read(data),
     ];
+  },
+
+  stageInstanceCreate(client, data): [stage: StageInstance] {
+    return [new StageInstance(client, data)];
+  },
+  stageInstanceUpdate(client, data): [stage: StageInstance] {
+    return [new StageInstance(client, data)];
+  },
+  stageInstanceDelete(client, data): [stage: StageInstance] {
+    return [new StageInstance(client, data)];
+  },
+
+  guildSoundboardSoundCreate(client, data): [sound: SoundboardSound] {
+    return [new SoundboardSound(client, data)];
+  },
+  guildSoundboardSoundUpdate(client, data): [sound: SoundboardSound] {
+    return [new SoundboardSound(client, data)];
+  },
+  guildSoundboardSoundDelete(client, data): [sound: PartialSoundboardSound] {
+    return [new PartialSoundboardSound(client, data)];
+  },
+
+  // For several that changed at once
+  guildSoundboardSoundsUpdate(
+    client,
+    data,
+  ): [guild: Guild | PartialGuild, sounds: SoundboardSound[]] {
+    const guild = client.guilds['~get']({ id: data.guild_id });
+    return [guild, data.soundboard_sounds.map((sound) => new SoundboardSound(client, sound))];
   },
 
   guildScheduledEventCreate(client, data): [event: ScheduledEvent] {
