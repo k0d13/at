@@ -6,7 +6,7 @@ import { Signer } from './signer.js';
 
 export namespace RelayedEvents {
   /** Listener arguments for relayed events, matching the gateway. */
-  export type Events = Omit<Gateway.Events, typeof Events.Error>;
+  export type Events = Omit<Gateway.Events, typeof Events.Error | typeof Events.Raw>;
 
   /** HTTP endpoint configuration. */
   export interface Options {
@@ -31,7 +31,7 @@ export namespace RelayedEvents {
  * ```
  */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
-  /** Gateway event names available through the relay, excluding `Error`. */
+  /** Gateway event names available through the relay, excluding `Error` and `Raw`. */
   static readonly Events = GatewayDispatchEvents;
 
   readonly #options: RelayedEvents.Options;

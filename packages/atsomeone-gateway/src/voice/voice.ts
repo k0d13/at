@@ -10,9 +10,8 @@ import { type Client, GuildVoicedChannel, PartialGuild, Plugin } from 'atsomeone
 import {
   type ChannelType,
   GatewayDispatchEvents,
+  type GatewayDispatchPayload,
   GatewayIntentBits,
-  type GatewayVoiceServerUpdateDispatchData,
-  type GatewayVoiceStateUpdateDispatchData,
   type Snowflake,
 } from 'discord-api-types/v10';
 import { Gateway } from '#/gateway.js';
@@ -70,7 +69,7 @@ export namespace Voice {
 export class Voice extends Plugin {
   readonly #connections = new Map<Snowflake, VoiceConnection>();
   readonly #adapters = new Map<Snowflake, DiscordGatewayAdapterLibraryMethods>();
-  #client?: Client<readonly Plugin[]>;
+  #client?: Client<[Gateway, Voice]>;
   #gateway?: Gateway;
 
   /**
@@ -78,7 +77,7 @@ export class Voice extends Plugin {
    *
    * @throws If `Gateway` is missing or the `GuildVoiceStates` intent is disabled.
    */
-  setup(client: Client<readonly Plugin[]>) {
+  setup(client: Client<[Gateway, Voice]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
     if (!gateway) throw new Error('Voice requires Gateway on the same client');
     if (!(gateway['~intents'] & GatewayIntentBits.GuildVoiceStates))
@@ -86,7 +85,7 @@ export class Voice extends Plugin {
 
     this.#client = client;
     this.#gateway = gateway;
-    gateway['~forward'](async (event, data) => this.#receive(event, data));
+    client.on(Gateway.Events.Raw, (payload) => this.#receive(payload));
 
     // All clients share this prototype. Resolve the plugin on the calling client
     GuildVoicedChannel.prototype.join = async function (options) {
@@ -144,7 +143,7 @@ export class Voice extends Plugin {
     return (methods) => {
       this.#adapters.set(guildId, methods);
       return {
-        sendPayload: (payload) => this.#gateway?.['~send'](guildId, payload) ?? false,
+        sendPayload: (payload) => this.#gateway?.send(guildId, payload) ?? false,
         destroy: () => {
           this.#adapters.delete(guildId);
           this.#connections.delete(guildId);
@@ -153,14 +152,12 @@ export class Voice extends Plugin {
     };
   }
 
-  #receive(event: string, data: unknown) {
-    if (event === GatewayDispatchEvents.VoiceServerUpdate) {
-      const server = data as GatewayVoiceServerUpdateDispatchData;
-      this.#adapters.get(server.guild_id)?.onVoiceServerUpdate(server);
-    }
+  #receive(payload: GatewayDispatchPayload) {
+    if (payload.t === GatewayDispatchEvents.VoiceServerUpdate)
+      this.#adapters.get(payload.d.guild_id)?.onVoiceServerUpdate(payload.d);
 
-    if (event === GatewayDispatchEvents.VoiceStateUpdate) {
-      const state = data as GatewayVoiceStateUpdateDispatchData;
+    if (payload.t === GatewayDispatchEvents.VoiceStateUpdate) {
+      const state = payload.d;
       if (state.guild_id && state.user_id === this.#client?.user.id)
         this.#adapters.get(state.guild_id)?.onVoiceStateUpdate(state);
     }

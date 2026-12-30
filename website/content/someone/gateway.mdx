@@ -124,6 +124,23 @@ const channels = await guild.requestChannelInfo();
 for (const channel of channels.values()) console.log(channel.status, channel.voiceStartedAt);
 ```
 
+## Raw payloads
+
+`Gateway.Events.Raw` fires for every event with the payload as Discord sent it, before the cache updates. `client.gateway.send` passes a payload to the shard connected to a server, and returns `false` if that shard is not connected in this process.
+
+```ts
+client.on(Gateway.Events.Raw, (payload) => {
+  if (payload.t === GatewayDispatchEvents.VoiceServerUpdate) console.log(payload.d.endpoint);
+});
+
+client.gateway.send(guildId, {
+  op: GatewayOpcodes.VoiceStateUpdate,
+  d: { guild_id: guildId, channel_id: channelId, self_mute: false, self_deaf: true },
+});
+```
+
+Listeners share the payload with the client, so avoid changing it. `Raw` also includes the `GuildCreate` events that load servers on startup.
+
 ## Errors
 
 The gateway emits `Gateway.Events.Error` when a listener throws. Register an error listener such as `client.on(Gateway.Events.Error, console.error)` to prevent unhandled errors from stopping the process.

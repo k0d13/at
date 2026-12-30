@@ -1,7 +1,7 @@
 import type { Collection } from '@discordjs/collection';
 import {
   type BaseManager,
-  type Client,
+  Client,
   type GuildManager,
   type GuildMember,
   GuildMemberManager,
@@ -26,6 +26,15 @@ import { MemberRequest } from './member-request.js';
 import { Shard } from './shard.js';
 
 declare module 'atsomeone' {
+  interface Client<Plugins extends readonly Plugin<any, any>[]> {
+    /**
+     * Installed `Gateway` plugin.
+     *
+     * @throws If the client has no `Gateway` plugin.
+     */
+    readonly gateway: Gateway;
+  }
+
   interface PartialClientUser<Data extends PartialUser.Data> {
     /**
      * Replaces the bot's presence in member lists for the lifetime of the process. The `Gateway`
@@ -74,6 +83,7 @@ export namespace Gateway {
       : [data: Payload.Read<RawEvents[Name]>];
   } & {
     [Events.Error]: [error: unknown];
+    [Events.Raw]: [payload: GatewayDispatchPayload];
   };
 
   // Every form of `fetch`, since overloads cannot be forwarded one by one
@@ -82,9 +92,6 @@ export namespace Gateway {
     target?: any,
     options?: BaseManager.FetchOptions & PresenceOptions,
   ) => Promise<any>;
-
-  /** Forwards the original Discord event payload. */
-  export type Forward = (event: keyof RawEvents, data: unknown) => Promise<void>;
 
   /** Persistent session storage, such as Redis or Durable Object storage. */
   export interface Store {
@@ -174,7 +181,6 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   readonly #changed = new Set<Snowflake>();
   // Persisted guild IDs by shard
   readonly #stored = new Map<number, ReadonlySet<Snowflake>>();
-  readonly #forwards: Gateway.Forward[] = [];
   readonly #members = new MemberRequest(this);
   readonly #channelInfo = new ChannelInfoRequest(this);
   #client?: Client<[Gateway]>;
@@ -211,9 +217,15 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   setup(client: Client<[Gateway]>) {
     this.#client = client;
 
-    // All clients share this prototype. Resolve the plugin on the calling client
+    // All clients share these prototypes. Resolve the plugin on the calling client
+    Object.defineProperty(Client.prototype, 'gateway', {
+      configurable: true,
+      get(this: Client) {
+        return this.plugin(Gateway);
+      },
+    });
     PartialClientUser.prototype.setPresence = function (presence) {
-      this.client.plugin(Gateway)['~setPresence'](presence);
+      this.client.gateway['~setPresence'](presence);
     };
     // Clients without a gateway share this prototype too, so they keep using HTTP
     GuildMemberManager.prototype.fetch = async function (target?: any, options?: any) {
@@ -226,7 +238,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
       return members ?? Gateway.#fetchMembers.call(this, target, options);
     } satisfies Gateway.FetchMembers;
     PartialGuild.prototype.requestChannelInfo = async function () {
-      return this.client.plugin(Gateway).#channelInfo.fetch(this);
+      return this.client.gateway.#channelInfo.fetch(this);
     };
   }
 
@@ -259,6 +271,17 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = false;
   }
 
+  /**
+   * Sends a payload through the shard connected to a guild, such as a voice state update from an
+   * audio library.
+   *
+   * @returns Whether the payload was sent. `false` if the guild's shard is not connected in this
+   *   process.
+   */
+  send(guildId: Snowflake, payload: GatewaySendPayload) {
+    return this.#shards.find((shard) => shard.has(guildId))?.send(payload) ?? false;
+  }
+
   '~setPresence'(presence: Gateway.Presence) {
     this.#presence = presence;
     for (const shard of this.#shards) shard.sendPresence();
@@ -268,14 +291,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     return this.#options.intents;
   }
 
-  // Route through the guild's shard. Return false if it is disconnected or runs elsewhere
-  '~send'(guildId: Snowflake, payload: GatewaySendPayload) {
-    return this.#shards.find((shard) => shard.has(guildId))?.send(payload) ?? false;
-  }
-
-  // Forward raw dispatches to plugins such as the relay
-  '~forward'(forward: Gateway.Forward) {
-    this.#forwards.push(forward);
+  // Initial GuildCreate events populate the cache on each connection. True until handled
+  '~isLoading'(payload: GatewayDispatchPayload) {
+    return payload.t === Events.GuildCreate && this.#loading.has(payload.d.id);
   }
 
   async #start(client: Client<[Gateway]>) {
@@ -454,11 +472,8 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   }
 
   async #dispatch(client: Client<[Gateway]>, shard: Shard, payload: GatewayDispatchPayload) {
-    // Initial GuildCreate events populate the cache on each connection
-    const isLoading = payload.t === Events.GuildCreate && this.#loading.has(payload.d.id);
-    if (!isLoading)
-      for (const forward of this.#forwards)
-        void forward(payload.t, payload.d).catch((error) => this['~fail'](error));
+    // Slow raw listeners, such as the relay, must not hold up the event
+    void client.emit(Events.Raw, payload).catch((error) => this['~fail'](error));
 
     this.#markChanged(payload);
     // Replace the obsolete session snapshot after the Ready handler finishes

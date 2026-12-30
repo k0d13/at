@@ -31,7 +31,7 @@ export abstract class GatewayRequest {
     payload: GatewaySendPayload,
     receive: GatewayRequest.Receive,
   ) {
-    if (!this.gateway['~send'](guildId, payload))
+    if (!this.gateway.send(guildId, payload))
       throw new Error(`The gateway is not connected for guild ${guildId} in this process`);
 
     const { promise, resolve, reject } = Promise.withResolvers<void>();

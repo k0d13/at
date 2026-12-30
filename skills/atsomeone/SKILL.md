@@ -229,6 +229,7 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 | `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                                        |
 | `guild.members.fetch({ user: [...] })`                | `guild.members.fetch([...])`                                                  |
 | `guild.requestChannelInfo({ fields })`                | `guild.requestChannelInfo()`, with `Gateway`                                  |
+| `client.on('raw')`, `guild.shard.send(payload)`       | `client.on(Gateway.Events.Raw)`, `client.gateway.send(guildId, payload)`      |
 | `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`                       |
 | `message.messageSnapshots.first()`                    | `message.reference`, when `message.forwarded`                                 |
 | `channel.bulkDelete(n)`                               | `channel.messages.fetch`, then `channel.deleteMessages`                       |

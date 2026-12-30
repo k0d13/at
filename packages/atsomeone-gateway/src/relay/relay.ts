@@ -45,14 +45,15 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
    *
    * @throws If the client lacks `Gateway` or `relaySecret`.
    */
-  setup(client: Client<readonly Plugin<{}, 'relaySecret'>[]>) {
+  setup(client: Client<[Gateway, Relay]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
     if (!gateway) throw new Error('Relay requires Gateway on the same client');
 
     const signer = new Signer(client.env.get('relaySecret', true));
     const events = new Set<string>(this.#options.events);
-    gateway['~forward'](async (event, data) => {
-      if (events.has(event)) await this.#send(signer, event, data);
+    client.on(Gateway.Events.Raw, async (payload) => {
+      if (!events.has(payload.t) || gateway['~isLoading'](payload)) return;
+      await this.#send(signer, payload.t, payload.d);
     });
   }
 
