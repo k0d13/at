@@ -46,6 +46,7 @@ import {
   GatewayDispatchEvents,
   type GatewayDispatchPayload,
   PresenceUpdateStatus,
+  type Snowflake,
 } from 'discord-api-types/v10';
 
 export const Events = {
@@ -458,25 +459,40 @@ export const handlers = {
   [Events.MessageReactionAdd](
     client,
     data,
-  ): [emoji: PartialEmoji, message: Message | PartialMessage, user: User | PartialUser] {
+  ): [
+    emoji: PartialEmoji,
+    message: Message | PartialMessage,
+    user: User | PartialUser,
+    details: { burst: boolean; messageAuthorId: Snowflake | undefined },
+  ] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     client['~messages'].entries.get(id)?.reactions['~add'](data);
     const user = client.users['~get']({ id: user_id });
     const message = client.channels['~getText']({ id: channel_id, guild_id }).messages['~get'](id);
 
-    return [new PartialEmoji(client, data.emoji), message, user];
+    return [
+      new PartialEmoji(client, data.emoji),
+      message,
+      user,
+      { burst: data.burst, messageAuthorId: data.message_author_id },
+    ];
   },
 
   [Events.MessageReactionRemove](
     client,
     data,
-  ): [emoji: PartialEmoji, message: Message | PartialMessage, user: User | PartialUser] {
+  ): [
+    emoji: PartialEmoji,
+    message: Message | PartialMessage,
+    user: User | PartialUser,
+    details: { burst: boolean },
+  ] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     client['~messages'].entries.get(id)?.reactions['~remove'](data);
     const user = client.users['~get']({ id: user_id });
     const message = client.channels['~getText']({ id: channel_id, guild_id }).messages['~get'](id);
 
-    return [new PartialEmoji(client, data.emoji), message, user];
+    return [new PartialEmoji(client, data.emoji), message, user, { burst: data.burst }];
   },
 
   [Events.MessageReactionRemoveEmoji](

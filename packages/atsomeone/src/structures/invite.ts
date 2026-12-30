@@ -138,6 +138,16 @@ export class PartialInvite<
     return Payload.read(await this.client.api.invites.getTargetUsersJobStatus(this.code));
   }
 
+  /**
+   * Replaces the invite's allowed list. Discord processes long lists in the background, so check
+   * `fetchTargetUsersStatus` for progress.
+   */
+  async setTargetUsers(users: readonly User.Resolvable[]) {
+    // Discord takes a CSV here, with one user ID per line and no header
+    const data = users.map((user) => Base['~resolveId'](user)).join('\n');
+    await this.client.api.invites.updateTargetUsers(this.code, { name: 'users.csv', data });
+  }
+
   /** Adds up to 1,000 users to the invite's allowed list. */
   async addTargetUsers(users: readonly User.Resolvable[]) {
     const body: RESTPostAPIInviteTargetUsersBulkAddJSONBody = {

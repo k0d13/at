@@ -27,9 +27,24 @@ export class Activity extends Base<GatewayActivity> {
     return this['~data'].details ?? undefined;
   }
 
+  /** Link opened by clicking `details`. */
+  get detailsUrl() {
+    return this['~data'].details_url ?? undefined;
+  }
+
   /** Second line of text below the name, or the text of a custom status. */
   get state() {
     return this['~data'].state ?? undefined;
+  }
+
+  /** Link opened by clicking `state`. */
+  get stateUrl() {
+    return this['~data'].state_url ?? undefined;
+  }
+
+  /** Which field the member list shows as the user's status. */
+  get statusDisplayType() {
+    return this['~data'].status_display_type ?? undefined;
   }
 
   /** Stream URL of a streaming activity. */
@@ -83,6 +98,16 @@ export class Activity extends Base<GatewayActivity> {
     return this['~data'].assets?.small_text;
   }
 
+  /** Link opened by clicking the large image. */
+  get largeUrl() {
+    return this['~data'].assets?.large_url;
+  }
+
+  /** Link opened by clicking the small image. */
+  get smallUrl() {
+    return this['~data'].assets?.small_url;
+  }
+
   /** Returns the large image URL, if available. */
   largeImageUrl(options?: BaseImageURLOptions) {
     return this.#imageUrl(this['~data'].assets?.large_image, options);
@@ -91,6 +116,11 @@ export class Activity extends Base<GatewayActivity> {
   /** Returns the small image URL, if available. */
   smallImageUrl(options?: BaseImageURLOptions) {
     return this.#imageUrl(this['~data'].assets?.small_image, options);
+  }
+
+  /** Returns the URL of the banner shown on game invites, if available. */
+  inviteCoverImageUrl(options?: BaseImageURLOptions) {
+    return this.#imageUrl(this['~data'].assets?.invite_cover_image, options);
   }
 
   // A prefix marks images hosted outside the application's own assets

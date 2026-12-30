@@ -64,6 +64,8 @@ await invite.addTargetUsers([friend]);
 const ids = await invite.fetchTargetUserIds();
 ```
 
+`invite.setTargetUsers(users)` replaces the whole list.
+
 ## Templates
 
 A template captures a server's settings, roles and channels. Anyone with its link can create a new server based on that configuration.

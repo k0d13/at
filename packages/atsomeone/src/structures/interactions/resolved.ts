@@ -66,7 +66,11 @@ export class Resolved {
   channel(id: Snowflake) {
     const data = this['~data'].channels?.[id];
     if (!data) return undefined;
-    return this.client.channels['~get']({ ...data, guild_id: this.#guild?.id });
+
+    const channel = this.client.channels['~get']({ ...data, guild_id: this.#guild?.id });
+    // The permissions belong to this interaction's caller, so keep them off the cached channel
+    const { permissions, app_permissions } = data;
+    return channel['~copy']()['~patch']({ permissions, app_permissions });
   }
 
   /** Returns the resolved attachment or `undefined` if absent. */

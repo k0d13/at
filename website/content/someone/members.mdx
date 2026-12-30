@@ -76,7 +76,7 @@ if (permissions.has(PermissionFlagsBits.SendMessages)) await channel.send('Hi');
 
 - Owners and administrators have all permission flags. A timeout restricts the member to viewing channels and reading message history where permitted.
 - Threads inherit parent channel permissions. Posting requires `SendMessagesInThreads`. Private threads also require access to the thread.
-- Interactions include [`memberPermissions` and `appPermissions`](/someone/interactions) for the current channel.
+- Interactions include [`memberPermissions` and `appPermissions`](/someone/interactions) for the current channel. A channel picked in an option or select menu has its own `permissions` for the caller and `appPermissions` for the bot.
 
 ## Role hierarchy [#who-is-above-who]
 

@@ -7,6 +7,7 @@ import type {
   ChannelFlags,
   ChannelType,
   ForumLayoutType,
+  Permissions,
   RESTPatchAPIChannelJSONBody,
   Snowflake,
   SortOrderType,
@@ -58,6 +59,8 @@ export namespace Channel {
     applied_tags?: Snowflake[];
     recipients?: APIUser[];
     flags?: ChannelFlags;
+    permissions?: Permissions;
+    app_permissions?: Permissions;
     message_count?: number;
     member_count?: number;
     total_message_sent?: number;

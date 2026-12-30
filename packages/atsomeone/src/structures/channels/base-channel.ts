@@ -2,6 +2,7 @@ import { channelMention } from '@discordjs/formatters';
 import type { ChannelType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { ChannelFlagsBitField } from '#/utils/bit-fields/channel-flags-bit-field.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { BaseSnowflake } from '../base-snowflake.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import type { Channel } from './channel.js';
@@ -36,6 +37,21 @@ export class BaseChannel<
   get flags() {
     const { flags } = this['~data'];
     return flags === undefined ? undefined : new ChannelFlagsBitField(flags);
+  }
+
+  /**
+   * Permissions the caller has in the channel. Only available on channels picked in an interaction,
+   * such as in a channel option.
+   */
+  get permissions() {
+    const { permissions } = this['~data'];
+    return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
+  }
+
+  /** Permissions the bot has in the channel. Only available on channels picked in an interaction. */
+  get appPermissions() {
+    const { app_permissions: permissions } = this['~data'];
+    return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
   }
 
   /** Guild ID, or `undefined` for direct messages. */
