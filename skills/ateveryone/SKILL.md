@@ -386,6 +386,7 @@ Keep the app in `src/app.ts` as `export const app`, and call it from the file th
 | Bun, Deno                  | `export default { fetch: (request) => app.handle(request) }`                                                                         |
 | Vercel and such            | `app.handle(request, { waitUntil })`                                                                                                 |
 | Node, over HTTP            | `createServer(toNodeHandler(app))`, from `ateveryone/node`                                                                           |
+| AWS Lambda                 | `export const handler = toLambdaHandler(app)`, from `ateveryone/lambda`                                                              |
 | Anywhere, over the gateway | `await app.connect()`                                                                                                                |
 
 - On Workers, `client` has to be a function that makes one, or requests lose calls. Nothing in memory lasts between requests, so use a store.

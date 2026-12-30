@@ -1,8 +1,8 @@
 ---
 title: Hosting
-description: Run an app on Node, Bun, Deno, Workers or Vercel
+description: Run an app on Node, Bun, Deno, Workers, Vercel or Lambda
 metaTitle: 'Host a Discord bot on Workers, Vercel or Node'
-metaDescription: 'Host a TypeScript Discord bot on Cloudflare Workers, Vercel, Netlify, Bun, Deno or Node, or inside a Next.js or Hono project you already have.'
+metaDescription: 'Host a TypeScript Discord bot on Cloudflare Workers, Vercel, Netlify, AWS Lambda, Bun, Deno or Node, or inside a Next.js or Hono project you already have.'
 ---
 
 Keep the app in a file of its own, and it is the same on every host. Then there are three things to call, whichever your host is:
@@ -120,6 +120,22 @@ export default (_request: Request, context: Plugin.RequestContext) => app.tick(c
 
 export const config = { schedule: '* * * * *' };
 ```
+
+## AWS Lambda
+
+`toLambdaHandler` is for a function with a URL, or behind an HTTP API:
+
+```ts
+import { toLambdaHandler } from 'ateveryone/lambda';
+import { app } from './app.ts';
+
+export const handler = toLambdaHandler(app);
+export const tick = () => app.tick();
+```
+
+For tasks, make a second function from `tick`, and have EventBridge call it every minute.
+
+Lambda stops once it has a response, so that only goes out when all of the work is done. Discord gives up on slow ones, so use another host if your commands take more than a second or two.
 
 ## Over the gateway
 

@@ -48,6 +48,10 @@
       "types": "./dist/builders.d.mts",
       "default": "./dist/builders.mjs"
     },
+    "./lambda": {
+      "types": "./dist/lambda.d.mts",
+      "default": "./dist/lambda.mjs"
+    },
     "./node": {
       "types": "./dist/node.d.mts",
       "default": "./dist/node.mjs"
