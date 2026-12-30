@@ -43,6 +43,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `Gateway.Events`                    | Gateway event names, including `Error` for listener failures. Update events can include the [previous value](/someone/caching#what-changed). |
 | `connect()`                         | Resolves when ready. Has no effect if already connected.                                                                                     |
 | `destroy()`                         | Disconnects the gateway. A persistent store allows a later connection to attempt a resume.                                                   |
+| `guild.requestChannelInfo()`        | Requests the status and start time of active voice channels                                                                                  |
 | `client.user.setPresence(presence)` | Replaces the bot's status and activity                                                                                                       |
 
 ### `Gateway.Presence`

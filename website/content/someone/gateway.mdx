@@ -97,6 +97,33 @@ client.on(Gateway.Events.PresenceUpdate, (presence, old) => {
 - In large servers, Discord may only send the presences of some members at first.
 - With a [store](#restarting), cached presences are saved too. They change often, so expect more writes.
 
+## Fetching members [#fetching-members]
+
+`guild.members.fetch` uses the gateway when that takes fewer requests than HTTP. Up to 100 members take one gateway request instead of one HTTP request each, and a whole server arrives without paging.
+
+```ts
+const members = await guild.members.fetch([userId, friendId]);
+const everyone = await guild.members.fetch();
+```
+
+It falls back to HTTP if the server's shard is not connected in this process, Discord rate limits the request, or an answer takes longer than 10 seconds. Fetching everyone over the gateway needs the `GuildMembers` intent.
+
+Presences are only available over the gateway. They need the `GuildPresences` intent and a `presences` [cache limit](#member-presence). Without a connected gateway, asking for them throws.
+
+```ts
+const members = await guild.members.fetch([userId, friendId], { presences: true });
+for (const member of members.values()) console.log(member.presence?.status ?? 'offline');
+```
+
+## Voice channel info
+
+`guild.requestChannelInfo()` returns the voice channels that have a status or an ongoing call, and updates the cached ones. It has no HTTP equivalent, so it throws if the shard is not connected or Discord does not answer within 10 seconds.
+
+```ts
+const channels = await guild.requestChannelInfo();
+for (const channel of channels.values()) console.log(channel.status, channel.voiceStartedAt);
+```
+
 ## Errors
 
 The gateway emits `Gateway.Events.Error` when a listener throws. Register an error listener such as `client.on(Gateway.Events.Error, console.error)` to prevent unhandled errors from stopping the process.

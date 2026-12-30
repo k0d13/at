@@ -66,6 +66,8 @@ await channel.setStatus(null); // Clear the channel status
 
 Changing the status requires **Set Voice Channel Status** and an active connection to the channel. Clear the status before leaving.
 
+Discord does not include statuses when the bot connects. [`guild.requestChannelInfo()`](/someone/gateway#voice-channel-info) asks for the current ones.
+
 ## Listening
 
 The bot joins deafened by default. `deafened: false` enables incoming audio.

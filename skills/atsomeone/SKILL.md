@@ -29,17 +29,17 @@ await member.roles.add(roleId, 'Asked nicely');
 
 Supply credentials through `env`. Every client needs `token`. Add `publicKey` for `Interactions` or `WebhookEvents`, `clientId` and `clientSecret` for `OAuth2`, and a shared `relaySecret` for `Relay` and `RelayedEvents`.
 
-| To get                    | Use                                                      |
-| ------------------------- | -------------------------------------------------------- |
-| A server                  | `client.guilds.fetch(id)`                                |
-| A channel                 | `client.channels.fetch(id)`                              |
-| A user                    | `client.users.fetch(id)`                                 |
-| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()`       |
-| The bot as a member       | `guild.members.fetchMe()`                                |
-| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`           |
-| One or recent messages    | `channel.messages.fetch(id)`, `channel.messages.fetch()` |
-| Servers the bot is in     | `client.guilds.fetch()`                                  |
-| The bot itself            | `client.user.fetch()`, `client.fetchApplication()`       |
+| To get                      | Use                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| A server                    | `client.guilds.fetch(id)`                                                           |
+| A channel                   | `client.channels.fetch(id)`                                                         |
+| A user                      | `client.users.fetch(id)`                                                            |
+| One, several or all members | `guild.members.fetch(id)`, `guild.members.fetch([id, id])`, `guild.members.fetch()` |
+| The bot as a member         | `guild.members.fetchMe()`                                                           |
+| One role or all roles       | `guild.roles.fetch(id)`, `guild.roles.fetch()`                                      |
+| One or recent messages      | `channel.messages.fetch(id)`, `channel.messages.fetch()`                            |
+| Servers the bot is in       | `client.guilds.fetch()`                                                             |
+| The bot itself              | `client.user.fetch()`, `client.fetchApplication()`                                  |
 
 ### Resource conventions
 
@@ -120,6 +120,8 @@ await client.connect();
 
 - Enable privileged intents in the developer portal as well as in code. These include `GuildMembers`, `GuildPresences` and `MessageContent`. Without `MessageContent`, most messages omit their text.
 - `await client.connect()` resolves when the bot is ready. Register an error listener before connecting. Clear the **Interactions Endpoint URL** if the gateway should receive interactions.
+- `guild.members.fetch([id, id])` and `guild.members.fetch()` use the gateway when it is connected and HTTP otherwise. `presences: true` works only over the gateway, and needs the `GuildPresences` intent and a `presences` cache limit.
+- `guild.requestChannelInfo()` asks for the status and start time of active voice channels. It throws if the shard is not connected in this process or no answer arrives within 10 seconds.
 - A [Durable Object](https://at.js.org/someone/durable-objects.mdx) can host a gateway connection. Voice requires a host with UDP support.
 
 ## Interactions
@@ -224,6 +226,8 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 | `member.permissions`, `member.permissionsIn(channel)` | `await member.fetchPermissions()` or `await member.fetchPermissions(channel)` |
 | `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                                         |
 | `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                                        |
+| `guild.members.fetch({ user: [...] })`                | `guild.members.fetch([...])`                                                  |
+| `guild.requestChannelInfo({ fields })`                | `guild.requestChannelInfo()`, with `Gateway`                                  |
 | `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`                       |
 | `message.messageSnapshots.first()`                    | `message.reference`, when `message.forwarded`                                 |
 | `channel.bulkDelete(n)`                               | `channel.messages.fetch`, then `channel.deleteMessages`                       |

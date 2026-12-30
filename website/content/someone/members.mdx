@@ -17,12 +17,13 @@ await member.edit({ nick: 'Biscuit' });
 
 ```ts
 const [first] = (await guild.members.search('bis')).values();
+const several = await guild.members.fetch([userId, friendId]);
 const everyone = await guild.members.fetch();
 ```
 
 `search` matches the beginning of usernames and nicknames. It returns one result by default. Set `limit` for more.
 
-`guild.members.fetch()` retrieves all members in batches of 1,000. It requires the `GuildMembers` intent in the developer portal.
+Fetching several members leaves out anyone who is not in the server. `guild.members.fetch()` retrieves everyone and requires the `GuildMembers` intent in the developer portal. Both use the [gateway](/someone/gateway#fetching-members) when it is connected and HTTP otherwise.
 
 ## Names
 

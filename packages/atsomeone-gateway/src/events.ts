@@ -204,6 +204,23 @@ export const handlers = {
     return [channel, old];
   },
 
+  // Answers a request and covers only the channels with a status or an active voice session
+  [Events.ChannelInfo](
+    client,
+    { guild_id, channels },
+  ): [guild: Guild | PartialGuild, channels: GuildVoiceChannel[]] {
+    const updated = channels.map((data) => {
+      const cached = client.channels.cache.get(data.id) as GuildVoiceChannel | undefined;
+      const type = ChannelType.GuildVoice;
+      return (
+        cached?.['~patch'](data) ??
+        new GuildVoiceChannel(client, { ...data, guild_id, type }, false)
+      );
+    });
+
+    return [client.guilds['~get']({ id: guild_id }), updated];
+  },
+
   [Events.ThreadCreate](client, data): [thread: ThreadChannel] {
     return [client.channels['~cache'].add(data) as ThreadChannel];
   },
@@ -380,15 +397,22 @@ export const handlers = {
   [Events.GuildMembersChunk](
     client,
     data,
-  ): [data: Payload.Read<RawEvents[GatewayDispatchEvents.GuildMembersChunk]>] {
-    const { guild_id, members, presences = [] } = data;
-    const guild = client.guilds.cache.get(guild_id);
-    if (!guild) return [Payload.read(data)];
-
-    for (const member of members) guild.members['~cache'].add(member);
+  ): [
+    guild: Guild | PartialGuild,
+    members: GuildMember[],
+    data: Payload.Read<
+      Omit<RawEvents[GatewayDispatchEvents.GuildMembersChunk], 'guild_id' | 'members' | 'presences'>
+    >,
+  ] {
+    const { guild_id, members, presences = [], ...rest } = data;
+    const guild = client.guilds['~get']({ id: guild_id });
     for (const presence of presences) guild.presences['~update']({ ...presence, guild_id });
 
-    return [Payload.read(data)];
+    return [
+      guild,
+      members.map((member) => guild.members['~cache'].add(member)),
+      Payload.read(rest),
+    ];
   },
 
   // Fires once for each guild shared with the user

@@ -1,4 +1,16 @@
-import { type Client, type GuildManager, PartialClientUser, Payload, Plugin } from 'atsomeone';
+import type { Collection } from '@discordjs/collection';
+import {
+  type BaseManager,
+  type Client,
+  type GuildManager,
+  type GuildMember,
+  GuildMemberManager,
+  type GuildVoiceChannel,
+  PartialClientUser,
+  PartialGuild,
+  Payload,
+  Plugin,
+} from 'atsomeone';
 import {
   type GatewayActivityUpdateData,
   type GatewayDispatchPayload,
@@ -7,8 +19,10 @@ import {
   PresenceUpdateStatus,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { ChannelInfoRequest } from './channel-info-request.js';
 import { Events, handlers, type RawEvents } from './events.js';
 import { GatewayInfo } from './gateway-info.js';
+import { MemberRequest } from './member-request.js';
 import { Shard } from './shard.js';
 
 declare module 'atsomeone' {
@@ -21,6 +35,35 @@ declare module 'atsomeone' {
      */
     setPresence(presence: Gateway.Presence): void;
   }
+
+  interface GuildMemberManager {
+    /**
+     * Fetches several members with their presences, readable from `member.presence`. Requires the
+     * `GuildPresences` intent and a `presences` cache limit.
+     *
+     * @throws If the presences cannot be fetched, such as when the guild's shard is not connected.
+     */
+    fetch(
+      resolvables: readonly GuildMember.Resolvable[],
+      options: BaseManager.FetchOptions & Gateway.PresenceOptions,
+    ): Promise<Collection<Snowflake, GuildMember>>;
+    /**
+     * Fetches all guild members with their presences. Also requires the `GuildMembers` intent.
+     *
+     * @throws If the presences cannot be fetched, such as when the guild's shard is not connected.
+     */
+    fetch(options: Gateway.PresenceOptions): Promise<Collection<Snowflake, GuildMember>>;
+  }
+
+  interface PartialGuild {
+    /**
+     * Requests the status and start time of the guild's active voice channels over the gateway.
+     * Also updates cached channels.
+     *
+     * @throws If the guild's shard is not connected or no answer arrives within 10 seconds.
+     */
+    requestChannelInfo(): Promise<Collection<Snowflake, GuildVoiceChannel>>;
+  }
 }
 
 export namespace Gateway {
@@ -32,6 +75,13 @@ export namespace Gateway {
   } & {
     [Events.Error]: [error: unknown];
   };
+
+  // Every form of `fetch`, since overloads cannot be forwarded one by one
+  export type FetchMembers = (
+    this: GuildMemberManager,
+    target?: any,
+    options?: BaseManager.FetchOptions & PresenceOptions,
+  ) => Promise<any>;
 
   /** Forwards the original Discord event payload. */
   export type Forward = (event: keyof RawEvents, data: unknown) => Promise<void>;
@@ -49,6 +99,12 @@ export namespace Gateway {
     status?: PresenceUpdateStatus;
     /** Current activity or custom status. */
     activity?: GatewayActivityUpdateData;
+  }
+
+  /** Extra data to fetch with members. */
+  export interface PresenceOptions {
+    /** Whether to fetch presences too, which is only possible over the gateway. */
+    presences?: boolean;
   }
 
   /** Shards assigned to this process. */
@@ -109,6 +165,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   /** Event names available to `client.on` through the gateway. */
   static readonly Events = Events;
 
+  // Captured before any client replaces it. Answers over HTTP
+  static readonly #fetchMembers: Gateway.FetchMembers = GuildMemberManager.prototype.fetch;
+
   readonly #options: Gateway.Options;
   readonly #loading = new Set<string>();
   // Guilds changed since the last save
@@ -116,6 +175,8 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   // Persisted guild IDs by shard
   readonly #stored = new Map<number, ReadonlySet<Snowflake>>();
   readonly #forwards: Gateway.Forward[] = [];
+  readonly #members = new MemberRequest(this);
+  readonly #channelInfo = new ChannelInfoRequest(this);
   #client?: Client<[Gateway]>;
   #shards: readonly Shard[] = [];
   #starting: Promise<readonly Shard[]> | undefined;
@@ -153,6 +214,19 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     // All clients share this prototype. Resolve the plugin on the calling client
     PartialClientUser.prototype.setPresence = function (presence) {
       this.client.plugin(Gateway)['~setPresence'](presence);
+    };
+    // Clients without a gateway share this prototype too, so they keep using HTTP
+    GuildMemberManager.prototype.fetch = async function (target?: any, options?: any) {
+      const gateway = this.client.plugins.find((plugin) => plugin instanceof Gateway);
+      if (!gateway && (options?.presences || target?.presences === true))
+        throw new Error('Fetching presences requires a client with the Gateway plugin');
+      if (!gateway) return Gateway.#fetchMembers.call(this, target, options);
+
+      const members = await gateway.#members.fetch(this, target, options);
+      return members ?? Gateway.#fetchMembers.call(this, target, options);
+    } satisfies Gateway.FetchMembers;
+    PartialGuild.prototype.requestChannelInfo = async function () {
+      return this.client.plugin(Gateway).#channelInfo.fetch(this);
     };
   }
 
@@ -393,7 +467,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     try {
       // Update the cache before listeners read it
       const handler = Reflect.get(handlers, payload.t);
-      if (handler) await client.emit(payload.t, ...handler(client, payload.d, this.#loading));
+      const args = handler?.(client, payload.d, this.#loading) ?? [];
+      for (const request of [this.#members, this.#channelInfo]) request.receive(payload, args);
+      if (handler) await client.emit(payload.t, ...args);
       else if (client.listenerCount(payload.t))
         await client.emit(payload.t, ...([Payload.read(payload.d)] as any));
     } catch (error) {

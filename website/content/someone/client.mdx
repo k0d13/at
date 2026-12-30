@@ -27,15 +27,15 @@ A [task](/everyone/tasks) is a class that runs every minute, every morning or on
 
 ## Fetching resources
 
-| To get                    | Use                                                      |
-| ------------------------- | -------------------------------------------------------- |
-| A server                  | `client.guilds.fetch(id)`                                |
-| A channel                 | `client.channels.fetch(id)`                              |
-| A user                    | `client.users.fetch(id)`                                 |
-| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()`       |
-| The bot as a member       | `guild.members.fetchMe()`                                |
-| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`           |
-| One or recent messages    | `channel.messages.fetch(id)`, `channel.messages.fetch()` |
+| To get                      | Use                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| A server                    | `client.guilds.fetch(id)`                                                           |
+| A channel                   | `client.channels.fetch(id)`                                                         |
+| A user                      | `client.users.fetch(id)`                                                            |
+| One, several or all members | `guild.members.fetch(id)`, `guild.members.fetch([id, id])`, `guild.members.fetch()` |
+| The bot as a member         | `guild.members.fetchMe()`                                                           |
+| One role or all roles       | `guild.roles.fetch(id)`, `guild.roles.fetch()`                                      |
+| One or recent messages      | `channel.messages.fetch(id)`, `channel.messages.fetch()`                            |
 
 Fetches by ID check the [cache](/someone/caching) first if enabled. Pass `{ force: true }` to request fresh data from Discord, or call `fetch()` on an existing object, as in `member.fetch()`.
 
