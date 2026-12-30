@@ -18,9 +18,14 @@ interface Playlist {
   user: { name: string };
 }
 
-async function get<Data>(path: string, query: Record<string, string> = {}) {
+async function get<Data>(
+  path: string,
+  query: Record<string, string> = {},
+  signal = AbortSignal.timeout(10_000),
+) {
   const response = await fetch(
     `${api}${path}?${new URLSearchParams({ ...query, app_name: 'music-bot' })}`,
+    { signal },
   );
   if (response.status === 404 || response.status === 400) return undefined;
   if (!response.ok) throw new Error(`Audius returned HTTP ${response.status} for ${path}`);
@@ -34,17 +39,17 @@ function isFree(track: Track) {
   return track.is_streamable && !track.is_stream_gated;
 }
 
-async function getTracks(path: string, query?: Record<string, string>) {
-  const tracks = (await get<Track[]>(path, query)) ?? [];
+async function getTracks(path: string, query?: Record<string, string>, signal?: AbortSignal) {
+  const tracks = (await get<Track[]>(path, query, signal)) ?? [];
   return tracks.filter(isFree);
 }
 
-export async function searchTracks(query: string) {
-  return getTracks('/tracks/search', { query, limit: '25' });
+export async function searchTracks(query: string, signal?: AbortSignal) {
+  return getTracks('/tracks/search', { query, limit: '25' }, signal);
 }
 
-export async function getTrending() {
-  return getTracks('/tracks/trending', { limit: '25' });
+export async function getTrending(signal?: AbortSignal) {
+  return getTracks('/tracks/trending', { limit: '25' }, signal);
 }
 
 /** Resolves an autocomplete selection, Audius link or search query. */
@@ -72,7 +77,14 @@ export async function find(text: string) {
 
 /** Fetches the track's MP3 stream. */
 export async function* download(track: Track) {
-  const response = await fetch(`${api}/tracks/${track.id}/stream?app_name=music-bot`);
+  // Only limit the wait for a response. The stream itself stays open while the song plays
+  const controller = new AbortController();
+  const limit = AbortSignal.timeout(10_000);
+  const abort = () => controller.abort(limit.reason);
+  limit.addEventListener('abort', abort);
+  const response = await fetch(`${api}/tracks/${track.id}/stream?app_name=music-bot`, {
+    signal: controller.signal,
+  }).finally(() => limit.removeEventListener('abort', abort));
   if (!response.ok)
     throw new Error(`Could not stream "${track.title}" from Audius (HTTP ${response.status})`);
   yield* response.body!;

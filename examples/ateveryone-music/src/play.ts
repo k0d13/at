@@ -20,7 +20,13 @@ export class Play extends Command {
       autocomplete: async (_interaction, typed) => {
         if (typed.startsWith('https://')) return [];
 
-        const tracks = await (typed ? searchTracks(typed) : getTrending());
+        // Discord drops suggestions after three seconds, and Audius can take longer
+        const signal = AbortSignal.timeout(2000);
+        const search = typed ? searchTracks(typed, signal) : getTrending(signal);
+        const tracks = await search.catch(() => undefined);
+        // Offer the typed text instead. Running the command searches for it with a longer limit
+        if (!tracks) return typed ? [typed.slice(0, 100)] : [];
+
         return tracks.map(({ id, title, user }) => ({
           name: `${title} by ${user.name}`.slice(0, 100),
           value: `track:${id}`,
@@ -32,7 +38,16 @@ export class Play extends Command {
   async run(interaction: Command.Interaction<Play>, { song }: Command.Options<Play>) {
     const { guild, channel } = interaction;
     await interaction.deferReply();
-    const found = await find(song);
+
+    let found: Awaited<ReturnType<typeof find>>;
+    try {
+      found = await find(song);
+    } catch (error) {
+      console.error(error);
+      await interaction.editReply("Audius isn't responding right now. Try again in a moment.");
+      return;
+    }
+
     if (!found?.tracks.length) {
       await interaction.editReply(
         "I couldn't find a playable match on Audius. Try another search or link.",
