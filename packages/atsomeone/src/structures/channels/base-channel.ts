@@ -1,7 +1,6 @@
 import { channelMention } from '@discordjs/formatters';
 import type { ChannelType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from '../base-snowflake.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import type { Channel } from './channel.js';
@@ -28,11 +27,11 @@ export class BaseChannel<
     return this['~data'].type as Type;
   }
 
-  /** Guild ID, or `undefined` for direct messages. */
   get name() {
     return this['~data'].name ?? undefined;
   }
 
+  /** Guild ID, or `undefined` for direct messages. */
   get guildId() {
     return this['~data'].guild_id;
   }
@@ -55,7 +54,7 @@ export class BaseChannel<
     const data = await this.client.api.channels.get(this.id);
     // Converting between text and announcement channels changes the channel class
     const isSame = this.complete() && this.type === data.type;
-    const channel = isSame ? this['~patch'](data) : this.client.channels['~add'](data);
+    const channel = isSame ? this['~patch'](data) : this.client.channels['~cache'].add(data);
     return channel as Channel.Of<Type>;
   }
 
@@ -66,14 +65,13 @@ export class BaseChannel<
    * @returns A new channel object. The original is unchanged.
    */
   async edit(options: Channel.EditOptions, reason?: string): Promise<Channel.Of<Type>> {
-    const data = await this.client.api.channels //
-      .edit(this.id, Payload.write(options), { reason });
-    return this.client.channels['~make'](data) as Channel.Of<Type>;
+    const channel = await this.client.channels.edit(this, options, reason);
+    return channel as Channel.Of<Type>;
   }
 
   /** Deletes the channel. */
   async delete(reason?: string) {
-    await this.client.api.channels.delete(this.id, { reason });
+    await this.client.channels.delete(this, reason);
   }
 
   // Threads inherit permission overwrites from their parent channel

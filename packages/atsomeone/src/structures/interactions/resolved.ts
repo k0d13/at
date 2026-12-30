@@ -22,7 +22,8 @@ export class Resolved {
     this.#guild = guild;
 
     const { users = {}, members = {}, roles = {} } = data;
-    for (const [id, user] of Object.entries(users)) this.#users.set(id, client.users['~add'](user));
+    for (const [id, user] of Object.entries(users))
+      this.#users.set(id, client.users['~cache'].add(user));
     if (!guild) return;
 
     for (const [id, member] of Object.entries(members)) {
@@ -41,7 +42,7 @@ export class Resolved {
       const isWhole = guild.complete();
       this.#roles.set(
         id,
-        isWhole ? guild.roles['~add'](role) : new PartialRole(client, role, guild),
+        isWhole ? guild.roles['~cache'].add(role) : new PartialRole(client, role, guild),
       );
     }
   }

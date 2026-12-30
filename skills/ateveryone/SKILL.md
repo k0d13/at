@@ -261,7 +261,7 @@ class Ban extends Command {
   override middlewares = [ModeratorsOnly];
 
   async run(interaction: Command.Interaction<Ban>, { who }: Command.Options<Ban>) {
-    await interaction.guild.ban(who, {}, `By ${interaction.user.username}`);
+    await interaction.guild.bans.create(who, {}, `By ${interaction.user.username}`);
     await interaction.reply(`Banned ${who}`);
   }
 }

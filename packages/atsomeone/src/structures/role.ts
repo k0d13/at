@@ -7,7 +7,7 @@ import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js
 import { RoleFlagsBitField } from '#/utils/bit-fields/role-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
-import type { Guild, PartialGuild } from './guild.js';
+import type { PartialGuild } from './guild.js';
 
 export namespace PartialRole {
   /** Discord payload for a partial role. */
@@ -77,10 +77,9 @@ export class PartialRole<
     return this instanceof Role;
   }
 
-  /** Fetches the full role. Fetches the guild first if it is partial. */
+  /** Fetches the full role. */
   async fetch(): Promise<Role> {
-    const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
-    return guild.roles['~add'](await this.client.api.guilds.getRole(guild.id, this.id));
+    return this.guild.roles.fetch(this, { force: true });
   }
 
   /**
@@ -90,14 +89,12 @@ export class PartialRole<
    * @returns A new role object. The original is unchanged.
    */
   async edit(options: Role.Options, reason?: string) {
-    const data = await this.client.api.guilds //
-      .editRole(this.guild.id, this.id, Role['~body'](options), { reason });
-    return this['~copy']()['~patch'](data as Partial<Data>);
+    return this.guild.roles.edit(this, options, reason);
   }
 
   /** Deletes the role. */
   async delete(reason?: string) {
-    await this.client.api.guilds.deleteRole(this.guild.id, this.id, { reason });
+    await this.guild.roles.delete(this, reason);
   }
 }
 
@@ -113,12 +110,6 @@ export namespace Role {
 
 /** A guild role. */
 export class Role extends PartialRole<APIRole> {
-  declare readonly guild: Guild;
-
-  constructor(client: Client, data: APIRole, guild: Guild) {
-    super(client, data, guild);
-  }
-
   override get hexColor() {
     return super.hexColor!;
   }

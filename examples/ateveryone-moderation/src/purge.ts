@@ -32,7 +32,7 @@ export class Purge extends Command {
     if (!channel) return;
 
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const messages = await channel.fetchMessages({ limit: 100 });
+    const messages = await channel.messages.fetch({ limit: 100 });
     // Leave a minute of margin before Discord's two-week bulk deletion limit
     const oldest = Date.now() - 14 * 86_400_000 + 60_000;
     const found = [...messages.values()]

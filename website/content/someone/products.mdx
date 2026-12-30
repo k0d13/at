@@ -10,10 +10,10 @@ A product describes what the app offers. An entitlement records a user's or serv
 ```ts
 const application = await client.fetchApplication();
 const products = await application.fetchProducts();
-const bought = await application.fetchEntitlements({ user, excludeEnded: true });
+const bought = await application.entitlements.fetch({ user, excludeEnded: true });
 
 // Create a test entitlement and remove it after testing
-const test = await application.createTestEntitlement(products.first()!, user);
+const test = await application.entitlements.createTest(products.first()!, user);
 await test.delete();
 ```
 

@@ -61,8 +61,8 @@ A [button or menu](/everyone/actions) is a class, with the code for when it is u
 ## Message history and bulk deletion
 
 ```ts
-const latest = await channel.fetchMessages({ limit: 50 });
-const pins = await channel.fetchPins();
+const latest = await channel.messages.fetch({ limit: 50 });
+const pins = await channel.messages.fetchPins();
 ```
 
 `channel.deleteMessages` accepts 2 to 100 messages or message IDs per request. All messages must be less than two weeks old.

@@ -125,7 +125,7 @@ export async function onInteraction(interaction: Interaction) {
 
     // Exclude the bot's initial reaction from each count
     const [yes, no] = ['👍', '👎'].map((emoji) => {
-      const reaction = message?.reactions?.find((reaction) => reaction.emoji.name === emoji);
+      const reaction = message?.reactions.cache.find((reaction) => reaction.emoji.name === emoji);
       return reaction ? reaction.count - Number(reaction.me) : 0;
     });
     const isApproved = interaction.customId === 'approve';

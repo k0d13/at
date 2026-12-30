@@ -9,7 +9,7 @@ Each channel class exposes methods for its Discord channel type. Checking `chann
 
 ```ts
 const channel = await client.channels.fetch(channelId);
-if (channel.type === ChannelType.GuildText) await channel.startThread({ name: 'Questions' });
+if (channel.type === ChannelType.GuildText) await channel.threads.create({ name: 'Questions' });
 if (channel.type === ChannelType.GuildVoice) console.log(channel.status);
 ```
 
@@ -31,7 +31,7 @@ A [`ChannelOption`](/everyone/commands#options) gives your command the channel, 
 ## Creating and editing channels
 
 ```ts
-const channel = await guild.createChannel({
+const channel = await guild.channels.create({
   name: 'questions',
   type: ChannelType.GuildForum,
 });
@@ -42,33 +42,34 @@ Most methods that modify a channel accept an audit log reason as the last argume
 
 ## Posts and threads
 
-Forum posts are threads. `createPost` creates the thread and its first message in a single request.
+Forum posts are threads. `threads.create` creates the thread and its first message in a single request.
 
 ```ts
-const post = await forum.createPost({
+const post = await forum.threads.create({
   name: 'Bot is down',
   message: { content: 'Since this morning' },
   appliedTags: [tagId],
 });
-await post.addMember(user);
+await post.members.add(user);
 await post.edit({ archived: true });
 
-const open = await guild.fetchActiveThreads();
-const old = await channel.fetchArchivedThreads({ limit: 10 });
+const open = await channel.threads.fetchActive();
+const old = await channel.threads.fetchArchived({ limit: 10 });
 ```
 
-`fetchArchivedThreads({ private: true })` requires **Manage Threads**. `fetchJoinedArchivedThreads` only returns private threads the bot has joined and doesn't require that permission.
+`threads.fetchArchived({ private: true })` requires **Manage Threads**. `threads.fetchJoinedArchived` only returns private threads the bot has joined and doesn't require that permission. `guild.channels.fetchActiveThreads()` covers the whole server.
 
 ## Channel permissions
 
-`setPermissions` replaces the channel override for a role or member. Permissions omitted from both `allow` and `deny` inherit from the remaining permission rules. `clearPermissions` removes the override.
+`permissionOverwrites.create` replaces the channel override for a role or member. Permissions omitted from both `allow` and `deny` inherit from the remaining permission rules. `permissionOverwrites.delete` removes the override. To change only one of the lists, edit the existing override from `permissionOverwrites.cache`.
 
 ```ts
-await channel.setPermissions(role, {
+await channel.permissionOverwrites.create(role, {
   allow: PermissionFlagsBits.ViewChannel,
   deny: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.AddReactions],
 });
-await channel.clearPermissions(role);
+await channel.permissionOverwrites.cache.get(role.id)?.edit({ deny: [] }); // Keeps `allow`
+await channel.permissionOverwrites.delete(role);
 ```
 
 [Member permissions](/someone/members#what-someone-can-do) show the effective result after combining roles and overrides.
@@ -80,7 +81,7 @@ const stage = await channel.startStage({ topic: 'Questions and answers' });
 await stage.edit({ topic: 'Only questions' });
 await stage.delete(); // Ends the stage
 
-const sounds = await guild.fetchSoundboardSounds();
+const sounds = await guild.soundboardSounds.fetch();
 await voice.playSound(sounds.first()!);
 ```
 

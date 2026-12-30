@@ -36,8 +36,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | Member                                        | Description                                                                                                                    |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `user`                                        | Bot account, initially a `PartialClientUser`                                                                                   |
-| `guilds`, `channels`, `users`                 | Managers, each with `fetch` and `cache`                                                                                        |
-| `messages`                                    | Message cache manager                                                                                                          |
+| `guilds`, `channels`, `users`                 | [Managers](#managers), each with `fetch` and `cache`                                                                           |
 | `api`                                         | Discord API methods using snake_case fields                                                                                    |
 | `rest`                                        | The REST client behind `api`                                                                                                   |
 | `env.get(name, required?)`                    | Reads a configured environment value                                                                                           |
@@ -47,7 +46,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `on`, `once`, `off`, `listenerCount`          | [Listening](/someone/events#listening)                                                                                         |
 | `emit(event, ...args)`                        | Invokes listeners concurrently and waits for them                                                                              |
 | `fetchApplication()`                          | The application, with its commands and products                                                                                |
-| `fetchGuilds(options?)`                       | Servers the bot belongs to, up to 200 per request                                                                              |
 | `fetchInvite(code)`                           | An invite, with member counts                                                                                                  |
 | `fetchSticker(id)`                            | A sticker                                                                                                                      |
 | `fetchTemplate(code)`                         | A server template                                                                                                              |
@@ -72,28 +70,60 @@ Limits for `guilds`, `channels`, `messages` and `users` apply across the client.
 | `handle?(request, context)` | When the client selects this plugin for an HTTP request          |
 | `accepts?(data, request)`   | During routing to determine whether the plugin handles a request |
 
+## Managers
+
+A manager groups the methods for one kind of resource. `fetch(id)` returns one and `fetch()` returns a collection, except where Discord only supports one of them. Managers on a partial object need only its ID.
+
+| Manager                                                    | Methods                                                                                                     |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `client.guilds`                                            | `fetch`, `fetchPreview`                                                                                     |
+| `client.channels`                                          | `fetch`, `edit`, `delete`                                                                                   |
+| `client.users`                                             | `fetch`, `createDM`, `send`                                                                                 |
+| `guild.channels`                                           | `fetch`, `fetchActiveThreads`, `create`, `edit`, `delete`, `setPositions`                                   |
+| `guild.members`                                            | `fetch`, `fetchMe`, `search`, `edit`, `editMe`, `addRole`, `removeRole`, `kick`, `prune`, `fetchPruneCount` |
+| `guild.roles`                                              | `fetch`, `fetchMemberCounts`, `create`, `edit`, `delete`, `setPositions`                                    |
+| `guild.bans`                                               | `fetch`, `create`, `bulkCreate`, `remove`                                                                   |
+| `guild.voiceStates`                                        | `fetch`, `fetchMe`, `editMe`                                                                                |
+| `guild.emojis`, `guild.stickers`, `guild.soundboardSounds` | `fetch`, `create`, `edit`, `delete`                                                                         |
+| `guild.scheduledEvents`                                    | `fetch`, `fetchUsers`, `create`, `edit`, `delete`                                                           |
+| `guild.autoModerationRules`                                | `fetch`, `create`, `edit`, `delete`                                                                         |
+| `guild.invites`                                            | `fetch`, `create`, `delete`                                                                                 |
+| `member.roles`                                             | `add`, `set`, `remove`                                                                                      |
+| `channel.messages`                                         | `fetch`, `fetchPins`, `edit`, `delete`, `react`, `pin`, `unpin`, `publish`                                  |
+| `channel.threads`                                          | `create`, `fetch`, `fetchActive`, `fetchArchived`, `fetchJoinedArchived`                                    |
+| `channel.permissionOverwrites`                             | `create`, `delete`                                                                                          |
+| `message.reactions`                                        | `fetchUsers`, `remove`, `removeAll`                                                                         |
+| `thread.members`                                           | `fetch`, `add`, `remove`                                                                                    |
+| `application.commands`                                     | `fetch`, `fetchPermissions`, `create`, `set`, `edit`, `delete`                                              |
+| `application.emojis`                                       | `fetch`, `create`, `edit`, `delete`                                                                         |
+| `application.entitlements`                                 | `fetch`, `createTest`, `deleteTest`, `consume`                                                              |
+| `product.subscriptions`                                    | `fetch`                                                                                                     |
+
+`cache` is available where resources are cached or arrive with their parent: servers, channels, users, members, roles, voice states, messages, threads, emojis, stickers, permission overwrites and reactions. The last four are read from their parent, so each read creates new objects. Compare them by `id`. See [caching](/someone/caching).
+
 ## Structures
 
 Resource objects expose their originating `client`. Objects with `fetch()` can retrieve a fresh copy. Users, members and other mentionable objects produce Discord mentions in template strings.
 
-| Class                | Methods                                                                                                                                                                                                                                                                                  |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Guild`              | `edit`, `editMe`, `leave`, `ban`, `banMany`, `unban`, `prune`, `moveChannels`, `moveRoles`, `editVoiceState`, `editOnboarding`, `editWelcomeScreen`, `editWidgetSettings`, `editIncidentActions`, `searchMessages`, `widgetImageUrl`, plus fetch and create methods for server resources |
-| `GuildMember`        | `fetchPermissions`, `outranks`, `edit`, `addRole`, `removeRole`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`                                                                                                                                                  |
-| `User`               | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                                                                                                                                                  |
-| `ClientUser`         | All `User` methods, plus `edit` and, with the [gateway](/someone/gateway#status), `setPresence`                                                                                                                                                                                          |
-| `Message`            | `reply`, `edit`, `delete`, `react`, `removeReaction`, `clearReactions`, `fetchReactionUsers`, `pin`, `unpin`, `publish`, `startThread`, `resolveComponent`                                                                                                                               |
-| `TextChannel`        | `send`, `sendTyping`, `fetchMessage`, `fetchMessages`, `fetchPins`, `deleteMessages`                                                                                                                                                                                                     |
-| `GuildChannel`       | `edit`, `delete`, `setPermissions`, `clearPermissions`                                                                                                                                                                                                                                   |
-| `GuildForumChannel`  | `createPost`, `fetchArchivedThreads`, `fetchJoinedArchivedThreads`                                                                                                                                                                                                                       |
-| `GuildVoiceChannel`  | `playSound`, `setStatus`                                                                                                                                                                                                                                                                 |
-| `ThreadChannel`      | `join`, `leave`, `addMember`, `removeMember`, `fetchMembers`                                                                                                                                                                                                                             |
-| `Webhook`            | `send`, `edit`, `delete`, `fetchMessage`, `editMessage`, `deleteMessage`                                                                                                                                                                                                                 |
-| `Invite`             | `delete`, `addTargetUsers`, `removeTargetUsers`, `fetchTargetUserIds`, `fetchTargetUsersStatus`                                                                                                                                                                                          |
-| `GuildTemplate`      | `edit`, `sync`, `delete`                                                                                                                                                                                                                                                                 |
-| `Application`        | `edit`, `commands`, `commandsIn`, `fetchProducts`, `fetchEntitlements`, `createTestEntitlement`, `createEmoji`, `fetchEmoji`, `fetchEmojis`, `fetchRoleConnectionMetadata`, `setRoleConnectionMetadata`                                                                                  |
-| `Authorization`      | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                                                                                           |
-| `ApplicationCommand` | `edit`, `delete`                                                                                                                                                                                                                                                                         |
+| Class                 | Methods                                                                                                                                                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Guild`               | `edit`, `leave`, `editOnboarding`, `editWelcomeScreen`, `editWidgetSettings`, `editIncidentActions`, `createTemplate`, `searchMessages`, `widgetImageUrl`, plus fetch methods for the audit log, webhooks and other settings |
+| `GuildMember`         | `fetchPermissions`, `outranks`, `edit`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`                                                                                                               |
+| `User`                | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                                                                                      |
+| `ClientUser`          | All `User` methods, plus `edit` and, with the [gateway](/someone/gateway#status), `setPresence`                                                                                                                              |
+| `Message`             | `reply`, `edit`, `delete`, `react`, `pin`, `unpin`, `publish`, `startThread`, `resolveComponent`                                                                                                                             |
+| `TextChannel`         | `send`, `sendTyping`, `deleteMessages`                                                                                                                                                                                       |
+| `GuildChannel`        | `edit`, `delete`                                                                                                                                                                                                             |
+| `GuildVoiceChannel`   | `playSound`, `setStatus`                                                                                                                                                                                                     |
+| `ThreadChannel`       | `join`, `leave`                                                                                                                                                                                                              |
+| `Reaction`            | `fetchUsers`, `remove`, `removeAll`                                                                                                                                                                                          |
+| `PermissionOverwrite` | `edit`, `delete`                                                                                                                                                                                                             |
+| `Webhook`             | `send`, `edit`, `delete`, `fetchMessage`, `editMessage`, `deleteMessage`                                                                                                                                                     |
+| `Invite`              | `delete`, `addTargetUsers`, `removeTargetUsers`, `fetchTargetUserIds`, `fetchTargetUsersStatus`                                                                                                                              |
+| `GuildTemplate`       | `edit`, `sync`, `delete`                                                                                                                                                                                                     |
+| `Application`         | `edit`, `commandsIn`, `fetchProducts`, `fetchRoleConnectionMetadata`, `setRoleConnectionMetadata`                                                                                                                            |
+| `Authorization`       | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                               |
+| `ApplicationCommand`  | `edit`, `delete`                                                                                                                                                                                                             |
 
 Other classes cover roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
 

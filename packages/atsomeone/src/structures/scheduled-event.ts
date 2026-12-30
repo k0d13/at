@@ -1,4 +1,3 @@
-import { Collection } from '@discordjs/collection';
 import type { BaseImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuildScheduledEventBase,
@@ -6,6 +5,7 @@ import type {
   RESTGetAPIGuildScheduledEventUsersQuery,
   RESTPatchAPIGuildScheduledEventJSONBody,
   RESTPostAPIGuildScheduledEventJSONBody,
+  Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
@@ -42,7 +42,7 @@ export class PartialScheduledEvent<
 
   /** Fetches the full scheduled event. */
   async fetch(): Promise<ScheduledEvent> {
-    return this.guild.fetchScheduledEvent(this.id);
+    return this.guild.scheduledEvents.fetch(this);
   }
 
   /**
@@ -50,9 +50,7 @@ export class PartialScheduledEvent<
    * page.
    */
   async fetchUsers(options: ScheduledEvent.UsersOptions = {}) {
-    const interested = await this.client.api.guilds //
-      .getScheduledEventUsers(this.guild.id, this.id, options);
-    return new Collection(interested.map(({ user }) => [user.id, this.client.users['~add'](user)]));
+    return this.guild.scheduledEvents.fetchUsers(this, options);
   }
 
   /**
@@ -61,23 +59,22 @@ export class PartialScheduledEvent<
    * @param reason Reason recorded in the audit log.
    * @returns A new scheduled event object. The original is unchanged.
    */
-  async edit(options: ScheduledEvent.EditOptions, reason?: string) {
-    const body = Payload.write<RESTPatchAPIGuildScheduledEventJSONBody>(options);
-    const data = await this.client.api.guilds //
-      .editScheduledEvent(this.guild.id, this.id, body, { reason });
-    return this['~copy']()['~patch'](data as Partial<Data>);
+  async edit(options: ScheduledEvent.EditOptions, reason?: string): Promise<ScheduledEvent> {
+    return this.guild.scheduledEvents.edit(this, options, reason);
   }
 
   /** Deletes the scheduled event. */
   async delete(reason?: string) {
-    await this.client.api.guilds //
-      .deleteScheduledEvent(this.guild.id, this.id, { reason });
+    await this.guild.scheduledEvents.delete(this, reason);
   }
 }
 
 export namespace ScheduledEvent {
   /** Discord payload for a scheduled event. */
   export type Data = APIGuildScheduledEventBase<GuildScheduledEventEntityType>;
+
+  /** Scheduled event or event ID. */
+  export type Resolvable = Snowflake | PartialScheduledEvent;
 
   /** Options for creating a scheduled event. */
   export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody>;

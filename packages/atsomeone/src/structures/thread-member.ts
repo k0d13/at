@@ -40,6 +40,6 @@ export class ThreadMember extends Base<ThreadMember.Data> {
 
   /** Removes the user from the thread. */
   async remove() {
-    await this.thread.removeMember(this.id);
+    await this.thread.members.remove(this.id);
   }
 }

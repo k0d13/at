@@ -1,19 +1,20 @@
 import { Collection } from '@discordjs/collection';
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
-import type { APIUser, RESTGetAPICurrentUserGuildsQuery, Snowflake } from 'discord-api-types/v10';
+import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
-import { MessageManager } from '#/managers/message-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { Application } from '#/structures/application.js';
 import { ClientUser, PartialClientUser } from '#/structures/client-user.js';
 import { GuildTemplate } from '#/structures/guild-template.js';
 import { Invite } from '#/structures/invite.js';
+import { Message } from '#/structures/message.js';
 import { SoundboardSound } from '#/structures/soundboard-sound.js';
 import { StickerPack } from '#/structures/sticker-pack.js';
 import { Sticker } from '#/structures/sticker.js';
 import { Webhook } from '#/structures/webhook.js';
+import { Cache } from '#/utils/cache.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Payload } from '#/utils/payload.js';
 import { Env } from './env.js';
@@ -43,9 +44,6 @@ export namespace Client {
     /** Maximum number of cached users. */
     users?: number;
   }
-
-  /** Pagination options for the bot's guilds. */
-  export type GuildsOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
 
   /** Client configuration. */
   export interface Options<Plugins extends readonly Plugin<any, any>[] = []> {
@@ -88,10 +86,10 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   readonly api: API;
   readonly guilds: GuildManager;
   readonly channels: ChannelManager;
-  readonly messages: MessageManager;
   readonly users: UserManager;
   readonly plugins: readonly Plugin<any, any>[];
   readonly '~limits': Client.CacheLimits;
+  readonly '~messages': Cache<Message>;
   #requests = 0;
   #user?: ClientUser | PartialClientUser;
 
@@ -116,7 +114,14 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     this['~limits'] = Client.#check(options.cache ?? {});
     this.guilds = new GuildManager(this);
     this.channels = new ChannelManager(this);
-    this.messages = new MessageManager(this);
+    // Read through each channel's manager. Kept here so messages share one limit and stay cached
+    // when their channel is not
+    this['~messages'] = new Cache({
+      limit: this['~limits'].messages,
+      idOf: (data) => data.id,
+      create: (data) => new Message(this, data),
+      groupOf: (message) => message.channelId,
+    });
     this.users = new UserManager(this);
     this.plugins = options.plugins ?? [];
     for (const plugin of this.plugins) plugin.setup(this);
@@ -146,7 +151,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
 
   // Patch the existing user so callers holding a reference see the full data
   '~setUser'(data: APIUser) {
-    this.users['~add'](data);
+    this.users['~cache'].add(data);
     const user = this.#user?.complete() ? this.#user['~patch'](data) : new ClientUser(this, data);
     this.#user = user;
     return user;
@@ -216,12 +221,6 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   /** Fetches the bot's application. */
   async fetchApplication() {
     return new Application(this, await this.api.applications.getCurrent());
-  }
-
-  /** Fetches up to 200 guilds the bot belongs to, keyed by ID. */
-  async fetchGuilds(options: Client.GuildsOptions = {}) {
-    const guilds = await this.api.users.getGuilds(options);
-    return new Collection(guilds.map((data) => [data.id, this.guilds['~get'](data)]));
   }
 
   /** Fetches an invite by code, including member counts. */

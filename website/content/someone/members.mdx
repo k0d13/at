@@ -9,7 +9,7 @@ A `User` represents a Discord account. A `GuildMember` represents that account i
 
 ```ts
 const member = await guild.members.fetch(userId);
-await member.addRole(role, 'Asked nicely');
+await member.roles.add(role, 'Asked nicely');
 await member.edit({ nick: 'Biscuit' });
 ```
 
@@ -35,9 +35,9 @@ await channel.send(`Welcome ${member}`);
 ## Roles
 
 ```ts
-const role = await guild.createRole({ name: 'Regulars', hoist: true });
-await member.addRole(role);
-await member.removeRole(role);
+const role = await guild.roles.create({ name: 'Regulars', hoist: true });
+await member.roles.add(role);
+await member.roles.remove(role);
 ```
 
 The bot can assign only roles below its highest role. [`outranks`](#who-is-above-who) checks that hierarchy.
@@ -77,7 +77,7 @@ Moderation and role changes also depend on hierarchy. `outranks` compares the me
 
 ```ts
 if (await member.outranks(target)) await target.kick();
-if (await me.outranks(role)) await target.addRole(role);
+if (await me.outranks(role)) await target.roles.add(role);
 ```
 
 The server owner outranks every other member. A member cannot outrank themselves or another member with the same highest role.

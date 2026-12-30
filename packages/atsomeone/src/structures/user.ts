@@ -4,7 +4,6 @@ import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { UserFlagsBitField } from '#/utils/bit-fields/user-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
-import type { DMChannel } from './channels/dm-channel.js';
 import type { Message } from './message.js';
 
 export namespace PartialUser {
@@ -95,19 +94,17 @@ export class PartialUser<
 
   /** Fetches the full user. */
   async fetch(): Promise<User> {
-    return this.client.users['~add'](await this.client.api.users.get(this.id));
+    return this.client.users.fetch(this, { force: true });
   }
 
   /** Returns the direct message channel with this user, creating it if necessary. */
   async createDM() {
-    const data = await this.client.api.users.createDM(this.id);
-    return this.client.channels['~add'](data) as DMChannel;
+    return this.client.users.createDM(this);
   }
 
   /** Sends the user a direct message. */
   async send(options: Message.Options) {
-    const channel = await this.createDM();
-    return channel.send(options);
+    return this.client.users.send(this, options);
   }
 }
 

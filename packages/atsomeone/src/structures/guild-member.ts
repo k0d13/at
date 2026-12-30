@@ -7,13 +7,15 @@ import {
   type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { GuildMemberRoleManager } from '#/managers/guild-member-role-manager.js';
 import { GuildMemberFlagsBitField } from '#/utils/bit-fields/guild-member-flags-bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import type { Ban } from './ban.js';
 import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { Guild, PartialGuild } from './guild.js';
-import type { PartialRole, Role } from './role.js';
+import type { PartialRole } from './role.js';
 import { PartialUser, User } from './user.js';
 
 export namespace PartialGuildMember {
@@ -32,6 +34,10 @@ export class PartialGuildMember<
     super(client, data);
     this.guild = guild;
     this.user = client.users.cache.get(data.user.id) ?? new PartialUser(client, data.user);
+  }
+
+  get roles(): GuildMemberRoleManager {
+    return this['~keep']('roles', new GuildMemberRoleManager(this));
   }
 
   get id() {
@@ -104,10 +110,9 @@ export class PartialGuildMember<
     return this instanceof GuildMember;
   }
 
-  /** Fetches the complete member, resolving a partial guild first if necessary. */
+  /** Fetches the complete member. */
   async fetch(): Promise<GuildMember> {
-    const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
-    return guild.members['~add'](await this.client.api.guilds.getMember(guild.id, this.id));
+    return this.guild.members.fetch(this, { force: true });
   }
 
   /**
@@ -173,11 +178,9 @@ export class PartialGuildMember<
     roleIds: readonly Snowflake[];
     timedOutUntil: Date | undefined;
   }> {
-    const { roleIds, timedOutUntil } = this;
-    if (!roleIds) return this.fetch();
-
+    const { roleIds, timedOutUntil } = this.roleIds ? this : await this.fetch();
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
-    return { guild, roleIds, timedOutUntil };
+    return { guild, roleIds: roleIds!, timedOutUntil };
   }
 
   async '~fetchOverwrites'(resolvable: Channel.Resolvable) {
@@ -219,9 +222,7 @@ export class PartialGuildMember<
    * @returns A new member object. The original is unchanged.
    */
   async edit(options: GuildMember.EditOptions, reason?: string) {
-    const data = await this.client.api.guilds //
-      .editMember(this.guild.id, this.id, Payload.write(options), { reason });
-    return this['~copy']()['~patch'](data as Partial<Data>);
+    return this.guild.members.edit(this, options, reason);
   }
 
   /** Sets a timeout ending within 28 days. Pass `null` to end it early. */
@@ -229,28 +230,14 @@ export class PartialGuildMember<
     return this.edit({ communicationDisabledUntil: until?.toISOString() ?? null }, reason);
   }
 
-  /** Assigns a role to the member. */
-  async addRole(role: Role.Resolvable, reason?: string) {
-    const id = Base['~resolveId'](role);
-    await this.client.api.guilds //
-      .addRoleToMember(this.guild.id, this.id, id, { reason });
-  }
-
-  /** Removes a role from the member. */
-  async removeRole(role: Role.Resolvable, reason?: string) {
-    const id = Base['~resolveId'](role);
-    await this.client.api.guilds //
-      .removeRoleFromMember(this.guild.id, this.id, id, { reason });
-  }
-
   /** Kicks the member from the guild. */
   async kick(reason?: string) {
-    await this.client.api.guilds.removeMember(this.guild.id, this.id, { reason });
+    await this.guild.members.kick(this, reason);
   }
 
   /** Bans the member from the guild. */
-  async ban(options?: Guild.BanOptions, reason?: string) {
-    await this.guild.ban(this.id, options, reason);
+  async ban(options?: Ban.Options, reason?: string) {
+    await this.guild.bans.create(this.id, options, reason);
   }
 }
 
@@ -264,12 +251,11 @@ export namespace GuildMember {
 
 /** A user's membership in one guild. */
 export class GuildMember extends PartialGuildMember<APIGuildMember> {
-  declare readonly guild: Guild;
   declare readonly user: User;
 
-  constructor(client: Client, data: APIGuildMember, guild: Guild) {
+  constructor(client: Client, data: APIGuildMember, guild: PartialGuild) {
     super(client, data, guild);
-    this.user = client.users['~add'](data.user);
+    this.user = client.users['~cache'].add(data.user);
   }
 
   override '~patch'(data: Partial<APIGuildMember>) {

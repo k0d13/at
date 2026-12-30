@@ -3,46 +3,36 @@ import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuild,
   AuditLogEvent,
-  ChannelType,
   GuildWidgetStyle,
-  RESTGetAPIGuildBansQuery,
   RESTGetAPIGuildMessagesSearchQuery,
-  RESTPatchAPICurrentGuildMemberJSONBody,
   RESTPatchAPIGuildJSONBody,
   RESTPatchAPIGuildWelcomeScreenJSONBody,
   RESTPatchAPIGuildWidgetSettingsJSONBody,
-  RESTPostAPIAutoModerationRuleJSONBody,
-  RESTPostAPIGuildChannelJSONBody,
-  RESTPostAPIGuildEmojiJSONBody,
-  RESTPostAPIGuildScheduledEventJSONBody,
-  RESTPostAPIGuildSoundboardSoundJSONBody,
   RESTPostAPIGuildTemplatesJSONBody,
-  RESTPutAPIGuildBanJSONBody,
   RESTPutAPIGuildOnboardingJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
+import { AutoModerationRuleManager } from '#/managers/auto-moderation-rule-manager.js';
+import { BanManager } from '#/managers/ban-manager.js';
+import { EmojiManager } from '#/managers/emoji-manager.js';
+import { GuildChannelManager } from '#/managers/guild-channel-manager.js';
 import { GuildMemberManager } from '#/managers/guild-member-manager.js';
+import { InviteManager } from '#/managers/invite-manager.js';
 import { RoleManager } from '#/managers/role-manager.js';
+import { ScheduledEventManager } from '#/managers/scheduled-event-manager.js';
+import { SoundboardSoundManager } from '#/managers/soundboard-sound-manager.js';
+import { StickerManager } from '#/managers/sticker-manager.js';
 import { VoiceStateManager } from '#/managers/voice-state-manager.js';
 import { Payload } from '#/utils/payload.js';
 import { AuditLogEntry } from './audit-log-entry.js';
-import { AutoModerationRule } from './auto-moderation-rule.js';
-import { Ban } from './ban.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
-import type { ThreadChannel } from './channels/thread-channel.js';
-import { Emoji } from './emoji.js';
-import { type GuildMember, PartialGuildMember } from './guild-member.js';
 import { GuildTemplate } from './guild-template.js';
 import { Integration } from './integration.js';
-import { Invite } from './invite.js';
 import { Message } from './message.js';
 import { Onboarding } from './onboarding.js';
-import { PartialRole, Role } from './role.js';
-import { ScheduledEvent } from './scheduled-event.js';
-import { SoundboardSound } from './soundboard-sound.js';
-import { Sticker } from './sticker.js';
+import { Role } from './role.js';
 import type { User } from './user.js';
 import { Webhook } from './webhook.js';
 import { WelcomeScreen } from './welcome-screen.js';
@@ -56,6 +46,40 @@ export namespace PartialGuild {
 export class PartialGuild<
   Data extends PartialGuild.Data = PartialGuild.Data,
 > extends BaseSnowflake<Data> {
+  get autoModerationRules(): AutoModerationRuleManager {
+    return this['~keep']('autoModerationRules', new AutoModerationRuleManager(this));
+  }
+  get bans(): BanManager {
+    return this['~keep']('bans', new BanManager(this));
+  }
+  get channels(): GuildChannelManager {
+    return this['~keep']('channels', new GuildChannelManager(this));
+  }
+  get emojis(): EmojiManager {
+    return this['~keep']('emojis', new EmojiManager(this));
+  }
+  get invites(): InviteManager {
+    return this['~keep']('invites', new InviteManager(this));
+  }
+  get members(): GuildMemberManager {
+    return this['~keep']('members', new GuildMemberManager(this));
+  }
+  get roles(): RoleManager {
+    return this['~keep']('roles', new RoleManager(this));
+  }
+  get scheduledEvents(): ScheduledEventManager {
+    return this['~keep']('scheduledEvents', new ScheduledEventManager(this));
+  }
+  get soundboardSounds(): SoundboardSoundManager {
+    return this['~keep']('soundboardSounds', new SoundboardSoundManager(this));
+  }
+  get stickers(): StickerManager {
+    return this['~keep']('stickers', new StickerManager(this));
+  }
+  get voiceStates(): VoiceStateManager {
+    return this['~keep']('voiceStates', new VoiceStateManager(this));
+  }
+
   override toString() {
     return this['~data'].name ?? this.id;
   }
@@ -154,22 +178,14 @@ export class PartialGuild<
     return this instanceof Guild;
   }
 
+  // The cache keeps this object current. Any other one is only a snapshot
+  '~isCached'() {
+    return this.client.guilds.cache.get(this.id) === (this as PartialGuild);
+  }
+
   /** Fetches the complete guild. */
   async fetch(): Promise<Guild> {
-    return this.client.guilds['~add'](await this.client.api.guilds.get(this.id));
-  }
-
-  /** Fetches the ban record for a user. */
-  async fetchBan(user: User.Resolvable) {
-    const id = Base['~resolveId'](user);
-    const data = await this.client.api.guilds.getMemberBan(this.id, id);
-    return new Ban(this.client, data, this);
-  }
-
-  /** Fetches up to 1,000 bans per request, keyed by user ID. */
-  async fetchBans(options: Guild.BansOptions = {}) {
-    const bans = await this.client.api.guilds.getMemberBans(this.id, options);
-    return new Collection(bans.map((data) => [data.user.id, new Ban(this.client, data, this)]));
+    return this.client.guilds['~cache'].add(await this.client.api.guilds.get(this.id));
   }
 
   /** Fetches up to 100 audit log entries per request, newest first. */
@@ -185,114 +201,9 @@ export class PartialGuild<
     return new Collection(
       log.audit_log_entries.map((entry) => {
         const data = { ...entry, user: log.users.find(({ id }) => id === entry.user_id) };
-        return [entry.id, new AuditLogEntry(this.client, data, this)];
+        return [entry.id, new AuditLogEntry(this.client, data, this)] as const;
       }),
     );
-  }
-
-  /** Fetches an Auto Moderation rule. */
-  async fetchAutoModerationRule(id: Snowflake) {
-    const data = await this.client.api.guilds.getAutoModerationRule(this.id, id);
-    return new AutoModerationRule(this.client, data);
-  }
-
-  /** Fetches all Auto Moderation rules. */
-  async fetchAutoModerationRules() {
-    const rules = await this.client.api.guilds.getAutoModerationRules(this.id);
-    return new Collection(
-      rules.map((data) => [data.id, new AutoModerationRule(this.client, data)]),
-    );
-  }
-
-  /** Estimates how many members `prune` would remove. */
-  async fetchPruneCount({ days, roles }: Guild.PruneOptions = {}) {
-    const { pruned } = await this.client.api.guilds.getPruneCount(this.id, {
-      days,
-      include_roles: roles?.map((role) => Base['~resolveId'](role)).join(','),
-    });
-    return pruned;
-  }
-
-  /** Fetches a guild emoji. */
-  async fetchEmoji(id: Snowflake) {
-    const data = await this.client.api.guilds.getEmoji(this.id, id);
-    return new Emoji(this.client, data as Emoji.Data, this);
-  }
-
-  /** Fetches all guild emojis. */
-  async fetchEmojis() {
-    const emojis = (await this.client.api.guilds.getEmojis(this.id)) as Emoji.Data[];
-    return new Collection(emojis.map((data) => [data.id, new Emoji(this.client, data, this)]));
-  }
-
-  /** Fetches a guild sticker. */
-  async fetchSticker(id: Snowflake) {
-    const data = await this.client.api.guilds.getSticker(this.id, id);
-    return new Sticker(this.client, data);
-  }
-
-  /** Fetches all guild stickers. */
-  async fetchStickers() {
-    const stickers = await this.client.api.guilds.getStickers(this.id);
-    return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
-  }
-
-  /** Fetches a guild soundboard sound. */
-  async fetchSoundboardSound(id: Snowflake) {
-    const data = await this.client.api.guilds.getSoundboardSound(this.id, id);
-    return new SoundboardSound(this.client, data);
-  }
-
-  /** Fetches all guild soundboard sounds. */
-  async fetchSoundboardSounds() {
-    const { items } = await this.client.api.guilds.getSoundboardSounds(this.id);
-    return new Collection(
-      items.map((data) => [data.sound_id, new SoundboardSound(this.client, data)]),
-    );
-  }
-
-  /** Fetches a scheduled event with its interested user count. */
-  async fetchScheduledEvent(id: Snowflake) {
-    const data = await this.client.api.guilds //
-      .getScheduledEvent(this.id, id, { with_user_count: true });
-    return new ScheduledEvent(this.client, data);
-  }
-
-  /** Fetches scheduled events with their interested user counts. */
-  async fetchScheduledEvents() {
-    const events = await this.client.api.guilds //
-      .getScheduledEvents(this.id, { with_user_count: true });
-    return new Collection(events.map((data) => [data.id, new ScheduledEvent(this.client, data)]));
-  }
-
-  /** Fetches the guild's channels. */
-  async fetchChannels() {
-    const channels = await this.client.api.guilds.getChannels(this.id);
-
-    return new Collection(
-      channels.map((data) => {
-        const channel = this.client.channels['~add']({ ...data, guild_id: this.id });
-        return [data.id, channel as Channel.Guild];
-      }),
-    );
-  }
-
-  /** Fetches all active threads. */
-  async fetchActiveThreads() {
-    const { threads } = await this.client.api.guilds.getActiveThreads(this.id);
-
-    return new Collection(
-      threads.map((data) => {
-        const thread = { ...(data as Channel.Data), guild_id: this.id };
-        return [data.id, this.client.channels['~add'](thread) as ThreadChannel];
-      }),
-    );
-  }
-
-  /** Fetches the guild's invites. */
-  async fetchInvites() {
-    const invites = await this.client.api.guilds.getInvites(this.id);
-    return new Collection(invites.map((data) => [data.code, new Invite(this.client, data)]));
   }
 
   /** Fetches the vanity invite code and its use count. */
@@ -349,12 +260,6 @@ export class PartialGuild<
     return Payload.read(await this.client.api.guilds.getVoiceRegions(this.id));
   }
 
-  /** Counts members by role ID, excluding the `@everyone` role. */
-  async fetchRoleMemberCounts() {
-    const counts = await this.client.api.guilds.getRoleMemberCounts(this.id);
-    return new Collection<Snowflake, number>(Object.entries(counts));
-  }
-
   /**
    * Searches guild messages, up to 25 results per request.
    *
@@ -397,21 +302,6 @@ export class PartialGuild<
     const data = await this.client.api.guilds //
       .edit(this.id, Payload.write(options), { reason });
     return this['~copy']()['~patch'](data as Partial<Data>);
-  }
-
-  /**
-   * Updates the bot's guild profile. Supply images as data URIs such as
-   * `data:image/png;base64,...`.
-   */
-  async editMe(
-    options: Guild.EditMeOptions,
-    reason?: string,
-  ): Promise<GuildMember | PartialGuildMember> {
-    const body = Payload.write<RESTPatchAPICurrentGuildMemberJSONBody>(options);
-    const data = await this.client.api.users //
-      .editCurrentGuildMember(this.id, body, { reason });
-    if (this.complete()) return this.members['~make'](data);
-    return new PartialGuildMember(this.client, data, this);
   }
 
   /** Updates onboarding settings. Supplying `prompts` replaces the entire prompt list. */
@@ -457,140 +347,11 @@ export class PartialGuild<
     await this.client.api.users.leaveGuild(this.id);
   }
 
-  /** Creates a guild channel. Defaults to a text channel when `type` is omitted. */
-  async createChannel<Type extends Guild.ChannelType = ChannelType.GuildText>(
-    options: Guild.ChannelOptions<Type>,
-    reason?: string,
-  ) {
-    const data = await this.client.api.guilds //
-      .createChannel(this.id, Payload.write(options), { reason });
-    return this.client.channels['~add'](data) as Channel.Types[Type];
-  }
-
-  /** Reorders or moves channels. Only include the channels that need to move. */
-  async moveChannels(moves: readonly Guild.ChannelMove[], reason?: string) {
-    const body = moves.map(({ channel, position, parent, syncPermissions }) => ({
-      id: Base['~resolveId'](channel),
-      position,
-      parent_id: parent && Base['~resolveId'](parent),
-      lock_permissions: syncPermissions,
-    }));
-    await this.client.api.guilds.setChannelPositions(this.id, body, { reason });
-  }
-
-  /** Updates role positions. */
-  async moveRoles(moves: readonly Guild.RoleMove[], reason?: string) {
-    const body = moves.map(({ role, position }) => ({
-      id: Base['~resolveId'](role),
-      position,
-    }));
-
-    await this.client.api.guilds.setRolePositions(this.id, body, { reason });
-  }
-
-  /** Creates a role. */
-  async createRole(options: Role.Options = {}, reason?: string): Promise<PartialRole> {
-    const data = await this.client.api.guilds //
-      .createRole(this.id, Role['~body'](options), { reason });
-    return new PartialRole(this.client, data, this);
-  }
-
-  /** Creates a custom emoji. */
-  async createEmoji(options: Emoji.Options, reason?: string) {
-    const body = Payload.write<RESTPostAPIGuildEmojiJSONBody>(options);
-    const data = await this.client.api.guilds.createEmoji(this.id, body, { reason });
-    return new Emoji(this.client, data as Emoji.Data, this);
-  }
-
-  /** Creates a scheduled event. */
-  async createScheduledEvent(options: ScheduledEvent.Options, reason?: string) {
-    const body = Payload.write<RESTPostAPIGuildScheduledEventJSONBody>(options);
-    const data = await this.client.api.guilds.createScheduledEvent(this.id, body, { reason });
-    return new ScheduledEvent(this.client, data);
-  }
-
-  /** Creates a soundboard sound. */
-  async createSoundboardSound(options: SoundboardSound.Options, reason?: string) {
-    const body = Payload.write<RESTPostAPIGuildSoundboardSoundJSONBody>(options);
-    const data = await this.client.api.guilds.createSoundboardSound(this.id, body, { reason });
-    return new SoundboardSound(this.client, data);
-  }
-
-  /** Creates a sticker. */
-  async createSticker(options: Sticker.Options, reason?: string) {
-    const data = await this.client.api.guilds.createSticker(this.id, options, { reason });
-    return new Sticker(this.client, data);
-  }
-
   /** Creates a template from the current guild configuration. */
   async createTemplate(options: GuildTemplate.Options) {
     const body = Payload.write<RESTPostAPIGuildTemplatesJSONBody>(options);
     const data = await this.client.api.guilds.createTemplate(this.id, body);
     return new GuildTemplate(this.client, data);
-  }
-
-  /** Creates an Auto Moderation rule. */
-  async createAutoModerationRule(options: AutoModerationRule.Options, reason?: string) {
-    const body = Payload.write<RESTPostAPIAutoModerationRuleJSONBody>(options);
-    const data = await this.client.api.guilds //
-      .createAutoModerationRule(this.id, body, { reason });
-    return new AutoModerationRule(this.client, data);
-  }
-
-  /** Updates the bot's voice state in a stage channel. */
-  async editVoiceState({ channel, suppressed, requestToSpeakAt }: Guild.VoiceStateOptions) {
-    await this.client.api.voice.editVoiceState(this.id, {
-      channel_id: channel && Base['~resolveId'](channel),
-      suppress: suppressed,
-      request_to_speak_timestamp: requestToSpeakAt && requestToSpeakAt.toISOString(),
-    });
-  }
-
-  /** Bans a user, including someone who has already left the guild. */
-  async ban(user: User.Resolvable, options: Guild.BanOptions = {}, reason?: string) {
-    const id = Base['~resolveId'](user);
-    await this.client.api.guilds //
-      .banUser(this.id, id, Payload.write<RESTPutAPIGuildBanJSONBody>(options), { reason });
-  }
-
-  /**
-   * Bans up to 200 users in one request.
-   *
-   * @returns The result includes `failedIds` for users who were already banned or could not be
-   *   banned.
-   */
-  async banMany(
-    users: readonly User.Resolvable[],
-    options: Guild.BanOptions = {},
-    reason?: string,
-  ) {
-    const body = {
-      ...Payload.write<RESTPutAPIGuildBanJSONBody>(options),
-      user_ids: users.map((user) => Base['~resolveId'](user)),
-    };
-
-    const result = await this.client.api.guilds.bulkBanUsers(this.id, body, { reason });
-    return { bannedIds: result.banned_users, failedIds: result.failed_users };
-  }
-
-  /**
-   * Removes inactive members after the specified number of days, defaulting to 7. Members with
-   * assigned roles are exempt unless all their roles are included in the request.
-   */
-  async prune({ days, roles }: Guild.PruneOptions = {}, reason?: string) {
-    const body = {
-      days,
-      include_roles: roles?.map((role) => Base['~resolveId'](role)),
-      // Skip the prune count because computing it can time out in large guilds
-      compute_prune_count: false,
-    };
-    await this.client.api.guilds.beginPrune(this.id, body, { reason });
-  }
-
-  /** Lifts a user's ban. */
-  async unban(user: User.Resolvable, reason?: string) {
-    const id = Base['~resolveId'](user);
-    await this.client.api.guilds.unbanUser(this.id, id, { reason });
   }
 }
 
@@ -603,39 +364,6 @@ export namespace Guild {
 
   /** Editable guild settings. */
   export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
-
-  /** Guild-specific profile settings for the bot. */
-  export type EditMeOptions = Payload.Body<RESTPatchAPICurrentGuildMemberJSONBody>;
-
-  /** Channel types available for guild channel creation. */
-  export type ChannelType = Extract<
-    keyof Channel.Types,
-    NonNullable<RESTPostAPIGuildChannelJSONBody['type']>
-  >;
-
-  /** Guild channel creation options. */
-  export type ChannelOptions<Type extends ChannelType = ChannelType> =
-    Payload.Write<RESTPostAPIGuildChannelJSONBody> & { type?: Type };
-
-  /** Position and category changes for a guild channel. */
-  export interface ChannelMove {
-    /** Channel to move. */
-    channel: Channel.Resolvable;
-    /** New position in the ordering. */
-    position?: number;
-    /** Destination category. Pass `null` to remove the channel from its category. */
-    parent?: Channel.Resolvable | null;
-    /** Whether to copy the destination category's permission overwrites. */
-    syncPermissions?: boolean;
-  }
-
-  /** Position change for a guild role. */
-  export interface RoleMove {
-    /** Role to move. */
-    role: Role.Resolvable;
-    /** New position in the ordering. */
-    position: number;
-  }
 
   /** Audit log filters and pagination. */
   export interface AuditLogOptions {
@@ -683,37 +411,18 @@ export namespace Guild {
      */
     dmsDisabledUntil?: Date | null;
   }
-
-  /** Changes to the bot's voice state in a stage channel. */
-  export interface VoiceStateOptions {
-    /** Stage channel the bot has joined. */
-    channel?: Channel.Resolvable;
-    /** Whether the bot is in the audience. */
-    suppressed?: boolean;
-    /** Time of the request to speak. Pass `null` to withdraw the request. */
-    requestToSpeakAt?: Date | null;
-  }
-
-  /** Criteria for pruning inactive guild members. */
-  export interface PruneOptions {
-    /** Inactivity threshold in days, from 1 to 30. Defaults to 7. */
-    days?: number;
-    /** Additional roles whose members are eligible for pruning. */
-    roles?: readonly Role.Resolvable[];
-  }
-
-  /** Filters and pagination for guild bans. */
-  export type BansOptions = RESTGetAPIGuildBansQuery;
-
-  /** Ban options, including deletion of recent messages. */
-  export type BanOptions = Payload.Body<Pick<RESTPutAPIGuildBanJSONBody, 'delete_message_seconds'>>;
 }
 
 /** A Discord guild, called a server in the Discord app. */
 export class Guild extends PartialGuild<Guild.Data> {
-  readonly members = new GuildMemberManager(this);
-  readonly roles = new RoleManager(this);
-  readonly voiceStates = new VoiceStateManager(this);
+  // Old versions of a guild still share what is cached in it
+  override '~copy'() {
+    const copy = super['~copy']();
+    copy['~keep']('members', this.members);
+    copy['~keep']('roles', this.roles);
+    copy['~keep']('voiceStates', this.voiceStates);
+    return copy;
+  }
 
   get ownerId() {
     return this['~data'].owner_id;
@@ -731,17 +440,6 @@ export class Guild extends PartialGuild<Guild.Data> {
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
   }
 
-  /** Guild emojis from the latest Discord payload, kept current by the gateway. */
-  get emojis() {
-    const emojis = this['~data'].emojis as Emoji.Data[];
-    return new Collection(emojis.map((data) => [data.id, new Emoji(this.client, data, this)]));
-  }
-
-  get stickers() {
-    const stickers = this['~data'].stickers ?? [];
-    return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
-  }
-
   override async fetch() {
     const data = await this.client.api.guilds.get(this.id);
     this['~patch'](data);
@@ -750,9 +448,8 @@ export class Guild extends PartialGuild<Guild.Data> {
 
   // Fetch missing roles only when needed and omit any that have been deleted
   async '~fetchRoles'(ids: readonly Snowflake[]): Promise<ReadonlyCollection<Snowflake, Role>> {
-    const isCached = this.client.guilds.cache.get(this.id) === this;
     // For cached guilds, only the role manager tracks changes after the initial payload
-    const known = isCached
+    const known = this['~isCached']()
       ? this.roles.cache
       : new Collection(
           this['~data'].roles.map((data) => [data.id, new Role(this.client, data, this)]),
@@ -764,11 +461,5 @@ export class Guild extends PartialGuild<Guild.Data> {
   /** Fetches the guild owner's user account. */
   async fetchOwner() {
     return this.client.users.fetch(this.ownerId);
-  }
-
-  override async createRole(options: Role.Options = {}, reason?: string) {
-    const data = await this.client.api.guilds //
-      .createRole(this.id, Role['~body'](options), { reason });
-    return this.roles['~add'](data);
   }
 }

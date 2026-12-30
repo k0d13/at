@@ -59,8 +59,7 @@ export class TimeOutForm extends Modal {
     const until = length ? new Date(Date.now() + length) : null;
     const why = reason || 'No reason given';
 
-    const guild = await interaction.guild.fetch();
-    const member = await guild.members.fetch(userId);
+    const member = await interaction.guild.members.fetch(userId);
     await member.timeout(until, `${interaction.user.username}: ${why}`);
 
     await interaction.reply({

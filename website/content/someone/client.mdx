@@ -13,7 +13,7 @@ import { Client } from 'atsomeone';
 const client = new Client({ env: { token: process.env.DISCORD_TOKEN } });
 
 const application = await client.fetchApplication();
-const guilds = await client.fetchGuilds();
+const guilds = await client.guilds.fetch();
 console.log(`${application.name} is in ${guilds.size} servers`);
 ```
 
@@ -27,15 +27,15 @@ A [task](/everyone/tasks) is a class that runs every minute, every morning or on
 
 ## Fetching resources
 
-| To get                    | Use                                                |
-| ------------------------- | -------------------------------------------------- |
-| A server                  | `client.guilds.fetch(id)`                          |
-| A channel                 | `client.channels.fetch(id)`                        |
-| A user                    | `client.users.fetch(id)`                           |
-| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()` |
-| The bot as a member       | `guild.members.fetchMe()`                          |
-| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
-| A message                 | `channel.fetchMessage(id)`                         |
+| To get                    | Use                                                      |
+| ------------------------- | -------------------------------------------------------- |
+| A server                  | `client.guilds.fetch(id)`                                |
+| A channel                 | `client.channels.fetch(id)`                              |
+| A user                    | `client.users.fetch(id)`                                 |
+| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()`       |
+| The bot as a member       | `guild.members.fetchMe()`                                |
+| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`           |
+| One or recent messages    | `channel.messages.fetch(id)`, `channel.messages.fetch()` |
 
 Fetches by ID check the [cache](/someone/caching) first if enabled. Pass `{ force: true }` to request fresh data from Discord, or call `fetch()` on an existing object, as in `member.fetch()`.
 
@@ -56,15 +56,15 @@ const guild = interaction.guild;
 const full = guild?.complete() ? guild : await guild?.fetch();
 ```
 
-Methods that need only an ID, such as `guild.ban(user)`, also work on partial objects.
+Methods that need only an ID, such as `guild.bans.create(user)`, also work on partial objects.
 
 ## Bot identity
 
 ```ts
 await client.user.edit({ username: 'Biscuit' });
-await guild.editMe({ nick: 'Biscuit the dog' }); // Only in one server
+await guild.members.editMe({ nick: 'Biscuit the dog' }); // Only in one server
 
-const guilds = await client.fetchGuilds(); // Up to 200 at a time
+const guilds = await client.guilds.fetch(); // Up to 200 at a time
 ```
 
 `client.user.id` is always available, including before the gateway connects. Once the gateway is ready, it replaces the initial `PartialClientUser` with a `ClientUser` and keeps it current. Without the gateway, `client.user.fetch()` retrieves the full profile.

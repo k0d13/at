@@ -1,5 +1,10 @@
-import type { APIEntitlement } from 'discord-api-types/v10';
+import type { APIEntitlement, Snowflake } from 'discord-api-types/v10';
 import { BaseSnowflake } from './base-snowflake.js';
+
+export namespace Entitlement {
+  /** Entitlement or entitlement ID. */
+  export type Resolvable = Snowflake | Entitlement;
+}
 
 /** Access to a product granted to a user or guild. */
 export class Entitlement extends BaseSnowflake<APIEntitlement> {
@@ -57,7 +62,7 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return this;
   }
 
-  /** Deletes a test entitlement created with `createTestEntitlement`. */
+  /** Deletes a test entitlement created with `entitlements.createTest`. */
   async delete() {
     await this.client.api.monetization //
       .deleteTestEntitlement(this.applicationId, this.id);

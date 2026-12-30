@@ -45,13 +45,13 @@ export class TicketForm extends Modal {
     if (!(channel instanceof GuildTextChannel)) return;
 
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const thread = await channel.startThread({
+    const thread = await channel.threads.create({
       // Include the username so staff can identify tickets within Discord's 100-character limit
       name: `${user.username}: ${subject}`.slice(0, 100),
       type: ChannelType.PrivateThread,
       invitable: false,
     });
-    await thread.addMember(user);
+    await thread.members.add(user);
     await thread.send({
       flags: MessageFlags.IsComponentsV2,
       components: [

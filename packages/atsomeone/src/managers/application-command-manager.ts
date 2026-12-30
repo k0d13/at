@@ -7,22 +7,21 @@ import {
   type RESTPostAPIApplicationGuildCommandsJSONBody as GuildCommand,
   type Snowflake,
 } from 'discord-api-types/v10';
-import type { Client } from '#/client/client.js';
 import { ApplicationCommand } from '#/structures/application-command.js';
 import type { Application } from '#/structures/application.js';
 import { Base } from '#/structures/base.js';
 import { Payload } from '#/utils/payload.js';
+import { BaseManager } from './base-manager.js';
 
 /** Manages global commands or commands for one guild. Commands are never cached. */
-export class ApplicationCommandManager {
-  readonly client: Client;
+export class ApplicationCommandManager extends BaseManager {
   readonly #application: Application;
 
   /** Guild ID for guild-specific commands, or `undefined` for global commands. */
   readonly guildId: Snowflake | undefined;
 
   constructor(application: Application, guildId?: Snowflake) {
-    this.client = application.client;
+    super(application.client);
     this.#application = application;
     this.guildId = guildId;
   }

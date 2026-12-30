@@ -45,7 +45,7 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
   get message() {
     const { message_id: id, channel_id, guild_id } = this['~data'];
     if (!id || !channel_id) return undefined;
-    return this.client.messages['~get']({ id, channel_id, guild_id });
+    return this.client.channels['~getText']({ id: channel_id, guild_id }).messages['~get'](id);
   }
 
   /** Alert message sent by Discord, or `undefined` for other actions. */
@@ -53,7 +53,7 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
     const { alert_system_message_id: id, action, guild_id } = this['~data'];
     const channel_id = action.metadata?.channel_id;
     if (!id || !channel_id) return undefined;
-    return this.client.messages['~get']({ id, channel_id, guild_id });
+    return this.client.channels['~getText']({ id: channel_id, guild_id }).messages['~get'](id);
   }
 
   /** Submitted content. Empty without the `MessageContent` intent. */

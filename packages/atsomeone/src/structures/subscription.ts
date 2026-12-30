@@ -1,5 +1,10 @@
-import type { APISubscription } from 'discord-api-types/v10';
+import type { APISubscription, Snowflake } from 'discord-api-types/v10';
 import { BaseSnowflake } from './base-snowflake.js';
+
+export namespace Subscription {
+  /** Subscription or subscription ID. */
+  export type Resolvable = Snowflake | Subscription;
+}
 
 /**
  * A user's recurring payment for products. Entitlements determine which products the user can

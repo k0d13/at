@@ -24,7 +24,7 @@ export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
     super(client, data);
     this.guild = guild;
 
-    if (data.user) this.user = client.users['~add'](data.user);
+    if (data.user) this.user = client.users['~cache'].add(data.user);
     else if (data.user_id) this.user = client.users['~get']({ id: data.user_id });
   }
 

@@ -1,4 +1,3 @@
-import { Collection } from '@discordjs/collection';
 import type { CreateMessageOptions, EditMessageOptions } from '@discordjs/core/http-only';
 import type { RawFile } from '@discordjs/rest';
 import {
@@ -6,22 +5,21 @@ import {
   type APIMessageTopLevelComponent,
   ChannelType,
   type MessageFlags,
-  type RESTGetAPIChannelMessageReactionUsersQuery,
   type RESTPostAPIChannelThreadsJSONBody,
   type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { ReactionManager } from '#/managers/reaction-manager.js';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
-import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { TextChannel } from './channels/text-channel.js';
 import type { ThreadChannel } from './channels/thread-channel.js';
 import { Component } from './components/component.js';
 import { Embed } from './embed.js';
-import { type Emoji, PartialEmoji } from './emoji.js';
+import type { Emoji } from './emoji.js';
 import { Poll } from './poll.js';
 import { PartialSticker } from './sticker.js';
 import { User } from './user.js';
@@ -57,7 +55,7 @@ export class PartialMessage<
     // Webhook authors can represent arbitrary identities. Keep them out of the user cache
     this.author = data.webhook_id
       ? new User(client, data.author)
-      : client.users['~add'](data.author);
+      : client.users['~cache'].add(data.author);
   }
 
   get type(): Data['type'] {
@@ -82,12 +80,8 @@ export class PartialMessage<
     return this['~data'].sticker_items?.map((data) => new PartialSticker(this.client, data));
   }
 
-  get reactions() {
-    return this['~data'].reactions?.map(({ emoji, count, me }) => ({
-      emoji: new PartialEmoji(this.client, emoji),
-      count,
-      me,
-    }));
+  get reactions(): ReactionManager {
+    return this['~keep']('reactions', new ReactionManager(this));
   }
 
   get poll() {
@@ -110,14 +104,11 @@ export class PartialMessage<
   get reference(): PartialMessage | undefined {
     if (this['~referenced']) return this['~referenced'];
 
-    const { message_reference } = this['~data'];
-    if (!message_reference?.message_id) return undefined;
+    const { message_reference: reference } = this['~data'];
+    if (!reference?.message_id) return undefined;
 
-    return this.client.messages['~get']({
-      id: message_reference.message_id,
-      channel_id: message_reference.channel_id,
-      guild_id: message_reference.guild_id,
-    });
+    const { message_id, channel_id: id, guild_id } = reference;
+    return this.client.channels['~getText']({ id, guild_id }).messages['~get'](message_id);
   }
 
   /**
@@ -180,18 +171,7 @@ export class PartialMessage<
   async fetch(): Promise<Message> {
     const data = await this.client.api.channels //
       .getMessage(this.channelId, this.id);
-    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
-  }
-
-  /**
-   * Fetches users who reacted with this emoji, keyed by user ID. Defaults to 25 users and supports
-   * up to 100 per request.
-   */
-  async fetchReactionUsers(emoji: Emoji.Resolvable, options: Message.ReactionUsersOptions = {}) {
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
-    const users = await this.client.api.channels //
-      .getMessageReactions(this.channelId, this.id, identifier, options);
-    return new Collection(users.map((data) => [data.id, this.client.users['~add'](data)]));
+    return this.client['~messages'].add({ ...data, guild_id: this.guildId });
   }
 
   /** Sends a reply to this message. */
@@ -202,7 +182,7 @@ export class PartialMessage<
       message_reference: { ...body.message_reference, message_id: this.id },
     });
 
-    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
+    return this.client['~messages'].add({ ...data, guild_id: this.guildId });
   }
 
   /**
@@ -211,14 +191,12 @@ export class PartialMessage<
    * @returns A new message object. The original is unchanged.
    */
   async edit(options: Message.EditOptions): Promise<Message> {
-    const data = await this.client.api.channels //
-      .editMessage(this.channelId, this.id, Message['~body'](options));
-    return this.client.messages['~make']({ ...data, guild_id: this.guildId });
+    return this.channel.messages.edit(this, options);
   }
 
   /** Deletes this message. */
   async delete() {
-    await this.client.api.channels.deleteMessage(this.channelId, this.id);
+    await this.channel.messages.delete(this);
   }
 
   /**
@@ -227,17 +205,17 @@ export class PartialMessage<
    * @param reason Reason recorded in the audit log.
    */
   async pin(reason?: string) {
-    await this.client.api.channels.pinMessage(this.channelId, this.id, { reason });
+    await this.channel.messages.pin(this, reason);
   }
 
   /** Unpins the message. */
   async unpin(reason?: string) {
-    await this.client.api.channels.unpinMessage(this.channelId, this.id, { reason });
+    await this.channel.messages.unpin(this, reason);
   }
 
   /** Publishes an announcement to all channels following the source channel. */
   async publish() {
-    await this.client.api.channels.crosspostMessage(this.channelId, this.id);
+    await this.channel.messages.publish(this);
   }
 
   /**
@@ -248,35 +226,12 @@ export class PartialMessage<
   async startThread(options: Message.ThreadOptions, reason?: string): Promise<ThreadChannel> {
     const data = await this.client.api.channels //
       .createThread(this.channelId, Payload.write(options), this.id, { reason });
-    return this.client.channels['~add'](data) as ThreadChannel;
+    return this.client.channels['~cache'].add(data) as ThreadChannel;
   }
 
   /** Adds a reaction as the bot. */
   async react(emoji: Emoji.Resolvable) {
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
-    await this.client.api.channels //
-      .addMessageReaction(this.channelId, this.id, identifier);
-  }
-
-  /** Removes the bot's reaction or the specified user's reaction. */
-  async removeReaction(emoji: Emoji.Resolvable, user?: User.Resolvable) {
-    const { channels } = this.client.api;
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
-    if (user) {
-      const userId = Base['~resolveId'](user);
-      await channels.deleteUserMessageReaction(this.channelId, this.id, identifier, userId);
-    } else {
-      await channels.deleteOwnMessageReaction(this.channelId, this.id, identifier);
-    }
-  }
-
-  /** Clears all reactions for one emoji, or all emojis when omitted. */
-  async clearReactions(emoji?: Emoji.Resolvable) {
-    const { channels } = this.client.api;
-    if (!emoji) return channels.deleteAllMessageReactions(this.channelId, this.id);
-
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
-    await channels.deleteAllMessageReactionsForEmoji(this.channelId, this.id, identifier);
+    await this.channel.messages.react(this, emoji);
   }
 }
 
@@ -300,9 +255,6 @@ export namespace Message {
 
   /** Editable message properties. */
   export type EditOptions = With<EditMessageOptions>;
-
-  /** Pagination for users who reacted with an emoji. */
-  export type ReactionUsersOptions = RESTGetAPIChannelMessageReactionUsersQuery;
 
   /** Options for starting a thread from a message. */
   export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;

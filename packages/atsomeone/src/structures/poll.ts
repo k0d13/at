@@ -69,7 +69,7 @@ export class Poll extends Base<APIPoll> {
   async fetchVoters(answerId: number, options: Poll.VotersOptions = {}) {
     const { users } = await this.client.api.poll //
       .getAnswerVoters(this.message.channelId, this.message.id, answerId, options);
-    return new Collection(users.map((data) => [data.id, this.client.users['~add'](data)]));
+    return new Collection(users.map((data) => [data.id, this.client.users['~cache'].add(data)]));
   }
 
   /**
@@ -80,6 +80,6 @@ export class Poll extends Base<APIPoll> {
   async end() {
     const data = await this.client.api.poll //
       .expirePoll(this.message.channelId, this.message.id);
-    return this.client.messages['~add']({ ...data, guild_id: this.message.guildId });
+    return this.client['~messages'].add({ ...data, guild_id: this.message.guildId });
   }
 }

@@ -4,7 +4,7 @@ import {
   type RESTPatchAPIGuildStickerJSONBody,
   StickerFormatType,
 } from 'discord-api-types/v10';
-import { Payload } from '#/utils/payload.js';
+import type { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace PartialSticker {
@@ -108,11 +108,7 @@ export class Sticker extends PartialSticker<APISticker> {
    */
   async edit(options: Sticker.EditOptions, reason?: string) {
     if (!this.guild) throw new Error('Cannot edit a standard Discord sticker');
-
-    const body = Payload.write<RESTPatchAPIGuildStickerJSONBody>(options);
-    const data = await this.client.api.guilds //
-      .editSticker(this.guild.id, this.id, body, { reason });
-    return this['~copy']()['~patch'](data);
+    return this.guild.stickers.edit(this, options, reason);
   }
 
   /**
@@ -122,6 +118,6 @@ export class Sticker extends PartialSticker<APISticker> {
    */
   async delete(reason?: string) {
     if (!this.guild) throw new Error('Cannot delete a standard Discord sticker');
-    await this.client.api.guilds.deleteSticker(this.guild.id, this.id, { reason });
+    await this.guild.stickers.delete(this, reason);
   }
 }

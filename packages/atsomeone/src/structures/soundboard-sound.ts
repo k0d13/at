@@ -4,7 +4,7 @@ import type {
   RESTPostAPIGuildSoundboardSoundJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
-import { Payload } from '#/utils/payload.js';
+import type { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 
@@ -56,7 +56,7 @@ export class PartialSoundboardSound<
    * @throws If the sound has no guild, as with standard sounds.
    */
   async fetch(): Promise<SoundboardSound> {
-    return this['~requireGuild']().fetchSoundboardSound(this.id);
+    return this['~requireGuild']().soundboardSounds.fetch(this);
   }
 
   /**
@@ -67,11 +67,8 @@ export class PartialSoundboardSound<
    *
    * @throws If the sound has no guild, as with standard sounds.
    */
-  async edit(options: SoundboardSound.EditOptions, reason?: string) {
-    const body = Payload.write<RESTPatchAPIGuildSoundboardSoundJSONBody>(options);
-    const data = await this.client.api.guilds //
-      .editSoundboardSound(this['~requireGuild']().id, this.id, body, { reason });
-    return this['~copy']()['~patch'](data as Partial<Data>);
+  async edit(options: SoundboardSound.EditOptions, reason?: string): Promise<SoundboardSound> {
+    return this['~requireGuild']().soundboardSounds.edit(this, options, reason);
   }
 
   /**
@@ -80,8 +77,7 @@ export class PartialSoundboardSound<
    * @throws If the sound has no guild, as with standard sounds.
    */
   async delete(reason?: string) {
-    await this.client.api.guilds //
-      .deleteSoundboardSound(this['~requireGuild']().id, this.id, { reason });
+    await this['~requireGuild']().soundboardSounds.delete(this, reason);
   }
 
   '~requireGuild'() {

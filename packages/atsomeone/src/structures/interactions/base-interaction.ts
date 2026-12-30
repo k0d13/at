@@ -34,14 +34,14 @@ export abstract class BaseInteraction<
   constructor(client: Client, data: Data) {
     super(client, data);
     // Guild interactions carry the user on the member. Direct messages carry the user directly
-    this.user = client.users['~add']((data.member?.user ?? data.user)!);
+    this.user = client.users['~cache'].add((data.member?.user ?? data.user)!);
     if (!data.guild_id) return;
 
     this.guild = client.guilds['~get']({ id: data.guild_id, features: data.guild?.features });
     if (!data.member) return;
 
     this.member = this.guild.complete()
-      ? this.guild.members['~add'](data.member)
+      ? this.guild.members['~cache'].add(data.member)
       : new PartialGuildMember(client, data.member, this.guild);
   }
 

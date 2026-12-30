@@ -19,7 +19,7 @@ export class Unban extends Command {
         // Autocomplete runs before middleware. Check permissions before revealing bans
         if (!guild || !memberPermissions?.has(PermissionFlagsBits.BanMembers)) return [];
 
-        const bans = await guild.fetchBans();
+        const bans = await guild.bans.fetch();
         return bans
           .filter(({ user }) => user.username.includes(typed.toLowerCase()) || user.id === typed)
           .map(({ user }) => ({ name: user.username, value: user.id }));
@@ -29,7 +29,7 @@ export class Unban extends Command {
 
   async run(interaction: Command.Interaction<Unban>, { who }: Command.Options<Unban>) {
     // Users can submit values outside the autocomplete results
-    const ban = await interaction.guild.fetchBan(who).catch(() => undefined);
+    const ban = await interaction.guild.bans.fetch(who).catch(() => undefined);
     if (!ban) {
       await interaction.reply({
         content: 'Select a banned user from the list.',
@@ -38,7 +38,7 @@ export class Unban extends Command {
       return;
     }
 
-    await interaction.guild.unban(ban.user, `${interaction.user.username} used /unban`);
+    await interaction.guild.bans.remove(ban.user, `${interaction.user.username} used /unban`);
     await interaction.reply(`Unbanned **${ban.user.username}**.`);
   }
 }

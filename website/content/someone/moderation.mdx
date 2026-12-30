@@ -8,12 +8,12 @@ metaDescription: 'Build a Discord moderation bot in TypeScript: bans, raid prote
 ## Bans
 
 ```ts
-await guild.ban(user, {}, 'Spam');
-await guild.unban(user);
-const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
+await guild.bans.create(user, {}, 'Spam');
+await guild.bans.remove(user);
+const { bannedIds, failedIds } = await guild.bans.bulkCreate(raiders, {}, 'Raid');
 ```
 
-`banMany` reports successful and failed user IDs separately in `bannedIds` and `failedIds`.
+`bulkCreate` reports successful and failed user IDs separately in `bannedIds` and `failedIds`.
 
 [`outranks`](/someone/members#who-is-above-who) checks the moderator's position relative to the target in the role hierarchy.
 
@@ -56,7 +56,7 @@ The gateway emits `GuildAuditLogEntryCreate` for new entries.
 Discord enforces Auto Moderation rules even when the bot is offline.
 
 ```ts
-await guild.createAutoModerationRule({
+await guild.autoModerationRules.create({
   name: 'No invites',
   eventType: AutoModerationRuleEventType.MessageSend,
   triggerType: AutoModerationRuleTriggerType.Keyword,
@@ -80,9 +80,9 @@ client.on(Gateway.Events.AutoModerationActionExecution, async (execution) => {
 
 ## Pruning inactive members
 
-`fetchPruneCount` estimates how many members meet the inactivity threshold. `prune` removes them. By default, only members without assigned roles qualify.
+`guild.members.fetchPruneCount` estimates how many members meet the inactivity threshold. `prune` removes them. By default, only members without assigned roles qualify.
 
 ```ts
-const count = await guild.fetchPruneCount({ days: 30 });
-await guild.prune({ days: 30 }, 'Spring cleaning');
+const count = await guild.members.fetchPruneCount({ days: 30 });
+await guild.members.prune({ days: 30 }, 'Spring cleaning');
 ```

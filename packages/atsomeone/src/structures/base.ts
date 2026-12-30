@@ -20,6 +20,13 @@ export abstract class Base<Data extends object> {
     return Object.assign(copy, this, { '~data': { ...this['~data'] } });
   }
 
+  // Managers are made on first use, then kept so that repeated reads give the same one. The property
+  // is not enumerable, so '~copy' leaves it behind and the copy makes its own
+  '~keep'<Manager>(name: string, manager: Manager): Manager {
+    Object.defineProperty(this, name, { value: manager });
+    return manager;
+  }
+
   abstract get id(): string;
   valueOf() {
     return this.id;
@@ -40,5 +47,10 @@ export abstract class Base<Data extends object> {
 
   static '~resolveId'(resolvable: string | Base<any>) {
     return typeof resolvable === 'string' ? resolvable : resolvable.id;
+  }
+
+  // Data already known about a resource, for fields that Discord omits after an edit
+  static '~resolveData'<Data extends object>(resolvable: string | Base<Data>): Partial<Data> {
+    return typeof resolvable === 'string' ? {} : resolvable['~data'];
   }
 }

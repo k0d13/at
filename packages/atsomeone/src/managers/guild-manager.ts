@@ -1,12 +1,22 @@
-import type { APIGuildMember, APIRole, Snowflake } from 'discord-api-types/v10';
+import { Collection } from '@discordjs/collection';
+import type {
+  APIGuildMember,
+  APIRole,
+  RESTGetAPICurrentUserGuildsQuery,
+  Snowflake,
+} from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Base } from '#/structures/base.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import { Guild, PartialGuild } from '#/structures/guild.js';
 import type { VoiceState } from '#/structures/voice-state.js';
+import { Cache } from '#/utils/cache.js';
 import { BaseManager } from './base-manager.js';
 
 export namespace GuildManager {
+  /** Pagination options for the bot's guilds. */
+  export type FetchOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
+
   /** Raw Discord data cached for one guild. */
   export interface Saved {
     /** Guild data, or `undefined` when only the guild's channels are cached. */
@@ -19,30 +29,35 @@ export namespace GuildManager {
 }
 
 /** Guilds accessible to the client. */
-export class GuildManager extends BaseManager<Guild> {
+export class GuildManager extends BaseManager {
+  readonly '~cache': Cache<Guild>;
+
   constructor(client: Client) {
-    super(client, client['~limits'].guilds);
+    super(client);
+    this['~cache'] = new Cache({
+      limit: this.client['~limits'].guilds,
+      idOf: (data) => data.id,
+      create: (data) => new Guild(client, data),
+      // Channels and messages have caches of their own, even when the guild is not cached
+      onRemove: (id) => {
+        client.channels['~cache'].removeIn(id);
+        for (const message of client['~messages'].entries.values())
+          if (message.guildId === id) client['~messages'].remove(message.id);
+      },
+    });
   }
 
-  '~idOf'(data: Guild.Data) {
-    return data.id;
-  }
-  '~create'(data: Guild.Data) {
-    return new Guild(this.client, data);
-  }
-
-  // Clear channels and messages explicitly because the client caches them separately
-  override '~remove'(id: string) {
-    for (const channelId of this.client.channels['~idsIn'](id))
-      this.client.channels['~remove'](channelId);
-    for (const message of this.client.messages.cache.values())
-      if (message.guildId === id) this.client.messages['~remove'](message.id);
-    return super['~remove'](id);
+  /**
+   * Cached guilds. Empty unless a cache limit is configured. At capacity, the cache evicts the
+   * entry least recently received from Discord.
+   */
+  get cache() {
+    return this['~cache'].entries;
   }
 
   // Include guilds represented only by cached channels
   '~knownIds'() {
-    return new Set([...this.cache.keys(), ...this.client.channels['~guildIds']()]);
+    return new Set([...this.cache.keys(), ...this.client.channels['~cache'].groupIds()]);
   }
 
   // Copy the snapshot so later cache updates cannot affect an in-progress save
@@ -55,18 +70,18 @@ export class GuildManager extends BaseManager<Guild> {
       roles: guild?.roles.cache.map((role) => ({ ...role['~data'] })) ?? [],
       members: guild?.members.cache.map((member) => ({ ...member['~data'] })) ?? [],
       voiceStates: guild?.voiceStates.cache.map((state) => ({ ...state['~data'] })) ?? [],
-      channels: [...channels['~idsIn'](id)].map((channelId) => {
-        return { ...channels.cache.get(channelId)!['~data'] } as Channel.Data;
-      }),
+      channels: channels['~cache']
+        .in(id)
+        .map((channel) => ({ ...channel['~data'] }) as Channel.Data),
     };
   }
 
   '~load'({ guild: data, roles, members, voiceStates, channels }: GuildManager.Saved) {
-    const guild = data && this['~add'](data);
-    guild?.roles['~replace'](roles);
-    guild?.members['~replace'](members);
-    guild?.voiceStates['~replace'](voiceStates);
-    for (const channel of channels) this.client.channels['~add'](channel);
+    const guild = data && this['~cache'].add(data);
+    guild?.roles['~cache'].replace(roles);
+    guild?.members['~cache'].replace(members);
+    guild?.voiceStates['~cache'].replace(voiceStates);
+    for (const channel of channels) this.client.channels['~cache'].add(channel);
   }
 
   // Prefer the cached guild and fall back to a partial guild
@@ -75,10 +90,22 @@ export class GuildManager extends BaseManager<Guild> {
   }
 
   /** Returns a cached guild or fetches it from Discord. */
-  async fetch(resolvable: Guild.Resolvable, { force }: BaseManager.FetchOptions = {}) {
-    const id = Base['~resolveId'](resolvable);
-    const cached = force ? undefined : this.cache.get(id);
-    return cached ?? this['~add'](await this.client.api.guilds.get(id));
+  fetch(resolvable: Guild.Resolvable, options?: BaseManager.FetchOptions): Promise<Guild>;
+  /** Fetches up to 200 guilds the bot belongs to, keyed by ID. */
+  fetch(options?: GuildManager.FetchOptions): Promise<Collection<Snowflake, Guild | PartialGuild>>;
+  async fetch(
+    target: Guild.Resolvable | GuildManager.FetchOptions = {},
+    { force }: BaseManager.FetchOptions = {},
+  ) {
+    const { guilds, users } = this.client.api;
+    if (typeof target === 'string' || target instanceof PartialGuild) {
+      const id = Base['~resolveId'](target);
+      const cached = force ? undefined : this.cache.get(id);
+      return cached ?? this['~cache'].add(await guilds.get(id));
+    }
+
+    const page = await users.getGuilds(target);
+    return new Collection(page.map((data) => [data.id, this['~get'](data)]));
   }
 
   /**

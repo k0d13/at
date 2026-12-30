@@ -118,7 +118,7 @@ export class Authorization {
 
   /** Fetches the authorising user. Requires the `identify` scope. */
   async fetchUser() {
-    return this.client.users['~add'](await this.api.users.getCurrent());
+    return this.client.users['~cache'].add(await this.api.users.getCurrent());
   }
 
   /** Fetches the user's linked role data. Requires the `role_connections.write` scope. */

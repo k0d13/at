@@ -1,24 +1,44 @@
-import type { APIVoiceState } from 'discord-api-types/v10';
 import { Base } from '#/structures/base.js';
-import type { Guild } from '#/structures/guild.js';
+import type { Channel } from '#/structures/channels/channel.js';
+import type { PartialGuild } from '#/structures/guild.js';
 import type { User } from '#/structures/user.js';
 import { VoiceState } from '#/structures/voice-state.js';
+import { Cache } from '#/utils/cache.js';
 import { BaseManager } from './base-manager.js';
 
+export namespace VoiceStateManager {
+  /** Changes to the bot's voice state in a stage channel. */
+  export interface EditMeOptions {
+    /** Stage channel the bot has joined. */
+    channel?: Channel.Resolvable;
+    /** Whether the bot is in the audience. */
+    suppressed?: boolean;
+    /** Time of the request to speak. Pass `null` to withdraw the request. */
+    requestToSpeakAt?: Date | null;
+  }
+}
+
 /** Manages the guild's voice states. */
-export class VoiceStateManager extends BaseManager<VoiceState> {
-  readonly #guild: Guild;
+export class VoiceStateManager extends BaseManager {
+  readonly #guild: PartialGuild;
+  readonly '~cache': Cache<VoiceState>;
 
-  constructor(guild: Guild) {
-    super(guild.client, guild.client['~limits'].voiceStates);
+  constructor(guild: PartialGuild) {
+    super(guild.client);
     this.#guild = guild;
+    this['~cache'] = new Cache({
+      limit: this.client['~limits'].voiceStates,
+      idOf: (data) => data.user_id,
+      create: (data) => new VoiceState(this.client, data),
+    });
   }
 
-  '~idOf'(data: APIVoiceState) {
-    return data.user_id;
-  }
-  '~create'(data: VoiceState.Data) {
-    return new VoiceState(this.client, data);
+  /**
+   * Cached voice states. Empty unless a cache limit is configured. At capacity, the cache evicts the
+   * entry least recently received from Discord.
+   */
+  get cache() {
+    return this['~cache'].entries;
   }
 
   /**
@@ -31,7 +51,7 @@ export class VoiceStateManager extends BaseManager<VoiceState> {
     if (cached) return cached;
 
     const data = await this.client.api.voice.getUserVoiceState(this.#guild.id, id);
-    return this['~add']({ ...data, guild_id: this.#guild.id });
+    return this['~cache'].add({ ...data, guild_id: this.#guild.id });
   }
 
   /** Returns the bot's cached voice state or fetches it from Discord. */
@@ -40,6 +60,15 @@ export class VoiceStateManager extends BaseManager<VoiceState> {
     if (cached) return cached;
 
     const data = await this.client.api.voice.getVoiceState(this.#guild.id);
-    return this['~add']({ ...data, guild_id: this.#guild.id });
+    return this['~cache'].add({ ...data, guild_id: this.#guild.id });
+  }
+
+  /** Updates the bot's voice state in a stage channel. */
+  async editMe({ channel, suppressed, requestToSpeakAt }: VoiceStateManager.EditMeOptions) {
+    await this.client.api.voice.editVoiceState(this.#guild.id, {
+      channel_id: channel && Base['~resolveId'](channel),
+      suppress: suppressed,
+      request_to_speak_timestamp: requestToSpeakAt && requestToSpeakAt.toISOString(),
+    });
   }
 }

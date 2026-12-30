@@ -24,26 +24,27 @@ const client = new Client({ env: { token: process.env.DISCORD_TOKEN } });
 
 const guild = await client.guilds.fetch(guildId);
 const member = await guild.members.fetch(userId);
-await member.addRole(roleId, 'Asked nicely');
+await member.roles.add(roleId, 'Asked nicely');
 ```
 
 Supply credentials through `env`. Every client needs `token`. Add `publicKey` for `Interactions` or `WebhookEvents`, `clientId` and `clientSecret` for `OAuth2`, and a shared `relaySecret` for `Relay` and `RelayedEvents`.
 
-| To get                    | Use                                                |
-| ------------------------- | -------------------------------------------------- |
-| A server                  | `client.guilds.fetch(id)`                          |
-| A channel                 | `client.channels.fetch(id)`                        |
-| A user                    | `client.users.fetch(id)`                           |
-| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()` |
-| The bot as a member       | `guild.members.fetchMe()`                          |
-| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
-| A message                 | `channel.fetchMessage(id)`                         |
-| The bot itself            | `client.user.fetch()`, `client.fetchApplication()` |
+| To get                    | Use                                                      |
+| ------------------------- | -------------------------------------------------------- |
+| A server                  | `client.guilds.fetch(id)`                                |
+| A channel                 | `client.channels.fetch(id)`                              |
+| A user                    | `client.users.fetch(id)`                                 |
+| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()`       |
+| The bot as a member       | `guild.members.fetchMe()`                                |
+| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`           |
+| One or recent messages    | `channel.messages.fetch(id)`, `channel.messages.fetch()` |
+| Servers the bot is in     | `client.guilds.fetch()`                                  |
+| The bot itself            | `client.user.fetch()`, `client.fetchApplication()`       |
 
 ### Resource conventions
 
 - Caching is opt-in. Prefer `fetch(id)` to reading a cache directly. Pass `{ force: true }` or call `member.fetch()` for fresh data.
-- Discord may supply a partial object such as `PartialGuild`. Narrow it with `complete()` or retrieve the full object with `fetch()`. Methods that require only the ID, such as `guild.ban(user)`, work on partial objects.
+- Discord may supply a partial object such as `PartialGuild`. Narrow it with `complete()` or retrieve the full object with `fetch()`. Methods that require only the ID, such as `guild.bans.create(user)`, work on partial objects.
 - Use camelCase fields such as `customId`, `iconUrl` and `maxLength`. For routes without a dedicated method, `client.api` uses Discord's snake_case fields.
 - Import enums from `discord-api-types/v10`. Combine flags with bitwise OR or pass a list where the type accepts one.
 - Interpolating `${user}`, `${channel}` or `${role}` produces a mention. Use `displayName` or `name` for plain text.
@@ -205,6 +206,8 @@ const client = new Client({
 
 ## discord.js equivalents
 
+Managers match discord.js where both have one, such as `member.roles.add(role)`, `guild.channels.create(options)`, `guild.bans.create(user)` and `channel.messages.fetch(id)`. An audit log reason is always the last argument rather than an option.
+
 | discord.js pattern                                    | @someone equivalent                                                           |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins` for gateway delivery                  |
@@ -215,13 +218,11 @@ const client = new Client({
 | `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                               |
 | `guild.members.cache.get(id)`                         | `await guild.members.fetch(id)`                                               |
 | `(oldMember, newMember) =>`                           | `(member, old) =>`                                                            |
-| `member.roles.add(role)`                              | `member.addRole(role)`                                                        |
 | `member.permissions`, `member.permissionsIn(channel)` | `await member.fetchPermissions()` or `await member.fetchPermissions(channel)` |
 | `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                                         |
 | `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                                        |
 | `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`                       |
-| `guild.channels.create(...)`                          | `guild.createChannel(...)`                                                    |
-| `channel.bulkDelete(n)`                               | `channel.fetchMessages`, then `channel.deleteMessages`                        |
+| `channel.bulkDelete(n)`                               | `channel.messages.fetch`, then `channel.deleteMessages`                       |
 | `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                                   |
 | Collectors                                            | A listener that matches the `customId`, or @everyone                          |
 

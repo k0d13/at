@@ -38,7 +38,7 @@ import { Client } from 'atsomeone';
 const client = new Client({ env: { token: process.env.DISCORD_TOKEN } });
 
 const application = await client.fetchApplication();
-const guilds = await client.fetchGuilds();
+const guilds = await client.guilds.fetch();
 console.log(`${application.name} is in ${guilds.size} servers`);
 ```
 

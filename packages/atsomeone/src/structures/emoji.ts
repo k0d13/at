@@ -2,13 +2,14 @@ import { formatEmoji } from '@discordjs/formatters';
 import type { EmojiURLOptions } from '@discordjs/rest';
 import type {
   APIEmoji,
+  RESTPatchAPIApplicationEmojiJSONBody,
   RESTPatchAPIGuildEmojiJSONBody,
   RESTPostAPIApplicationEmojiJSONBody,
   RESTPostAPIGuildEmojiJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { Payload } from '#/utils/payload.js';
+import type { Payload } from '#/utils/payload.js';
 import { Application } from './application.js';
 import { Base } from './base.js';
 import type { PartialGuild } from './guild.js';
@@ -78,7 +79,9 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
   async fetch(): Promise<Emoji> {
     if (!this.owner)
       throw new Error(`Cannot fetch emoji ${this.id} without its guild or application`);
-    return this.owner.fetchEmoji(this.id);
+    return this.owner instanceof Application
+      ? this.owner.emojis.fetch(this)
+      : this.owner.emojis.fetch(this, { force: true });
   }
 
   static '~resolveIdentifier'(emoji: Emoji.Resolvable) {
@@ -101,6 +104,9 @@ export namespace Emoji {
 
   /** Application emoji creation options. */
   export type ApplicationOptions = Payload.Body<RESTPostAPIApplicationEmojiJSONBody>;
+
+  /** Editable application emoji properties. */
+  export type ApplicationEditOptions = Payload.Body<RESTPatchAPIApplicationEmojiJSONBody>;
 
   /** Editable emoji properties. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildEmojiJSONBody>;
@@ -146,22 +152,13 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
    * @returns A new emoji object. The original is unchanged.
    */
   async edit(options: Emoji.EditOptions, reason?: string) {
-    const { api } = this.client;
-    const body = Payload.write<RESTPatchAPIGuildEmojiJSONBody>(options);
-    const data =
-      this.owner instanceof Application
-        ? await api.applications.editEmoji(this.owner.id, this.id, body)
-        : await api.guilds.editEmoji(this.owner.id, this.id, body, { reason });
-    return this['~copy']()['~patch'](data as Emoji.Data);
+    if (this.owner instanceof Application) return this.owner.emojis.edit(this, options);
+    return this.owner.emojis.edit(this, options, reason);
   }
 
   /** Deletes the emoji. */
   async delete(reason?: string) {
-    const { api } = this.client;
-    if (this.owner instanceof Application) {
-      await api.applications.deleteEmoji(this.owner.id, this.id);
-    } else {
-      await api.guilds.deleteEmoji(this.owner.id, this.id, { reason });
-    }
+    if (this.owner instanceof Application) return this.owner.emojis.delete(this);
+    return this.owner.emojis.delete(this, reason);
   }
 }

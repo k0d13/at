@@ -31,7 +31,7 @@ export class Ban extends Command {
     { who, reason = 'No reason given', messages = 0 }: Command.Options<Ban>,
   ) {
     // Discord records the bot as the actor. Include the moderator in the reason
-    await interaction.guild.ban(
+    await interaction.guild.bans.create(
       who,
       { deleteMessageSeconds: messages },
       `${interaction.user.username}: ${reason}`,

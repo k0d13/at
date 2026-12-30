@@ -59,11 +59,11 @@ const renamed = await role.edit({ name: 'Regulars' });
 console.log(`${role.name} is now ${renamed.name}`);
 ```
 
-The cache changes when the gateway receives the update event. This preserves the old value for listeners. Immediately after `member.addRole(role)`, the original `member.roleIds` still reflects the previous roles.
+The cache changes when the gateway receives the update event. This preserves the old value for listeners. Immediately after `member.roles.add(role)`, the original `member.roleIds` still reflects the previous roles.
 
 ## Deleted messages
 
-A deletion event identifies the message but omits its content. Enabling `messages` lets listeners recover a cached copy. The limit applies across all channels combined.
+A deletion event identifies the message but omits its content. Enabling `messages` lets listeners recover a cached copy. The limit applies across all channels combined, and `channel.messages.cache` holds the ones from that channel.
 
 ```ts
 const client = new Client({
@@ -80,6 +80,14 @@ client.on(Gateway.Events.MessageDelete, (message) => {
 ```
 
 Only messages received or fetched since startup can be in the cache.
+
+## Reaction counts
+
+`message.reactions.cache` holds the count for each emoji. With the `GuildMessageReactions` intent, the gateway keeps it current on cached messages. On any other message, it shows the counts from when Discord sent the message.
+
+```ts
+const votes = message.reactions.cache.get('👍')?.count ?? 0;
+```
 
 ## Server joins and reconnects
 

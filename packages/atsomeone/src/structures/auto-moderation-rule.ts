@@ -2,6 +2,7 @@ import type {
   APIAutoModerationRule,
   RESTPatchAPIAutoModerationRuleJSONBody,
   RESTPostAPIAutoModerationRuleJSONBody,
+  Snowflake,
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
@@ -39,7 +40,7 @@ export class PartialAutoModerationRule<
 
   /** Fetches the complete Auto Moderation rule. */
   async fetch(): Promise<AutoModerationRule> {
-    return this.guild.fetchAutoModerationRule(this.id);
+    return this.guild.autoModerationRules.fetch(this);
   }
 
   /**
@@ -52,20 +53,19 @@ export class PartialAutoModerationRule<
     options: AutoModerationRule.EditOptions,
     reason?: string,
   ): Promise<AutoModerationRule> {
-    const body = Payload.write<RESTPatchAPIAutoModerationRuleJSONBody>(options);
-    const data = await this.client.api.guilds //
-      .editAutoModerationRule(this.guild.id, this.id, body, { reason });
-    return new AutoModerationRule(this.client, data);
+    return this.guild.autoModerationRules.edit(this, options, reason);
   }
 
   /** Deletes the rule. */
   async delete(reason?: string) {
-    await this.client.api.guilds //
-      .deleteAutoModerationRule(this.guild.id, this.id, { reason });
+    await this.guild.autoModerationRules.delete(this, reason);
   }
 }
 
 export namespace AutoModerationRule {
+  /** Auto Moderation rule or rule ID. */
+  export type Resolvable = Snowflake | PartialAutoModerationRule;
+
   /** Configuration for a new Auto Moderation rule. */
   export type Options = Payload.Body<RESTPostAPIAutoModerationRuleJSONBody>;
 

@@ -1,8 +1,11 @@
 import { Collection } from '@discordjs/collection';
-import type { APIGuildMember, Snowflake } from 'discord-api-types/v10';
+import type { RESTPatchAPICurrentGuildMemberJSONBody, Snowflake } from 'discord-api-types/v10';
 import { Base } from '#/structures/base.js';
 import { GuildMember, PartialGuildMember } from '#/structures/guild-member.js';
-import type { Guild } from '#/structures/guild.js';
+import type { PartialGuild } from '#/structures/guild.js';
+import type { Role } from '#/structures/role.js';
+import { Cache } from '#/utils/cache.js';
+import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
 
 export namespace GuildMemberManager {
@@ -11,22 +14,40 @@ export namespace GuildMemberManager {
     /** Maximum number of members to return. */
     limit?: number;
   }
+
+  /** Guild-specific profile settings for the bot. */
+  export type EditMeOptions = Payload.Body<RESTPatchAPICurrentGuildMemberJSONBody>;
+
+  /** Criteria for pruning inactive guild members. */
+  export interface PruneOptions {
+    /** Inactivity threshold in days, from 1 to 30. Defaults to 7. */
+    days?: number;
+    /** Additional roles whose members are eligible for pruning. */
+    roles?: readonly Role.Resolvable[];
+  }
 }
 
 /** Manages the guild's members. */
-export class GuildMemberManager extends BaseManager<GuildMember> {
-  readonly #guild: Guild;
+export class GuildMemberManager extends BaseManager {
+  readonly #guild: PartialGuild;
+  readonly '~cache': Cache<GuildMember>;
 
-  constructor(guild: Guild) {
-    super(guild.client, guild.client['~limits'].members);
+  constructor(guild: PartialGuild) {
+    super(guild.client);
     this.#guild = guild;
+    this['~cache'] = new Cache({
+      limit: this.client['~limits'].members,
+      idOf: (data) => data.user.id,
+      create: (data) => new GuildMember(this.client, data, guild),
+    });
   }
 
-  '~idOf'(data: APIGuildMember) {
-    return data.user.id;
-  }
-  '~create'(data: APIGuildMember) {
-    return new GuildMember(this.client, data, this.#guild);
+  /**
+   * Cached members. Empty unless a cache limit is configured. At capacity, the cache evicts the
+   * entry least recently received from Discord.
+   */
+  get cache() {
+    return this['~cache'].entries;
   }
 
   /**
@@ -46,7 +67,9 @@ export class GuildMemberManager extends BaseManager<GuildMember> {
     if (typeof target === 'string' || target instanceof PartialGuildMember) {
       const id = Base['~resolveId'](target);
       const cached = force ? undefined : this.cache.get(id);
-      return cached ?? this['~add'](await this.client.api.guilds.getMember(this.#guild.id, id));
+      return (
+        cached ?? this['~cache'].add(await this.client.api.guilds.getMember(this.#guild.id, id))
+      );
     }
 
     return this.#fetchMany(target);
@@ -64,7 +87,73 @@ export class GuildMemberManager extends BaseManager<GuildMember> {
   async search(query: string, { limit }: GuildMemberManager.FetchOptions = {}) {
     const members = await this.client.api.guilds //
       .searchForMembers(this.#guild.id, { query, limit });
-    return new Collection(members.map((data) => [data.user.id, this['~add'](data)]));
+    return new Collection(members.map((data) => [data.user.id, this['~cache'].add(data)]));
+  }
+
+  /** Estimates how many members `prune` would remove. */
+  async fetchPruneCount({ days, roles }: GuildMemberManager.PruneOptions = {}) {
+    const { pruned } = await this.client.api.guilds.getPruneCount(this.#guild.id, {
+      days,
+      include_roles: roles?.map((role) => Base['~resolveId'](role)).join(','),
+    });
+    return pruned;
+  }
+
+  /**
+   * Updates a member.
+   *
+   * @param reason Reason recorded in the audit log.
+   * @returns A new member object. Existing objects are unchanged.
+   */
+  async edit(member: GuildMember.Resolvable, options: GuildMember.EditOptions, reason?: string) {
+    const data = await this.client.api.guilds //
+      .editMember(this.#guild.id, Base['~resolveId'](member), Payload.write(options), { reason });
+    return this['~cache'].make(data);
+  }
+
+  /**
+   * Updates the bot's guild profile. Supply images as data URIs such as
+   * `data:image/png;base64,...`.
+   */
+  async editMe(options: GuildMemberManager.EditMeOptions, reason?: string) {
+    const body = Payload.write<RESTPatchAPICurrentGuildMemberJSONBody>(options);
+    const data = await this.client.api.users //
+      .editCurrentGuildMember(this.#guild.id, body, { reason });
+    return this['~cache'].make(data);
+  }
+
+  /** Assigns a role to a member. */
+  async addRole(member: GuildMember.Resolvable, role: Role.Resolvable, reason?: string) {
+    const [memberId, roleId] = [Base['~resolveId'](member), Base['~resolveId'](role)];
+    await this.client.api.guilds //
+      .addRoleToMember(this.#guild.id, memberId, roleId, { reason });
+  }
+
+  /** Removes a role from a member. */
+  async removeRole(member: GuildMember.Resolvable, role: Role.Resolvable, reason?: string) {
+    const [memberId, roleId] = [Base['~resolveId'](member), Base['~resolveId'](role)];
+    await this.client.api.guilds //
+      .removeRoleFromMember(this.#guild.id, memberId, roleId, { reason });
+  }
+
+  /** Kicks a member from the guild. */
+  async kick(member: GuildMember.Resolvable, reason?: string) {
+    await this.client.api.guilds //
+      .removeMember(this.#guild.id, Base['~resolveId'](member), { reason });
+  }
+
+  /**
+   * Removes inactive members after the specified number of days, defaulting to 7. Members with
+   * assigned roles are exempt unless all their roles are included in the request.
+   */
+  async prune({ days, roles }: GuildMemberManager.PruneOptions = {}, reason?: string) {
+    const body = {
+      days,
+      include_roles: roles?.map((role) => Base['~resolveId'](role)),
+      // Skip the prune count because computing it can time out in large guilds
+      compute_prune_count: false,
+    };
+    await this.client.api.guilds.beginPrune(this.#guild.id, body, { reason });
   }
 
   async #fetchMany({ limit = Infinity }: GuildMemberManager.FetchOptions) {
@@ -78,7 +167,7 @@ export class GuildMemberManager extends BaseManager<GuildMember> {
         after: members.lastKey(),
       });
 
-      for (const data of page) members.set(data.user.id, this['~add'](data));
+      for (const data of page) members.set(data.user.id, this['~cache'].add(data));
       if (page.length < size) break;
     }
 
