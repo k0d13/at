@@ -5,13 +5,13 @@ metaTitle: 'Extend a Discord bot framework'
 metaDescription: 'Write a plugin that wraps everything an @everyone app does, and changes how its commands are registered with Discord.'
 ---
 
-An app `Plugin` can wrap handlers, change command registration or run background work. The `prepare` hook runs before each handler and calls `next()` to continue.
+An app `Plugin` can wrap handlers, change command registration or run background work. The `run` hook wraps each handler and calls `next()` to continue.
 
 ```ts
 import { App, Plugin } from 'ateveryone';
 
 class Logger extends Plugin {
-  override async prepare({ interaction, event }: Plugin.Cause, next: () => Promise<void>) {
+  override async run({ interaction, event }: Plugin.Cause, next: () => Promise<void>) {
     if (interaction) console.log(`Used by ${interaction.user.username}`);
     if (event) console.log(`Got ${event.name}`);
     await next();
@@ -21,29 +21,29 @@ class Logger extends Plugin {
 const app = new App({ client, commands: [Tag], plugins: [new Logger()] });
 ```
 
-Plugins wrap one another in registration order. The first plugin enters `prepare` first and resumes after `await next()` last.
+Plugins wrap one another in registration order. The first plugin's `run` starts first and finishes last.
 
 ## Middleware and plugins
 
 - Use [middleware](/everyone/middlewares) for command and action checks such as permissions.
 - Use an app plugin from `ateveryone` to handle autocomplete, events and tasks as well. You can also initialise shared context before middleware, change command registration or start a timer.
-- Use a [client plugin](/someone/custom-plugins) from `atsomeone` to receive Discord events, as `Gateway` does.
+- Use a [client plugin](/someone/custom-plugins) from `atsomeone` to receive Discord events, as `Gateway` does. Its [`request` hook](/someone/custom-plugins#discord-api-requests) wraps the requests your handlers send to Discord.
 
 ## Handler hooks [#around-everything]
 
-The first argument to `prepare` identifies what triggered the work. It contains exactly one cause.
+The first argument to `run` identifies what triggered the work. It contains exactly one cause.
 
-| Cause         | When                                                                                          |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `interaction` | Command, action or autocomplete request. Command and action middleware runs inside `prepare`. |
-| `event`       | A registered [event handler](/everyone/events) runs.                                          |
-| `task`        | A [task](/everyone/tasks) is due. Importing `@ateveryone/schedule` adds this cause.           |
+| Cause         | When                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `interaction` | Command, action or autocomplete request. Command and action middleware runs inside `run`. |
+| `event`       | A registered [event handler](/everyone/events) runs.                                      |
+| `task`        | A [task](/everyone/tasks) is due. Importing `@ateveryone/schedule` adds this cause.       |
 
 A `try` block around `await next()` catches errors from downstream plugins and handlers.
 
 ```ts
 class Reports extends Plugin {
-  override async prepare({ interaction, event, task }: Plugin.Cause, next: () => Promise<void>) {
+  override async run({ interaction, event, task }: Plugin.Cause, next: () => Promise<void>) {
     try {
       await next();
     } catch (error) {
@@ -104,7 +104,7 @@ class Stats extends Plugin {
 }
 ```
 
-`context.run` wraps background work in every plugin's `prepare` hook. Extending `Plugin.Causes` makes the custom `stats` cause available to TypeScript.
+`context.run` wraps background work in every plugin's `run` hook. Extending `Plugin.Causes` makes the custom `stats` cause available to TypeScript.
 
 ```ts
 declare module 'ateveryone' {

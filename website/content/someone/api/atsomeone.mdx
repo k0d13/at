@@ -69,6 +69,9 @@ Limits for `guilds`, `channels`, `messages` and `users` apply across the client.
 | `destroy?()`                | By `client.destroy()`                                            |
 | `handle?(request, context)` | When the client selects this plugin for an HTTP request          |
 | `accepts?(data, request)`   | During routing to determine whether the plugin handles a request |
+| `request?(request, next)`   | Around each request the bot sends to the Discord API             |
+
+`Plugin.maskRoute(route)` hides IDs and tokens in a request's `fullRoute`.
 
 ## Managers
 

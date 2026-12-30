@@ -1,6 +1,6 @@
 import { Collection } from '@discordjs/collection';
 import { API } from '@discordjs/core/http-only';
-import { DefaultRestOptions, REST } from '@discordjs/rest';
+import { DefaultRestOptions, type REST } from '@discordjs/rest';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
@@ -18,6 +18,7 @@ import { Cache } from '#/utils/cache.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Payload } from '#/utils/payload.js';
 import { Env } from './env.js';
+import { PluginRest } from './plugin-rest.js';
 import type { Plugin } from './plugin.js';
 
 export namespace Client {
@@ -102,11 +103,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   constructor(options: Client.Options<Plugins>) {
     super();
     this.env = new Env(options.env);
-    this.rest = new REST({
-      version: '10',
-      // Workers cannot start timers outside a request. Sweep manually in #sweep
-      hashSweepInterval: 0,
-      handlerSweepInterval: 0,
+    this.rest = new PluginRest(this, {
       makeRequest: (...request) => {
         if (++this.#requests % 1000 === 0) this.#sweep();
         return DefaultRestOptions.makeRequest(...request);

@@ -29,7 +29,7 @@ export namespace Plugin {
   /** Client and execution context for plugin background work. */
   export interface Context {
     client: Client;
-    /** Runs work through every registered plugin's `prepare` hook. */
+    /** Runs work through every registered plugin's `run` hook. */
     run(cause: Cause, work: () => Promise<void>): Promise<void>;
   }
 
@@ -78,7 +78,8 @@ export abstract class Plugin {
 
   /**
    * Wraps commands, actions, their middleware, autocomplete requests, events and plugin work such
-   * as scheduled tasks.
+   * as scheduled tasks. To wrap requests to the Discord API, use the `request` hook of a client
+   * plugin.
    */
-  prepare?(cause: Plugin.Cause, next: () => Promise<void>): Promise<void>;
+  run?(cause: Plugin.Cause, next: () => Promise<void>): Promise<void>;
 }

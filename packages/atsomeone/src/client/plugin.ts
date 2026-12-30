@@ -1,3 +1,4 @@
+import type { InternalRequest, ResponseLike } from '@discordjs/rest';
 import type { EventEmitter } from '#/utils/event-emitter.js';
 import type { Client } from './client.js';
 
@@ -9,6 +10,15 @@ export namespace Plugin {
   export interface RequestContext {
     waitUntil(work: Promise<unknown>): void;
   }
+
+  /**
+   * Discord API request passed to the `request` hook, before the bot token is added. `fullRoute` and
+   * `body` can contain other secrets, such as webhook tokens.
+   */
+  export type ApiRequest = InternalRequest;
+
+  /** Successful Discord API response. Its body can only be read once. */
+  export type ApiResponse = Pick<Response, Exclude<keyof ResponseLike, 'body'>>;
 
   type Intersect<Union> = (Union extends unknown ? (value: Union) => void : never) extends (
     value: infer All,
@@ -32,6 +42,20 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
   declare readonly '~events': Events;
   declare readonly '~env': Name;
 
+  /**
+   * Replaces IDs, tokens, emoji and codes in a request's `fullRoute` with placeholders, such as
+   * `/channels/:id/messages`. Use it to log a route or group requests by endpoint.
+   */
+  static maskRoute(route: string) {
+    return route
+      .replace(/\?.*/, '')
+      .replaceAll('%40', '@')
+      .replaceAll(/\d{17,20}/g, ':id')
+      .replace(/^(\/(?:interactions|webhooks)\/:id)\/[^/]+/, '$1/:token')
+      .replace(/\/reactions\/[^/]+/, '/reactions/:emoji')
+      .replace(/\/(invites|templates)\/[^/]+/, '/$1/:code');
+  }
+
   /** Attaches the plugin during client construction. */
   abstract setup(client: Client<readonly Plugin<Events, Name>[]>): void;
 
@@ -45,6 +69,17 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
 
   /** Handles a request from Discord or a relay. */
   handle?(request: Request, context: Plugin.RequestContext): Promise<Response>;
+
+  /**
+   * Wraps each request the bot sends to the Discord API, including time spent waiting for rate
+   * limits. Edit `request` before calling `next` to change what is sent. Failed requests throw.
+   *
+   * @returns The response from `next` or a replacement.
+   */
+  request?(
+    request: Plugin.ApiRequest,
+    next: () => Promise<Plugin.ApiResponse>,
+  ): Promise<Plugin.ApiResponse>;
 
   /** Starts the plugin's persistent connection. */
   connect?(): Promise<void>;

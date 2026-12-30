@@ -65,6 +65,54 @@ The client chooses the first handler that accepts the request. A plugin without 
 
 `client.emit` waits for all listeners. Pass its promise to `context.waitUntil` if listeners need to continue after a serverless response.
 
+## Discord API requests
+
+The `request` hook wraps every request the bot sends to the Discord API. Call `next()` to send the request and return its response.
+
+```ts
+import { Plugin } from 'atsomeone';
+
+export class RequestTimer extends Plugin {
+  setup() {}
+
+  override async request(request: Plugin.ApiRequest, next: () => Promise<Plugin.ApiResponse>) {
+    const start = performance.now();
+    const response = await next();
+    const route = Plugin.maskRoute(request.fullRoute);
+    console.log(request.method, route, response.status, performance.now() - start);
+    return response;
+  }
+}
+```
+
+The time includes waiting for rate limits and any retries. Plugins wrap one another in registration order, with the first plugin outermost. Requests sent through an [OAuth2](/someone/oauth2) authorisation are included.
+
+<Callout type="warn">
+  `fullRoute` can contain interaction and webhook tokens. The `body` of an OAuth2 request can
+  contain the client secret and refresh tokens. Remove them before logging a request. The bot token
+  is added after the hook.
+</Callout>
+
+`Plugin.maskRoute` replaces IDs, tokens, emoji and codes with placeholders, as in `/webhooks/:id/:token`. The result is safe to log and groups requests by endpoint. It only covers the route, not the body.
+
+Edit `request` before calling `next()` to change its route, body, files, query, headers or audit log reason.
+
+```ts
+export class AuditReason extends Plugin {
+  setup() {}
+
+  override async request(request: Plugin.ApiRequest, next: () => Promise<Plugin.ApiResponse>) {
+    request.reason ??= 'Automated action';
+    return next();
+  }
+}
+```
+
+- A failed request throws from `next()`. Rethrow the error so the code that sent the request can handle it.
+- A response body can only be read once. After reading it, return a new `Response` with the same content, status and headers.
+- Return a `Response` without calling `next()` to skip the request, for example to use a cached result.
+- Requests sent from inside the hook run through it again. Send reports with `fetch` rather than the client.
+
 ## Resource methods
 
 Plugins can extend Discord resource classes, as [`Voice`](/someone/voice) does with `channel.join()`. The module declaration describes the method to TypeScript. `setup` installs it on the prototype at runtime.
@@ -98,3 +146,5 @@ export class Votes extends Plugin {
 ## With @everyone
 
 An [@everyone app](/everyone/app) delegates `app.connect()` and `app.handle` to the client. Its event classes can use `Event<Ticker>`.
+
+The app's own plugins have a [`run` hook](/everyone/plugins#around-everything) that wraps handlers such as commands and events. `request` wraps the Discord API requests those handlers send.

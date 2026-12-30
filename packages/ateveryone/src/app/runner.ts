@@ -23,7 +23,7 @@ export class Runner {
 
   async run(cause: Plugin.Cause, work: () => Promise<void>) {
     await this.#wrap(this.#plugins, work, (plugin, next) => {
-      return plugin.prepare ? plugin.prepare(cause, next) : next();
+      return plugin.run ? plugin.run(cause, next) : next();
     });
   }
 

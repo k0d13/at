@@ -90,6 +90,7 @@ export default {
 ```
 
 - On Workers, construct the client inside `fetch` to isolate queued calls. Enable `nodejs_compat` for `process.env`.
+- A plugin's `request(request, next)` hook wraps every outgoing Discord API request. Edit `request` to change what is sent and return the response from `next()`. `request.fullRoute` and `request.body` can contain tokens. Log `Plugin.maskRoute(request.fullRoute)` instead, and never the raw body.
 - `client.handle` routes requests to the first matching plugin. `Interactions` and `WebhookEvents` verify Discord signatures automatically.
 - Supply a context with `waitUntil` for background work. Use `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or `{ waitUntil: (work) => work.catch(console.error) }` on a persistent server.
 - The **Interactions Endpoint URL** must be live during verification. `handle` rejects if no listener responds to the interaction.

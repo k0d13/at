@@ -57,7 +57,7 @@ export class SayKit extends Plugin {
     return body;
   }
 
-  override async prepare({ interaction }: Plugin.Cause, next: () => Promise<void>) {
+  override async run({ interaction }: Plugin.Cause, next: () => Promise<void>) {
     const [first] = this.#catalogue.locales;
     // Set the locale even for tasks, which can inherit the interaction's language
     const locale = interaction ? this.#catalogue.match(interaction.locale) : first;

@@ -1,5 +1,5 @@
 import { API } from '@discordjs/core/http-only';
-import { REST } from '@discordjs/rest';
+import type { REST } from '@discordjs/rest';
 import type {
   APIApplicationRoleConnection,
   OAuth2Scopes,
@@ -7,6 +7,7 @@ import type {
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import type { Env } from '#/client/env.js';
+import { PluginRest } from '#/client/plugin-rest.js';
 
 export namespace Authorization {
   /**
@@ -66,14 +67,8 @@ export class Authorization {
   constructor(client: Client, tokens: Authorization.Tokens) {
     this.client = client;
     this.#tokens = tokens;
-    // Isolate OAuth credentials from the client's bot token. This short-lived REST instance needs
-    // no sweep timers
-    this.#rest = new REST({
-      version: '10',
-      authPrefix: 'Bearer',
-      hashSweepInterval: 0,
-      handlerSweepInterval: 0,
-    }).setToken(tokens.accessToken);
+    // Isolate OAuth credentials from the client's bot token
+    this.#rest = new PluginRest(client, { authPrefix: 'Bearer' }).setToken(tokens.accessToken);
     this.api = new API(this.#rest);
   }
 
