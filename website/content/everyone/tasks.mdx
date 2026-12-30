@@ -130,10 +130,11 @@ const store = new SqlStore(async (sql, ...values) => {
 
 ## Missed runs and retries
 
-| Situation                        | Behaviour                                                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Downtime with a persistent store | Overdue one-time tasks run on recovery. Multiple missed occurrences of a recurring task count as one run. |
-| A recurring task throws          | The scheduler waits for its next scheduled run.                                                           |
-| A one-time task throws           | The scheduler retries up to four times, waiting 1, 5, 30 and 120 minutes between attempts.                |
+| Situation                                | Behaviour                                                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Downtime with a persistent store         | Overdue one-time tasks run on recovery. Multiple missed occurrences of a recurring task count as one run. |
+| A recurring task throws                  | The scheduler waits for its next scheduled run.                                                           |
+| A one-time task throws                   | The scheduler retries up to four times, waiting 1, 5, 30 and 120 minutes between attempts.                |
+| The process stops during a one-time task | With a persistent store, the task starts again about five minutes later.                                  |
 
 Retries restart `run` from the beginning, so guard against duplicate side effects. Handling a permanent failure and returning normally stops retries. Each failure emits [`Client.Events.Error`](/everyone/events#connections-and-error-handling), and a [plugin](/everyone/plugins#around-everything) can see which task it came from.

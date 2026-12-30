@@ -95,8 +95,10 @@ export namespace Schedule {
 export class Schedule extends Plugin {
   // Task.at and Task.cancel look up the scheduler by task class
   static readonly #all = new WeakMap<Function, Schedule>();
-  // After this interval, another worker can reclaim an unfinished run
+  // After this interval, another worker can reclaim a run whose process stopped
   static readonly #patience = 5 * 60_000;
+  // Extend the claim this often during a run, leaving room for a few failed writes
+  static readonly #renewal = 60_000;
   // Retry delays for failed runs. Once exhausted, the scheduler drops the run
   static readonly #waits = [1, 5, 30, 120].map((minutes) => minutes * 60_000);
   // Poll for runs added by other processes
@@ -279,6 +281,17 @@ export class Schedule extends Plugin {
 
     const { state, failures } = value as Schedule.Kept;
     let wait: number | undefined;
+    // Without this, a run longer than the claim would start again while still in progress
+    let renewed = Promise.resolve();
+    const renewing = setInterval(() => {
+      renewed = renewed
+        .then(async () => {
+          const next = Date.now() + Schedule.#patience;
+          await store.put(key, value, next, until);
+          until = next;
+        })
+        .catch((error) => void context.client.emit(Client.Events.Error, error));
+    }, Schedule.#renewal);
     try {
       if (!type || !task)
         throw new UnknownTaskError({
@@ -294,6 +307,9 @@ export class Schedule extends Plugin {
       });
       wait = undefined;
     } finally {
+      clearInterval(renewing);
+      // A renewal in progress changes the deadline checked below
+      await renewed;
       // The deadline check protects runs rescheduled or cancelled during execution
       if (wait === undefined) {
         await store.delete(key, until);
