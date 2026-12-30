@@ -88,13 +88,13 @@ export default {
       }
     });
 
-    return client.plugin(Interactions).handle(request, ctx);
+    return client.handle(request, ctx);
   },
 };
 ```
 
 - On Cloudflare Workers, make the client inside `fetch` as here. A shared one loses calls. Turn on `nodejs_compat` for `process.env`.
-- `handle` checks the signature, so do not do it yourself. It needs a `waitUntil`, for work after the response: `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or `{ waitUntil: (work) => work.catch(console.error) }` on a server.
+- `handle` gives a request to the plugin it is for, so several can share an address. It checks the signature, so do not do it yourself. It needs a `waitUntil`, for work after the response: `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or `{ waitUntil: (work) => work.catch(console.error) }` on a server.
 - `handle` throws if no listener answers the interaction.
 - The address goes in the developer portal as the Interactions Endpoint URL, while the bot is running.
 
@@ -118,7 +118,7 @@ client.on(Gateway.Events.MessageCreate, async (message) => {
   if (message.content === 'ping') await message.reply('pong');
 });
 
-await client.plugin(Gateway).connect();
+await client.connect();
 ```
 
 - `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the developer portal. Without `MessageContent`, the `content` of most messages is empty.
@@ -205,7 +205,7 @@ const client = new Client({
 | Habit                                | Here                                                            |
 | ------------------------------------ | --------------------------------------------------------------- |
 | `new Client({ intents })`            | `new Gateway({ intents })` in `plugins`, if it is needed at all |
-| `client.login(token)`                | `env: { token }`, then `client.plugin(Gateway).connect()`       |
+| `client.login(token)`                | `env: { token }`, then `client.connect()`                       |
 | `client.on('messageCreate')`         | `client.on(Gateway.Events.MessageCreate)`                       |
 | `isChatInputCommand()`, `isButton()` | `isCommand()`, `isComponent()`                                  |
 | `options.getString('name')`          | `options.get('name', ApplicationCommandOptionType.String)`      |

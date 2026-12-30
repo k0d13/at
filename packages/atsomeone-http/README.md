@@ -39,7 +39,7 @@ export default {
       if (interaction.isCommand()) await interaction.reply(`Hi ${interaction.user}`);
     });
 
-    return client.plugin(Interactions).handle(request, ctx);
+    return client.handle(request, ctx);
   },
 };
 ```
@@ -66,7 +66,7 @@ client.on(WebhookEvents.Events.ApplicationAuthorized, (user, guild) => {
 client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(entitlement.id));
 ```
 
-It has a `handle` like the one above. In the developer portal, set the address under Webhooks and pick the events you want.
+Answer requests with `client.handle(request, ctx)` here too. In the developer portal, set the address under Webhooks and pick the events you want.
 
 Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
 
@@ -91,7 +91,7 @@ client.on(OAuth2.Events.Authorize, async (user, authorization) => {
 });
 ```
 
-It has a `handle` too, which takes only the request. In the developer portal, add its address under **OAuth2 > Redirects**.
+It is `client.handle(request, ctx)` for this as well. In the developer portal, add its address under **OAuth2 > Redirects**.
 
 ## Paths
 

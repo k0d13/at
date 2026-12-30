@@ -28,7 +28,7 @@ export namespace Interactions {
  *   if (interaction.isCommand()) await interaction.reply(`Hi ${interaction.user}`);
  * });
  *
- * return client.plugin(Interactions).handle(request, ctx);
+ * return client.handle(request, ctx);
  * ```
  */
 export class Interactions extends HttpPlugin<Interactions.Events> {

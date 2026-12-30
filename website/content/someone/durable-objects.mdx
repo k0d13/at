@@ -21,7 +21,7 @@ export class Bot extends DurableObject {
 
   // Not called connect, as that is something else on a Durable Object
   async start() {
-    await this.client.plugin(Gateway).connect();
+    await this.client.connect();
     // An object that nothing calls is shut down after a minute or two, so this keeps it going
     await this.ctx.storage.setAlarm(Date.now() + 30_000);
   }

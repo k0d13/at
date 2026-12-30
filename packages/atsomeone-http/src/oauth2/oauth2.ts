@@ -39,7 +39,7 @@ export namespace OAuth2 {
  *   await db.set(user.id, authorization.toJSON());
  * });
  *
- * return client.plugin(OAuth2).handle(request);
+ * return client.handle(request, ctx);
  * ```
  */
 export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {

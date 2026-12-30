@@ -27,7 +27,7 @@ export namespace RelayedEvents {
  *
  * client.on(RelayedEvents.Events.GuildMemberAdd, (member) => console.log(`${member.user} joined`));
  *
- * return client.plugin(RelayedEvents).handle(request, ctx);
+ * return client.handle(request, ctx);
  * ```
  */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {

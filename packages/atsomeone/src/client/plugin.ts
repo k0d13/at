@@ -39,8 +39,8 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
   /**
    * Whether a request is for this plugin, by its body or anything else about it.
    *
-   * For plugins that get events from requests. One URL can be for several of them. `data` is empty
-   * for a `GET` request, as those have no body.
+   * For plugins that get events from requests, as one URL can be for several of them. Without this,
+   * it takes any. `data` is empty for a `GET` request, as those have no body.
    */
   accepts?(data: object, request: Request): boolean;
 
@@ -49,4 +49,7 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
 
   /** Open the connection, for plugins that get events from one they keep open. */
   connect?(): Promise<void>;
+
+  /** Close what `connect` opened. */
+  destroy?(): Promise<void>;
 }

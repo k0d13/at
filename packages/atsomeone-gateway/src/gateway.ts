@@ -94,7 +94,7 @@ export namespace Gateway {
  *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
  * });
  *
- * await client.plugin(Gateway).connect();
+ * await client.connect();
  * ```
  */
 export class Gateway extends Plugin<Gateway.Events, 'token'> {
@@ -155,7 +155,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   }
 
   /** Disconnect. With a `store`, connecting again later still carries on from here. */
-  async destroy() {
+  override async destroy() {
     await this.#starting?.catch(() => {});
     clearInterval(this.#saving);
     for (const shard of this.#shards) shard.close(this.#options.store !== undefined);

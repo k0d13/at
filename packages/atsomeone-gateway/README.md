@@ -36,7 +36,7 @@ client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
 
-await client.plugin(Gateway).connect();
+await client.connect();
 ```
 
 `connect()` is done once the bot is ready, and throws if Discord refuses it, such as for a wrong token.

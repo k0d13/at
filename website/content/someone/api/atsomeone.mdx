@@ -33,26 +33,28 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
   }}
 />
 
-| Member                                        | What it is                                        |
-| --------------------------------------------- | ------------------------------------------------- |
-| `user`                                        | The bot's own user, partial at first              |
-| `guilds`, `channels`, `users`                 | Managers, each with `fetch` and `cache`           |
-| `messages`                                    | A manager with only `cache`                       |
-| `api`                                         | Discord's API as it is, with its own names        |
-| `rest`                                        | The REST client behind `api`                      |
-| `env.get(name, required?)`                    | A variable it was made with                       |
-| `plugin(Class)`                               | The plugin of that class. Throws if there is none |
-| `on`, `once`, `off`, `listenerCount`          | [Listening](/someone/events#listening)            |
-| `emit(event, ...args)`                        | Calls every listener, and waits for them          |
-| `fetchApplication()`                          | The application, with its commands and products   |
-| `fetchGuilds(options?)`                       | The servers it is in, up to 200 at a time         |
-| `fetchInvite(code)`                           | An invite, with member counts                     |
-| `fetchSticker(id)`                            | A sticker                                         |
-| `fetchTemplate(code)`                         | A server template                                 |
-| `fetchStickerPack(id)`, `fetchStickerPacks()` | Packs of Discord's own stickers                   |
-| `fetchVoiceRegions()`                         | The regions a voice channel can be set to         |
-| `fetchSoundboardSounds()`                     | The sounds everyone has                           |
-| `fetchWebhook(id, token?)`                    | A webhook. With its token, any works              |
+| Member                                        | What it is                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| `user`                                        | The bot's own user, partial at first                                      |
+| `guilds`, `channels`, `users`                 | Managers, each with `fetch` and `cache`                                   |
+| `messages`                                    | A manager with only `cache`                                               |
+| `api`                                         | Discord's API as it is, with its own names                                |
+| `rest`                                        | The REST client behind `api`                                              |
+| `env.get(name, required?)`                    | A variable it was made with                                               |
+| `connect()`, `destroy()`                      | Opens and closes the connection of any plugin with one, such as `Gateway` |
+| `handle(request, context)`                    | Answers a request with the plugin it is for, or with 400 if there is none |
+| `plugin(Class)`                               | The plugin of that class. Throws if there is none                         |
+| `on`, `once`, `off`, `listenerCount`          | [Listening](/someone/events#listening)                                    |
+| `emit(event, ...args)`                        | Calls every listener, and waits for them                                  |
+| `fetchApplication()`                          | The application, with its commands and products                           |
+| `fetchGuilds(options?)`                       | The servers it is in, up to 200 at a time                                 |
+| `fetchInvite(code)`                           | An invite, with member counts                                             |
+| `fetchSticker(id)`                            | A sticker                                                                 |
+| `fetchTemplate(code)`                         | A server template                                                         |
+| `fetchStickerPack(id)`, `fetchStickerPacks()` | Packs of Discord's own stickers                                           |
+| `fetchVoiceRegions()`                         | The regions a voice channel can be set to                                 |
+| `fetchSoundboardSounds()`                     | The sounds everyone has                                                   |
+| `fetchWebhook(id, token?)`                    | A webhook. With its token, any works                                      |
 
 ### `Client.CacheLimits`
 
@@ -62,12 +64,13 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 `Plugin<Events, EnvNames>` is extended by anything that adds to a client. See [writing a plugin](/someone/custom-plugins).
 
-| Method                      | When it is called                            |
-| --------------------------- | -------------------------------------------- |
-| `setup(client)`             | As the client is made                        |
-| `connect?()`                | By `app.start()`, or by you                  |
-| `handle?(request, context)` | By `app.fetch()`, or by you                  |
-| `accepts?(data, request)`   | By `app.fetch()`, to find whose a request is |
+| Method                      | When it is called                                   |
+| --------------------------- | --------------------------------------------------- |
+| `setup(client)`             | As the client is made                               |
+| `connect?()`                | By `client.connect()`                               |
+| `destroy?()`                | By `client.destroy()`                               |
+| `handle?(request, context)` | By `client.handle()`, for a request that is its own |
+| `accepts?(data, request)`   | By `client.handle()`, to find whose a request is    |
 
 ## Structures
 

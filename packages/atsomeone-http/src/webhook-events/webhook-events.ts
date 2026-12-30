@@ -22,7 +22,7 @@ export namespace WebhookEvents {
  *
  * client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(entitlement.id));
  *
- * return client.plugin(WebhookEvents).handle(request, ctx);
+ * return client.handle(request, ctx);
  * ```
  */
 export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {

@@ -14,18 +14,23 @@ type Events = { tick: [at: Date] };
 
 export class Ticker extends Plugin<Events> {
   #client?: Client<readonly Plugin<Events>[]>;
+  #timer?: ReturnType<typeof setInterval>;
 
   setup(client: Client<readonly Plugin<Events>[]>) {
     this.#client = client;
   }
 
   override async connect() {
-    setInterval(() => void this.#client?.emit('tick', new Date()), 60_000);
+    this.#timer = setInterval(() => void this.#client?.emit('tick', new Date()), 60_000);
+  }
+
+  override async destroy() {
+    clearInterval(this.#timer);
   }
 }
 ```
 
-A plugin that keeps something open has `connect`, as here. One that gets requests has `handle`, and `accepts` to say which are its own when several share a URL.
+A plugin that keeps something open has `connect`, as here, and `destroy` to close it. One that gets requests has `handle`, and `accepts` to say which are its own when several share a URL. The client calls them all from its own `connect`, `destroy` and `handle`.
 
 Use it like any other. The client now has a `tick` event, with its type:
 
@@ -36,7 +41,7 @@ const client = new Client({
 });
 
 client.on('tick', (at) => console.log(at.toISOString()));
-await client.plugin(Ticker).connect();
+await client.connect();
 ```
 
 ## Needing a variable
@@ -49,10 +54,10 @@ export class Votes extends Plugin<{ vote: [userId: string] }, 'votesSecret'> {}
 
 ## Getting requests
 
-| Method                     | What it is for                                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `handle(request, context)` | Answers a request. Check who sent it first                                                                     |
-| `accepts(data, request)`   | Says whether a request is for this plugin, so it can share a URL. `data` is its body, which is empty for `GET` |
+| Method                     | What it is for                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `handle(request, context)` | Answers a request. Check who sent it first                                                                                                 |
+| `accepts(data, request)`   | Says whether a request is for this plugin, so it can share a URL. `data` is its body, which is empty for `GET`. Without this, it takes any |
 
 Pass work that carries on after the response to `context.waitUntil`, or a serverless host cuts it off. `client.emit` waits for every listener, so it is what to pass.
 
@@ -89,4 +94,4 @@ export class Votes extends Plugin {
 
 ## With @everyone
 
-In an [app](/everyone/app), `app.start()` calls `connect` on every plugin that has it, and `app.fetch` finds the one whose `accepts` says yes. An `Event<Ticker>` works too.
+In an [app](/everyone/app), `app.start()` calls `client.connect`, and `app.fetch` calls `client.handle`. An `Event<Ticker>` works too.

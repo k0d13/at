@@ -58,7 +58,7 @@ client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
 
-await client.plugin(Gateway).connect();
+await client.connect();
 ```
 
 Events reach `client.on` the same way wherever they come from, so a listener does not care which plugin is behind it. Each plugin has the names of its own, such as `Gateway.Events`.

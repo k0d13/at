@@ -26,7 +26,7 @@ const client = new Client({
 });
 
 client.on(Gateway.Events.Error, console.error); // Such as when an event could not be sent
-await client.plugin(Gateway).connect();
+await client.connect();
 ```
 
 ## Receiving
@@ -48,7 +48,7 @@ export default {
       await member.user.send(`Welcome to ${member.guild}`);
     });
 
-    return client.plugin(RelayedEvents).handle(request, ctx);
+    return client.handle(request, ctx);
   },
 };
 ```

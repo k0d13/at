@@ -35,7 +35,7 @@ export namespace App {
   /** A client with plugins for interactions and each event. */
   export interface ClientFor<Events extends readonly Event.Type[]> extends Pick<
     Client,
-    'plugins' | 'fetchApplication'
+    'plugins' | 'fetchApplication' | 'connect' | 'handle'
   > {
     on: (
       event: GatewayDispatchEvents.InteractionCreate | InstanceType<Events[number]>['name'],
@@ -142,13 +142,11 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
    */
   async start() {
     const client = this.#client();
-    const plugins = client.plugins.filter((plugin) => plugin.connect);
-    if (!plugins.length && this.#scheduler.isEmpty) {
+    const canConnect = client.plugins.some((plugin) => plugin.connect);
+    if (!canConnect && this.#scheduler.isEmpty)
       throw new Error('The app has no tasks, and no plugin to connect, such as Gateway');
-    }
 
-    await Promise.all(plugins.map((plugin) => plugin.connect?.()));
-
+    if (canConnect) await client.connect();
     this.#scheduler.start(client);
   }
 
@@ -165,24 +163,7 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
     envOrContext?: unknown,
     context?: Plugin.RequestContext,
   ) => {
-    const { plugins } = this.#client();
-    if (!plugins.some((plugin) => plugin.handle)) {
-      throw new Error('The client has no plugin for requests, such as Interactions');
-    }
-
-    const data = request.body
-      ? await request
-          .clone()
-          .json()
-          .catch(() => undefined)
-      : {};
-    if (typeof data !== 'object' || !data) return new Response(null, { status: 400 });
-
-    // It checks who sent the request, so nothing here can be trusted yet
-    const plugin = plugins.find((plugin) => plugin.accepts?.(data, request));
-    if (!plugin?.handle) return new Response(null, { status: 400 });
-
-    return plugin.handle(request, this.#contextOf(envOrContext, context));
+    return this.#client().handle(request, this.#contextOf(envOrContext, context));
   };
 
   /**

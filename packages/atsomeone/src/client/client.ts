@@ -73,7 +73,7 @@ export namespace Client {
  *   console.log(`${message.author.displayName}: ${message.content}`);
  * });
  *
- * await client.plugin(Gateway).connect();
+ * await client.connect();
  * ```
  */
 export class Client<const Plugins extends readonly Plugin<any, any>[] = []> extends EventEmitter<
@@ -139,7 +139,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   }
 
   /**
-   * Get the plugin of this class, so one made in the options can still be reached.
+   * Get the plugin of this class, for anything of its own that is not on the client.
    *
    * The client on a structure can have any plugin, as its type does not say which it was made with.
    *
@@ -151,6 +151,50 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
     if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
     return plugin as Kind;
+  }
+
+  /**
+   * Connect every plugin that keeps a connection open, such as the gateway.
+   *
+   * @throws If there is none, or one cannot connect
+   */
+  async connect() {
+    const plugins = this.plugins.filter((plugin) => plugin.connect);
+    if (!plugins.length) throw new Error('The client has no plugin to connect, such as Gateway');
+
+    await Promise.all(plugins.map((plugin) => plugin.connect?.()));
+  }
+
+  /** Close what `connect` opened. */
+  async destroy() {
+    await Promise.all(this.plugins.map((plugin) => plugin.destroy?.()));
+  }
+
+  /**
+   * Answer a request with the plugin that takes it, such as `Interactions`.
+   *
+   * @returns A 400 response if no plugin takes it, or it has a body that is not a JSON object
+   * @throws If there is no plugin for requests, or the one that takes it throws
+   */
+  async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
+    if (!this.plugins.some((plugin) => plugin.handle))
+      throw new Error('The client has no plugin for requests, such as Interactions');
+
+    const data = request.body
+      ? await request
+          .clone()
+          .json()
+          .catch(() => undefined)
+      : {};
+    if (typeof data !== 'object' || !data) return new Response(null, { status: 400 });
+
+    // It checks who sent the request, so nothing here can be trusted yet
+    const plugin = this.plugins.find(
+      (plugin) => plugin.handle && (plugin.accepts?.(data, request) ?? true),
+    );
+    if (!plugin?.handle) return new Response(null, { status: 400 });
+
+    return plugin.handle(request, context);
   }
 
   /** Fetch the client's application. */

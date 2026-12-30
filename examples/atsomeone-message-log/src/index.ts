@@ -31,4 +31,4 @@ client.on(Gateway.Events.MessageDeleteBulk, onMessageDeleteBulk);
 // Without this, a listener that throws would stop the bot
 client.on(Gateway.Events.Error, console.error);
 
-await client.plugin(Gateway).connect();
+await client.connect();

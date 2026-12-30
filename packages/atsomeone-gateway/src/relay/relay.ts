@@ -29,7 +29,7 @@ export namespace Relay {
  * });
  *
  * client.on(Gateway.Events.Error, console.error); // Such as when an event could not be sent
- * await client.plugin(Gateway).connect();
+ * await client.connect();
  * ```
  */
 export class Relay extends Plugin<{}, 'relaySecret'> {

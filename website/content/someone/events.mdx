@@ -61,13 +61,17 @@ Each [event](/everyone/events) can go in a file of its own, and the app listens 
 
 </WithEveryone>
 
-## Reaching a plugin
+## Starting
 
-`client.plugin` finds one by its class, for its own methods:
+How depends on where the events come from, and not on which plugins there are:
 
-```ts
-await client.plugin(Gateway).connect();
-```
+| Method                            | For                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `client.connect()`                | The gateway, or anything else that keeps a connection open              |
+| `client.destroy()`                | Closing that again                                                      |
+| `client.handle(request, context)` | Requests, which go to the plugin they are for, or are answered with 400 |
+
+So one address can be for several plugins, such as `Interactions` and `WebhookEvents` together.
 
 ## When a listener throws
 

@@ -12,6 +12,6 @@ export default {
 
     client.on(Interactions.Events.InteractionCreate, onInteraction);
 
-    return client.plugin(Interactions).handle(request, ctx);
+    return client.handle(request, ctx);
   },
 };

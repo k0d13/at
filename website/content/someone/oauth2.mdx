@@ -25,16 +25,16 @@ client.on(OAuth2.Events.Authorize, async (user, authorization) => {
   await db.set(user.id, authorization.toJSON());
 });
 
-const response = await client.plugin(OAuth2).handle(request);
+const response = await client.handle(request, ctx);
 ```
 
 People log in by opening the address you handle this at, and Discord sends them back to the same one. In the developer portal, add it under **OAuth2 > Redirects**, such as `https://example.com/login`. If it has no path, leave the `/` off the end.
 
-| Option     | What it is                                                                     |
-| ---------- | ------------------------------------------------------------------------------ |
-| `path`     | The only [path](/everyone/hosting#paths) to take, in an app. Any, unless given |
-| `scopes`   | What to ask for. Who they are is always asked                                  |
-| `redirect` | Where they end up after, whether they agreed or not. Discord, unless given     |
+| Option     | What it is                                                                 |
+| ---------- | -------------------------------------------------------------------------- |
+| `path`     | The only path to take, such as `/login`. Any, unless given                 |
+| `scopes`   | What to ask for. Who they are is always asked                              |
+| `redirect` | Where they end up after, whether they agreed or not. Discord, unless given |
 
 They are sent on once every listener is done. If someone says no, there is no event.
 
