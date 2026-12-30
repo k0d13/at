@@ -41,9 +41,22 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   get name() {
     return this['~data'].name;
   }
+
+  /** Its name in other languages, by locale. */
+  get nameLocalizations() {
+    return this['~data'].name_localizations ?? {};
+  }
+
+  /** Empty for a user or message command. */
   get description() {
     return this['~data'].description;
   }
+
+  /** Its description in other languages, by locale. */
+  get descriptionLocalizations() {
+    return this['~data'].description_localizations ?? {};
+  }
+
   get options() {
     return Payload.read(this['~data'].options ?? []);
   }
@@ -56,6 +69,21 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   get defaultMemberPermissions() {
     const permissions = this['~data'].default_member_permissions;
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
+  }
+
+  /** Where it can be used. Undefined for everywhere, and for a command of one guild. */
+  get contexts() {
+    return this['~data'].contexts ?? undefined;
+  }
+
+  /** Whether servers, users or both can install it. Only means something for a global command. */
+  get integrationTypes() {
+    return this['~data'].integration_types ?? [];
+  }
+
+  /** Whether it is only for adults. */
+  get nsfw() {
+    return this['~data'].nsfw ?? false;
   }
 
   /** Fetch the command again. */
