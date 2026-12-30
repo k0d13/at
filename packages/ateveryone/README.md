@@ -14,7 +14,7 @@
 - [Events](https://at.js.org/everyone/events), from any plugin of the client
 - [Middlewares](https://at.js.org/everyone/middlewares), which run around commands and actions
 - [Linked roles](https://at.js.org/everyone/linked-roles), for servers to give to people who link their account
-- [Plugins](https://at.js.org/everyone/plugins), which change a whole app, such as by [translating it](../ateveryone-saykit), or [running tasks at set times](../ateveryone-schedule)
+- [Plugins](https://at.js.org/everyone/plugins), which change a whole app, such as by [translating it](../ateveryone-saykit), or [running tasks at set times](../ateveryone-schedule), and can run around everything it does
 - Actions [inside builders](https://at.js.org/everyone/actions#in-a-builder) from `@discordjs/builders`
 - `ateveryone deploy`, to [register commands and linked roles](https://at.js.org/everyone/command-registration)
 

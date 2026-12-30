@@ -1,10 +1,11 @@
 import type { Interaction } from 'atsomeone';
 import { Command } from '../commands/command.js';
+import type { Event } from '../events/event.js';
 import type { Middleware } from '../middlewares/middleware.js';
 import type { Plugin } from './plugin.js';
 import type { Registry } from './registry.js';
 
-/** Runs what was used, through every plugin and its middlewares. */
+/** Runs everything an app does, whatever the cause, through every plugin. */
 export class Runner {
   readonly #registry: Registry;
   readonly #plugins: readonly Plugin[];
@@ -20,26 +21,38 @@ export class Runner {
     this.#middlewares = middlewares;
   }
 
+  async run(cause: Plugin.Cause, work: () => Promise<void>) {
+    await this.#wrap(this.#plugins, work, (plugin, next) => {
+      return plugin.prepare ? plugin.prepare(cause, next) : next();
+    });
+  }
+
   // Anything not from this app is left for other listeners
-  async run(interaction: Interaction) {
+  async runInteraction(interaction: Interaction) {
     if (interaction.isCommand()) {
       const handler = this.#registry.findCommand(interaction);
       if (!handler) return;
 
       const { command, middlewares } = handler;
-      await this.#run(interaction, command, middlewares, () => command['~handle'](interaction));
+      await this.#runUsed(interaction, command, middlewares, () => command['~handle'](interaction));
     } else if (interaction.isAutocomplete()) {
       const command = this.#registry.findCommand(interaction)?.command;
       if (!(command instanceof Command)) return;
 
-      await this.#prepare(interaction, () => command['~autocomplete'](interaction));
+      await this.run({ interaction }, () => command['~autocomplete'](interaction));
     } else if (interaction.isComponent() || interaction.isModal()) {
       const action = this.#registry.findAction(interaction);
       if (!action) return;
 
       const run = () => action['~handle'](interaction);
-      await this.#run(interaction, action, action.middlewares, run);
+      await this.#runUsed(interaction, action, action.middlewares, run);
     }
+  }
+
+  async runEvent(event: Event<any>, args: readonly unknown[]) {
+    await this.run({ event }, async () => {
+      await event.run(...args);
+    });
   }
 
   async describe(make: () => Plugin.Description) {
@@ -50,7 +63,7 @@ export class Runner {
     );
   }
 
-  async #run(
+  async #runUsed(
     interaction: Interaction.Repliable,
     target: Middleware.Target,
     middlewares: readonly Middleware.Type[],
@@ -59,16 +72,10 @@ export class Runner {
     // A command can repeat one from its app or group, to have what it proves
     const types = new Set([...this.#middlewares, ...middlewares]);
 
-    await this.#prepare(interaction, () => {
+    await this.run({ interaction }, () => {
       return this.#wrap([...types], run, async (type, next) => {
         await new type().run(interaction, next, target);
       });
-    });
-  }
-
-  async #prepare(interaction: Interaction, run: () => Promise<void>) {
-    await this.#wrap(this.#plugins, run, (plugin, next) => {
-      return plugin.prepare ? plugin.prepare(interaction, next) : next();
     });
   }
 

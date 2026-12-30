@@ -5,14 +5,15 @@ metaTitle: 'Extend a Discord bot framework'
 metaDescription: 'Write a plugin that wraps everything an @everyone app does, and changes how its commands are registered with Discord.'
 ---
 
-A `Plugin` does what a middleware cannot, for a whole app. `prepare` runs around everything, including middlewares and autocomplete. `describe` runs around how the app is registered. A plugin can also [do things by itself](#doing-things-by-itself).
+A `Plugin` does what a middleware cannot, for a whole app. `prepare` runs [around everything](#around-everything) the app does. `describe` runs around how the app is registered. A plugin can also [do things by itself](#doing-things-by-itself).
 
 ```ts
 import { App, Plugin } from 'ateveryone';
 
 class Logger extends Plugin {
-  override async prepare(interaction: Interaction, next: () => Promise<void>) {
-    console.log(`Used by ${interaction.user.username}`);
+  override async prepare({ interaction, event }: Plugin.Cause, next: () => Promise<void>) {
+    if (interaction) console.log(`Used by ${interaction.user.username}`);
+    if (event) console.log(`Got ${event.name}`);
     await next();
   }
 }
@@ -26,10 +27,37 @@ The client has a list of plugins too, but of another kind. Those say [where even
 
 A middleware is enough for most things. Use a plugin when it has to:
 
-- run for autocomplete too
+- run for autocomplete, events or tasks too
 - set something up before middlewares run, such as an `AsyncLocalStorage`
 - change what Discord is sent when registering
 - do something that nobody asked for, such as at a set time
+
+## Around everything
+
+`prepare` is told what made something run, which is always exactly one of these:
+
+| Cause         | When                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `interaction` | Someone used a command or action, or is typing an option. Middlewares run inside of this          |
+| `event`       | One of the app's [events](/everyone/events) came                                                  |
+| `task`        | A [task](/everyone/tasks) was due. TypeScript knows of it once `@ateveryone/schedule` is imported |
+
+That makes it the place for anything the whole bot needs, such as sending what goes wrong to where you look for it:
+
+```ts
+class Reports extends Plugin {
+  override async prepare({ interaction, event, task }: Plugin.Cause, next: () => Promise<void>) {
+    try {
+      await next();
+    } catch (error) {
+      await report(error, { user: interaction?.user.id, event: event?.name, task: task?.id });
+      throw error;
+    }
+  }
+}
+```
+
+Throw the error again, or it looks like nothing went wrong. Listeners you add with `client.on` are not the app's, so this does not run around them.
 
 ## Changing what is registered
 
@@ -58,8 +86,8 @@ class Stats extends Plugin {
   #timer: NodeJS.Timeout | undefined;
 
   // On a host that stays on
-  override async connect(client: Client) {
-    this.#timer ??= setInterval(() => this.#post(client).catch(console.error), 60_000);
+  override async connect(context: Plugin.Context) {
+    this.#timer ??= setInterval(() => this.#post(context).catch(console.error), 60_000);
   }
 
   override async destroy() {
@@ -68,13 +96,27 @@ class Stats extends Plugin {
   }
 
   // On one that does not, which calls it every minute instead
-  override async tick(client: Client) {
-    await this.#post(client);
+  override async tick(context: Plugin.TickContext) {
+    await this.#post(context);
   }
 
-  async #post(client: Client) {
-    const application = await client.fetchApplication();
-    // Send it somewhere
+  async #post({ client, run }: Plugin.Context) {
+    await run({ stats: this }, async () => {
+      const application = await client.fetchApplication();
+      // Send it somewhere
+    });
+  }
+}
+```
+
+`run` puts it inside the `prepare` of every plugin, so that they cover it too. Its cause can be one of your own, which TypeScript has to be told about:
+
+```ts
+declare module 'ateveryone' {
+  namespace Plugin {
+    interface Causes {
+      stats: Stats;
+    }
   }
 }
 ```

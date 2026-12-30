@@ -439,5 +439,5 @@ await app.connect();
 
 - **Translations**, with `@ateveryone/saykit`: [guide](https://at.js.org/everyone/translations.mdx). It needs a build step.
 - **Linked roles**, with `LinkedRole`: [guide](https://at.js.org/everyone/linked-roles.mdx)
-- **Plugins of an app**, for what middlewares cannot do. They extend `Plugin` from `ateveryone`, and go on the app, while ones such as `Gateway` go on the client: [guide](https://at.js.org/everyone/plugins.mdx)
+- **Plugins of an app**, for what middlewares cannot do, such as running around every event and task too with `prepare({ interaction, event, task }, next)`. They extend `Plugin` from `ateveryone`, and go on the app, while ones such as `Gateway` go on the client: [guide](https://at.js.org/everyone/plugins.mdx)
 - **A few gateway events in a serverless bot**, or the gateway with no server: [hosting](https://at.js.org/everyone/hosting.mdx)

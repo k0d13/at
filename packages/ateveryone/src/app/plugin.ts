@@ -1,11 +1,41 @@
 import type { Client, Plugin as ClientPlugin, Interaction } from 'atsomeone';
 import type { BaseAction } from '#/actions/base-action.js';
 import type { BaseCommand } from '#/commands/base-command.js';
+import type { Event } from '#/events/event.js';
 import type { LinkedRole } from '#/linked-roles/linked-role.js';
 
 export namespace Plugin {
   /** What a plugin needs from the host, the same as for one on a client. */
   export type RequestContext = ClientPlugin.RequestContext;
+
+  /**
+   * Everything that can make something run, by name.
+   *
+   * A plugin that runs things by itself can add its own, by declaring it on this interface.
+   */
+  export interface Causes {
+    /** Someone used a command or action, or is typing an option of one */
+    interaction: Interaction;
+    /** A plugin of the client emitted this event */
+    event: Event<any>;
+  }
+
+  /** What made something run: exactly one of `Causes`, with the others undefined. */
+  export type Cause = {
+    [Name in keyof Causes]: Pick<Causes, Name> & {
+      [Other in Exclude<keyof Causes, Name>]?: undefined;
+    };
+  }[keyof Causes];
+
+  /** What a plugin does things by itself with. */
+  export interface Context {
+    client: Client;
+    /** Run something inside the `prepare` of every plugin, as the app does for all it runs */
+    run(cause: Cause, work: () => Promise<void>): Promise<void>;
+  }
+
+  /** What a plugin has when a host calls `app.tick`. */
+  export interface TickContext extends Context, RequestContext {}
 
   /** What Discord is sent to register an app. */
   export interface Description {
@@ -32,7 +62,7 @@ export abstract class Plugin {
   readonly actions: readonly BaseAction.Type[] = [];
 
   /** Start what keeps going by itself. It can be called again while that is still going. */
-  connect?(client: Client): Promise<void>;
+  connect?(context: Plugin.Context): Promise<void>;
 
   /** Stop what `connect` started. */
   destroy?(): Promise<void>;
@@ -42,11 +72,14 @@ export abstract class Plugin {
    *
    * It is for hosts that cannot stay on, which call it now and then in place of `connect`.
    */
-  tick?(client: Client, context: Plugin.RequestContext): Promise<void>;
+  tick?(context: Plugin.TickContext): Promise<void>;
 
   /** Runs around how the app is registered. Each call to `next` makes all of it again. */
   describe?(next: () => Promise<Plugin.Description>): Promise<Plugin.Description>;
 
-  /** Runs around everything, including middlewares. Autocomplete has this too. */
-  prepare?(interaction: Interaction, next: () => Promise<void>): Promise<void>;
+  /**
+   * Runs around everything the app runs: commands and actions with their middlewares, autocomplete,
+   * events, and what plugins do by themselves, such as tasks.
+   */
+  prepare?(cause: Plugin.Cause, next: () => Promise<void>): Promise<void>;
 }

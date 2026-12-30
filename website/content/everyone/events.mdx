@@ -35,3 +35,7 @@ await app.connect();
 ```
 
 Over HTTP there is nothing to connect, as `app.handle` passes each request to the right plugin.
+
+## Around every event
+
+Middlewares are only for commands and actions. To run something around events too, such as to log them, use a [plugin](/everyone/plugins#around-everything).

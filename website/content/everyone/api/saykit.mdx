@@ -13,12 +13,13 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 ## `SayKit`
 
-A [plugin](/everyone/plugins) that registers commands and linked roles in every language, and answers in that of whoever used them.
+A [plugin](/everyone/plugins) that registers commands and linked roles in every language, and answers in that of whoever used them. Events and tasks are in the first.
 
 <TypeTable
   type={{
     catalogue: {
-      description: 'From createCatalogue. Its first locale is the one commands are named in.',
+      description:
+        'From createCatalogue. Its first locale is the one commands are named in, and events and tasks use.',
       type: 'Catalogue',
       required: true,
     },

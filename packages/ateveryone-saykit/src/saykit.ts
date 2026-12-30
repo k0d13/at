@@ -1,12 +1,11 @@
 import { Plugin } from 'ateveryone';
-import type { Interaction } from 'atsomeone';
 import { Locale } from 'discord-api-types/v10';
 import type { Catalogue, Scope } from 'saykit';
 
 export namespace SayKit {
   /** What `SayKit` translates with. */
   export interface Options {
-    /** Its first locale is the one commands are named in */
+    /** Its first locale is the one commands are named in, and events and tasks use */
     catalogue: Catalogue;
     /**
      * With an `AsyncLocalStorage`, or people using the bot at once would get each other's language
@@ -17,6 +16,7 @@ export namespace SayKit {
 
 /**
  * Registers commands and linked roles in every language, and answers in that of whoever used them.
+ * Nobody uses events and tasks, so those are in the first locale.
  *
  * @example
  * ```ts
@@ -59,8 +59,10 @@ export class SayKit extends Plugin {
     return body;
   }
 
-  override async prepare(interaction: Interaction, next: () => Promise<void>) {
-    const locale = this.#catalogue.match(interaction.locale);
+  override async prepare({ interaction }: Plugin.Cause, next: () => Promise<void>) {
+    const [first] = this.#catalogue.locales;
+    // Always said, as a task set by someone could still be in their language
+    const locale = interaction ? this.#catalogue.match(interaction.locale) : first;
     await this.#scope.run(await this.#catalogue.load(locale), next);
   }
 

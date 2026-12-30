@@ -102,14 +102,16 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 
 ## `Plugin`
 
-| Member                        | What it is for                                                          |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `actions`                     | The buttons, menus and modals it sends                                  |
-| `prepare?(interaction, next)` | Runs around everything, including middlewares and autocomplete          |
-| `describe?(next)`             | Runs around how the app is registered                                   |
-| `connect?(client)`            | Starts what keeps going by itself. It can be called again while it does |
-| `destroy?()`                  | Stops what `connect` started                                            |
-| `tick?(client, context)`      | Does what is due by now                                                 |
+| Member                  | What it is for                                                          |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `actions`               | The buttons, menus and modals it sends                                  |
+| `prepare?(cause, next)` | Runs around everything the app does. `cause` has what made it run       |
+| `describe?(next)`       | Runs around how the app is registered                                   |
+| `connect?(context)`     | Starts what keeps going by itself. It can be called again while it does |
+| `destroy?()`            | Stops what `connect` started                                            |
+| `tick?(context)`        | Does what is due by now                                                 |
+
+`cause` has exactly one of `interaction`, `event` or, from `@ateveryone/schedule`, `task`. `context` has the `client`, and `run(cause, work)` to run something inside the `prepare` of every plugin. For `tick` it also has the `waitUntil` of the host.
 
 ## `ateveryone/builders`
 

@@ -135,7 +135,7 @@ export class App<const Events extends readonly Event.Type[] = []> {
       throw new Error('The app has nothing to connect, such as Gateway or Schedule');
 
     if (canConnect) await client.connect();
-    await Promise.all(plugins.map((plugin) => plugin.connect?.(client as Client)));
+    await Promise.all(plugins.map((plugin) => plugin.connect?.(this.#contextFor(client))));
   }
 
   /** Close what `connect` opened. */
@@ -172,8 +172,18 @@ export class App<const Events extends readonly Event.Type[] = []> {
     if (!plugins.length)
       throw new Error('The app has nothing to do at a time, so add a plugin such as Schedule');
 
-    const client = this.#client() as Client;
-    await Promise.all(plugins.map((plugin) => plugin.tick?.(client, context)));
+    const tickContext: Plugin.TickContext = {
+      ...this.#contextFor(this.#client()),
+      waitUntil: (work) => context.waitUntil(work),
+    };
+    await Promise.all(plugins.map((plugin) => plugin.tick?.(tickContext)));
+  }
+
+  #contextFor(client: App.ClientFor<Events>): Plugin.Context {
+    return {
+      client: client as Client,
+      run: (cause, work) => this.#runner.run(cause, work),
+    };
   }
 
   #attach(client: App.ClientFor<Events>) {
@@ -183,12 +193,12 @@ export class App<const Events extends readonly Event.Type[] = []> {
     this.#attached.add(client);
 
     client.on(GatewayDispatchEvents.InteractionCreate, (interaction: Interaction) =>
-      this.#runner.run(interaction),
+      this.#runner.runInteraction(interaction),
     );
     for (const type of this.#events) {
       const event = new type(client);
       this.#registry.addActions(event.actions);
-      client.on(event.name, (...args) => event.run(...args));
+      client.on(event.name, (...args) => this.#runner.runEvent(event, args));
     }
 
     return client;

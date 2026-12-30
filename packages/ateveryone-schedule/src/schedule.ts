@@ -1,8 +1,16 @@
 import { Plugin } from 'ateveryone';
-import type { Client } from 'atsomeone';
 import { Cron } from 'croner';
 import { MemoryStore } from './memory-store.js';
 import type { Task } from './task.js';
+
+declare module 'ateveryone' {
+  namespace Plugin {
+    interface Causes {
+      /** This task was due. Added by the `Schedule` plugin */
+      task: Task;
+    }
+  }
+}
 
 export namespace Schedule {
   /** Something a store keeps, as `take` gives it. */
@@ -76,8 +84,8 @@ export class Schedule extends Plugin {
   readonly #findStore: () => Schedule.Store | undefined;
   readonly #memory = new MemoryStore();
   #isBooked = false;
-  // The one to run tasks with, while this keeps time itself
-  #client: Client | undefined;
+  // What to run tasks with, while this keeps time itself
+  #context: Plugin.Context | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #wakesAt: number | undefined;
 
@@ -101,21 +109,21 @@ export class Schedule extends Plugin {
     return schedule;
   }
 
-  override async connect(client: Client) {
-    if (this.#client) return;
+  override async connect(context: Plugin.Context) {
+    if (this.#context) return;
 
-    this.#client = client;
+    this.#context = context;
     await this.#wake();
   }
 
   override async destroy() {
-    this.#client = undefined;
+    this.#context = undefined;
     this.#wakesAt = undefined;
     clearTimeout(this.#timer);
   }
 
-  override async tick(client: Client, context: Plugin.RequestContext) {
-    const runs = await this.#startDue(client);
+  override async tick(context: Plugin.TickContext) {
+    const runs = await this.#startDue(context);
     for (const run of runs) context.waitUntil(run);
     await Promise.allSettled(runs);
   }
@@ -138,7 +146,7 @@ export class Schedule extends Plugin {
     const store = this.#findStore();
     if (store) return store;
     // Nothing would be left of it by the next time a host runs this
-    if (!this.#client)
+    if (!this.#context)
       throw new Error('Give the Schedule a store, or connect the app before using its tasks');
     return this.#memory;
   }
@@ -196,17 +204,22 @@ export class Schedule extends Plugin {
   }
 
   // Gives them while they are still running
-  async #startDue(client: Client) {
+  async #startDue(context: Plugin.Context) {
     const store = this.#store;
     await this.#bookAll(store);
 
     const now = Date.now();
     const until = now + Schedule.#patience;
     const entries = await store.take(now, until);
-    return entries.map((entry) => this.#run(client, store, entry, until));
+    return entries.map((entry) => this.#run(context, store, entry, until));
   }
 
-  async #run(client: Client, store: Schedule.Store, { key, value }: Schedule.Entry, until: number) {
+  async #run(
+    context: Plugin.Context,
+    store: Schedule.Store,
+    { key, value }: Schedule.Entry,
+    until: number,
+  ) {
     const [, id, name] = key.split(':');
     const { type, task } = this.#tasks.get(id!) ?? {};
 
@@ -216,23 +229,35 @@ export class Schedule extends Plugin {
 
       // Before it runs, as that can take longer than until the next time
       await this.#book(store, task, task.schedule);
-      await new type(client).run({});
+      await this.#runTask(context, type, () => ({}));
       return;
     }
 
     try {
       if (!type || !task) throw new Error(`There is no task for ${key}`);
-      await new type(client).run(this.#read(task, value as Record<string, unknown>));
+      await this.#runTask(context, type, () => this.#read(task, value as Record<string, unknown>));
     } finally {
       // Unless it was given another time while it ran
       await store.delete(key, until);
     }
   }
 
+  // The state is read inside, so that plugins see it if that throws
+  async #runTask(
+    { client, run }: Plugin.Context,
+    type: Task.Type,
+    read: () => Record<string, unknown>,
+  ) {
+    const task = new type(client);
+    await run({ task }, async () => {
+      await task.run(read());
+    });
+  }
+
   // The soonest that anything asks for wins
   #wakeBy(time: number) {
-    // Without a client, a host keeps time instead
-    if (!this.#client || (this.#wakesAt !== undefined && this.#wakesAt <= time)) return;
+    // Without a context, a host keeps time instead
+    if (!this.#context || (this.#wakesAt !== undefined && this.#wakesAt <= time)) return;
 
     this.#wakesAt = time;
     clearTimeout(this.#timer);
@@ -240,14 +265,14 @@ export class Schedule extends Plugin {
   }
 
   async #wake() {
-    const client = this.#client;
-    if (!client) return;
+    const context = this.#context;
+    if (!context) return;
 
     this.#wakesAt = undefined;
     this.#wakeBy(Date.now() + Schedule.#longestSleep);
     try {
       // Not waited for, as others can be due before these are done
-      for (const run of await this.#startDue(client)) run.catch(console.error);
+      for (const run of await this.#startDue(context)) run.catch(console.error);
       this.#wakeBy((await this.#store.next()) ?? Infinity);
     } catch (error) {
       // Nobody is there to catch it, and it tries again soon
