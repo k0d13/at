@@ -1,4 +1,4 @@
-import { InteractionType } from 'discord-api-types/v10';
+import { ApplicationCommandType, InteractionType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { BaseSnowflake } from '../base-snowflake.js';
@@ -11,8 +11,11 @@ import type { AutocompleteInteraction } from './autocomplete-interaction.js';
 import type { CommandInteraction } from './command-interaction.js';
 import type { ComponentInteraction } from './component-interaction.js';
 import type { Interaction } from './interaction.js';
+import type { MessageCommandInteraction } from './message-command-interaction.js';
 import type { ModalInteraction } from './modal-interaction.js';
 import type { RepliableInteraction } from './repliable-interaction.js';
+import type { SlashCommandInteraction } from './slash-command-interaction.js';
+import type { UserCommandInteraction } from './user-command-interaction.js';
 
 /** What every kind of interaction has. */
 export abstract class BaseInteraction<
@@ -85,6 +88,21 @@ export abstract class BaseInteraction<
   /** Check whether this is a slash, user or message command. */
   isCommand(): this is CommandInteraction {
     return this.type === InteractionType.ApplicationCommand;
+  }
+
+  /** Check whether this is a slash command. */
+  isSlashCommand(): this is SlashCommandInteraction {
+    return this.isCommand() && this.commandType === ApplicationCommandType.ChatInput;
+  }
+
+  /** Check whether this is a command used by right clicking a user. */
+  isUserCommand(): this is UserCommandInteraction {
+    return this.isCommand() && this.commandType === ApplicationCommandType.User;
+  }
+
+  /** Check whether this is a command used by right clicking a message. */
+  isMessageCommand(): this is MessageCommandInteraction {
+    return this.isCommand() && this.commandType === ApplicationCommandType.Message;
   }
 
   /** Check whether this is a command option being typed. */

@@ -1,7 +1,7 @@
 import type {
   AutocompleteInteraction,
-  CommandInteraction,
   ComponentInteraction,
+  Interaction,
   ModalInteraction,
 } from 'atsomeone';
 import { ApplicationCommandType } from 'discord-api-types/v10';
@@ -31,12 +31,13 @@ export class Registry {
     for (const command of commands) this.#addCommand(command);
   }
 
-  findCommand(interaction: CommandInteraction | AutocompleteInteraction) {
-    const { commandName, options } = interaction;
-    const type = interaction.isCommand()
-      ? interaction.commandType
-      : ApplicationCommandType.ChatInput;
-    const path = [type, commandName, options.group, options.subcommand];
+  findCommand(interaction: Interaction.Command | AutocompleteInteraction) {
+    const { commandName } = interaction;
+    if (interaction.isUserCommand() || interaction.isMessageCommand())
+      return this.#commands.get(`${interaction.commandType} ${commandName}`);
+
+    const { group, subcommand } = interaction.options;
+    const path = [ApplicationCommandType.ChatInput, commandName, group, subcommand];
     return this.#commands.get(path.filter(Boolean).join(' '));
   }
 

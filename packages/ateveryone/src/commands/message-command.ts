@@ -1,4 +1,4 @@
-import type { CommandInteraction, Message } from 'atsomeone';
+import type { MessageCommandInteraction, Message } from 'atsomeone';
 import {
   ApplicationCommandType,
   type RESTPostAPIContextMenuApplicationCommandsJSONBody,
@@ -7,7 +7,7 @@ import { BaseCommand } from './base-command.js';
 
 export namespace MessageCommand {
   /** What `run` is given, for a command to say with its own class. */
-  export type Interaction<Self extends MessageCommand> = CommandInteraction &
+  export type Interaction<Self extends MessageCommand> = MessageCommandInteraction &
     BaseCommand.Proof<Self>;
 }
 
@@ -20,9 +20,9 @@ export abstract class MessageCommand extends BaseCommand {
   }
 
   /** Answer a use of the command on a message. */
-  abstract run(interaction: CommandInteraction, message: Message): unknown;
+  abstract run(interaction: MessageCommandInteraction, message: Message): unknown;
 
-  async '~handle'(interaction: CommandInteraction) {
-    await this.run(interaction, interaction.targetMessage!);
+  async '~handle'(interaction: MessageCommandInteraction) {
+    await this.run(interaction, interaction.targetMessage);
   }
 }

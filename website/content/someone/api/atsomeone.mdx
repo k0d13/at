@@ -101,12 +101,14 @@ There are also classes for roles, emojis, stickers, sticker packs, polls, integr
 
 See [answering](/someone/interactions#answering) for what each method does.
 
-| Class                     | Methods                                                             |
-| ------------------------- | ------------------------------------------------------------------- |
-| `CommandInteraction`      | `reply`, `deferReply`, `showModal`, `options.get`, `options.member` |
-| `ComponentInteraction`    | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal`         |
-| `ModalInteraction`        | `reply`, `deferReply`, `update`, `deferUpdate`                      |
-| `AutocompleteInteraction` | `respond`                                                           |
+| Class                       | Methods                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| `SlashCommandInteraction`   | `reply`, `deferReply`, `showModal`, `options.get`, `options.member` |
+| `UserCommandInteraction`    | `reply`, `deferReply`, `showModal`                                  |
+| `MessageCommandInteraction` | `reply`, `deferReply`, `showModal`                                  |
+| `ComponentInteraction`      | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal`         |
+| `ModalInteraction`          | `reply`, `deferReply`, `update`, `deferUpdate`                      |
+| `AutocompleteInteraction`   | `respond`                                                           |
 
 All but `AutocompleteInteraction` have `editReply`, `deleteReply`, `fetchReply` and `followUp`.
 

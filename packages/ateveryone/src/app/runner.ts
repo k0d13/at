@@ -34,7 +34,9 @@ export class Runner {
       if (!handler) return;
 
       const { command, middlewares } = handler;
-      await this.#runUsed(interaction, command, middlewares, () => command['~handle'](interaction));
+      // Found by the kind of interaction, so it is always the one the command takes
+      const run = () => command['~handle'](interaction as never);
+      await this.#runUsed(interaction, command, middlewares, run);
     } else if (interaction.isAutocomplete()) {
       const command = this.#registry.findCommand(interaction)?.command;
       if (!(command instanceof Command)) return;

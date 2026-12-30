@@ -60,7 +60,7 @@ export default {
     });
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
-      if (interaction.isCommand() && interaction.commandName === 'hug') {
+      if (interaction.isSlashCommand() && interaction.commandName === 'hug') {
         const who = interaction.options.get('who', ApplicationCommandOptionType.User, true);
         await interaction.reply(`${interaction.user} hugs ${who}`);
       }

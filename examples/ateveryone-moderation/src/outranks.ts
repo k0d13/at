@@ -1,14 +1,15 @@
 import { Middleware } from 'ateveryone';
-import { CommandInteraction, type RepliableInteraction } from 'atsomeone';
+import type { GuildMember, PartialGuildMember, RepliableInteraction } from 'atsomeone';
 import { MessageFlags } from 'discord-api-types/v10';
 
 /** Only for people whose highest role is above that of who they picked, and if the bot's is too. */
 export class Outranks extends Middleware {
   async run(interaction: RepliableInteraction, next: Middleware.Next) {
-    if (!(interaction instanceof CommandInteraction)) return next();
-
     // Right clicked, or picked in an option. Someone who is not in the server has no roles
-    const target = interaction.targetMember ?? interaction.options.member('who');
+    let target: GuildMember | PartialGuildMember | undefined;
+    if (interaction.isUserCommand()) target = interaction.targetMember;
+    if (interaction.isSlashCommand()) target = interaction.options.member('who');
+
     const { member } = interaction;
     if (!member || !target) return next();
 

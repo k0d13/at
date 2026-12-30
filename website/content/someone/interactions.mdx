@@ -9,19 +9,22 @@ An interaction is someone using a command, button, menu or modal of your bot's. 
 
 ```ts
 client.on(Interactions.Events.InteractionCreate, async (interaction) => {
-  if (interaction.isCommand() && interaction.commandName === 'colour') {
+  if (interaction.isSlashCommand() && interaction.commandName === 'colour') {
     const name = interaction.options.get('name', ApplicationCommandOptionType.String, true);
     await interaction.reply(`You picked ${name}`);
   }
 });
 ```
 
-| Check              | For                                  | Has                                                     |
-| ------------------ | ------------------------------------ | ------------------------------------------------------- |
-| `isCommand()`      | Slash commands, and right click ones | `commandName`, `options`, `targetUser`, `targetMessage` |
-| `isComponent()`    | Buttons and select menus             | `customId`, `values`, `message`                         |
-| `isModal()`        | Modals that were submitted           | `customId`, `fields`                                    |
-| `isAutocomplete()` | Someone typing an option             | `options.focused`, `respond()`                          |
+| Check                | For                                    | Has                             |
+| -------------------- | -------------------------------------- | ------------------------------- |
+| `isCommand()`        | Any command                            | `commandName`, `showModal()`    |
+| `isSlashCommand()`   | Slash commands                         | `options`                       |
+| `isUserCommand()`    | Commands from right clicking a user    | `targetUser`, `targetMember`    |
+| `isMessageCommand()` | Commands from right clicking a message | `targetMessage`                 |
+| `isComponent()`      | Buttons and select menus               | `customId`, `values`, `message` |
+| `isModal()`          | Modals that were submitted             | `customId`, `fields`            |
+| `isAutocomplete()`   | Someone typing an option               | `options.focused`, `respond()`  |
 
 <WithEveryone title="More than a few to check for? Let @everyone do it">
 

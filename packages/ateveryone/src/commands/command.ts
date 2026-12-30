@@ -1,4 +1,4 @@
-import { type AutocompleteInteraction, type CommandInteraction, Payload } from 'atsomeone';
+import { type AutocompleteInteraction, type SlashCommandInteraction, Payload } from 'atsomeone';
 import {
   ApplicationCommandType,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
@@ -8,7 +8,7 @@ import type { BaseOption } from './options/base-option.js';
 
 export namespace Command {
   /** What `run` is given, for a command to say with its own class. */
-  export type Interaction<Self extends Command> = CommandInteraction & BaseCommand.Proof<Self>;
+  export type Interaction<Self extends Command> = SlashCommandInteraction & BaseCommand.Proof<Self>;
 
   /** The options `run` is given, keyed like `options`. */
   export type Options<Self extends Command> = {
@@ -58,9 +58,9 @@ export abstract class Command extends BaseCommand {
   }
 
   /** Answer a use of the command, with what was filled in. */
-  abstract run(interaction: CommandInteraction, options: Record<string, unknown>): unknown;
+  abstract run(interaction: SlashCommandInteraction, options: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: CommandInteraction) {
+  async '~handle'(interaction: SlashCommandInteraction) {
     const options = Object.entries(this.options).map(([key, { name = key, type, required }]) => [
       key,
       interaction.options.get(name, type, required),

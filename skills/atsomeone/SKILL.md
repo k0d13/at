@@ -82,7 +82,7 @@ export default {
     });
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
-      if (interaction.isCommand() && interaction.commandName === 'hug') {
+      if (interaction.isSlashCommand() && interaction.commandName === 'hug') {
         const who = interaction.options.get('who', ApplicationCommandOptionType.User, true);
         await interaction.reply(`${interaction.user} hugs ${who}`);
       }
@@ -129,12 +129,15 @@ await client.connect();
 
 There is one event for all of them, so check which it is:
 
-| Check              | For                                  | Has                                                     |
-| ------------------ | ------------------------------------ | ------------------------------------------------------- |
-| `isCommand()`      | Slash commands, and right click ones | `commandName`, `options`, `targetUser`, `targetMessage` |
-| `isComponent()`    | Buttons and select menus             | `customId`, `values`, `message`                         |
-| `isModal()`        | Modals that were submitted           | `customId`, `fields`                                    |
-| `isAutocomplete()` | Someone typing an option             | `options.focused`, `respond()`                          |
+| Check                | For                                    | Has                             |
+| -------------------- | -------------------------------------- | ------------------------------- |
+| `isCommand()`        | Any command                            | `commandName`, `showModal()`    |
+| `isSlashCommand()`   | Slash commands                         | `options`                       |
+| `isUserCommand()`    | Commands from right clicking a user    | `targetUser`, `targetMember`    |
+| `isMessageCommand()` | Commands from right clicking a message | `targetMessage`                 |
+| `isComponent()`      | Buttons and select menus               | `customId`, `values`, `message` |
+| `isModal()`          | Modals that were submitted             | `customId`, `fields`            |
+| `isAutocomplete()`   | Someone typing an option               | `options.focused`, `respond()`  |
 
 Answer once, within three seconds, with one of `reply`, `deferReply`, `showModal`, `update` or `deferUpdate`. `update` changes the message a button is on. After that, use `editReply`, `deleteReply` and `followUp`, for up to 15 minutes:
 
@@ -210,7 +213,7 @@ Update events end with how it was, as in `(member, old) =>`. `old` is `undefined
 | ----------------------------------------------------- | --------------------------------------------------------------- |
 | `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins`, if it is needed at all |
 | `client.login(token)`                                 | `env: { token }`, then `client.connect()`                       |
-| `isChatInputCommand()`, `isButton()`                  | `isCommand()`, `isComponent()`                                  |
+| `isChatInputCommand()`, `isButton()`                  | `isSlashCommand()`, `isComponent()`                             |
 | `options.getString('name')`                           | `options.get('name', ApplicationCommandOptionType.String)`      |
 | `fields.getTextInputValue('name')`                    | `fields.get('name')`                                            |
 | `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                 |
