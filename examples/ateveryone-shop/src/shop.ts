@@ -16,7 +16,7 @@ export class Shop extends Command {
   override actions = [Counter];
 
   async run(interaction: Command.Interaction<Shop>) {
-    await Counter.reply(interaction, { picked: 'Baguette' });
+    await Counter.send(interaction, { picked: 'Baguette' });
   }
 }
 
@@ -25,7 +25,7 @@ export class Counter extends View {
   override state = { picked: String };
   override actions = [PickItem, Buy, Sell];
 
-  async render(interaction: View.Interaction<Counter>, { picked }: View.State<Counter>) {
+  async render({ picked }: View.State<Counter>, interaction: View.Interaction<Counter>) {
     const bag = await getBag(interaction.user.id);
     const { shelf, price, sellPrice } = items.find(({ name }) => name === picked)!;
     const onShelf = items.filter((item) => item.shelf === shelf);

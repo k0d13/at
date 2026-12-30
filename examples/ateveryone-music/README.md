@@ -31,7 +31,8 @@ It tells Discord about its commands as it starts.
 | Concern                                       | Where                                              |
 | --------------------------------------------- | -------------------------------------------------- |
 | Searching as someone types                    | `autocomplete`, in `src/play.ts`                   |
-| Laying out the player, and keeping it last    | `src/widget.ts`, told by `src/keep-widget-last.ts` |
+| Laying out the player                         | `src/player.ts`                                    |
+| Keeping it up to date, and last               | `src/widget.ts`, told by `src/keep-widget-last.ts` |
 | The buttons on it                             | `src/controls.ts`                                  |
 | A list with pages, and a menu to take one out | `QueueList`, in `src/queue-list.ts`                |
 | Playing one song after another                | `src/queue.ts`                                     |
@@ -43,7 +44,7 @@ It tells Discord about its commands as it starts.
 
 A message cannot be moved, so the bot sends it again below any new ones and deletes the old. It does that at most once every 3 seconds, however busy the chat is, and without notifying anyone. When only the music changes, it edits the message it has.
 
-The player is not a [view](https://at.js.org/everyone/views), as those only change when someone presses a button. This one also changes when a song ends, so its state is in `Queue`, which says `change`. The list from `/queue` is a view, as each person is on a page of their own.
+The player is a [view](https://at.js.org/everyone/views) that nobody has to press anything to change. What it shows is in `Queue`, which says `change`, such as when a song ends, and the widget then updates the message. The list from `/queue` is a view too, with the page each person is on kept in its buttons.
 
 ## Why nothing is exported
 

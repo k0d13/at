@@ -1,8 +1,8 @@
 import { Command, StringOption } from 'ateveryone';
 import { InteractionContextType } from 'discord-api-types/v10';
 import { find, getTrending, searchTracks } from './audius.ts';
-import { Loop, Pause, Shuffle, SkipSong, StopMusic } from './controls.ts';
 import { InVoiceChat } from './in-voice-chat.ts';
+import { Player } from './player.ts';
 import { Queue, queues } from './queue.ts';
 import { Widget } from './widget.ts';
 
@@ -11,8 +11,8 @@ export class Play extends Command {
   description = 'Play a song in the voice channel you are in';
   override contexts = [InteractionContextType.Guild];
   override middlewares = [InVoiceChat];
-  // Those of the widget, which this sends
-  override actions = [Pause, SkipSong, Shuffle, Loop, StopMusic];
+  // Sent by the widget, which this makes
+  override actions = [Player];
   override options = {
     song: new StringOption({
       description: 'What to search for, or a link to a song, album or playlist on Audius',

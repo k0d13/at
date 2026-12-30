@@ -19,7 +19,7 @@ class Welcome extends Event<Gateway> {
 const app = new App({ client, commands: [Tag, AccountAge], events: [Welcome] });
 ```
 
-One is made for each client, unlike commands, which are shared.
+One is made for each client, unlike commands, which are shared. If it sends buttons, menus or [views](/everyone/views), list them in its `actions`, as for a command.
 
 ## Which events
 

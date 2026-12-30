@@ -1,4 +1,5 @@
 import type { Client, Plugin } from 'atsomeone';
+import type { BaseAction } from '#/actions/base-action.js';
 
 export namespace Event {
   /** What `events` takes: an event class. */
@@ -33,6 +34,9 @@ export abstract class Event<Source extends Plugin<any, any>> {
 
   /** The event to listen for. Keep it `readonly`, or `run` cannot be typed. */
   abstract readonly name: keyof Source['~events'] & string;
+
+  /** The buttons, menus and views this sends, so that they are answered. */
+  readonly actions: readonly BaseAction.Type[] = [];
 
   constructor(client: Client<[Source]>) {
     this.client = client;

@@ -18,7 +18,7 @@ export class ShowQueue extends Command {
   override actions = [QueueList];
 
   async run(interaction: Command.Interaction<ShowQueue>) {
-    await QueueList.reply(interaction, { page: 0 });
+    await QueueList.send(interaction, { page: 0 });
   }
 }
 
@@ -27,7 +27,7 @@ export class QueueList extends View {
   override state = { page: Number };
   override actions = [RemoveSong];
 
-  async render(interaction: View.Interaction<QueueList>, state: View.State<QueueList>) {
+  async render(state: View.State<QueueList>, interaction: View.Interaction<QueueList>) {
     const [playing, ...next] = queues.get(interaction.guild!.id)?.songs ?? [];
     const flags = MessageFlags.Ephemeral;
     if (!playing) return { content: 'Nothing is playing', components: [], flags };

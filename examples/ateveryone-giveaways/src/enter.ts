@@ -1,6 +1,6 @@
 import { Button } from 'ateveryone';
 import { MessageFlags } from 'discord-api-types/v10';
-import { updateCardSoon } from './card.ts';
+import { Card } from './card.ts';
 import { getGiveaway, toggleEntrant } from './giveaways.ts';
 
 export class Enter extends Button {
@@ -8,7 +8,7 @@ export class Enter extends Button {
   label = 'Enter';
 
   async run(interaction: Button.Interaction<Enter>) {
-    const { client, message, user } = interaction;
+    const { message, user } = interaction;
     const giveaway = getGiveaway(message.id);
     // It can be over for a moment before the winners are picked
     if (!giveaway || giveaway.winners || giveaway.endsAt <= Date.now()) {
@@ -17,10 +17,10 @@ export class Enter extends Button {
     }
 
     const isIn = toggleEntrant(giveaway.id, user.id);
-    updateCardSoon(client, giveaway.id);
     await interaction.reply({
       content: isIn ? 'You are in, good luck! Press again to leave' : 'You are out',
       flags: MessageFlags.Ephemeral,
     });
+    await Card.update(message, { giveaway: giveaway.id });
   }
 }

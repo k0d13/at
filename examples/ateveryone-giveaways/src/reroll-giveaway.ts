@@ -1,7 +1,7 @@
 import { MessageCommand } from 'ateveryone';
 import type { Message } from 'atsomeone';
 import { InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
-import { updateCard } from './card.ts';
+import { Card } from './card.ts';
 import { getGiveaway, pickWinners } from './giveaways.ts';
 
 export class RerollGiveaway extends MessageCommand {
@@ -9,8 +9,8 @@ export class RerollGiveaway extends MessageCommand {
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.ManageGuild;
 
-  async run(interaction: MessageCommand.Interaction<RerollGiveaway>, { id }: Message) {
-    const giveaway = getGiveaway(id);
+  async run(interaction: MessageCommand.Interaction<RerollGiveaway>, message: Message) {
+    const giveaway = getGiveaway(message.id);
     if (!giveaway?.winners) {
       await interaction.reply({
         content: giveaway ? 'It has not ended yet' : 'That is not a giveaway',
@@ -29,6 +29,6 @@ export class RerollGiveaway extends MessageCommand {
       content: `Picked again! Congratulations ${winners.map((winner) => `<@${winner}>`).join(', ')}, you won **${giveaway.prize}**!`,
       allowedMentions: { users: winners },
     });
-    await updateCard(interaction.client, id);
+    await Card.update(message, { giveaway: message.id });
   }
 }

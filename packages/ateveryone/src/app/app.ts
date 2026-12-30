@@ -78,6 +78,7 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
   readonly #client: () => App.ClientFor<Events>;
   readonly #events: readonly Event.Type[];
   readonly #linkedRole: LinkedRole.Type | undefined;
+  readonly #registry: Registry;
   readonly #runner: Runner;
   readonly #scheduler: Scheduler;
   readonly #attached = new WeakSet<App.ClientFor<Events>>();
@@ -95,8 +96,8 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
     this.#events = events ?? [];
     this.#linkedRole = linkedRole;
 
-    const registry = new Registry(commands.map((type) => new type()));
-    this.#runner = new Runner(registry, extensions ?? [], middlewares ?? []);
+    this.#registry = new Registry(commands.map((type) => new type()));
+    this.#runner = new Runner(this.#registry, extensions ?? [], middlewares ?? []);
     this.#scheduler = new Scheduler(tasks ?? []);
 
     if (typeof client === 'function') {
@@ -223,8 +224,10 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
     );
     for (const type of this.#events) {
       const event = new type(client);
+      this.#registry.addActions(event.actions);
       client.on(event.name, (...args) => event.run(...args));
     }
+    for (const task of this.#scheduler.tasks(client)) this.#registry.addActions(task.actions);
 
     return client;
   }

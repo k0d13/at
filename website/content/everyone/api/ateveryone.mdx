@@ -54,13 +54,13 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 - `id` has to differ between actions, and cannot have a `:` in it.
 - `with` throws if the id and packed state come to over 100 characters.
 
-| Class                              | Also has                                                                                                                                |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                           | `label`, `emoji`, `style` and `run(interaction, state)`                                                                                 |
-| `StringSelect` and the other menus | `placeholder`, `minValues`, `maxValues` and `run(interaction, values, state)`                                                           |
-| `View`                             | `render(interaction, state)`, and static `reply` and `update(interaction, state?)`. `with(state, options)` gives a button to that state |
-| `OverflowItem`                     | `label`, `description`, `emoji`, `style` and `run(interaction, state)`                                                                  |
-| `Modal`                            | `title`, `fields` and `run(interaction, fields, state)`                                                                                 |
+| Class                              | Also has                                                                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                           | `label`, `emoji`, `style` and `run(interaction, state)`                                                                                                                                                       |
+| `StringSelect` and the other menus | `placeholder`, `minValues`, `maxValues` and `run(interaction, values, state)`                                                                                                                                 |
+| `View`                             | `render(state, interaction)`, and static `send(interaction, state?)` and `update(interaction, state?)`. These also take a channel or user, and a message. `with(state, options)` gives a button to that state |
+| `OverflowItem`                     | `label`, `description`, `emoji`, `style` and `run(interaction, state)`                                                                                                                                        |
+| `Modal`                            | `title`, `fields` and `run(interaction, fields, state)`                                                                                                                                                       |
 
 ## `LinkedRole`
 

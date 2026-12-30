@@ -20,7 +20,7 @@ class DailyQuestion extends Task {
 const app = new App({ client, commands: [Hug], tasks: [DailyQuestion] });
 ```
 
-One is made for each client, like [events](/everyone/events). Something still has to keep time, which depends on where the bot runs.
+One is made for each client, like [events](/everyone/events), and it has `actions` for any buttons or [views](/everyone/views) it sends. Something still has to keep time, which depends on where the bot runs.
 
 ## Schedules
 

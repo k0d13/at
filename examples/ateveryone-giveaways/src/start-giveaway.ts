@@ -2,8 +2,7 @@ import { Command, IntegerOption, StringOption } from 'ateveryone';
 import { InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 import { Card } from './card.ts';
 import { Draw } from './draw.ts';
-import { Enter } from './enter.ts';
-import { addGiveaway, getGiveaway } from './giveaways.ts';
+import { addGiveaway } from './giveaways.ts';
 
 const units = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
 
@@ -12,7 +11,7 @@ export class StartGiveaway extends Command {
   description = 'Give something away';
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.ManageGuild;
-  override actions = [Enter];
+  override actions = [Card];
   override options = {
     prize: new StringOption({ description: 'What to give away', required: true, maxLength: 100 }),
     duration: new StringOption({
@@ -52,11 +51,7 @@ export class StartGiveaway extends Command {
       endsAt,
     });
 
-    await interaction.editReply({
-      components: [new Card(getGiveaway(id)!)],
-      flags: MessageFlags.IsComponentsV2,
-      allowedMentions: { parse: [] },
-    });
+    await Card.send(interaction, { giveaway: id });
     // It can end before the next minute starts
     new Draw(interaction.client).run();
   }

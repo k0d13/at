@@ -229,7 +229,7 @@ class Bans extends View {
   id = 'bans';
   override state = { by: String, sort: String, from: Number };
 
-  async render(interaction: View.Interaction<Bans>, { by, sort, from }: View.State<Bans>) {
+  async render({ by, sort, from }: View.State<Bans>, interaction: View.Interaction<Bans>) {
     if (interaction.user.id !== by) {
       await interaction.reply({ content: 'Not for you', flags: MessageFlags.Ephemeral });
       return; // Nothing, to leave the message as it is
@@ -256,8 +256,9 @@ class Bans extends View {
 }
 ```
 
-- Send it with `await Bans.reply(interaction, { by: interaction.user.id, sort: 'name', from: 0 })`, and list it in `actions`.
+- Send it with `await Bans.send(interaction, { by: interaction.user.id, sort: 'name', from: 0 })`, and list it in `actions`.
 - A button that does something, such as unbanning, is a `Button`. Its `run` does it, then `Bans.update(interaction, state)` shows the view again on the same message. Menus and modals can too.
+- Leave `interaction` out of `render` if it is not needed. The view can then also be sent with `send(channel, state)` or `send(user, state)`, and changed later with `update(message, state)`, such as from an event or task. A newer update replaces one still waiting for the same message and client, so do not queue or throttle edits yourself.
 - With plain objects in place of builders, say that `render` gives a `Promise<View.Rendered>`.
 
 ## Middlewares and permissions
@@ -330,7 +331,7 @@ class DailyQuestion extends Task {
 }
 ```
 
-Events and tasks have `this.client`. Commands and actions use `interaction.client`. For a reminder at a certain time, store when it is due and have a task look every minute, not `setTimeout`.
+Events and tasks have `this.client`, and `actions` for what they send. Commands and actions use `interaction.client`. For a reminder at a certain time, store when it is due and have a task look every minute, not `setTimeout`.
 
 ## Registering
 

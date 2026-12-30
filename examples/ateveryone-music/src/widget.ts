@@ -1,9 +1,5 @@
-// For action rows to take actions
-import 'ateveryone/builders';
-import { type ButtonBuilder, ContainerBuilder } from '@discordjs/builders';
 import type { Message } from 'atsomeone';
-import { ButtonStyle, MessageFlags } from 'discord-api-types/v10';
-import { Loop, Pause, Shuffle, SkipSong, StopMusic } from './controls.ts';
+import { Player } from './player.ts';
 import type { Queue } from './queue.ts';
 
 /** The widget in each voice channel, by its id. */
@@ -40,10 +36,7 @@ export class Widget {
   async #update() {
     if (this.#queue.songs.length) {
       if (!this.#message) return this.#send();
-      await this.#message.edit({
-        components: [this.#render()],
-        allowedMentions: { parse: [] },
-      });
+      await Player.update(this.#message, { guild: this.#queue.channel.guildId! });
       return;
     }
 
@@ -66,51 +59,7 @@ export class Widget {
   }
 
   async #send() {
-    this.#message = await this.#queue.channel.send({
-      components: [this.#render()],
-      flags: [MessageFlags.IsComponentsV2, MessageFlags.SuppressNotifications],
-      // Titles are from anyone, and could have @everyone in them
-      allowedMentions: { parse: [] },
-    });
-  }
-
-  #render() {
-    const [song, ...next] = this.#queue.songs;
-    const { track, addedBy } = song!;
-
-    const player = new ContainerBuilder();
-    const artwork = track.artwork?.['480x480'];
-    const details = [
-      `### ${track.title}`,
-      `by ${track.user.name} on [Audius](https://audius.co${track.permalink})`,
-      `-# ${this.#queue.countdown}, added by ${addedBy}, ${next.length} more in the queue`,
-    ].join('\n');
-
-    // A section always needs something beside it
-    if (artwork)
-      player.addSectionComponents((section) =>
-        section
-          .addTextDisplayComponents((text) => text.setContent(details))
-          .setThumbnailAccessory((thumbnail) => thumbnail.setURL(artwork)),
-      );
-    else player.addTextDisplayComponents((text) => text.setContent(details));
-
-    player.addActionRowComponents<ButtonBuilder>((row) =>
-      row.addComponents(
-        Pause.with({}, { emoji: { name: this.#queue.isPaused ? '▶️' : '⏸️' } }),
-        SkipSong.with(),
-        Shuffle.with({}, { disabled: next.length < 2 }),
-        Loop.with(
-          {},
-          {
-            emoji: { name: this.#queue.loop === 'song' ? '🔂' : '🔁' },
-            style: this.#queue.loop === 'off' ? ButtonStyle.Secondary : ButtonStyle.Success,
-          },
-        ),
-        StopMusic.with(),
-      ),
-    );
-
-    return player;
+    const { channel } = this.#queue;
+    this.#message = await Player.send(channel, { guild: channel.guildId! });
   }
 }

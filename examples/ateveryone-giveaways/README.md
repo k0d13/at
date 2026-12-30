@@ -43,6 +43,6 @@ The timers are lost when the bot stops, but the giveaways are not. They are in `
 
 - **The timer and End giveaway:** the winners are saved before anything is awaited, so whichever is second finds that it has ended.
 - **People entering as it ends:** the button looks at the time too, so nobody gets in after it.
-- **Many people entering:** the message is edited once every 3 seconds at most. Edits wait for each other and show what is true by then, so an old count cannot replace the winners.
+- **Many people entering:** updates of a [view](https://at.js.org/everyone/views) happen one at a time, and a newer one replaces any still waiting. So a crowd takes only a few edits, and an old count cannot replace the winners.
 
-Further reading: [tasks](https://at.js.org/everyone/tasks) and [events](https://at.js.org/everyone/events).
+Further reading: [views](https://at.js.org/everyone/views), [tasks](https://at.js.org/everyone/tasks) and [events](https://at.js.org/everyone/events).

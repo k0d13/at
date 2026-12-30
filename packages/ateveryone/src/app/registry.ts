@@ -45,6 +45,11 @@ export class Registry {
     return action instanceof Modal === interaction.isModal() ? action : undefined;
   }
 
+  // Adding one again does nothing, as more than one thing can send it
+  addActions(types: readonly BaseAction.Type[]) {
+    for (const type of types) this.#addAction(new type());
+  }
+
   // Each is kept by its type and full name, such as "1 tag roles add"
   #addCommand(
     command: Registry.Runnable | CommandGroup,
@@ -53,7 +58,7 @@ export class Registry {
   ) {
     const name = [...path, command.name];
     const middlewares = [...inherited, ...command.middlewares];
-    for (const type of command.actions) this.#addAction(new type());
+    this.addActions(command.actions);
 
     if (command instanceof CommandGroup) {
       if (name.length > 3)
@@ -73,12 +78,11 @@ export class Registry {
 
     const existing = this.#actions.get(action.id);
     if (existing) {
-      // More than one thing can send the same action
       if (existing.constructor === action.constructor) return;
       throw new Error(`There are two actions with the id ${action.id}`);
     }
 
     this.#actions.set(action.id, action);
-    for (const type of action.actions) this.#addAction(new type());
+    this.addActions(action.actions);
   }
 }

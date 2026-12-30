@@ -1,6 +1,6 @@
 import { Task } from 'ateveryone';
 import { type Client, PartialMessage } from 'atsomeone';
-import { updateCard } from './card.ts';
+import { Card } from './card.ts';
 import { getEndingBefore, getGiveaway, pickWinners } from './giveaways.ts';
 
 // Those with a timer already, as this can also run between two minutes
@@ -32,11 +32,11 @@ export async function endGiveaway(client: Client, id: string) {
 
   // Nothing is awaited before this, so the timer and the command cannot both end it
   const winners = pickWinners(giveaway);
-  await updateCard(client, id);
+  const message = new PartialMessage(client, { id, channel_id: giveaway.channelId });
+  await Card.update(message, { giveaway: id });
   if (!winners.length) return;
 
   // Editing the card pings nobody
-  const message = new PartialMessage(client, { id, channel_id: giveaway.channelId });
   await message.reply({
     content: `Congratulations ${winners.map((winner) => `<@${winner}>`).join(', ')}, you won **${giveaway.prize}**!`,
     allowedMentions: { users: winners },

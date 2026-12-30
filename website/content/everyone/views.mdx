@@ -12,7 +12,7 @@ class Shop extends View {
   id = 'shop';
   override state = { tab: String };
 
-  async render(interaction: View.Interaction<Shop>, { tab }: View.State<Shop>) {
+  async render({ tab }: View.State<Shop>) {
     const items = await stock.list(tab);
     return {
       flags: MessageFlags.IsComponentsV2,
@@ -31,7 +31,7 @@ class Shop extends View {
 }
 ```
 
-It is an [action](/everyone/actions), so list it in the `actions` of what sends it. Reply with it and the state to start with:
+It is an [action](/everyone/actions), so list it in the `actions` of what sends it. Answer with it and the state to start with:
 
 ```ts
 class OpenShop extends Command {
@@ -40,7 +40,7 @@ class OpenShop extends Command {
   override actions = [Shop];
 
   async run(interaction: Command.Interaction<OpenShop>) {
-    await Shop.reply(interaction, { tab: 'Cakes' });
+    await Shop.send(interaction, { tab: 'Cakes' });
   }
 }
 ```
@@ -64,10 +64,7 @@ class Leaderboard extends View {
   id = 'leaderboard';
   override state = { guild: String, from: Number };
 
-  async render(
-    interaction: View.Interaction<Leaderboard>,
-    { guild, from }: View.State<Leaderboard>,
-  ) {
+  async render({ guild, from }: View.State<Leaderboard>) {
     const { names, total } = await scores.list(guild, { skip: from, take: 10 });
     return {
       flags: MessageFlags.IsComponentsV2,
@@ -112,16 +109,51 @@ class Buy extends Button {
 
 Menus and [modals](/everyone/modals) can do the same, such as a menu to filter by. List them in the `actions` of the view, and put them in its `components` with their own `with`. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) has all of these together.
 
+## Without anyone pressing
+
+`send` also takes a channel or a user, and `update` takes a message. So an [event](/everyone/events) or [task](/everyone/tasks) can send a view, and change it later when there is something new to show:
+
+```ts
+class OpenBakery extends Task {
+  schedule = '0 9 * * *';
+  override actions = [Shop];
+
+  async run() {
+    const channel = await this.client.channels.fetch(channelId);
+    if (channel instanceof TextChannel) await Shop.send(channel, { tab: 'Cakes' });
+  }
+}
+```
+
+`send` gives the message. To update it after a restart, keep its id and that of its channel, and make a `PartialMessage` from them:
+
+```ts
+const message = new PartialMessage(client, { id, channel_id: channelId });
+await Shop.update(message, { tab: 'Cakes' });
+```
+
+Update as often as things change. A message has one update at a time, and a newer one replaces any still waiting, so a hundred at once are only an edit or two. Each renders once it is its turn, so an old one never replaces a new one. The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) counts who entered this way.
+
+That is for updates from the same client. On Workers each request has its own, so there they do not know of each other.
+
+This is only for a view that can do without an interaction, which TypeScript checks. If `render` needs one, ask for it second, and the view can only be sent to or updated from an interaction:
+
+```ts
+async render({ tab }: View.State<Shop>, interaction: View.Interaction<Shop>) {
+```
+
+With `interaction?` it can be either, and `render` has to be ready for there to be none.
+
 ## Taking a while
 
-Answer within three seconds, or defer first. `reply` then edits what is there:
+Answer within three seconds, or defer first. `send` then edits what is there:
 
 ```ts
 await interaction.deferReply();
-await Shop.reply(interaction, { tab: 'Cakes' });
+await Shop.send(interaction, { tab: 'Cakes' });
 ```
 
-In `render`, that is `deferUpdate` for a press. A button of your own may have done it already, so check first:
+In a `render` that asks for the interaction, that is `deferUpdate` for a press. A button of your own may have done it already, so check first:
 
 ```ts
 if (interaction.isComponent() && !interaction.responded) await interaction.deferUpdate();
@@ -131,7 +163,7 @@ For only the user to see it, add `MessageFlags.Ephemeral` to the flags, and to `
 
 ## Who can press them
 
-Anyone who sees the message can, unless you say otherwise. Keep who it is for in the state, and return nothing once you have answered anyone else:
+Anyone who sees the message can, unless you say otherwise. Keep who it is for in the state, ask for the interaction, and return nothing once you have answered anyone else:
 
 ```ts
 if (interaction.user.id !== by) {

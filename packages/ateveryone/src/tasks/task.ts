@@ -1,4 +1,5 @@
 import type { Client } from 'atsomeone';
+import type { BaseAction } from '#/actions/base-action.js';
 
 export namespace Task {
   /** What `tasks` takes: a task class. */
@@ -32,6 +33,9 @@ export abstract class Task {
    * Write weekdays as names, such as `MON`, as hosts do not agree on which number is which.
    */
   abstract readonly schedule: string;
+
+  /** The buttons, menus and views this sends, so that they are answered. */
+  readonly actions: readonly BaseAction.Type[] = [];
 
   constructor(client: Client) {
     this.client = client;
