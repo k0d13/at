@@ -1,0 +1,12 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ateveryone-cloudflare-alarm",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-17",
+  // For process.env
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "RUNS", "class_name": "Runs" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Runs"] }],
+  // Only to set the first alarm once deployed. After that they set each other
+  "triggers": { "crons": ["0 * * * *"] },
+}

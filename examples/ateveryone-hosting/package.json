@@ -1,0 +1,32 @@
+{
+  "name": "@ateveryone/hosting-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "register": "ateveryone deploy node-http/app.ts --env-file ../.env",
+    "node-gateway": "node --env-file=../.env node-gateway/index.ts",
+    "node-http": "node --env-file=../.env node-http/index.ts",
+    "bun": "bun --env-file=../.env bun/index.ts",
+    "deno": "deno serve -A --env-file=../.env deno/index.ts",
+    "cloudflare-cron": "cd cloudflare-cron && wrangler dev --tunnel --env-file ../../.env",
+    "cloudflare-alarm": "cd cloudflare-alarm && wrangler dev --tunnel --env-file ../../.env",
+    "cloudflare-gateway": "cd cloudflare-gateway && wrangler dev --env-file ../../.env",
+    "relay": "node --env-file=../.env relay/index.ts",
+    "relay-worker": "cd relay && wrangler dev --tunnel --env-file ../../.env"
+  },
+  "dependencies": {
+    "@ateveryone/schedule": "workspace:^",
+    "@atsomeone/gateway": "workspace:^",
+    "@atsomeone/http": "workspace:^",
+    "@vercel/functions": "^3.0.0",
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "discord-api-types": "^0.38.65",
+    "postgres": "^3.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ateveryone-relay",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-17",
+  // For process.env
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{ "binding": "TASKS", "database_name": "tasks" }],
+  // Every minute, to look for what is due
+  "triggers": { "crons": ["* * * * *"] },
+}

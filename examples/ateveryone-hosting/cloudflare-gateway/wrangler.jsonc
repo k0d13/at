@@ -1,0 +1,12 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ateveryone-cloudflare-gateway",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-17",
+  // For process.env
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "BOT", "class_name": "Bot" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bot"] }],
+  // Starts the bot once deployed, and again if it ever stops
+  "triggers": { "crons": ["*/5 * * * *"] },
+}
