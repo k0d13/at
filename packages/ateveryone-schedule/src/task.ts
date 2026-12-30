@@ -81,7 +81,8 @@ export abstract class Task {
   /**
    * Run the task once at this time, or as soon as it can if that has passed.
    *
-   * It is kept in the `store` of the schedule, so it still runs if the bot restarts before then.
+   * It is kept in the `store` of the schedule, so it still runs if the bot restarts before then. If
+   * `run` throws, it is tried again up to four times, over about two and a half hours.
    * If several schedules have the task, it is for the one made last.
    *
    * @throws If no schedule has the task, or it has nowhere to keep this

@@ -41,7 +41,8 @@ Both the times and the giveaways are in `giveaways.db`, a [SQLite](https://nodej
 
 ## How two things at once stay right
 
-- **End giveaway, just as it ends anyway:** the command only moves the time to now. If the task does run twice, the second finds that there are winners already.
+- **End giveaway, just as it ends anyway:** the command only moves the time to now. If the task does run twice, the second finds the same winners, and Discord ignores its message as it has the same `nonce`.
+- **Discord being down as it ends:** the task throws, so it is tried again a little later. The winners are kept from the first time.
 - **People entering as it ends:** the button looks at the time too, so nobody gets in after it.
 - **Many people entering:** updates of a [view](https://at.js.org/everyone/views) happen one at a time, and a newer one replaces any still waiting. So a crowd takes only a few edits, and an old count cannot replace the winners.
 

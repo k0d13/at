@@ -12,8 +12,8 @@ export class Runs extends DurableObject implements Schedule.Store {
     return this.#store.get(key);
   }
 
-  async put(key: string, value: unknown, due?: number) {
-    await this.#store.put(key, value, due);
+  async put(key: string, value: unknown, due?: number, from?: number) {
+    await this.#store.put(key, value, due, from);
     await this.#setAlarm();
   }
 

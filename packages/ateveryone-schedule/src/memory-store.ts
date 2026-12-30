@@ -8,7 +8,8 @@ export class MemoryStore implements Schedule.Store {
     return this.#entries.get(key)?.value;
   }
 
-  put(key: string, value: unknown, due?: number) {
+  put(key: string, value: unknown, due?: number, from?: number) {
+    if (from !== undefined && this.#entries.get(key)?.due !== from) return;
     this.#entries.set(key, { value, due });
   }
 

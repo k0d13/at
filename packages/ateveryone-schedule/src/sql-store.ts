@@ -33,9 +33,16 @@ export class SqlStore implements Schedule.Store {
     return row && JSON.parse(row.value);
   }
 
-  async put(key: string, value: unknown, due?: number) {
+  async put(key: string, value: unknown, due?: number, from?: number) {
+    const json = JSON.stringify(value);
+    if (from !== undefined) {
+      await this.#run`
+        UPDATE at_store SET value = ${json}, due = ${due ?? null} WHERE key = ${key} AND due = ${from}`;
+      return;
+    }
+
     await this.#run`
-      INSERT INTO at_store (key, value, due) VALUES (${key}, ${JSON.stringify(value)}, ${due ?? null})
+      INSERT INTO at_store (key, value, due) VALUES (${key}, ${json}, ${due ?? null})
       ON CONFLICT (key) DO UPDATE SET value = excluded.value, due = excluded.due`;
   }
 

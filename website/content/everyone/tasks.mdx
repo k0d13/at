@@ -155,9 +155,11 @@ Processes that share a store, such as for shards, run each time once between the
 ## If something goes wrong
 
 - **The bot was off:** whatever came due runs once it is back. A schedule that came several times runs once.
-- **`run` throws:** the error is logged, and it is not tried again. A schedule still runs the next time. To send errors somewhere else too, use a [plugin](/everyone/plugins#around-everything).
+- **`run` throws:** the error is logged. A time from `at` is tried again after 1 minute, then 5, 30 and 120 more, and given up on after that. A schedule waits for its next time. To send errors somewhere else too, use a [plugin](/everyone/plugins#around-everything).
 - **The bot stops partway:** a time from `at` runs again five minutes after it started. One that takes longer than that can run twice, so have it check what is already done. A schedule waits for its next time.
 - **The task is gone, or wants other state:** the error is logged, and the time is forgotten.
+
+Each try starts `run` from the beginning, so do whatever is most likely to fail first, and check for anything that must not happen twice. For something that would never work, such as messaging someone who blocked the bot, catch the error and it is not tried again.
 
 The first time a schedule is seen, it waits for its next time. The same goes for one you change.
 
@@ -180,8 +182,8 @@ export class Runs extends DurableObject implements Schedule.Store {
     return this.#store.get(key);
   }
 
-  async put(key: string, value: unknown, due?: number) {
-    await this.#store.put(key, value, due);
+  async put(key: string, value: unknown, due?: number, from?: number) {
+    await this.#store.put(key, value, due, from);
     await this.#setAlarm();
   }
 

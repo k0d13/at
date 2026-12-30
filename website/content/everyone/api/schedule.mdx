@@ -43,22 +43,22 @@ Other plugins can run [around each task](/everyone/plugins#around-everything), a
 | `client`     | A client to do things with, only in `run`            |
 | `run(state)` | What to do, with `state` typed as `Task.State<Self>` |
 
-| Static method              | What it does                                            |
-| -------------------------- | ------------------------------------------------------- |
-| `at(when, state, { id }?)` | Runs it once at a time, or moves the one with that `id` |
-| `cancel(id)`               | Cancels the time with that `id`                         |
+| Static method              | What it does                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `at(when, state, { id }?)` | Runs it once at a time, or moves the one with that `id`. If it throws, it is tried again up to four times |
+| `cancel(id)`               | Cancels the time with that `id`                                                                           |
 
 ## `Schedule.Store`
 
-| Method                  | What it does                                                    |
-| ----------------------- | --------------------------------------------------------------- |
-| `get(key)`              | Gives a value, or `undefined` if there is none                  |
-| `put(key, value, due?)` | Keeps a value, in place of any with the same key                |
-| `delete(key, due?)`     | Forgets one, but only if it is due then when given a time       |
-| `take(now, until)`      | Gives those due by `now`, and makes them due at `until` instead |
-| `next()`                | Says when the first is due, or `undefined` if there are none    |
+| Method                         | What it does                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `get(key)`                     | Gives a value, or `undefined` if there is none                                                     |
+| `put(key, value, due?, from?)` | Keeps a value, in place of any with the same key. When given `from`, only if there is one due then |
+| `delete(key, due?)`            | Forgets one, but only if it is due then when given a time                                          |
+| `take(now, until)`             | Gives those due by `now`, and makes them due at `until` instead                                    |
+| `next()`                       | Says when the first is due, or `undefined` if there are none                                       |
 
-All of them can give a promise, and times are in milliseconds. `take` has to do both of its parts at once, or two processes could get the same one. Values with no `due` are for others, such as `Gateway`, so `take` and `next` leave them out.
+All of them can give a promise, and times are in milliseconds. `take` has to do both of its parts at once, or two processes could get the same one. So does `put` with `from`, or a time that was just cancelled could come back. Values with no `due` are for others, such as `Gateway`, so `take` and `next` leave them out.
 
 ## `SqlStore`
 

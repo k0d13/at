@@ -362,6 +362,8 @@ const app = new App({
 
 Events and tasks have `this.client`, and `actions` for what they send. Commands and actions use `interaction.client`. For anything at a certain time, such as a reminder or the end of a temporary ban, use `at` and not `setTimeout`. `this.client` of a task only works in `run`, not in its fields.
 
+If `run` throws, a time from `at` is tried again from the beginning, up to four times over about two and a half hours. So do not write retries, and check for anything that must not happen twice. Catch what would never work, such as a DM to someone who blocked the bot. A task with a `schedule` just waits for its next time.
+
 The `store` is `new SqlStore(sql)` for a Postgres package with a tag, or `new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values))` for `node:sqlite`. For others, see the [tasks guide](https://at.js.org/everyone/tasks.mdx). The same one can go to `Gateway`.
 
 ## Registering

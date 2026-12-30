@@ -60,6 +60,7 @@ await Remind.cancel('tea');
 ```
 
 - `app.connect()` runs tasks on time. On a host that does not stay on, have it call `app.tick()` every minute instead.
+- If a task from `at` throws, it is tried again up to four times, waiting longer each time.
 - `SqlStore` is for SQLite and Postgres, and makes its own table. The same one can be the `store` of [`Gateway`](../atsomeone-gateway).
 
 ## Documentation

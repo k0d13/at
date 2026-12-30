@@ -28,8 +28,13 @@ export namespace Schedule {
   export interface Store {
     /** Give the value of this key, or `undefined` if there is none */
     get(key: string): unknown;
-    /** Keep a value, in place of any with the same key */
-    put(key: string, value: unknown, due?: number): unknown;
+    /**
+     * Keep a value, in place of any with the same key.
+     *
+     * When given `from`, only if there is one that is due then. It has to check that and write at
+     * once, or a time that was just moved or cancelled could come back.
+     */
+    put(key: string, value: unknown, due?: number, from?: number): unknown;
     /** Forget a value, but only if it is due then when given a time */
     delete(key: string, due?: number): unknown;
     /**
@@ -41,6 +46,13 @@ export namespace Schedule {
     take(now: number, until: number): readonly Entry[] | Promise<readonly Entry[]>;
     /** When the first is due, in milliseconds since 1970, or `undefined` if there are none */
     next(): number | undefined | Promise<number | undefined>;
+  }
+
+  // What is kept for a time from `at`
+  export interface Kept {
+    state: Record<string, unknown>;
+    /** How many times it has thrown */
+    failures: number;
   }
 
   /** What `Schedule` runs. */
@@ -76,6 +88,8 @@ export class Schedule extends Plugin {
   static readonly #all = new WeakMap<Function, Schedule>();
   // How long a run can take before it is seen as cut off, and tried again
   static readonly #patience = 5 * 60_000;
+  // How long to wait before each new try of one that threw, after which it is given up on
+  static readonly #waits = [1, 5, 30, 120].map((minutes) => minutes * 60_000);
   // Other processes can add to the store too, so look now and then
   static readonly #longestSleep = 60_000;
 
@@ -134,7 +148,8 @@ export class Schedule extends Plugin {
     if (Number.isNaN(due)) throw new RangeError(`Task ${task.id} was given an invalid date`);
 
     const key = this.#keyOf(task, id ?? crypto.randomUUID());
-    await this.#store.put(key, this.#read(task, state), due);
+    const kept: Schedule.Kept = { state: this.#read(task, state), failures: 0 };
+    await this.#store.put(key, kept, due);
     this.#wakeBy(due);
   }
 
@@ -233,12 +248,27 @@ export class Schedule extends Plugin {
       return;
     }
 
+    const { state, failures } = value as Schedule.Kept;
+    let wait: number | undefined;
     try {
       if (!type || !task) throw new Error(`There is no task for ${key}`);
-      await this.#runTask(context, type, () => this.#read(task, value as Record<string, unknown>));
+      await this.#runTask(context, type, () => {
+        const read = this.#read(task, state);
+        // Trying again could only help from here on
+        wait = Schedule.#waits[failures];
+        return read;
+      });
+      wait = undefined;
     } finally {
-      // Unless it was given another time while it ran
-      await store.delete(key, until);
+      // Neither does anything if it was given another time or cancelled while it ran
+      if (wait === undefined) {
+        await store.delete(key, until);
+      } else {
+        const due = Date.now() + wait;
+        const kept: Schedule.Kept = { state, failures: failures + 1 };
+        await store.put(key, kept, due, until);
+        this.#wakeBy(due);
+      }
     }
   }
 

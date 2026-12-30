@@ -10,9 +10,10 @@ export class Draw extends Task {
 
   async run({ giveaway: id }: Task.State<Draw>) {
     const giveaway = getGiveaway(id);
-    if (!giveaway || giveaway.winners) return;
+    if (!giveaway) return;
 
-    const winners = pickWinners(giveaway);
+    // There are some already if this was tried before, and Discord could not be reached
+    const winners = giveaway.winners ?? pickWinners(giveaway);
     const message = new PartialMessage(this.client, { id, channel_id: giveaway.channelId });
     await Card.update(message, { giveaway: id });
     if (!winners.length) return;
@@ -21,6 +22,9 @@ export class Draw extends Task {
     await message.reply({
       content: `Congratulations ${winners.map((winner) => `<@${winner}>`).join(', ')}, you won **${giveaway.prize}**!`,
       allowedMentions: { users: winners },
+      // Discord only sends one with this, if the task runs twice at about the same time
+      nonce: id,
+      enforceNonce: true,
     });
   }
 }
