@@ -25,6 +25,7 @@ import {
   PartialRole,
   PartialScheduledEvent,
   PartialSoundboardSound,
+  PartialThreadMember,
   PartialUser,
   Payload,
   Presence,
@@ -36,6 +37,7 @@ import {
   Subscription,
   type TextChannel,
   ThreadChannel,
+  ThreadMember,
   type User,
   VoiceState,
 } from 'atsomeone';
@@ -227,6 +229,40 @@ export const handlers = {
     return [Payload.read(data)];
   },
 
+  // Without the GuildMembers intent, Discord reports only the bot being added or removed
+  [Events.ThreadMembersUpdate](
+    client,
+    data,
+  ): [thread: ThreadChannel, added: ThreadMember[], removed: PartialThreadMember[]] {
+    const { id, guild_id, member_count, added_members = [], removed_member_ids = [] } = data;
+    const cached = client.channels.cache.get(id) as ThreadChannel | undefined;
+    const thread =
+      cached?.['~patch']({ member_count }) ??
+      new ThreadChannel(client, { id, guild_id, member_count }, false);
+
+    const guild = client.guilds.cache.get(guild_id);
+    const added = added_members.map(({ presence, ...data }) => {
+      client.users['~cache'].add(data.member.user);
+      guild?.members['~cache'].add(data.member);
+      if (presence) guild?.presences['~update']({ ...presence, guild_id });
+      return new ThreadMember(client, data as ThreadMember.Data, thread);
+    });
+
+    const removed = removed_member_ids.map(
+      (user_id) => new PartialThreadMember(client, { user_id }, thread),
+    );
+
+    return [thread, added, removed];
+  },
+
+  // Discord sends this only for the bot's own membership
+  [Events.ThreadMemberUpdate](client, { guild_id, ...data }): [member: ThreadMember] {
+    const id = data.id!;
+    const cached = client.channels.cache.get(id) as ThreadChannel | undefined;
+    const thread = cached ?? new ThreadChannel(client, { id, guild_id }, false);
+    return [new ThreadMember(client, data as ThreadMember.Data, thread)];
+  },
+
   [Events.GuildRoleCreate](client, data): [role: Role | PartialRole] {
     const guild = client.guilds.cache.get(data.guild_id);
     if (guild) return [guild.roles['~cache'].add(data.role)];
@@ -350,30 +386,18 @@ export const handlers = {
     if (!guild) return [Payload.read(data)];
 
     for (const member of members) guild.members['~cache'].add(member);
-    for (const presence of presences) {
-      if (presence.status === PresenceUpdateStatus.Offline)
-        guild.presences['~cache'].remove(presence.user.id);
-      else guild.presences['~cache'].add({ ...presence, guild_id });
-    }
+    for (const presence of presences) guild.presences['~update']({ ...presence, guild_id });
 
     return [Payload.read(data)];
   },
 
-  // Fires once for each guild shared with the user. Offline members leave the cache, so it holds
-  // only those who are online
+  // Fires once for each guild shared with the user
   [Events.PresenceUpdate](client, data): [presence: Presence, old?: Presence] {
     // The user has only an ID unless their profile changed
     client.users.cache.get(data.user.id)?.['~patch'](data.user);
 
     const guild = client.guilds.cache.get(data.guild_id);
-    if (!guild) return [new Presence(client, data)];
-
-    if (data.status !== PresenceUpdateStatus.Offline) return guild.presences['~cache'].update(data);
-
-    const left = guild.presences['~cache'].remove(data.user.id);
-    const old = left?.['~copy']();
-
-    return [left?.['~patch'](data) ?? new Presence(client, data), old];
+    return guild ? guild.presences['~update'](data) : [new Presence(client, data)];
   },
 
   [Events.MessageCreate](client, data): [message: Message] {

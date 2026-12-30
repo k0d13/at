@@ -126,6 +126,7 @@ export * from './utils/bit-fields/message-flags-bit-field.js';
 export * from './utils/bit-fields/permissions-bit-field.js';
 export * from './utils/bit-fields/product-flags-bit-field.js';
 export * from './utils/bit-fields/role-flags-bit-field.js';
+export * from './utils/bit-fields/thread-member-flags-bit-field.js';
 export * from './utils/bit-fields/user-flags-bit-field.js';
 export * from './utils/event-emitter.js';
 export * from './utils/payload.js';

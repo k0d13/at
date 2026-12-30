@@ -230,6 +230,7 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 | `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                                   |
 | `member.presence?.clientStatus`                       | `member.presence?.devices`                                                    |
 | `(oldPresence, newPresence) =>`                       | `(presence, old) =>`                                                          |
+| `(addedMembers, removedMembers, thread) =>`           | `(thread, added, removed) =>`, as arrays                                      |
 | Collectors                                            | A listener that matches the `customId`, or @everyone                          |
 
 ## Related guides

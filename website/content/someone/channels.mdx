@@ -59,6 +59,15 @@ const old = await channel.threads.fetchArchived({ limit: 10 });
 
 `threads.fetchArchived({ private: true })` requires **Manage Threads**. `threads.fetchJoinedArchived` only returns private threads the bot has joined and doesn't require that permission. `guild.channels.fetchActiveThreads()` covers the whole server.
 
+With the [gateway](/someone/gateway), `ThreadMembersUpdate` reports who joined and left a thread. Discord identifies people who left only by ID, so they are partial. Without the `GuildMembers` intent, the event covers only the bot.
+
+```ts
+client.on(Gateway.Events.ThreadMembersUpdate, (thread, added, removed) => {
+  for (const { user } of added) console.log(`${user.displayName} joined ${thread.name}`);
+  for (const { id } of removed) console.log(`${id} left ${thread.name}`);
+});
+```
+
 ## Channel permissions
 
 `permissionOverwrites.create` replaces the channel override for a role or member. Permissions omitted from both `allow` and `deny` inherit from the remaining permission rules. `permissionOverwrites.delete` removes the override. To change only one of the lists, edit the existing override from `permissionOverwrites.cache`.

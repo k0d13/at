@@ -1,3 +1,4 @@
+import { PresenceUpdateStatus } from 'discord-api-types/v10';
 import type { PartialGuild } from '#/structures/guild.js';
 import { Presence } from '#/structures/presence.js';
 import { Cache } from '#/utils/cache.js';
@@ -22,5 +23,15 @@ export class PresenceManager extends BaseManager {
    */
   get cache() {
     return this['~cache'].entries;
+  }
+
+  // Offline members leave the cache, so it holds only those who are online
+  '~update'(data: Presence.Data): [now: Presence, old?: Presence] {
+    if (data.status !== PresenceUpdateStatus.Offline) return this['~cache'].update(data);
+
+    const left = this['~cache'].remove(data.user.id);
+    const old = left?.['~copy']();
+
+    return [left?.['~patch'](data) ?? new Presence(this.client, data), old];
   }
 }
