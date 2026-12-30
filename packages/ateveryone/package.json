@@ -77,7 +77,7 @@
   },
   "peerDependencies": {
     "@discordjs/builders": "^1.16.0",
-    "atsomeone": "*"
+    "atsomeone": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@discordjs/builders": {

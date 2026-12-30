@@ -56,8 +56,8 @@
     "saykit": "^0.14.1"
   },
   "peerDependencies": {
-    "ateveryone": "*",
-    "atsomeone": "*",
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
     "saykit": ">=0.14.1"
   }
 }

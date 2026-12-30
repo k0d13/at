@@ -55,7 +55,7 @@
     "atsomeone": "workspace:^"
   },
   "peerDependencies": {
-    "ateveryone": "*",
-    "atsomeone": "*"
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^"
   }
 }

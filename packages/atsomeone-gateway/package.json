@@ -65,7 +65,7 @@
   },
   "peerDependencies": {
     "@discordjs/voice": "^0.19.2",
-    "atsomeone": "*"
+    "atsomeone": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@discordjs/voice": {
