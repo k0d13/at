@@ -73,6 +73,30 @@ client.user.setPresence({
 
 `client.user.setPresence({})` resets the bot to online with no activity. Frequent updates can exceed Discord's rate limits and cause a disconnect.
 
+## Member presence
+
+`PresenceUpdate` reports when a member's status or activities change. It needs the `GuildPresences` intent, which must also be enabled in the developer portal. Set a `presences` limit to [cache](/someone/caching) them, which also gives listeners the previous value.
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildPresences })],
+  cache: { guilds: Infinity, presences: Infinity },
+});
+
+client.on(Gateway.Events.PresenceUpdate, (presence, old) => {
+  const stream = presence.activities.find(({ type }) => type === ActivityType.Streaming);
+  const wasLive = old?.activities.some(({ type }) => type === ActivityType.Streaming);
+  if (stream && !wasLive) console.log(`${presence.user} is live at ${stream.url}`);
+});
+```
+
+- `guild.presences.cache` holds only members who are online, idle or on do not disturb. `member.presence` reads from it.
+- `old` is `undefined` when someone comes online.
+- The event fires once for every server the bot shares with the user.
+- In large servers, Discord may only send the presences of some members at first.
+- With a [store](#restarting), cached presences are saved too. They change often, so expect more writes.
+
 ## Errors
 
 The gateway emits `Gateway.Events.Error` when a listener throws. Register an error listener such as `client.on(Gateway.Events.Error, console.error)` to prevent unhandled errors from stopping the process.
@@ -95,7 +119,7 @@ Discord keeps a session available for only a few minutes. After a crash, the las
 
 The store also preserves the [guild cache](/someone/caching), except for messages. Losing the store or changing `cache` or `intents` starts a fresh session. Events from the gap are then unavailable.
 
-Each guild occupies one stored value. Limit `members` if your backend restricts value size.
+Each guild occupies one stored value. Limit `members` and `presences` if your backend restricts value size.
 
 ## Sharding
 

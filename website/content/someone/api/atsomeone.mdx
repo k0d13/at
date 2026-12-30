@@ -56,7 +56,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 ### `Client.CacheLimits`
 
-Limits for `guilds`, `channels`, `messages` and `users` apply across the client. Limits for `roles`, `members` and `voiceStates` apply per server and require [guild caching](/someone/caching).
+Limits for `guilds`, `channels`, `messages` and `users` apply across the client. Limits for `roles`, `members`, `voiceStates` and `presences` apply per server and require [guild caching](/someone/caching).
 
 ## `Plugin`
 
@@ -99,7 +99,7 @@ A manager groups the methods for one kind of resource. `fetch(id)` returns one a
 | `application.entitlements`                                 | `fetch`, `createTest`, `deleteTest`, `consume`                                                              |
 | `product.subscriptions`                                    | `fetch`                                                                                                     |
 
-`cache` is available where resources are cached or arrive with their parent: servers, channels, users, members, roles, voice states, messages, threads, emojis, stickers, permission overwrites and reactions. The last four are read from their parent, so each read creates new objects. Compare them by `id`. See [caching](/someone/caching).
+`cache` is available where resources are cached or arrive with their parent: servers, channels, users, members, roles, voice states, presences, messages, threads, emojis, stickers, permission overwrites and reactions. The last four are read from their parent, so each read creates new objects. Compare them by `id`. See [caching](/someone/caching).
 
 ## Structures
 
@@ -125,7 +125,7 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | `Authorization`       | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                               |
 | `ApplicationCommand`  | `edit`, `delete`                                                                                                                                                                                                             |
 
-Other classes cover teams, interaction metadata, roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
+Other classes cover presences, activities, teams, interaction metadata, roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
 
 ## Interactions
 

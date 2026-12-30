@@ -27,6 +27,7 @@ import {
   PartialSoundboardSound,
   PartialUser,
   Payload,
+  Presence,
   type Role,
   ScheduledEvent,
   SoundboardSound,
@@ -42,6 +43,7 @@ import {
   ChannelType,
   GatewayDispatchEvents,
   type GatewayDispatchPayload,
+  PresenceUpdateStatus,
 } from 'discord-api-types/v10';
 
 export const Events = {
@@ -88,7 +90,7 @@ export const handlers = {
       members,
       channels,
       threads,
-      presences: _presences,
+      presences,
       voice_states: voiceStates,
       stage_instances: _stageInstances,
       guild_scheduled_events: _scheduledEvents,
@@ -101,6 +103,12 @@ export const handlers = {
     guild.members['~cache'].replace(members);
     guild.voiceStates['~cache'].replace(
       voiceStates.map((state) => ({ ...state, guild_id: data.id })),
+    );
+
+    guild.presences['~cache'].replace(
+      presences
+        .filter(({ status }) => status !== PresenceUpdateStatus.Offline)
+        .map((presence) => ({ ...presence, guild_id: data.id })),
     );
 
     // Channels share a client-wide cache. Replace only this guild's entries
@@ -326,6 +334,7 @@ export const handlers = {
   [Events.GuildMemberRemove](client, data): [member: GuildMember | PartialGuildMember] {
     const guild = client.guilds.cache.get(data.guild_id);
     const cached = guild?.members['~cache'].remove(data.user.id);
+    guild?.presences['~cache'].remove(data.user.id);
     if (cached) return [cached];
 
     const partial = guild ?? new PartialGuild(client, { id: data.guild_id });
@@ -336,9 +345,35 @@ export const handlers = {
     client,
     data,
   ): [data: Payload.Read<RawEvents[GatewayDispatchEvents.GuildMembersChunk]>] {
-    const guild = client.guilds.cache.get(data.guild_id);
-    if (guild) for (const member of data.members) guild.members['~cache'].add(member);
+    const { guild_id, members, presences = [] } = data;
+    const guild = client.guilds.cache.get(guild_id);
+    if (!guild) return [Payload.read(data)];
+
+    for (const member of members) guild.members['~cache'].add(member);
+    for (const presence of presences) {
+      if (presence.status === PresenceUpdateStatus.Offline)
+        guild.presences['~cache'].remove(presence.user.id);
+      else guild.presences['~cache'].add({ ...presence, guild_id });
+    }
+
     return [Payload.read(data)];
+  },
+
+  // Fires once for each guild shared with the user. Offline members leave the cache, so it holds
+  // only those who are online
+  [Events.PresenceUpdate](client, data): [presence: Presence, old?: Presence] {
+    // The user has only an ID unless their profile changed
+    client.users.cache.get(data.user.id)?.['~patch'](data.user);
+
+    const guild = client.guilds.cache.get(data.guild_id);
+    if (!guild) return [new Presence(client, data)];
+
+    if (data.status !== PresenceUpdateStatus.Offline) return guild.presences['~cache'].update(data);
+
+    const left = guild.presences['~cache'].remove(data.user.id);
+    const old = left?.['~copy']();
+
+    return [left?.['~patch'](data) ?? new Presence(client, data), old];
   },
 
   [Events.MessageCreate](client, data): [message: Message] {

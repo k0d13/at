@@ -201,9 +201,10 @@ const client = new Client({
 });
 ```
 
-- `roles`, `members` and `voiceStates` are per-guild caches. Each requires `guilds` caching.
+- `roles`, `members`, `voiceStates` and `presences` are per-guild caches. Each requires `guilds` caching.
 - Without `GuildMembers`, cached roles on members can be stale. Force a fresh fetch before checking permissions or disable member caching.
 - Update listeners receive the current object first and the previous value last, as in `(member, old) => ...`. An uncached previous value is `undefined`. Deleted message content requires a cached message.
+- `presences` needs the privileged `GuildPresences` intent. Offline members are not cached, so a missing `member.presence` means offline or not received.
 - An edit returns a new object. The original reference stays unchanged, and the cache updates when the gateway event arrives. Use the returned object or fetch fresh data for immediate follow-up checks.
 
 ## discord.js equivalents
@@ -227,6 +228,8 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 | `message.messageSnapshots.first()`                    | `message.reference`, when `message.forwarded`                                 |
 | `channel.bulkDelete(n)`                               | `channel.messages.fetch`, then `channel.deleteMessages`                       |
 | `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                                   |
+| `member.presence?.clientStatus`                       | `member.presence?.devices`                                                    |
+| `(oldPresence, newPresence) =>`                       | `(presence, old) =>`                                                          |
 | Collectors                                            | A listener that matches the `customId`, or @everyone                          |
 
 ## Related guides

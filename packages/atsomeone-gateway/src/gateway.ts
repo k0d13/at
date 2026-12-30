@@ -369,7 +369,10 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   // Ignore message activity here. Caching authors would mark guilds dirty on nearly every message
   #markChanged(payload: GatewayDispatchPayload) {
     if (!this.#options.store) return;
-    if (!/^(GUILD|CHANNEL|THREAD|VOICE)_/.test(payload.t)) return;
+    // Presences change constantly, so they count only when the snapshot includes them
+    const hasPresences = (this.#client?.['~limits'].presences ?? 0) > 0;
+    const isPresence = payload.t === Events.PresenceUpdate && hasPresences;
+    if (!isPresence && !/^(GUILD|CHANNEL|THREAD|VOICE)_/.test(payload.t)) return;
 
     const data = payload.d as { id?: Snowflake; guild_id?: Snowflake };
     const id = data.guild_id ?? data.id;

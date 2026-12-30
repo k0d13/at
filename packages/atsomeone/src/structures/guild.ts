@@ -18,6 +18,7 @@ import { EmojiManager } from '#/managers/emoji-manager.js';
 import { GuildChannelManager } from '#/managers/guild-channel-manager.js';
 import { GuildMemberManager } from '#/managers/guild-member-manager.js';
 import { InviteManager } from '#/managers/invite-manager.js';
+import { PresenceManager } from '#/managers/presence-manager.js';
 import { RoleManager } from '#/managers/role-manager.js';
 import { ScheduledEventManager } from '#/managers/scheduled-event-manager.js';
 import { SoundboardSoundManager } from '#/managers/soundboard-sound-manager.js';
@@ -63,6 +64,9 @@ export class PartialGuild<
   }
   get members(): GuildMemberManager {
     return this['~keep']('members', new GuildMemberManager(this));
+  }
+  get presences(): PresenceManager {
+    return this['~keep']('presences', new PresenceManager(this));
   }
   get roles(): RoleManager {
     return this['~keep']('roles', new RoleManager(this));
@@ -423,6 +427,7 @@ export class Guild extends PartialGuild<Guild.Data> {
   override '~copy'() {
     const copy = super['~copy']();
     copy['~keep']('members', this.members);
+    copy['~keep']('presences', this.presences);
     copy['~keep']('roles', this.roles);
     copy['~keep']('voiceStates', this.voiceStates);
     return copy;

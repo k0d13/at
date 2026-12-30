@@ -9,6 +9,7 @@ import type { Client } from '#/client/client.js';
 import { Base } from '#/structures/base.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import { Guild, PartialGuild } from '#/structures/guild.js';
+import type { Presence } from '#/structures/presence.js';
 import type { VoiceState } from '#/structures/voice-state.js';
 import { Cache } from '#/utils/cache.js';
 import { BaseManager } from './base-manager.js';
@@ -24,6 +25,7 @@ export namespace GuildManager {
     roles: APIRole[];
     members: APIGuildMember[];
     voiceStates: VoiceState.Data[];
+    presences: Presence.Data[];
     channels: Channel.Data[];
   }
 }
@@ -70,17 +72,19 @@ export class GuildManager extends BaseManager {
       roles: guild?.roles.cache.map((role) => ({ ...role['~data'] })) ?? [],
       members: guild?.members.cache.map((member) => ({ ...member['~data'] })) ?? [],
       voiceStates: guild?.voiceStates.cache.map((state) => ({ ...state['~data'] })) ?? [],
+      presences: guild?.presences.cache.map((presence) => ({ ...presence['~data'] })) ?? [],
       channels: channels['~cache']
         .in(id)
         .map((channel) => ({ ...channel['~data'] }) as Channel.Data),
     };
   }
 
-  '~load'({ guild: data, roles, members, voiceStates, channels }: GuildManager.Saved) {
+  '~load'({ guild: data, roles, members, voiceStates, presences, channels }: GuildManager.Saved) {
     const guild = data && this['~cache'].add(data);
     guild?.roles['~cache'].replace(roles);
     guild?.members['~cache'].replace(members);
     guild?.voiceStates['~cache'].replace(voiceStates);
+    guild?.presences['~cache'].replace(presences);
     for (const channel of channels) this.client.channels['~cache'].add(channel);
   }
 

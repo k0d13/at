@@ -25,8 +25,8 @@ export namespace Client {
   export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<Plugins>;
 
   /**
-   * Opt-in cache limits by resource type. Roles, members and voice states are cached per guild and
-   * require `guilds` caching.
+   * Opt-in cache limits by resource type. Roles, members, voice states and presences are cached per
+   * guild and require `guilds` caching.
    */
   export interface CacheLimits {
     /** Maximum number of cached guilds. */
@@ -41,6 +41,8 @@ export namespace Client {
     members?: number;
     /** Maximum number of cached voice states per guild. */
     voiceStates?: number;
+    /** Maximum number of cached presences per guild. Requires the `GuildPresences` intent. */
+    presences?: number;
     /** Maximum number of cached users. */
     users?: number;
   }
@@ -127,11 +129,11 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     for (const plugin of this.plugins) plugin.setup(this);
   }
 
-  // Roles, members and voice states live on their guild and share its lifetime
+  // Roles, members, voice states and presences live on their guild and share its lifetime
   static #check(limits: Client.CacheLimits) {
-    const { guilds = 0, roles = 0, members = 0, voiceStates = 0 } = limits;
-    if (guilds <= 0 && Math.max(roles, members, voiceStates) > 0)
-      throw new Error('Caching roles, members or voice states requires guild caching');
+    const { guilds = 0, roles = 0, members = 0, voiceStates = 0, presences = 0 } = limits;
+    if (guilds <= 0 && Math.max(roles, members, voiceStates, presences) > 0)
+      throw new Error('Caching roles, members, voice states or presences requires guild caching');
 
     return limits;
   }

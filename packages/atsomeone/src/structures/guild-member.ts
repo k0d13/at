@@ -15,6 +15,7 @@ import type { Ban } from './ban.js';
 import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { Guild, PartialGuild } from './guild.js';
+import type { Presence } from './presence.js';
 import type { PartialRole } from './role.js';
 import { PartialUser, User } from './user.js';
 
@@ -94,6 +95,11 @@ export class PartialGuildMember<
   /** Collectibles the member displays in this guild, such as a nameplate. */
   get collectibles(): Payload.Read<Data['collectibles']> {
     return Payload.read<Data['collectibles']>(this['~data'].collectibles);
+  }
+
+  /** Cached presence, or `undefined` if the member is offline or presences are not cached. */
+  get presence(): Presence | undefined {
+    return this.guild.presences.cache.get(this.id);
   }
 
   /** Whether the guild has muted the member in voice channels. */
