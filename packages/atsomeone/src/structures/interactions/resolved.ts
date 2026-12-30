@@ -1,6 +1,6 @@
 import type { APIInteractionDataResolved, Snowflake } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
-import { Payload } from '#/utils/payload.js';
+import { Attachment } from '../attachment.js';
 import { type GuildMember, PartialGuildMember } from '../guild-member.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import { PartialRole, type Role } from '../role.js';
@@ -71,6 +71,7 @@ export class Resolved {
 
   /** Returns the resolved attachment or `undefined` if absent. */
   attachment(id: Snowflake) {
-    return Payload.read(this['~data'].attachments?.[id]);
+    const data = this['~data'].attachments?.[id];
+    return data && new Attachment(this.client, data);
   }
 }

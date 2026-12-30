@@ -1,10 +1,9 @@
 import {
   type APIApplicationCommandInteractionDataBasicOption,
   type APIApplicationCommandInteractionDataOption,
-  type APIAttachment,
   ApplicationCommandOptionType,
 } from 'discord-api-types/v10';
-import type { Payload } from '#/utils/payload.js';
+import type { Attachment } from '../attachment.js';
 import type { Channel } from '../channels/channel.js';
 import type { PartialRole } from '../role.js';
 import type { User } from '../user.js';
@@ -21,7 +20,7 @@ export namespace CommandOptions {
     [ApplicationCommandOptionType.Role]: PartialRole;
     [ApplicationCommandOptionType.Channel]: Channel;
     [ApplicationCommandOptionType.Mentionable]: User | PartialRole;
-    [ApplicationCommandOptionType.Attachment]: Payload.Read<APIAttachment>;
+    [ApplicationCommandOptionType.Attachment]: Attachment;
   }
 }
 

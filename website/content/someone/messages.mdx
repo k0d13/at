@@ -86,6 +86,22 @@ On a message sent in response to an interaction, `interactionMetadata` says who 
 const caller = message.interactionMetadata?.user;
 ```
 
+## Attachments
+
+`message.attachments` lists the files in a message. File options and uploads in modals give the same `Attachment` objects.
+
+```ts
+const images = message.attachments.filter((file) => file.contentType?.startsWith('image/'));
+for (const { filename, url, size } of images) console.log(filename, url, size);
+```
+
+Attachment URLs expire, so download any file you want to keep. An edit that includes `attachments` removes the files it leaves out.
+
+```ts
+const [first] = message.attachments;
+await message.edit({ attachments: first ? [first] : [] });
+```
+
 ## Message content
 
 Without the `MessageContent` intent, Discord generally leaves `content`, `embeds`, `attachments` and `components` empty. Exceptions include direct messages to the bot, its own messages and messages that mention it.

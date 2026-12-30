@@ -14,6 +14,7 @@ import { ReactionManager } from '#/managers/reaction-manager.js';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { MessageFlagsBitField } from '#/utils/bit-fields/message-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
+import { Attachment } from './attachment.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import type { Channel } from './channels/channel.js';
 import type { TextChannel } from './channels/text-channel.js';
@@ -81,9 +82,12 @@ export class PartialMessage<
   get components(): Component.Of<APIMessageTopLevelComponent>[] | undefined {
     return this['~data'].components?.map((data) => Component.create(this.client, data));
   }
-  get attachments(): Payload.Read<Data['attachments']> {
-    return Payload.read<Data['attachments']>(this['~data'].attachments);
+
+  get attachments(): Attachment[] | Extract<Data['attachments'], undefined> {
+    const attachments = this['~data'].attachments?.map((data) => new Attachment(this.client, data));
+    return attachments as Attachment[] | Extract<Data['attachments'], undefined>;
   }
+
   get stickers() {
     return this['~data'].sticker_items?.map((data) => new PartialSticker(this.client, data));
   }

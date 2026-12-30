@@ -96,7 +96,7 @@ export default {
 | `ChannelOption`     | `Channel`               |
 | `RoleOption`        | `PartialRole`           |
 | `MentionableOption` | `User` or `PartialRole` |
-| `AttachmentOption`  | Attachment with a `url` |
+| `AttachmentOption`  | `Attachment`            |
 
 The property key supplies the option name unless `name` overrides it. Options can be `undefined` unless marked `required: true`. Limits use camelCase, including `minValue`, `maxLength` and `channelTypes`.
 
