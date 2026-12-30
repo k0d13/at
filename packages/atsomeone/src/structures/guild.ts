@@ -24,6 +24,7 @@ import { ScheduledEventManager } from '#/managers/scheduled-event-manager.js';
 import { SoundboardSoundManager } from '#/managers/soundboard-sound-manager.js';
 import { StickerManager } from '#/managers/sticker-manager.js';
 import { VoiceStateManager } from '#/managers/voice-state-manager.js';
+import { SystemChannelFlagsBitField } from '#/utils/bit-fields/system-channel-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { AuditLogEntry } from './audit-log-entry.js';
 import { BaseSnowflake } from './base-snowflake.js';
@@ -442,6 +443,11 @@ export class Guild extends PartialGuild<Guild.Data> {
     return this.#textChannel(this['~data'].system_channel_id);
   }
 
+  /** Automatic messages turned off in the system channel. */
+  get systemChannelFlags() {
+    return new SystemChannelFlagsBitField(this['~data'].system_channel_flags);
+  }
+
   /** Rules channel of a Community guild, if set. */
   get rulesChannel() {
     return this.#textChannel(this['~data'].rules_channel_id);
@@ -468,6 +474,16 @@ export class Guild extends PartialGuild<Guild.Data> {
     return this['~data'].afk_timeout;
   }
 
+  get widgetEnabled() {
+    return this['~data'].widget_enabled ?? false;
+  }
+
+  /** Channel that the widget invites people to, if set. */
+  get widgetChannel() {
+    const id = this['~data'].widget_channel_id;
+    return id ? this.client.channels['~get']({ id, guild_id: this.id }) : undefined;
+  }
+
   /** Whether moderators need two-factor authentication. */
   get mfaLevel() {
     return this['~data'].mfa_level;
@@ -479,6 +495,30 @@ export class Guild extends PartialGuild<Guild.Data> {
   /** Whose media Discord scans for explicit content. */
   get explicitContentFilter() {
     return this['~data'].explicit_content_filter;
+  }
+
+  /** Whether the channel list shows progress towards the next boost tier. */
+  get boostProgressBarEnabled() {
+    return this['~data'].premium_progress_bar_enabled;
+  }
+
+  get maxMembers() {
+    return this['~data'].max_members;
+  }
+
+  /** Maximum number of online members. Discord sends it only for the largest guilds. */
+  get maxPresences() {
+    return this['~data'].max_presences ?? undefined;
+  }
+
+  /** Maximum number of people in a voice channel while someone shares video. */
+  get maxVideoChannelUsers() {
+    return this['~data'].max_video_channel_users;
+  }
+
+  /** Maximum number of people in a stage channel while someone shares video. */
+  get maxStageVideoChannelUsers() {
+    return this['~data'].max_stage_video_channel_users;
   }
 
   /** Time when invites resume, or `undefined` if invites are active. */

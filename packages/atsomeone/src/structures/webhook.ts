@@ -63,6 +63,19 @@ export class PartialWebhook<
     return this.client.guilds['~get']({ id });
   }
 
+  /** Guild whose announcements the webhook follows. */
+  get sourceGuild() {
+    const { source_guild } = this['~data'];
+    return source_guild && this.client.guilds['~get'](source_guild);
+  }
+
+  /** Announcement channel that the webhook follows. */
+  get sourceChannel() {
+    const { source_channel, source_guild } = this['~data'];
+    if (!source_channel) return undefined;
+    return this.client.channels['~get']({ ...source_channel, guild_id: source_guild?.id });
+  }
+
   override complete(): this is Webhook {
     return this instanceof Webhook;
   }

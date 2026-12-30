@@ -1,6 +1,7 @@
 import type { APIReaction } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import type { ReactionManager } from '#/managers/reaction-manager.js';
+import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 import type { PartialMessage } from './message.js';
@@ -33,6 +34,21 @@ export class Reaction extends Base<APIReaction> {
   /** Whether the bot reacted with this emoji. */
   get me() {
     return this['~data'].me;
+  }
+
+  /** Number of normal reactions and super reactions, which Discord calls burst reactions. */
+  get countDetails() {
+    return Payload.read(this['~data'].count_details);
+  }
+
+  /** Whether the bot super reacted with this emoji. */
+  get meBurst() {
+    return this['~data'].me_burst;
+  }
+
+  /** Hex colours of the super reaction. */
+  get burstColors() {
+    return this['~data'].burst_colors;
   }
 
   /**

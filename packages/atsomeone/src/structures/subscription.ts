@@ -17,12 +17,22 @@ export class Subscription extends BaseSnowflake<APISubscription> {
   get productIds() {
     return this['~data'].sku_ids;
   }
+
+  /** Products the subscription will renew with, if known. */
+  get renewalProductIds() {
+    return this['~data'].renewal_sku_ids ?? undefined;
+  }
   get entitlementIds() {
     return this['~data'].entitlement_ids;
   }
 
   get user() {
     return this.client.users['~get']({ id: this['~data'].user_id });
+  }
+
+  /** Country code of the payment method. Only available through OAuth2. */
+  get country() {
+    return this['~data'].country;
   }
 
   /** Start of the current paid billing period. */

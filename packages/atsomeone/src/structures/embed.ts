@@ -1,5 +1,6 @@
 import { type APIEmbed, EmbedType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { EmbedFlagsBitField } from '#/utils/bit-fields/embed-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { ContainerComponent } from './components/container-component.js';
 
@@ -21,6 +22,9 @@ export class Embed {
   /** Embed type. Bot-created embeds use `rich`. Link previews depend on the linked content. */
   get type() {
     return this['~data'].type ?? EmbedType.Rich;
+  }
+  get flags() {
+    return new EmbedFlagsBitField(this['~data'].flags);
   }
   get title() {
     return this['~data'].title;

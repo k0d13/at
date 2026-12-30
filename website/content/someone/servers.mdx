@@ -19,6 +19,13 @@ A full `Guild` has the channels chosen in its settings: `systemChannel`, `rulesC
 await guild.systemChannel?.send('Hi, I am new here');
 ```
 
+`guild.systemChannelFlags` says which automatic messages are turned off there.
+
+```ts
+if (!guild.systemChannelFlags.has(GuildSystemChannelFlags.SuppressJoinNotifications))
+  console.log('Discord already welcomes new members');
+```
+
 ## Welcome screen and onboarding
 
 The welcome screen introduces the server to new members. Onboarding prompts let them choose channels and roles.

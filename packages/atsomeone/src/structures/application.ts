@@ -54,6 +54,16 @@ export class Application extends BaseSnowflake<APIApplication> {
     return hash ? this.client.rest.cdn.appIcon(this.id, hash, options) : undefined;
   }
 
+  get coverImage() {
+    return this['~data'].cover_image;
+  }
+
+  /** Returns the cover image URL, if available. */
+  coverImageUrl(options?: BaseImageURLOptions) {
+    const hash = this['~data'].cover_image;
+    return hash ? this.client.rest.cdn.appIcon(this.id, hash, options) : undefined;
+  }
+
   get description() {
     return this['~data'].description;
   }
@@ -64,7 +74,9 @@ export class Application extends BaseSnowflake<APIApplication> {
 
   /** Application flags, including the privileged intents it can use. */
   get flags() {
-    return new ApplicationFlagsBitField(this['~data'].flags);
+    // The older number never includes flags past its 31st bit
+    const { flags, flags_new } = this['~data'];
+    return new ApplicationFlagsBitField(flags_new ? BigInt(flags_new) : flags);
   }
 
   /** Owner of the application. For a team's application, use `team` instead. */
@@ -117,6 +129,36 @@ export class Application extends BaseSnowflake<APIApplication> {
   /** Interactions go to this HTTP endpoint instead of the gateway while the URL is set. */
   get interactionsEndpointUrl() {
     return this['~data'].interactions_endpoint_url ?? undefined;
+  }
+
+  /** Hex-encoded public key that verifies interactions and webhook events sent over HTTP. */
+  get verifyKey() {
+    return this['~data'].verify_key;
+  }
+
+  /** URLs that OAuth2 can send users back to. */
+  get redirectUris() {
+    return this['~data'].redirect_uris ?? [];
+  }
+
+  /** Page where users connect their account for linked roles, if set. */
+  get roleConnectionsVerificationUrl() {
+    return this['~data'].role_connections_verification_url ?? undefined;
+  }
+
+  /** HTTP endpoint that receives webhook events, if set. */
+  get eventWebhooksUrl() {
+    return this['~data'].event_webhooks_url ?? undefined;
+  }
+
+  /** Whether webhook events are on. Discord turns them off if the endpoint keeps failing. */
+  get eventWebhooksStatus() {
+    return this['~data'].event_webhooks_status;
+  }
+
+  /** Webhook events that the application subscribes to. */
+  get eventWebhooksTypes() {
+    return this['~data'].event_webhooks_types ?? [];
   }
 
   /** Approximate number of guilds that have installed the application. */

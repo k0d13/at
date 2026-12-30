@@ -72,6 +72,13 @@ Save the new credentials after `refresh()`. If a user revokes access, refresh fa
 | `fetchRoleConnection()`, `deleteRoleConnection()` | Reads or removes the user's role connection                  |
 | `revoke()`                                        | Revokes the tokens                                           |
 
+The fetched user includes fields that bots can't normally see, such as `locale`. The `email` scope adds `email` and `verified`.
+
+```ts
+const user = await authorization.fetchUser();
+if (user.verified) console.log(user.email, user.locale);
+```
+
 `authorization.api` makes Discord API requests with the user's granted scopes. For example, listing servers requires the `guilds` scope.
 
 ```ts

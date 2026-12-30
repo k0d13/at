@@ -60,6 +60,12 @@ export class PartialMessage<
       : client.users['~cache'].add(data.author);
   }
 
+  /** User who triggered the message if not the author, such as whoever added the bot. */
+  get actor() {
+    const { actor } = this['~data'];
+    return actor && this.client.users['~get'](actor);
+  }
+
   get type(): Data['type'] {
     return this['~data'].type;
   }
@@ -100,6 +106,16 @@ export class PartialMessage<
   }
   get mentionsEveryone(): Data['mention_everyone'] {
     return this['~data'].mention_everyone;
+  }
+
+  /** Public channels mentioned in a message published from a followed channel. */
+  get mentionedChannels() {
+    return (this['~data'].mention_channels ?? []).map((data) => this.client.channels['~get'](data));
+  }
+
+  /** Data for users, members, roles and channels that the message's select menus refer to. */
+  get resolved(): Payload.Read<Data['resolved']> {
+    return Payload.read<Data['resolved']>(this['~data'].resolved);
   }
 
   /** Whether the message is a forward. Its content is on `reference`, not on the message itself. */
@@ -143,6 +159,26 @@ export class PartialMessage<
     return { participantIds, endedAt: ended ? new Date(ended) : undefined };
   }
 
+  /** Purchase or renewal that this message announces for a role subscription. */
+  get roleSubscriptionData(): Payload.Read<Data['role_subscription_data']> {
+    return Payload.read<Data['role_subscription_data']>(this['~data'].role_subscription_data);
+  }
+
+  /** Rich Presence activity that the message invites people to. */
+  get activity(): Payload.Read<Data['activity']> {
+    return Payload.read<Data['activity']>(this['~data'].activity);
+  }
+
+  /** Client theme shared in the message. */
+  get sharedClientTheme(): Payload.Read<Data['shared_client_theme']> {
+    return Payload.read<Data['shared_client_theme']>(this['~data'].shared_client_theme);
+  }
+
+  /** Application whose interaction the message responds to. */
+  get applicationId(): Data['application_id'] {
+    return this['~data'].application_id;
+  }
+
   /**
    * Webhook that sent the message. For interaction replies, the webhook ID is the application ID.
    */
@@ -154,6 +190,22 @@ export class PartialMessage<
   get pinned(): Data['pinned'] {
     return this['~data'].pinned;
   }
+
+  /** Whether Discord read the message aloud. */
+  get tts(): Data['tts'] {
+    return this['~data'].tts;
+  }
+
+  /** Value supplied when sending the message. Only available when the message first arrives. */
+  get nonce(): Data['nonce'] {
+    return this['~data'].nonce;
+  }
+
+  /** Approximate position in a thread. There can be gaps and duplicates. */
+  get position(): Data['position'] {
+    return this['~data'].position;
+  }
+
   get channelId() {
     return this['~data'].channel_id;
   }

@@ -7,6 +7,7 @@ import {
   Routes,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { InviteFlagsBitField } from '#/utils/bit-fields/invite-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
 import { PartialRole } from './role.js';
@@ -180,6 +181,11 @@ export namespace Invite {
 export class Invite extends PartialInvite<Invite.Data> {
   get type() {
     return this['~data'].type;
+  }
+
+  /** Invite flags, such as whether it admits guests to a voice channel only. */
+  get flags() {
+    return new InviteFlagsBitField(this['~data'].flags);
   }
 
   /** Approximate member count, available on fetched invites. */

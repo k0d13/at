@@ -108,6 +108,40 @@ export class PartialUser<
   get bot(): boolean | undefined {
     return this['~data'].bot;
   }
+
+  /** Whether this is an official Discord account that sends urgent messages. */
+  get system(): boolean | undefined {
+    return this['~data'].system;
+  }
+
+  /** Email address. Only available through OAuth2 with the `email` scope. */
+  get email(): Data['email'] {
+    return this['~data'].email;
+  }
+
+  /** Whether the user has verified their email address. Requires the `email` scope. */
+  get verified(): Data['verified'] {
+    return this['~data'].verified;
+  }
+
+  /** Language the user chose for Discord. Only available through OAuth2. */
+  get locale(): Data['locale'] {
+    return this['~data'].locale;
+  }
+
+  /** Whether the user has two-factor authentication. Only available through OAuth2. */
+  get mfaEnabled(): Data['mfa_enabled'] {
+    return this['~data'].mfa_enabled;
+  }
+
+  /**
+   * Nitro subscription. Only available through OAuth2, and always `None` unless Discord has approved
+   * the application for the `identify.premium` scope.
+   */
+  get premiumType(): Data['premium_type'] {
+    return this['~data'].premium_type;
+  }
+
   override complete(): this is User {
     return this instanceof User;
   }
@@ -142,12 +176,18 @@ export class User extends PartialUser<APIUser> {
     return super.displayAvatarUrl(options)!;
   }
 
-  // Discord omits the bot flag for human users
+  // Discord omits these for ordinary users
   override get bot() {
     return super.bot ?? false;
   }
+  override get system() {
+    return super.system ?? false;
+  }
+
   get flags() {
-    return new UserFlagsBitField(this['~data'].flags);
+    // Discord often sends only the public ones, such as on message authors
+    const { flags, public_flags } = this['~data'];
+    return new UserFlagsBitField(flags ?? public_flags);
   }
 
   override async fetch() {

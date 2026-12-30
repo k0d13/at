@@ -75,12 +75,35 @@ export class Integration extends PartialIntegration<Integration.Data> {
     return this['~data'].scopes ?? [];
   }
 
+  /** Whether Discord has disconnected the integration. */
+  get revoked() {
+    return this['~data'].revoked;
+  }
+
   /** Role assigned to subscribers. */
   get roleId() {
     return this['~data'].role_id;
   }
   get subscriberCount() {
     return this['~data'].subscriber_count;
+  }
+
+  /** What happens to members when their subscription expires. */
+  get expireBehavior() {
+    return this['~data'].expire_behavior;
+  }
+
+  /** Days between a subscription expiring and `expireBehavior` taking effect. */
+  get expireGracePeriod() {
+    return this['~data'].expire_grace_period;
+  }
+
+  /** Whether the integration syncs emoticons. Only for Twitch. */
+  get emoticonsEnabled() {
+    return this['~data'].enable_emoticons;
+  }
+  get syncing() {
+    return this['~data'].syncing;
   }
 
   get syncedAt() {
