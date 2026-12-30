@@ -8,6 +8,6 @@ export class GroupDMChannel extends TextChannel<ChannelType.GroupDM> {
   }
 
   get recipients() {
-    return (this['~data'].recipients ?? []).map((user) => this.client.users['~add'](user));
+    return (this['~data'].recipients ?? []).map((user) => this.client.users['~get'](user));
   }
 }

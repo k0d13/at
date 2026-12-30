@@ -6,6 +6,6 @@ export class DMChannel extends TextChannel<ChannelType.DM> {
   /** Who it is with. Undefined if Discord did not say. */
   get recipient() {
     const [user] = this['~data'].recipients ?? [];
-    return user && this.client.users['~add'](user);
+    return user && this.client.users['~get'](user);
   }
 }

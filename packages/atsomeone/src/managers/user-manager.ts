@@ -17,9 +17,15 @@ export class UserManager extends BaseManager<User> {
     return new User(this.client, data);
   }
 
-  // The cached one, or else a partial of what is known
-  '~get'(data: PartialUser.Data): User | PartialUser {
-    return this.cache.get(data.id) ?? new PartialUser(this.client, data);
+  // The cached one, or else one with what is known. Never caches it, as the data can be old
+  '~get'(data: APIUser): User;
+  '~get'(data: PartialUser.Data): User | PartialUser;
+  '~get'(data: APIUser | PartialUser.Data) {
+    const cached = this.cache.get(data.id);
+    if (cached) return cached;
+    return data.username === undefined
+      ? new PartialUser(this.client, data)
+      : new User(this.client, data as APIUser);
   }
 
   /**

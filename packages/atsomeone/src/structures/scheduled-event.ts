@@ -144,7 +144,7 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
 
   get creator() {
     const { creator, creator_id: id } = this['~data'];
-    if (creator) return this.client.users['~add'](creator);
+    if (creator) return this.client.users['~get'](creator);
     if (!id) return undefined;
     return this.client.users['~get']({ id });
   }

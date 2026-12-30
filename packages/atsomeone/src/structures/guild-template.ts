@@ -62,7 +62,7 @@ export class GuildTemplate extends Base<APITemplate> {
     return this.client.guilds['~get']({ id: this['~data'].source_guild_id });
   }
   get creator() {
-    return this.client.users['~add'](this['~data'].creator);
+    return this.client.users['~get'](this['~data'].creator);
   }
 
   /** Fetch the template again. */

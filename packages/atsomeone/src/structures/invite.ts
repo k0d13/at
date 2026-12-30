@@ -63,12 +63,12 @@ export class PartialInvite<
 
   get inviter() {
     const { inviter } = this['~data'];
-    return inviter && this.client.users['~add'](inviter);
+    return inviter && this.client.users['~get'](inviter);
   }
 
   get targetUser() {
     const user = this['~data'].target_user;
-    return user && this.client.users['~add'](user);
+    return user && this.client.users['~get'](user);
   }
 
   get guild() {

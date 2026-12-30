@@ -91,6 +91,6 @@ export class Integration extends PartialIntegration<Integration.Data> {
   /** Who added it. */
   get user() {
     const { user } = this['~data'];
-    return user && this.client.users['~add'](user);
+    return user && this.client.users['~get'](user);
   }
 }

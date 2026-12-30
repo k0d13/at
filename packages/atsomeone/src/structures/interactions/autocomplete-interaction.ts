@@ -2,6 +2,7 @@ import type {
   APIApplicationCommandAutocompleteInteraction,
   APIApplicationCommandOptionChoice,
 } from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseInteraction } from './base-interaction.js';
 import { CommandOptions } from './command-options.js';
@@ -9,6 +10,13 @@ import { Resolved } from './resolved.js';
 
 /** A user typing an option of a command, which can only be answered with choices. */
 export class AutocompleteInteraction extends BaseInteraction<APIApplicationCommandAutocompleteInteraction> {
+  readonly #resolved: Resolved;
+
+  constructor(client: Client, data: APIApplicationCommandAutocompleteInteraction) {
+    super(client, data);
+    this.#resolved = new Resolved(client, data.data.resolved, this.guild);
+  }
+
   get commandId() {
     return this['~data'].data.id;
   }
@@ -17,9 +25,7 @@ export class AutocompleteInteraction extends BaseInteraction<APIApplicationComma
   }
 
   get options() {
-    const { data } = this['~data'];
-    const resolved = new Resolved(this.client, data.resolved, this.guild);
-    return new CommandOptions(data.options ?? [], resolved);
+    return new CommandOptions(this['~data'].data.options ?? [], this.#resolved);
   }
 
   /** Show choices for the option being typed. */

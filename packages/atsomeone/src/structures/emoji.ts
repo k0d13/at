@@ -122,7 +122,7 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
 
   get creator() {
     const { user } = this['~data'];
-    return user && this.client.users['~add'](user);
+    return user && this.client.users['~get'](user);
   }
 
   override async fetch() {

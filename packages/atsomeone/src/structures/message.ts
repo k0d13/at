@@ -39,8 +39,17 @@ export class PartialMessage<
   /** The author as they were when it was sent. Undefined if Discord did not send one. */
   readonly author: User | undefined;
 
+  // What this replies to, if Discord sent it
+  '~referenced': Message | undefined;
+
   constructor(client: Client, data: Data) {
     super(client, data);
+
+    // Before the author, as this one is older. Made once, or reading it later would cache old data
+    const { referenced_message, guild_id } = data;
+    if (referenced_message)
+      this['~referenced'] = new Message(client, { ...referenced_message, guild_id });
+
     // Once, not per read: a message holds its author as they were when it was sent
     if (!data.author) return;
 
@@ -86,11 +95,7 @@ export class PartialMessage<
   }
 
   get mentionedUsers() {
-    const users = this['~data'].mentions?.map((data) => {
-      return this.client.users.cache.get(data.id) ?? new User(this.client, data);
-    });
-
-    return users ?? [];
+    return (this['~data'].mentions ?? []).map((user) => this.client.users['~get'](user));
   }
 
   get mentionedRoleIds() {
@@ -106,8 +111,9 @@ export class PartialMessage<
    * Discord sends all of it for some replies.
    */
   get reference(): PartialMessage | undefined {
-    const { referenced_message, message_reference, guild_id } = this['~data'];
-    if (referenced_message) return new Message(this.client, { ...referenced_message, guild_id });
+    if (this['~referenced']) return this['~referenced'];
+
+    const { message_reference } = this['~data'];
     if (!message_reference?.message_id) return undefined;
 
     return this.client.messages['~get']({
@@ -313,9 +319,15 @@ export class Message extends PartialMessage<Message.Data> {
   declare readonly author: User;
 
   override '~patch'(data: Partial<Message.Data>) {
+    const { referenced_message, guild_id = this.guildId } = data;
+    if (referenced_message)
+      this['~referenced'] = new Message(this.client, { ...referenced_message, guild_id });
+    // Null once it is deleted
+    if (referenced_message === null) this['~referenced'] = undefined;
+
     if (data.author) this.author['~patch'](data.author);
     // Only what comes from the gateway says which guild
-    return super['~patch']({ ...data, guild_id: data.guild_id ?? this.guildId });
+    return super['~patch']({ ...data, guild_id });
   }
   // Patched along with the message, so has to be copied with it
   override '~copy'() {

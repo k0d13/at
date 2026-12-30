@@ -3,6 +3,7 @@ import {
   type APIModalInteractionResponseCallbackData,
   ApplicationCommandType,
 } from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
 import { Message } from '../message.js';
 import { CommandOptions } from './command-options.js';
@@ -11,6 +12,27 @@ import { Resolved } from './resolved.js';
 
 /** A slash, user or message command being used. */
 export class CommandInteraction extends RepliableInteraction<APIApplicationCommandInteraction> {
+  /** Empty for a message command, whose message is `targetMessage`. */
+  readonly resolved: Resolved;
+
+  /** What a message context menu command was used on. Undefined for any other command. */
+  readonly targetMessage: Message | undefined;
+
+  constructor(client: Client, interaction: APIApplicationCommandInteraction) {
+    super(client, interaction);
+    const { data, guild_id } = interaction;
+
+    if (data.type === ApplicationCommandType.Message) {
+      const message = data.resolved.messages[data.target_id]!;
+      this.targetMessage = new Message(client, { ...message, guild_id });
+      this.resolved = new Resolved(client);
+      return;
+    }
+
+    const resolved = 'resolved' in data ? data.resolved : undefined;
+    this.resolved = new Resolved(client, resolved, this.guild);
+  }
+
   get commandId() {
     return this['~data'].data.id;
   }
@@ -19,17 +41,6 @@ export class CommandInteraction extends RepliableInteraction<APIApplicationComma
   }
   get commandType() {
     return this['~data'].data.type;
-  }
-
-  /** Empty for a message command, whose message is `targetMessage`. */
-  get resolved() {
-    const { data } = this['~data'];
-    const resolved =
-      'resolved' in data && data.type !== ApplicationCommandType.Message
-        ? data.resolved
-        : undefined;
-
-    return new Resolved(this.client, resolved, this.guild);
   }
 
   /** Empty unless this is a slash command. */
@@ -51,17 +62,6 @@ export class CommandInteraction extends RepliableInteraction<APIApplicationComma
     const { data } = this['~data'];
     if (data.type !== ApplicationCommandType.User) return undefined;
     return this.resolved.member(data.target_id);
-  }
-
-  /** What a message context menu command was used on. Undefined for any other command. */
-  get targetMessage() {
-    const { data } = this['~data'];
-    if (data.type !== ApplicationCommandType.Message) return undefined;
-
-    return new Message(this.client, {
-      ...data.resolved.messages[data.target_id]!,
-      guild_id: this['~data'].guild_id,
-    });
   }
 
   /** Respond with a modal. */

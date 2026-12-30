@@ -11,10 +11,14 @@ import { UpdatableInteraction } from './updatable-interaction.js';
 /** A button, select menu or other component on a message being used. */
 export class ComponentInteraction extends UpdatableInteraction<APIMessageComponentInteraction> {
   readonly message: Message;
+  readonly resolved: Resolved;
 
   constructor(client: Client, data: APIMessageComponentInteraction) {
     super(client, data);
     this.message = new Message(client, { ...data.message, guild_id: data.guild_id });
+
+    const resolved = 'resolved' in data.data ? data.data.resolved : undefined;
+    this.resolved = new Resolved(client, resolved, this.guild);
   }
 
   get componentType() {
@@ -30,11 +34,6 @@ export class ComponentInteraction extends UpdatableInteraction<APIMessageCompone
   get values() {
     const { data } = this['~data'];
     return 'values' in data ? data.values : [];
-  }
-
-  get resolved() {
-    const { data } = this['~data'];
-    return new Resolved(this.client, 'resolved' in data ? data.resolved : undefined, this.guild);
   }
 
   /** Respond with a modal. */

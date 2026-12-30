@@ -18,8 +18,11 @@ export class ModalInteraction extends UpdatableInteraction<APIModalSubmitInterac
   /** The message whose component opened this, if one did. Only then can it be updated. */
   readonly message: Message | undefined;
 
+  readonly resolved: Resolved;
+
   constructor(client: Client, data: APIModalSubmitInteraction) {
     super(client, data);
+    this.resolved = new Resolved(client, data.data.resolved, this.guild);
     if (data.message)
       this.message = new Message(client, { ...data.message, guild_id: data.guild_id });
 
@@ -32,9 +35,5 @@ export class ModalInteraction extends UpdatableInteraction<APIModalSubmitInterac
         this.fields.set(field.custom_id, 'values' in field ? field.values : field.value);
       }
     }
-  }
-
-  get resolved() {
-    return new Resolved(this.client, this['~data'].data.resolved, this.guild);
   }
 }

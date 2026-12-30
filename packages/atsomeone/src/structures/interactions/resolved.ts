@@ -1,47 +1,64 @@
 import type { APIInteractionDataResolved, Snowflake } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
-import { PartialGuildMember } from '../guild-member.js';
+import { type GuildMember, PartialGuildMember } from '../guild-member.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import { PartialRole, type Role } from '../role.js';
+import type { User } from '../user.js';
 
 /** What Discord sent along with an interaction for the ids in it, so nothing has to be fetched. */
 export class Resolved {
   readonly client: Client;
   readonly '~data': APIInteractionDataResolved;
   readonly #guild: Guild | PartialGuild | undefined;
+  readonly #users = new Map<Snowflake, User>();
+  readonly #members = new Map<Snowflake, GuildMember | PartialGuildMember>();
+  readonly #roles = new Map<Snowflake, Role | PartialRole>();
 
+  // Cached here and not when they are read, as by then there could be something newer
   constructor(client: Client, data: APIInteractionDataResolved = {}, guild?: Guild | PartialGuild) {
     this.client = client;
     this['~data'] = data;
     this.#guild = guild;
+
+    const { users = {}, members = {}, roles = {} } = data;
+    for (const [id, user] of Object.entries(users)) this.#users.set(id, client.users['~add'](user));
+    if (!guild) return;
+
+    for (const [id, member] of Object.entries(members)) {
+      const user = users[id];
+      if (!user) continue;
+
+      const cached = guild.complete() ? guild.members.cache.get(id) : undefined;
+      const whole = { ...member, user };
+      this.#members.set(
+        id,
+        cached?.['~patch'](whole) ?? new PartialGuildMember(client, whole, guild),
+      );
+    }
+
+    for (const [id, role] of Object.entries(roles)) {
+      const isWhole = guild.complete();
+      this.#roles.set(
+        id,
+        isWhole ? guild.roles['~add'](role) : new PartialRole(client, role, guild),
+      );
+    }
   }
 
   /** Get a user. Undefined if Discord did not send them. */
   user(id: Snowflake) {
-    const data = this['~data'].users?.[id];
-    return data && this.client.users['~add'](data);
+    return this.#users.get(id);
   }
 
   /** Get a member. Undefined outside a guild, or if Discord did not send them. */
   member(id: Snowflake) {
-    const data = this['~data'].members?.[id];
-    const user = this['~data'].users?.[id];
-    if (!data || !user || !this.#guild) return undefined;
-
-    const guild = this.#guild;
-    const cached = guild.complete() ? guild.members.cache.get(id) : undefined;
-    if (cached) return cached['~patch']({ ...data, user });
-
-    return new PartialGuildMember(this.client, { ...data, user }, guild);
+    return this.#members.get(id);
   }
 
   /** Get a role. Undefined outside a guild, or if Discord did not send it. */
-  role(id: Snowflake): Role | PartialRole | undefined {
-    const data = this['~data'].roles?.[id];
-    if (!data || !this.#guild) return undefined;
-    if (this.#guild.complete()) return this.#guild.roles['~add'](data);
-    return new PartialRole(this.client, data, this.#guild);
+  role(id: Snowflake) {
+    return this.#roles.get(id);
   }
 
   /** Get a channel. Undefined if Discord did not send it. */
