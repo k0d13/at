@@ -2,10 +2,12 @@ import type { Collection } from '@discordjs/collection';
 import {
   type BaseManager,
   Client,
+  DetachedPluginError,
   type GuildManager,
   type GuildMember,
   GuildMemberManager,
   type GuildVoiceChannel,
+  MissingPluginError,
   PartialClientUser,
   PartialGuild,
   Payload,
@@ -19,6 +21,7 @@ import {
   PresenceUpdateStatus,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { InvalidShardsError } from '#/errors/invalid-shards-error.js';
 import { ChannelInfoRequest } from './channel-info-request.js';
 import { Events, handlers, type RawEvents } from './events.js';
 import { GatewayInfo } from './gateway-info.js';
@@ -82,7 +85,6 @@ export namespace Gateway {
       ? ReturnType<(typeof handlers)[Name]>
       : [data: Payload.Read<RawEvents[Name]>];
   } & {
-    [Events.Error]: [error: unknown];
     [Events.Raw]: [payload: GatewayDispatchPayload];
   };
 
@@ -205,12 +207,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   }
 
   static #check({ count, ids }: Gateway.Shards) {
-    if (!ids.length) throw new Error('Gateway requires at least one shard ID');
-    if (new Set(ids).size !== ids.length) throw new Error('Gateway shard IDs must be unique');
-
-    const wrong = ids.find((id) => !Number.isInteger(id) || id < 0 || id >= count);
-    if (wrong !== undefined)
-      throw new Error(`Invalid shard ID ${wrong}. Expected an integer from 0 to ${count - 1}`);
+    const isValid = ids.every((id) => Number.isInteger(id) && id >= 0 && id < count);
+    if (!isValid || !ids.length || new Set(ids).size !== ids.length)
+      throw new InvalidShardsError({ ids, count });
   }
 
   /** Attaches the plugin during client construction. */
@@ -231,7 +230,11 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     GuildMemberManager.prototype.fetch = async function (target?: any, options?: any) {
       const gateway = this.client.plugins.find((plugin) => plugin instanceof Gateway);
       if (!gateway && (options?.presences || target?.presences === true))
-        throw new Error('Fetching presences requires a client with the Gateway plugin');
+        throw new MissingPluginError({
+          feature: 'Fetching presences',
+          plugin: 'Gateway',
+          installed: this.client.plugins.map((plugin) => plugin.constructor.name),
+        });
       if (!gateway) return Gateway.#fetchMembers.call(this, target, options);
 
       const members = await gateway.#members.fetch(this, target, options);
@@ -244,7 +247,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
   // Wait for readiness on the first connection. Later calls can reuse it
   override async connect() {
-    if (!this.#client) throw new Error('Add Gateway to a client before connecting');
+    if (!this.#client) throw new DetachedPluginError({ plugin: 'Gateway' });
     if (this.#refusal) throw this.#refusal;
 
     if (!this.#shards.length) {
@@ -304,7 +307,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     // Batch writes to keep storage costs and latency off the event path
     if (this.#options.store)
       this.#saving = setInterval(() => {
-        this.#save().catch((error) => this['~fail'](error));
+        this.#save().catch((error) => client.emit(Client.Events.Error, error));
       }, 30_000);
 
     return ids.map((id, index) => {
@@ -316,7 +319,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
         session: sessions[index],
         presence: () => this.#presence && this.#writePresence(this.#presence),
         onDispatch: (payload) => void this.#dispatch(client, shard, payload),
-        onError: (error) => void this['~fail'](error),
+        onError: (error) => void client.emit(Client.Events.Error, error),
         onRefused: (error) => void this.#refuse(client, error),
       });
       return shard;
@@ -358,7 +361,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     }
 
     // During startup, connect reports the error directly
-    if (this.#isConnected) await this['~fail'](error);
+    if (this.#isConnected) await client.emit(Client.Events.Error, error);
   }
 
   // Key sessions by shard so shards can move between processes sharing a store
@@ -473,11 +476,12 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
   async #dispatch(client: Client<[Gateway]>, shard: Shard, payload: GatewayDispatchPayload) {
     // Slow raw listeners, such as the relay, must not hold up the event
-    void client.emit(Events.Raw, payload).catch((error) => this['~fail'](error));
+    void client.emit(Events.Raw, payload).catch((error) => client.emit(Client.Events.Error, error));
 
     this.#markChanged(payload);
     // Replace the obsolete session snapshot after the Ready handler finishes
-    if (payload.t === Events.Ready) void this.#save([shard]).catch((error) => this['~fail'](error));
+    if (payload.t === Events.Ready)
+      void this.#save([shard]).catch((error) => client.emit(Client.Events.Error, error));
 
     try {
       // Update the cache before listeners read it
@@ -488,12 +492,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
       else if (client.listenerCount(payload.t))
         await client.emit(payload.t, ...([Payload.read(payload.d)] as any));
     } catch (error) {
-      await this['~fail'](error);
+      await client.emit(Client.Events.Error, error);
     }
-  }
-
-  async '~fail'(error: unknown) {
-    if (!this.#client?.listenerCount(Events.Error)) throw error;
-    await this.#client.emit(Events.Error, error);
   }
 }

@@ -5,6 +5,7 @@ import type {
   RESTPostAPIChannelThreadsJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
+import { WrongChannelError } from '#/errors/wrong-channel-error.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import type { GuildThreadedChannel } from '#/structures/channels/guild-threaded-channel.js';
 import type { ThreadChannel } from '#/structures/channels/thread-channel.js';
@@ -75,7 +76,11 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
   async fetch(resolvable: Channel.Resolvable, options?: BaseManager.FetchOptions) {
     const thread = (await this.client.channels.fetch(resolvable, options)) as ThreadChannel;
     if (thread.parentId !== this.#channel.id)
-      throw new Error(`Thread ${thread.id} does not belong to channel ${this.#channel.id}`);
+      throw new WrongChannelError({
+        threadId: thread.id,
+        expected: this.#channel.id,
+        actual: thread.parentId,
+      });
     return thread;
   }
 

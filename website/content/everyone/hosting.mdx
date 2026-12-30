@@ -140,7 +140,7 @@ The Lambda handler waits for background work to finish before returning. Long-ru
 With the [`Gateway` plugin](/someone/gateway), `app.connect()` opens the WebSocket connection and starts event delivery.
 
 ```ts
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 
 const app = new App({ client, commands: [Hug] });
 await app.register();

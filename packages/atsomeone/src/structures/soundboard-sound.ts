@@ -4,6 +4,7 @@ import type {
   RESTPostAPIGuildSoundboardSoundJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
+import { MissingGuildError } from '#/errors/missing-guild-error.js';
 import type { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
@@ -82,7 +83,10 @@ export class PartialSoundboardSound<
 
   '~requireGuild'() {
     if (!this.guild)
-      throw new Error(`Soundboard sound ${this.id} must belong to a guild for this operation`);
+      throw new MissingGuildError({
+        feature: 'Managing a soundboard sound',
+        id: this.id,
+      });
     return this.guild;
   }
 }

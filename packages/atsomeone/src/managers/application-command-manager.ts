@@ -7,6 +7,7 @@ import {
   type RESTPostAPIApplicationGuildCommandsJSONBody as GuildCommand,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { MissingGuildError } from '#/errors/missing-guild-error.js';
 import { ApplicationCommand } from '#/structures/application-command.js';
 import type { Application } from '#/structures/application.js';
 import { Base } from '#/structures/base.js';
@@ -59,7 +60,11 @@ export class ApplicationCommandManager extends BaseManager {
    * @throws If the manager targets global commands.
    */
   async fetchPermissions() {
-    if (!this.guildId) throw new Error('Fetching command permissions requires a guild ID');
+    if (!this.guildId)
+      throw new MissingGuildError({
+        feature: 'Fetching command permissions',
+        id: this.#application.id,
+      });
 
     const commands = await this.client.api.applicationCommands //
       .getGuildCommandsPermissions(this.#application.id, this.guildId);

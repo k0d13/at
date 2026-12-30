@@ -2,6 +2,8 @@ import { Collection } from '@discordjs/collection';
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, type REST } from '@discordjs/rest';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
+import { MissingCacheError } from '#/errors/missing-cache-error.js';
+import { MissingPluginError } from '#/errors/missing-plugin-error.js';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
@@ -21,7 +23,15 @@ import { Env } from './env.js';
 import { PluginRest } from './plugin-rest.js';
 import type { Plugin } from './plugin.js';
 
+const Events = {
+  /** Failure in a listener, connection or background work. Thrown if nothing listens. */
+  Error: 'error',
+} as const;
+
 export namespace Client {
+  /** Listener arguments for the client's own events, available with any plugins. */
+  export type Events = { [Events.Error]: [error: unknown] };
+
   /** Environment variables required by the client and its plugins. */
   export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<Plugins>;
 
@@ -69,6 +79,7 @@ export namespace Client {
  *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
  * });
  *
+ * client.on(Client.Events.Error, console.error);
  * client.on(Gateway.Events.MessageCreate, (message) => {
  *   console.log(`${message.author.displayName}: ${message.content}`);
  * });
@@ -77,8 +88,11 @@ export namespace Client {
  * ```
  */
 export class Client<const Plugins extends readonly Plugin<any, any>[] = []> extends EventEmitter<
-  Plugin.EventsOf<Plugins>
+  Plugin.EventsOf<Plugins> & Client.Events
 > {
+  /** Event names available on every client. Plugins have their own. */
+  static readonly Events = Events;
+
   readonly env: Env<Client.EnvOf<Plugins>>;
   readonly rest: REST;
 
@@ -130,7 +144,11 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   static #check(limits: Client.CacheLimits) {
     const { guilds = 0, roles = 0, members = 0, voiceStates = 0, presences = 0 } = limits;
     if (guilds <= 0 && Math.max(roles, members, voiceStates, presences) > 0)
-      throw new Error('Caching roles, members, voice states or presences requires guild caching');
+      throw new MissingCacheError({
+        feature: 'Caching roles, members, voice states or presences',
+        limit: 'guilds',
+        limits,
+      });
 
     return limits;
   }
@@ -166,7 +184,12 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     type: new (...args: any[]) => Kind,
   ): Kind {
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
-    if (!plugin) throw new Error(`The client has no ${type.name} plugin`);
+    if (!plugin)
+      throw new MissingPluginError({
+        feature: 'client.plugin()',
+        plugin: type.name,
+        installed: this.plugins.map((plugin) => plugin.constructor.name),
+      });
     return plugin as Kind;
   }
 
@@ -178,9 +201,11 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   async connect() {
     const plugins = this.plugins.filter((plugin) => plugin.connect);
     if (!plugins.length)
-      throw new Error(
-        'client.connect() requires a plugin that supports connections, such as Gateway',
-      );
+      throw new MissingPluginError({
+        feature: 'client.connect()',
+        plugin: 'Gateway',
+        installed: this.plugins.map((plugin) => plugin.constructor.name),
+      });
 
     await Promise.all(plugins.map((plugin) => plugin.connect?.()));
   }
@@ -193,12 +218,18 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   /**
    * Routes an HTTP request to the first matching plugin.
    *
-   * @returns The plugin response, or HTTP 400 for an unmatched request or invalid JSON object.
-   * @throws If no HTTP handler is installed or the selected handler throws.
+   * @returns The plugin response, HTTP 400 for an unmatched request or invalid JSON object, or HTTP
+   *   500 if a listener failed and `Client.Events.Error` reported it.
+   * @throws If no HTTP handler is installed, or a listener fails and `Client.Events.Error` has no
+   *   listeners.
    */
   async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
     if (!this.plugins.some((plugin) => plugin.handle))
-      throw new Error('client.handle() requires an HTTP plugin, such as Interactions');
+      throw new MissingPluginError({
+        feature: 'client.handle()',
+        plugin: 'Interactions',
+        installed: this.plugins.map((plugin) => plugin.constructor.name),
+      });
 
     const data = request.body
       ? await request

@@ -33,7 +33,7 @@ export default {
 
 The **Interactions Endpoint URL** in the developer portal must point to a running handler. Discord verifies the endpoint before saving it.
 
-The plugin returns HTTP 401 for an invalid signature. For valid interactions, a listener must [respond within three seconds](/someone/interactions#answering). If no listener responds, `handle` throws.
+The plugin returns HTTP 401 for an invalid signature. For valid interactions, a listener must [respond within three seconds](/someone/interactions#answering). If no listener responds, the client emits [`Client.Events.Error`](/someone/events#listener-errors).
 
 ## Host requirements [#where-it-runs]
 

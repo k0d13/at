@@ -1,4 +1,5 @@
-import { type Client, Plugin } from 'atsomeone';
+import { type Client, MissingPluginError, Plugin } from 'atsomeone';
+import { RelayError } from '#/errors/relay-error.js';
 import { Gateway } from '#/gateway.js';
 import type { RelayedEvents } from './relayed-events.js';
 import { Signer } from './signer.js';
@@ -28,7 +29,7 @@ export namespace Relay {
  *   ],
  * });
  *
- * client.on(Gateway.Events.Error, console.error); // Such as when an event could not be sent
+ * client.on(Client.Events.Error, console.error); // Such as when an event could not be sent
  * await client.connect();
  * ```
  */
@@ -47,7 +48,12 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
    */
   setup(client: Client<[Gateway, Relay]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
-    if (!gateway) throw new Error('Relay requires Gateway on the same client');
+    if (!gateway)
+      throw new MissingPluginError({
+        feature: 'Relay',
+        plugin: 'Gateway',
+        installed: client.plugins.map((plugin) => plugin.constructor.name),
+      });
 
     const signer = new Signer(client.env.get('relaySecret', true));
     const events = new Set<string>(this.#options.events);
@@ -59,24 +65,31 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
 
   async #send(signer: Signer, event: string, data: unknown) {
     const body = JSON.stringify({ relayed: event, data });
+    let attempts = 0;
+    let status: number | undefined;
     let cause: unknown;
 
     for (const seconds of [0, 1, 5, 15]) {
       if (seconds) await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
       try {
-        const status = await this.#post(signer, body);
+        attempts++;
+        cause = undefined;
+        status = await this.#post(signer, body);
         if (status >= 200 && status < 300) return;
 
-        cause = new Error(`The relay endpoint returned HTTP ${status}`);
         // Retry HTTP failures only for rate limits and server errors
         if (status < 500 && status !== 429) break;
       } catch (error) {
+        status = undefined;
         cause = error;
       }
     }
 
-    throw new Error(`Failed to relay event "${event}"`, { cause });
+    throw new RelayError(
+      { event, host: new URL(this.#options.url).host, attempts, status },
+      { cause },
+    );
   }
 
   async #post(signer: Signer, body: string) {

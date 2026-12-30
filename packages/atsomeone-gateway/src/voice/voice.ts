@@ -6,7 +6,15 @@ import {
   type VoiceConnection,
   VoiceConnectionStatus,
 } from '@discordjs/voice';
-import { type Client, GuildVoicedChannel, PartialGuild, Plugin } from 'atsomeone';
+import {
+  Client,
+  DetachedPluginError,
+  GuildVoicedChannel,
+  MissingGuildError,
+  MissingPluginError,
+  PartialGuild,
+  Plugin,
+} from 'atsomeone';
 import {
   type ChannelType,
   GatewayDispatchEvents,
@@ -14,6 +22,8 @@ import {
   GatewayIntentBits,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { MissingIntentError } from '#/errors/missing-intent-error.js';
+import { VoiceJoinError } from '#/errors/voice-join-error.js';
 import { Gateway } from '#/gateway.js';
 
 declare module 'atsomeone' {
@@ -79,9 +89,18 @@ export class Voice extends Plugin {
    */
   setup(client: Client<[Gateway, Voice]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
-    if (!gateway) throw new Error('Voice requires Gateway on the same client');
+    if (!gateway)
+      throw new MissingPluginError({
+        feature: 'Voice',
+        plugin: 'Gateway',
+        installed: client.plugins.map((plugin) => plugin.constructor.name),
+      });
     if (!(gateway['~intents'] & GatewayIntentBits.GuildVoiceStates))
-      throw new Error('Voice requires the GuildVoiceStates intent on Gateway');
+      throw new MissingIntentError({
+        feature: 'Voice',
+        intent: 'GuildVoiceStates',
+        intents: gateway['~intents'],
+      });
 
     this.#client = client;
     this.#gateway = gateway;
@@ -100,15 +119,20 @@ export class Voice extends Plugin {
   }
 
   async '~join'(channel: GuildVoicedChannel<any>, options: Voice.JoinOptions = {}) {
-    if (!this.#client) throw new Error('Add Voice to a client before joining a voice channel');
+    const client = this.#client;
+    if (!client) throw new DetachedPluginError({ plugin: 'Voice' });
     const { guildId } = channel;
-    if (!guildId) throw new Error('Voice can only join channels in a guild');
+    if (!guildId)
+      throw new MissingGuildError({
+        feature: 'Joining a voice channel',
+        id: channel.id,
+      });
 
     const connection = joinVoiceChannel({
       guildId,
       channelId: channel.id,
       // Separate voice connections when multiple clients share a guild
-      group: this.#client.user.id,
+      group: client.user.id,
       selfMute: options.muted ?? false,
       selfDeaf: options.deafened ?? true,
       adapterCreator: this.#adapt(guildId),
@@ -116,7 +140,7 @@ export class Voice extends Plugin {
 
     if (this.#connections.get(guildId) !== connection) {
       this.#connections.set(guildId, connection);
-      connection.on('error', (error) => void this.#gateway?.['~fail'](error));
+      connection.on('error', (error) => void client.emit(Client.Events.Error, error));
       connection.on(VoiceConnectionStatus.Disconnected, () => void this.#recover(connection));
     }
 
@@ -124,12 +148,15 @@ export class Voice extends Plugin {
       return await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
     } catch (cause) {
       // Discord sends no refusal event, so a rejected join stays in Signalling
-      const isRefused = connection.state.status === VoiceConnectionStatus.Signalling;
+      const state = connection.state.status;
       this.#destroy(connection);
-      throw new Error(
-        isRefused
-          ? `Timed out joining voice channel ${channel.id}. Check that the bot has View Channel and Connect permissions`
-          : `Could not connect to voice channel ${channel.id}`,
+      throw new VoiceJoinError(
+        {
+          guildId,
+          channelId: channel.id,
+          state,
+          isRefused: state === VoiceConnectionStatus.Signalling,
+        },
         { cause },
       );
     }

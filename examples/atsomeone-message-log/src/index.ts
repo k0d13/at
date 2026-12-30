@@ -27,6 +27,6 @@ client.on(Gateway.Events.MessageDelete, onMessageDelete);
 client.on(Gateway.Events.MessageDeleteBulk, onMessageDeleteBulk);
 
 // Handle listener failures so the bot can keep running
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 
 await client.connect();

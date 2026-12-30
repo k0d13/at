@@ -1,5 +1,6 @@
 import type { Client, Guild, Interaction } from 'atsomeone';
 import { GatewayDispatchEvents } from 'discord-api-types/v10';
+import { MissingAppPluginError } from '#/errors/missing-app-plugin-error.js';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
 import type { LinkedRole } from '../linked-roles/linked-role.js';
@@ -130,9 +131,11 @@ export class App<const Events extends readonly Event.Type[] = []> {
     const plugins = this.#plugins.filter((plugin) => plugin.connect);
     const canConnect = client.plugins.some((plugin) => plugin.connect);
     if (!canConnect && !plugins.length)
-      throw new Error(
-        'app.connect() requires a plugin that supports connections, such as Gateway or Schedule',
-      );
+      throw new MissingAppPluginError({
+        method: 'app.connect()',
+        plugin: 'Gateway or Schedule',
+        installed: [...client.plugins, ...this.#plugins].map((plugin) => plugin.constructor.name),
+      });
 
     if (canConnect) await client.connect();
     await Promise.all(plugins.map((plugin) => plugin.connect?.(this.#contextFor(client))));
@@ -152,8 +155,10 @@ export class App<const Events extends readonly Event.Type[] = []> {
    * Routes an HTTP request to a matching client plugin. Serverless hosts should provide `context`
    * to keep background work running after the response.
    *
-   * @returns The plugin response, or HTTP 400 for an unmatched request or invalid JSON object.
-   * @throws If the client has no HTTP plugin.
+   * @returns The plugin response, HTTP 400 for an unmatched request or invalid JSON object, or HTTP
+   *   500 if a handler failed and `Client.Events.Error` reported it.
+   * @throws If the client has no HTTP plugin, or a handler fails and `Client.Events.Error` has no
+   *   listeners.
    */
   async handle(request: Request, context: Plugin.RequestContext = App.#staysOn): Promise<Response> {
     return this.#client().handle(request, context);
@@ -161,14 +166,18 @@ export class App<const Events extends readonly Event.Type[] = []> {
 
   /**
    * Runs due work and waits for app plugins to finish. Serverless hosts typically call this once a
-   * minute. No polling occurs between calls.
+   * minute. Failed tasks emit `Client.Events.Error`. No polling occurs between calls.
    *
    * @throws If no app plugin supports `tick` or a plugin fails.
    */
   async tick(context: Plugin.RequestContext = App.#staysOn) {
     const plugins = this.#plugins.filter((plugin) => plugin.tick);
     if (!plugins.length)
-      throw new Error('app.tick() requires a plugin that supports tick(), such as Schedule');
+      throw new MissingAppPluginError({
+        method: 'app.tick()',
+        plugin: 'Schedule',
+        installed: this.#plugins.map((plugin) => plugin.constructor.name),
+      });
 
     const tickContext: Plugin.TickContext = {
       ...this.#contextFor(this.#client()),

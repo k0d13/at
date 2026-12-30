@@ -44,7 +44,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `handle(request, context)`                    | Routes HTTP requests to the first matching plugin. Returns 400 for unmatched requests. Throws if no HTTP handler is installed. |
 | `plugin(Class)`                               | Returns the installed instance or throws if absent                                                                             |
 | `on`, `once`, `off`, `listenerCount`          | [Listening](/someone/events#listening)                                                                                         |
-| `emit(event, ...args)`                        | Invokes listeners concurrently and waits for them                                                                              |
+| `Client.Events.Error`                         | [Failures](/someone/events#listener-errors) in listeners and connections                                                       |
+| `emit(event, ...args)`                        | Invokes listeners concurrently and waits for them. Throws an `Error` event without listeners                                   |
 | `fetchApplication()`                          | The application, with its commands and products                                                                                |
 | `fetchInvite(code)`                           | An invite, with member counts                                                                                                  |
 | `fetchSticker(id)`                            | A sticker                                                                                                                      |

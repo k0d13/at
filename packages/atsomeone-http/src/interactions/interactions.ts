@@ -1,10 +1,11 @@
-import { type Client, Interaction, type Plugin } from 'atsomeone';
+import { Client, Interaction, type Plugin } from 'atsomeone';
 import {
   type APIInteraction,
   GatewayDispatchEvents,
   InteractionResponseType,
   InteractionType,
 } from 'discord-api-types/v10';
+import { NoResponseError } from '#/errors/no-response-error.js';
 import { HttpPlugin } from '#/http-plugin.js';
 
 export namespace Interactions {
@@ -13,7 +14,7 @@ export namespace Interactions {
 }
 
 /**
- * Receives Discord interactions over HTTP. Request handling fails if no listener responds.
+ * Receives Discord interactions over HTTP. It is an error if no listener responds.
  *
  * @example
  * ```ts
@@ -50,14 +51,23 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
     const interaction = Interaction.create(client, data);
     const listeners = client
       .emit(Interactions.Events.InteractionCreate, interaction)
-      .then(() => interaction['~response']);
-    context.waitUntil(listeners);
+      .then(() => interaction['~response'])
+      .then(() => {
+        if (!interaction.responded)
+          throw new NoResponseError({
+            interaction: interaction['~summary'],
+          });
+      })
+      .catch((error) => client.emit(Client.Events.Error, error));
+    // Before a response, handle rejects with the same error
+    context.waitUntil(
+      listeners.catch((error) => {
+        if (interaction.responded) throw error;
+      }),
+    );
 
     await Promise.race([interaction['~responded'], listeners]);
-    if (!interaction.responded)
-      throw new Error(`No listener sent an initial response to interaction ${interaction.id}`);
-
     // HTTP 202 tells Discord the initial response went through the API
-    return new Response(null, { status: 202 });
+    return new Response(null, { status: interaction.responded ? 202 : 500 });
   }
 }

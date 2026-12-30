@@ -1,4 +1,4 @@
-import { Authorization, type Client, Plugin, type User } from 'atsomeone';
+import { Authorization, Client, DetachedPluginError, Plugin, type User } from 'atsomeone';
 import { OAuth2Scopes } from 'discord-api-types/v10';
 
 const Events = {
@@ -67,10 +67,12 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
   /**
    * Starts Discord sign-in or handles its callback.
    *
-   * @throws If an authorisation listener throws or Discord rejects the authorisation code.
+   * @returns A redirect, HTTP 400 for an invalid state, or HTTP 500 if a listener failed or Discord
+   *   rejected the code and `Client.Events.Error` reported it.
+   * @throws If sign-in fails and `Client.Events.Error` has no listeners.
    */
   override async handle(request: Request): Promise<Response> {
-    if (!this.#client) throw new Error('Add OAuth2 to a client before handling requests');
+    if (!this.#client) throw new DetachedPluginError({ plugin: 'OAuth2' });
 
     const url = new URL(request.url);
     const code = url.searchParams.get('code');
@@ -80,11 +82,11 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
     // Bind the callback to the browser that started the login to prevent login CSRF
     if (state !== this.#readCookie(request)) return new Response(null, { status: 400 });
 
-    if (code) {
-      const redirectUri = this.#redirectUri(request);
-      const authorization = await Authorization.exchange(this.#client, code, redirectUri);
-      const user = await authorization.fetchUser();
-      await this.#client.emit(Events.Authorize, user, authorization);
+    try {
+      if (code) await this.#authorize(this.#client, request, code);
+    } catch (error) {
+      await this.#client.emit(Client.Events.Error, error);
+      return new Response(null, { status: 500 });
     }
 
     const { redirect = 'https://discord.com/channels/@me' } = this.#options;
@@ -106,6 +108,16 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
     });
 
     return this.#redirect(request, url, state, 600);
+  }
+
+  async #authorize(
+    client: Client<readonly Plugin<OAuth2.Events, 'clientId' | 'clientSecret'>[]>,
+    request: Request,
+    code: string,
+  ) {
+    const authorization = await Authorization.exchange(client, code, this.#redirectUri(request));
+    const user = await authorization.fetchUser();
+    await client.emit(Events.Authorize, user, authorization);
   }
 
   // SameSite=Lax sends the cookie on Discord's redirect back to the app

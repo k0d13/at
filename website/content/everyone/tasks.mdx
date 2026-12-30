@@ -136,4 +136,4 @@ const store = new SqlStore(async (sql, ...values) => {
 | A recurring task throws          | The scheduler waits for its next scheduled run.                                                           |
 | A one-time task throws           | The scheduler retries up to four times, waiting 1, 5, 30 and 120 minutes between attempts.                |
 
-Retries restart `run` from the beginning, so guard against duplicate side effects. Handling a permanent failure and returning normally stops retries. A [plugin](/everyone/plugins#around-everything) can report errors across all tasks.
+Retries restart `run` from the beginning, so guard against duplicate side effects. Handling a permanent failure and returning normally stops retries. Each failure emits [`Client.Events.Error`](/everyone/events#connections-and-error-handling), and a [plugin](/everyone/plugins#around-everything) can see which task it came from.

@@ -9,6 +9,7 @@ import type {
   RESTPostAPIChannelWebhookJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
+import { MissingWebhookTokenError } from '#/errors/missing-webhook-token-error.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import { Message } from './message.js';
@@ -150,7 +151,7 @@ export class PartialWebhook<
   }
 
   '~requireToken'() {
-    if (!this.token) throw new Error(`Webhook ${this.id} requires a token for message operations`);
+    if (!this.token) throw new MissingWebhookTokenError({ webhookId: this.id });
     return this.token;
   }
 }

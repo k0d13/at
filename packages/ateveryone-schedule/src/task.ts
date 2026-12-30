@@ -1,5 +1,6 @@
 import type { BaseAction } from 'ateveryone';
 import type { Client } from 'atsomeone';
+import { MissingTaskClientError } from '#/errors/missing-task-client-error.js';
 import { Schedule } from './schedule.js';
 
 export namespace Task {
@@ -71,8 +72,7 @@ export abstract class Task {
    * @throws If the task has no client, as can happen during field initialisation.
    */
   get client(): Client {
-    if (!this.#client)
-      throw new Error(`Task "${this.id}" has no client yet. Access the client in run()`);
+    if (!this.#client) throw new MissingTaskClientError({ taskId: this.id });
     return this.#client;
   }
 

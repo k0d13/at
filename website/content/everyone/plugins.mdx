@@ -82,7 +82,10 @@ class Stats extends Plugin {
 
   // Long-running process
   override async connect(context: Plugin.Context) {
-    this.#timer ??= setInterval(() => this.#post(context).catch(console.error), 60_000);
+    const { client } = context;
+    this.#timer ??= setInterval(() => {
+      this.#post(context).catch((error) => client.emit(Client.Events.Error, error));
+    }, 60_000);
   }
 
   override async destroy() {

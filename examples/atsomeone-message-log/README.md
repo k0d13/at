@@ -18,7 +18,7 @@ The destination must be a text channel named `message-log`. Restrict access to t
 | -------------------------- | ------------------------------------------------------------ |
 | Gateway intents            | [`src/index.ts`](./src/index.ts)                             |
 | Message and channel caches | [`src/index.ts`](./src/index.ts)                             |
-| Listener errors            | `Gateway.Events.Error` in [`src/index.ts`](./src/index.ts)   |
+| Listener errors            | `Client.Events.Error` in [`src/index.ts`](./src/index.ts)    |
 | Single deletion            | [`src/message-delete.ts`](./src/message-delete.ts)           |
 | Bulk deletion report       | [`src/message-delete-bulk.ts`](./src/message-delete-bulk.ts) |
 | Previous message content   | `old` in [`src/message-update.ts`](./src/message-update.ts)  |

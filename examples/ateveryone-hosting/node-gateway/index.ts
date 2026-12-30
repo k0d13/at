@@ -18,7 +18,7 @@ const client = new Client({
     new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers, store }),
   ],
 });
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 
 const app = new App({
   client,

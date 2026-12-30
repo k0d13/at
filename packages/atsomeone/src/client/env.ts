@@ -1,3 +1,4 @@
+import { MissingEnvError } from '#/errors/missing-env-error.js';
 export namespace Env {
   /** Environment values by name. Individual values may be unset. */
   export type Variables<Name extends string> = Readonly<Record<Name, string | undefined>>;
@@ -22,7 +23,10 @@ export class Env<Name extends string> {
   get(key: Name, required = false) {
     const value = this.#variables[key];
     if (required && !value)
-      throw new Error(`Missing required client environment variable "${key}"`);
+      throw new MissingEnvError({
+        key,
+        given: Object.keys(this.#variables).filter((name) => this.#variables[name as Name]),
+      });
     return value;
   }
 }

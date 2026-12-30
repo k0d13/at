@@ -1,4 +1,4 @@
-import { type Client, Payload, Plugin } from 'atsomeone';
+import { Client, DetachedPluginError, Payload, Plugin } from 'atsomeone';
 import { GatewayDispatchEvents } from 'discord-api-types/v10';
 import { type Events, handlers, type RawEvents } from '#/events.js';
 import type { Gateway } from '#/gateway.js';
@@ -6,7 +6,7 @@ import { Signer } from './signer.js';
 
 export namespace RelayedEvents {
   /** Listener arguments for relayed events, matching the gateway. */
-  export type Events = Omit<Gateway.Events, typeof Events.Error | typeof Events.Raw>;
+  export type Events = Omit<Gateway.Events, typeof Events.Raw>;
 
   /** HTTP endpoint configuration. */
   export interface Options {
@@ -31,7 +31,7 @@ export namespace RelayedEvents {
  * ```
  */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
-  /** Gateway event names available through the relay, excluding `Error` and `Raw`. */
+  /** Gateway event names available through the relay, excluding `Raw`. */
   static readonly Events = GatewayDispatchEvents;
 
   readonly #options: RelayedEvents.Options;
@@ -54,16 +54,19 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
   }
 
   override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
-    if (!this.#client) throw new Error('Add RelayedEvents to a client before handling requests');
+    const client = this.#client;
+    if (!client) throw new DetachedPluginError({ plugin: 'RelayedEvents' });
 
-    this.#signer ??= new Signer(this.#client.env.get('relaySecret', true));
+    this.#signer ??= new Signer(client.env.get('relaySecret', true));
     const body = await request.text();
     if (!(await this.#signer.verify(request.headers, body)))
       return new Response(null, { status: 401 });
 
     const { relayed, data } = JSON.parse(body);
     // Acknowledge before listeners finish so slow or failed listeners do not trigger redelivery
-    context.waitUntil(this.#emit(this.#client, relayed, data));
+    context.waitUntil(
+      this.#emit(client, relayed, data).catch((error) => client.emit(Client.Events.Error, error)),
+    );
     return new Response(null, { status: 204 });
   }
 

@@ -66,16 +66,79 @@ Connection-based plugins and HTTP plugins can share a client. Each uses a differ
 
 HTTP plugins such as `Interactions` and `WebhookEvents` can share a single endpoint.
 
-## Listener errors
+## Errors [#listener-errors]
 
-The event source determines how listener failures reach your application.
+Every client emits `Client.Events.Error` when a listener or connection fails, whichever plugins it has.
 
-| Plugin          | Error handling                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `Interactions`  | Before a response, `handle` rejects. After a response, the rejected promise goes to `waitUntil`. |
-| `WebhookEvents` | `handle` rejects, and Discord sends the event again                                              |
-| `OAuth2`        | `handle` rejects before the final redirect.                                                      |
-| `Gateway`       | Emits `Gateway.Events.Error`. An unhandled error can stop the process.                           |
-| `RelayedEvents` | Passes the rejected promise to `waitUntil`. The relay does not retry delivery.                   |
+```ts
+client.on(Client.Events.Error, console.error);
+```
+
+If nothing listens, the error is thrown. What happens next depends on the plugin.
+
+| Plugin          | With an error listener                                 | Without one                                       |
+| --------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| `Interactions`  | Returns HTTP 500 if there was no initial response      | `handle` rejects, or `waitUntil` after a response |
+| `WebhookEvents` | Returns HTTP 500, and Discord sends the event again    | `handle` rejects                                  |
+| `OAuth2`        | Returns HTTP 500 in place of the final redirect        | `handle` rejects                                  |
+| `Gateway`       | Stays connected, unless Discord refused the connection | The error can stop the process                    |
+| `RelayedEvents` | Returns HTTP 204. The relay does not retry delivery    | Rejects the promise passed to `waitUntil`         |
+
+## Error classes
+
+Each kind of error has its own class. All of them extend `SomeoneError`, including those from plugins.
+
+```ts
+import { AlreadyRespondedError } from 'atsomeone';
+
+try {
+  await interaction.reply('Hi');
+} catch (error) {
+  if (error instanceof AlreadyRespondedError) return;
+  throw error;
+}
+```
+
+`data` holds details for debugging, such as the command, server and user an interaction came from. It appears when you log the error. The bot's token, interaction tokens and option values are never included, but custom IDs are.
+
+```ts
+import { NoResponseError } from '@atsomeone/http/interactions';
+
+client.on(Client.Events.Error, (error) => {
+  if (error instanceof NoResponseError)
+    console.warn(`Nothing answered ${error.data.interaction.command}`);
+  else console.error(error);
+});
+```
+
+Import an error from the package that throws it.
+
+| Package                        | Class                                        | When                                                         |
+| ------------------------------ | -------------------------------------------- | ------------------------------------------------------------ |
+| `atsomeone`                    | `AlreadyRespondedError`                      | An interaction got a second initial response                 |
+| `atsomeone`                    | `MissingOptionError`, `WrongOptionTypeError` | A command option is absent or was read as another type       |
+| `atsomeone`                    | `MissingPluginError`, `MissingCacheError`    | A feature needs a plugin or [cache](/someone/caching)        |
+| `atsomeone`                    | `MissingGuildError`, `WrongGuildError`       | A resource has no server, or belongs to another one          |
+| `@atsomeone/http/interactions` | `NoResponseError`                            | No listener answered an interaction                          |
+| `@atsomeone/gateway`           | `MissingIntentError`                         | A feature needs a gateway [intent](/someone/gateway#intents) |
+| `@atsomeone/gateway`           | `GatewayRefusedError`                        | Discord refused the connection, such as for an invalid token |
+| `@atsomeone/gateway/relay`     | `RelayError`                                 | An event could not be [relayed](/someone/relay)              |
+| `@atsomeone/gateway/voice`     | `VoiceJoinError`                             | The bot could not join a [voice channel](/someone/voice)     |
+
+Requests that Discord rejects throw a `DiscordAPIError`, whose `code` is one of Discord's `RESTJSONErrorCodes`.
+
+```ts
+import { DiscordAPIError } from 'atsomeone';
+import { RESTJSONErrorCodes } from 'discord-api-types/v10';
+
+try {
+  await user.send('Hi');
+} catch (error) {
+  const isClosed =
+    error instanceof DiscordAPIError &&
+    error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser;
+  if (!isClosed) throw error;
+}
+```
 
 [Custom plugins](/someone/custom-plugins) can define additional events and listener types.

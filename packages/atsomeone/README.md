@@ -58,7 +58,7 @@ const client = new Client({
   ],
 });
 
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });

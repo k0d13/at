@@ -4,6 +4,7 @@ import {
   type RESTPatchAPIGuildStickerJSONBody,
   StickerFormatType,
 } from 'discord-api-types/v10';
+import { StandardStickerError } from '#/errors/standard-sticker-error.js';
 import type { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
@@ -107,7 +108,11 @@ export class Sticker extends PartialSticker<APISticker> {
    * @throws If the sticker is a standard Discord sticker.
    */
   async edit(options: Sticker.EditOptions, reason?: string) {
-    if (!this.guild) throw new Error('Cannot edit a standard Discord sticker');
+    if (!this.guild)
+      throw new StandardStickerError({
+        stickerId: this.id,
+        name: this.name,
+      });
     return this.guild.stickers.edit(this, options, reason);
   }
 
@@ -117,7 +122,11 @@ export class Sticker extends PartialSticker<APISticker> {
    * @throws If the sticker is a standard Discord sticker.
    */
   async delete(reason?: string) {
-    if (!this.guild) throw new Error('Cannot delete a standard Discord sticker');
+    if (!this.guild)
+      throw new StandardStickerError({
+        stickerId: this.id,
+        name: this.name,
+      });
     await this.guild.stickers.delete(this, reason);
   }
 }

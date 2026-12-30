@@ -51,8 +51,6 @@ import {
 
 export const Events = {
   ...GatewayDispatchEvents,
-  /** Listener or connection error. Unhandled errors propagate to the process. */
-  Error: 'ERROR',
   /** Unprocessed Discord payload, sent for every event before the cache updates. */
   Raw: 'RAW',
 } as const;

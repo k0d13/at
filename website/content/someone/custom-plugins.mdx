@@ -32,7 +32,7 @@ export class Ticker extends Plugin<Events> {
 
 ## Plugin lifecycle
 
-`client.connect()` calls each plugin's `connect` hook to start timers or open connections. `client.destroy()` calls `destroy` to release those resources. HTTP plugins receive requests through `client.handle`.
+`client.connect()` calls each plugin's `connect` hook to start timers or open connections. `client.destroy()` calls `destroy` to release those resources. Report a failure in background work with `client.emit(Client.Events.Error, error)`, which throws it if there is no [error listener](/someone/events#listener-errors). A plugin can extend `SomeoneError` for errors of its own. HTTP plugins receive requests through `client.handle`.
 
 Registering `Ticker` adds `tick` to the client's event names. TypeScript infers `at` as a `Date`.
 

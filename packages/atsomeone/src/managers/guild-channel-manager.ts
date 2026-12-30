@@ -4,6 +4,7 @@ import type {
   RESTPostAPIGuildChannelJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
+import { WrongGuildError } from '#/errors/wrong-guild-error.js';
 import { Base } from '#/structures/base.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import type { ThreadChannel } from '#/structures/channels/thread-channel.js';
@@ -70,7 +71,12 @@ export class GuildChannelManager extends BaseManager {
     if (resolvable !== undefined) {
       const channel = await this.client.channels.fetch(resolvable, options);
       if (channel.guildId !== this.#guild.id)
-        throw new Error(`Channel ${channel.id} does not belong to guild ${this.#guild.id}`);
+        throw new WrongGuildError({
+          resource: 'channel',
+          id: channel.id,
+          expected: this.#guild.id,
+          actual: channel.guildId,
+        });
       return channel as Channel.Guild | ThreadChannel;
     }
 

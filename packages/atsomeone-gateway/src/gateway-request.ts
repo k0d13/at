@@ -1,8 +1,11 @@
 import {
   type GatewayDispatchPayload,
+  GatewayOpcodes,
   type GatewaySendPayload,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { GatewayTimeoutError } from '#/errors/gateway-timeout-error.js';
+import { GuildNotConnectedError } from '#/errors/guild-not-connected-error.js';
 import type { Gateway } from './gateway.js';
 
 export namespace GatewayRequest {
@@ -31,12 +34,12 @@ export abstract class GatewayRequest {
     payload: GatewaySendPayload,
     receive: GatewayRequest.Receive,
   ) {
+    const request = GatewayOpcodes[payload.op];
     if (!this.gateway.send(guildId, payload))
-      throw new Error(`The gateway is not connected for guild ${guildId} in this process`);
+      throw new GuildNotConnectedError({ guildId, request });
 
     const { promise, resolve, reject } = Promise.withResolvers<void>();
-    const expire = () =>
-      reject(new Error(`Discord did not answer the gateway request for guild ${guildId} in time`));
+    const expire = () => reject(new GatewayTimeoutError({ guildId, request, waited: 10_000 }));
     let timeout = setTimeout(expire, 10_000);
 
     const receiver: GatewayRequest.Receive = (payload, args) => {

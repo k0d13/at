@@ -9,6 +9,7 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { UnknownEmojiOwnerError } from '#/errors/unknown-emoji-owner-error.js';
 import type { Payload } from '#/utils/payload.js';
 import { Application } from './application.js';
 import { Base } from './base.js';
@@ -78,7 +79,10 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
    */
   async fetch(): Promise<Emoji> {
     if (!this.owner)
-      throw new Error(`Cannot fetch emoji ${this.id} without its guild or application`);
+      throw new UnknownEmojiOwnerError({
+        emojiId: this.id,
+        name: this.name,
+      });
     return this.owner instanceof Application
       ? this.owner.emojis.fetch(this)
       : this.owner.emojis.fetch(this, { force: true });

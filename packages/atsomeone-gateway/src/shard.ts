@@ -9,6 +9,7 @@ import {
   type GatewaySendPayload,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { GatewayRefusedError } from '#/errors/gateway-refused-error.js';
 import type { GatewayInfo } from './gateway-info.js';
 
 export namespace Shard {
@@ -220,9 +221,13 @@ export class Shard {
     if (Shard.#refusals.has(code)) {
       this.close();
       this.#options.onRefused(
-        new Error(
-          `Discord rejected the gateway connection for shard ${this.id} with code ${code} (${GatewayCloseCodes[code!]})`,
-        ),
+        new GatewayRefusedError({
+          shardId: this.id,
+          shardCount: this.count,
+          intents: this.#options.intents,
+          closeCode: code!,
+          reason: GatewayCloseCodes[code!]!,
+        }),
       );
       return;
     }

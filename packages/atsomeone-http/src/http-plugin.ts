@@ -1,4 +1,4 @@
-import { type Client, type EventEmitter, Plugin } from 'atsomeone';
+import { type Client, DetachedPluginError, type EventEmitter, Plugin } from 'atsomeone';
 
 export namespace HttpPlugin {
   /** HTTP endpoint configuration. */
@@ -32,8 +32,7 @@ export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plu
   }
 
   override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
-    if (!this.#client)
-      throw new Error(`Add ${this.constructor.name} to a client before handling requests`);
+    if (!this.#client) throw new DetachedPluginError({ plugin: this.constructor.name });
 
     const body = await request.text();
     if (!(await this.#verify(this.#client, request.headers, body)))

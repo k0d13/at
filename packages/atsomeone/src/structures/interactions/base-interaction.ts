@@ -1,5 +1,6 @@
-import { ApplicationCommandType, InteractionType } from 'discord-api-types/v10';
+import { ApplicationCommandType, InteractionType, type Snowflake } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { AlreadyRespondedError } from '#/errors/already-responded-error.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { BaseSnowflake } from '../base-snowflake.js';
 import type { Channel } from '../channels/channel.js';
@@ -16,6 +17,23 @@ import type { ModalInteraction } from './modal-interaction.js';
 import type { RepliableInteraction } from './repliable-interaction.js';
 import type { SlashCommandInteraction } from './slash-command-interaction.js';
 import type { UserCommandInteraction } from './user-command-interaction.js';
+
+export namespace BaseInteraction {
+  /** What an interaction was for, safe to log. */
+  export interface Summary {
+    id: Snowflake;
+    type: string;
+    /** Command name, for a command or autocomplete request. */
+    command: string | undefined;
+    /** Custom ID, for a component or modal. */
+    customId: string | undefined;
+    userId: Snowflake;
+    guildId: Snowflake | undefined;
+    channelId: Snowflake | undefined;
+    /** Milliseconds since Discord created the interaction. An initial response is due within 3,000. */
+    age: number;
+  }
+}
 
 /** Properties shared by all interaction types. */
 export abstract class BaseInteraction<
@@ -142,6 +160,21 @@ export abstract class BaseInteraction<
     return this.#response !== undefined;
   }
 
+  // Carried by errors. Leaves out the token and anything the user typed
+  get '~summary'(): BaseInteraction.Summary {
+    const data = this['~data'].data as { name?: string; custom_id?: string } | undefined;
+    return {
+      id: this.id,
+      type: InteractionType[this.type],
+      command: data?.name,
+      customId: data?.custom_id,
+      userId: this.user.id,
+      guildId: this.guild?.id,
+      channelId: this['~data'].channel?.id,
+      age: Date.now() - this.createdAt.getTime(),
+    };
+  }
+
   // Plugins can wait for Discord to accept the initial response
   get '~responded'() {
     return this.#responded.promise;
@@ -153,8 +186,7 @@ export abstract class BaseInteraction<
   }
 
   async '~respond'<Result>(send: () => Promise<Result>) {
-    if (this.#response)
-      throw new Error(`Interaction ${this.id} can only receive one initial response`);
+    if (this.#response) throw new AlreadyRespondedError({ interaction: this['~summary'] });
 
     const response = send();
     this.#response = response;

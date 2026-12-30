@@ -3,6 +3,8 @@ import {
   type APIApplicationCommandInteractionDataOption,
   ApplicationCommandOptionType,
 } from 'discord-api-types/v10';
+import { MissingOptionError } from '#/errors/missing-option-error.js';
+import { WrongOptionTypeError } from '#/errors/wrong-option-type-error.js';
 import type { Attachment } from '../attachment.js';
 import type { Channel } from '../channels/channel.js';
 import type { PartialRole } from '../role.js';
@@ -77,16 +79,22 @@ export class CommandOptions {
   get(name: string, type: keyof CommandOptions.Types, required = false) {
     const option = this['~data'].find((option) => option.name === name);
     if (!option) {
-      if (required) throw new Error(`Missing required command option "${name}"`);
+      if (required)
+        throw new MissingOptionError({
+          option: name,
+          given: this['~data'].map((option) => option.name),
+        });
 
       return undefined;
     }
 
     if (option.type !== type) {
       const actual = ApplicationCommandOptionType[option.type];
-      throw new TypeError(
-        `Command option "${name}" has type ${actual}. Expected ${ApplicationCommandOptionType[type]}`,
-      );
+      throw new WrongOptionTypeError({
+        option: name,
+        actual,
+        expected: ApplicationCommandOptionType[type],
+      });
     }
 
     switch (option.type) {

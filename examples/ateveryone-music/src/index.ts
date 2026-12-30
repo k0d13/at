@@ -25,7 +25,7 @@ const client = new Client({
   // Cache voice states to check which channel each user has joined
   cache: { guilds: Infinity, voiceStates: Infinity },
 });
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 
 const app = new App({
   client,

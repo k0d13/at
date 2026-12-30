@@ -34,7 +34,7 @@ const client = new Client({
   ],
 });
 
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
@@ -46,7 +46,7 @@ await client.connect();
 
 Intents select which events and data Discord sends. `GuildMembers`, `GuildPresences` and `MessageContent` also require access in the [developer portal](https://discord.com/developers/applications).
 
-`Gateway.Events.Error` receives listener failures. An unhandled error can stop the process. [Voice](https://at.js.org/someone/voice) additionally requires a host with UDP support.
+`Client.Events.Error` receives listener and connection failures. An unhandled error can stop the process. [Voice](https://at.js.org/someone/voice) additionally requires a host with UDP support.
 
 ## Documentation
 

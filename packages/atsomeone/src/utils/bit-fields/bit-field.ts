@@ -1,3 +1,4 @@
+import { InvalidBitFieldError } from '#/errors/invalid-bit-field-error.js';
 export namespace BitField {
   /** A flag, a bit field or a list of either. */
   export type Resolvable<Flag extends number | bigint> =
@@ -56,6 +57,6 @@ export class BitField<Flag extends number | bigint> {
       return bits.reduce<bigint>((all, bit) => all | BitField.resolve(bit), 0n);
     }
 
-    throw new TypeError(`Invalid bit field value "${String(bits)}"`);
+    throw new InvalidBitFieldError({ value: bits });
   }
 }

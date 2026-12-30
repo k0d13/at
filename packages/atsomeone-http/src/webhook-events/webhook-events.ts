@@ -1,4 +1,4 @@
-import type { Client, Plugin } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 import { type APIWebhookEvent, ApplicationWebhookType } from 'discord-api-types/v10';
 import { HttpPlugin } from '#/http-plugin.js';
 import { Events, handlers } from './events.js';
@@ -43,10 +43,16 @@ export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
       const handler = Reflect.get(handlers, type);
       // Discord may send event types this version does not recognise
       if (handler) {
-        const listeners = client.emit(type as keyof WebhookEvents.Events, ...handler(client, raw));
-        context.waitUntil(listeners);
+        const status = client
+          .emit(type as keyof WebhookEvents.Events, ...handler(client, raw))
+          .then(() => 204)
+          .catch(async (error) => {
+            await client.emit(Client.Events.Error, error);
+            return 500;
+          });
+        context.waitUntil(status);
         // Discord retries failed deliveries and responses that take longer than three seconds
-        await listeners;
+        return new Response(null, { status: await status });
       }
     }
 

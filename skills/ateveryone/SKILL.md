@@ -330,6 +330,7 @@ await Remind.cancel(id);
 
 - Long-running hosts need `await app.connect()`, even for HTTP bots. Serverless hosts need a persistent `store` and a timer calling `app.tick(context)` every minute.
 - Without a store, connected apps lose pending runs on restart. `SqlStore` accepts a PostgreSQL tagged template or an adapter for SQLite or D1. See [storage examples](https://at.js.org/everyone/tasks.mdx).
+- Failures in commands, actions, events and tasks emit `Client.Events.Error`. Handle it with `client.on` or an `Event` class. Without a listener they are thrown. The app's own errors, such as `DuplicateCommandError`, extend `EveryoneError`.
 - If `run` throws, a one-time task retries from the beginning up to four times. Guard against duplicate effects. Handle permanent failures and return normally. Cron tasks wait for the next scheduled run.
 
 ## Command registration
@@ -368,7 +369,7 @@ const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
   plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers })],
 });
-client.on(Gateway.Events.Error, console.error); // Handle listener errors
+client.on(Client.Events.Error, console.error); // Handle listener errors
 
 const app = new App({ client, commands: [Ban], events: [Welcome] });
 // Register separately or call app.register() at startup

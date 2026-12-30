@@ -1,5 +1,6 @@
 import type { Client } from 'atsomeone';
 import type { APIGatewayBotInfo } from 'discord-api-types/v10';
+import { SessionLimitError } from '#/errors/session-limit-error.js';
 
 /** Gateway connection details and session start limits reported by Discord. */
 export class GatewayInfo {
@@ -27,10 +28,12 @@ export class GatewayInfo {
     const limit = info.session_start_limit;
 
     // Exceeding the session start limit can trigger a bot token reset
-    if (limit.remaining < 1) {
-      const minutes = Math.ceil(limit.reset_after / 60_000);
-      throw new Error(`Gateway session start limit reached. Retry in ${minutes} min`);
-    }
+    if (limit.remaining < 1)
+      throw new SessionLimitError({
+        shardId,
+        total: limit.total,
+        retryAfter: limit.reset_after,
+      });
     limit.remaining--;
 
     // Discord allows one session start per concurrency group every five seconds. Leave a small

@@ -7,6 +7,7 @@ import {
   type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { WrongGuildError } from '#/errors/wrong-guild-error.js';
 import { GuildMemberRoleManager } from '#/managers/guild-member-role-manager.js';
 import { GuildMemberFlagsBitField } from '#/utils/bit-fields/guild-member-flags-bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
@@ -183,13 +184,16 @@ export class PartialGuildMember<
    * @throws If the target belongs to another guild.
    */
   async outranks(target: PartialGuildMember | PartialRole) {
+    const isMember = target instanceof PartialGuildMember;
     if (target.guild.id !== this.guild.id)
-      throw new Error(
-        `Cannot compare member ${this.id} with target ${target.id} because they belong to different guilds`,
-      );
+      throw new WrongGuildError({
+        resource: isMember ? 'member' : 'role',
+        id: target.id,
+        expected: this.guild.id,
+        actual: target.guild.id,
+      });
 
     const { guild, roleIds } = await this['~withRoles']();
-    const isMember = target instanceof PartialGuildMember;
     if (isMember && (target.id === this.id || target.id === guild.ownerId)) return false;
     if (guild.ownerId === this.id) return true;
 
@@ -220,7 +224,12 @@ export class PartialGuildMember<
       typeof resolvable === 'string' ? channels['~get']({ id: resolvable }) : resolvable;
     const channel = await known['~fetchPermitting']();
     if (channel.guildId !== this.guild.id)
-      throw new Error(`Member ${this.id} and channel ${channel.id} belong to different guilds`);
+      throw new WrongGuildError({
+        resource: 'channel',
+        id: channel.id,
+        expected: this.guild.id,
+        actual: channel.guildId,
+      });
 
     return channel['~data'].permission_overwrites!;
   }

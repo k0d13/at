@@ -1,6 +1,7 @@
 import { channelMention } from '@discordjs/formatters';
 import type { ChannelType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { MissingGuildError } from '#/errors/missing-guild-error.js';
 import { ChannelFlagsBitField } from '#/utils/bit-fields/channel-flags-bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { BaseSnowflake } from '../base-snowflake.js';
@@ -100,7 +101,11 @@ export class BaseChannel<
   // Threads inherit permission overwrites from their parent channel
   async '~fetchPermitting'(): Promise<BaseChannel> {
     if (this['~data'].permission_overwrites) return this;
-    if (this.complete()) throw new Error(`Channel ${this.id} does not belong to a guild`);
+    if (this.complete())
+      throw new MissingGuildError({
+        feature: 'Reading channel permissions',
+        id: this.id,
+      });
 
     const channel: BaseChannel = await this.fetch();
     return channel['~fetchPermitting']();

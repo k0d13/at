@@ -9,6 +9,8 @@ import {
   InteractionType,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { UnknownCommandError } from '#/errors/unknown-command-error.js';
+import { UnknownInteractionError } from '#/errors/unknown-interaction-error.js';
 import { AutocompleteInteraction } from './autocomplete-interaction.js';
 import { ComponentInteraction } from './component-interaction.js';
 import { MessageCommandInteraction } from './message-command-interaction.js';
@@ -62,7 +64,10 @@ export namespace Interaction {
         return new ModalInteraction(client, data);
       // Unknown interaction types have no supported response
       default:
-        throw new Error(`Unknown interaction type ${(data as Data).type}`);
+        throw new UnknownInteractionError({
+          interactionId: (data as Data).id,
+          type: (data as Data).type,
+        });
     }
   }
 
@@ -82,7 +87,11 @@ export namespace Interaction {
           data as APIMessageApplicationCommandInteraction,
         );
       default:
-        throw new Error(`Unknown application command type ${data.data.type}`);
+        throw new UnknownCommandError({
+          interactionId: data.id,
+          name: data.data.name,
+          type: data.data.type,
+        });
     }
   }
 }

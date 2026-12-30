@@ -1,4 +1,6 @@
 import { type ComponentInteraction, type ModalInteraction, Payload } from 'atsomeone';
+import { CustomIdTooLongError } from '#/errors/custom-id-too-long-error.js';
+import { WrongActionStateError } from '#/errors/wrong-action-state-error.js';
 import type { Middleware } from '#/middlewares/middleware.js';
 import { PackedState } from './packed-state.js';
 
@@ -59,10 +61,7 @@ export abstract class BaseAction {
   '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
     const values = [...before, ...Object.keys(this.state).map((key) => state[key])].map(String);
     const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
-    if (customId.length > 100)
-      throw new RangeError(
-        `The custom ID for action "${this.id}" is ${customId.length} characters long. Discord allows at most 100`,
-      );
+    if (customId.length > 100) throw new CustomIdTooLongError({ actionId: this.id, customId });
     return customId;
   }
 
@@ -83,9 +82,12 @@ export abstract class BaseAction {
     const keys = Object.entries(this.state);
     // The action's state schema may have changed since the component was sent
     if (values.length !== keys.length)
-      throw new Error(
-        `Action "${this.id}" expected ${keys.length} state fields but received ${values.length}`,
-      );
+      throw new WrongActionStateError({
+        actionId: this.id,
+        customId,
+        fields: Object.keys(this.state),
+        values,
+      });
     return Object.fromEntries(keys.map(([key, type], index) => [key, type(values[index]!)]));
   }
 }

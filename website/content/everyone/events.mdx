@@ -29,11 +29,25 @@ The type parameter determines the available event names. `Event<Gateway>` uses `
 
 ## Connections and error handling
 
-Gateway listener errors go to `Gateway.Events.Error`. Without an error listener, an exception can stop the process.
+Errors from commands, actions, events and [tasks](/everyone/tasks) go to `Client.Events.Error`. Without an error listener they are thrown, which can stop a long-running process.
 
 ```ts
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 await app.connect();
 ```
 
-For HTTP events, `app.handle` routes each request to the appropriate plugin.
+An event class can handle them too, which suits an app that creates a client per request.
+
+```ts
+class ReportError extends Event<Interactions> {
+  readonly name = Client.Events.Error;
+
+  run(...[error]: Event.Args<ReportError>) {
+    console.error(error);
+  }
+}
+```
+
+For HTTP events, `app.handle` routes each request to the appropriate plugin. It returns HTTP 500 if a handler failed and an error listener reported it.
+
+Mistakes in the app's own setup, such as two commands with one name, throw a class such as `DuplicateCommandError`, whose `data` has the details. All of them extend `EveryoneError`. Errors from the client extend [`SomeoneError`](/someone/events#error-classes).

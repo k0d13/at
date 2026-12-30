@@ -5,6 +5,10 @@ import type {
   ModalInteraction,
 } from 'atsomeone';
 import { ApplicationCommandType } from 'discord-api-types/v10';
+import { DuplicateActionError } from '#/errors/duplicate-action-error.js';
+import { DuplicateCommandError } from '#/errors/duplicate-command-error.js';
+import { InvalidActionIdError } from '#/errors/invalid-action-id-error.js';
+import { NestedGroupError } from '#/errors/nested-group-error.js';
 import type { BaseAction } from '../actions/base-action.js';
 import { Modal } from '../actions/modal.js';
 import { CommandGroup } from '../commands/command-group.js';
@@ -63,26 +67,39 @@ export class Registry {
 
     if (command instanceof CommandGroup) {
       if (name.length > 3)
-        throw new Error(
-          `Command group "${name.slice(1).join(' ')}" exceeds the limit of one nested group`,
-        );
+        throw new NestedGroupError({
+          group: name.slice(1).join(' '),
+          class: command.constructor.name,
+        });
       for (const type of command.commands) this.#addCommand(new type(), name, middlewares);
       return;
     }
 
     const key = name.join(' ');
-    if (this.#commands.has(key)) throw new Error(`Duplicate command "${name.slice(1).join(' ')}"`);
+    const duplicate = this.#commands.get(key);
+    if (duplicate)
+      throw new DuplicateCommandError({
+        command: name.slice(1).join(' '),
+        classes: [duplicate.command.constructor.name, command.constructor.name],
+      });
 
     this.#commands.set(key, { command, middlewares });
   }
 
   #addAction(action: BaseAction) {
-    if (action.id.includes(':')) throw new Error(`Action ID "${action.id}" cannot contain a colon`);
+    if (action.id.includes(':'))
+      throw new InvalidActionIdError({
+        actionId: action.id,
+        class: action.constructor.name,
+      });
 
     const existing = this.#actions.get(action.id);
     if (existing) {
       if (existing.constructor === action.constructor) return;
-      throw new Error(`Duplicate action ID "${action.id}"`);
+      throw new DuplicateActionError({
+        actionId: action.id,
+        classes: [existing.constructor.name, action.constructor.name],
+      });
     }
 
     this.#actions.set(action.id, action);

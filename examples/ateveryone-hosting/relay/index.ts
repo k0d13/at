@@ -11,6 +11,6 @@ const client = new Client({
     new Relay({ url: process.env.BOT_URL!, events: [Gateway.Events.GuildMemberAdd] }),
   ],
 });
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 
 await client.connect();

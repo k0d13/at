@@ -3,6 +3,7 @@ import {
   type BaseManager,
   type GuildMember,
   type GuildMemberManager,
+  MissingCacheError,
   type PartialGuild,
   PartialGuildMember,
 } from 'atsomeone';
@@ -14,6 +15,8 @@ import {
   type GatewayRequestGuildMembersDataWithUserIds,
   type Snowflake,
 } from 'discord-api-types/v10';
+import { GatewayRateLimitError } from '#/errors/gateway-rate-limit-error.js';
+import { MissingIntentError } from '#/errors/missing-intent-error.js';
 import { GatewayRequest } from './gateway-request.js';
 import type { Gateway } from './gateway.js';
 
@@ -78,11 +81,23 @@ export class MemberRequest extends GatewayRequest {
     presences: boolean | undefined,
   ) {
     if (!ids && !(this.gateway['~intents'] & GatewayIntentBits.GuildMembers))
-      throw new Error('Fetching every member requires the GuildMembers intent on Gateway');
+      throw new MissingIntentError({
+        feature: 'Fetching every member',
+        intent: 'GuildMembers',
+        intents: this.gateway['~intents'],
+      });
     if (presences && !(this.gateway['~intents'] & GatewayIntentBits.GuildPresences))
-      throw new Error('Fetching presences requires the GuildPresences intent on Gateway');
+      throw new MissingIntentError({
+        feature: 'Fetching presences',
+        intent: 'GuildPresences',
+        intents: this.gateway['~intents'],
+      });
     if (presences && !client['~limits'].presences)
-      throw new Error('Fetching presences requires a `presences` cache limit on the client');
+      throw new MissingCacheError({
+        feature: 'Fetching presences',
+        limit: 'presences',
+        limits: client['~limits'],
+      });
 
     const members = new Collection<Snowflake, GuildMember>();
     if (!ids) {
@@ -110,9 +125,10 @@ export class MemberRequest extends GatewayRequest {
 
     await this.ask(guild.id, { op: GatewayOpcodes.RequestGuildMembers, d }, (payload, args) => {
       if (payload.t === GatewayDispatchEvents.RateLimited && payload.d.meta.nonce === nonce)
-        throw new Error(
-          `Requested the members of guild ${guild.id} too often. Try again in ${payload.d.retry_after} seconds`,
-        );
+        throw new GatewayRateLimitError({
+          guildId: guild.id,
+          retryAfter: payload.d.retry_after * 1000,
+        });
       if (payload.t !== GatewayDispatchEvents.GuildMembersChunk || payload.d.nonce !== nonce)
         return undefined;
 

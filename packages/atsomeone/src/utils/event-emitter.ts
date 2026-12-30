@@ -44,7 +44,8 @@ export class EventEmitter<Events extends EventEmitter.Events> {
   }
 
   /**
-   * Calls all listeners for the event and waits for them to finish.
+   * Calls all listeners for the event and waits for them to finish. An `error` event without
+   * listeners throws its error, as in Node.js.
    *
    * @throws The listener error if one fails, or an `AggregateError` if several fail.
    */
@@ -53,7 +54,10 @@ export class EventEmitter<Events extends EventEmitter.Events> {
     ...args: Events[Name]
   ): Promise<void> {
     const listeners = this.#listeners.get(event);
-    if (!listeners) return;
+    if (!listeners?.size) {
+      if (event === 'error') throw args[0];
+      return;
+    }
 
     // Snapshot listeners so additions during dispatch wait for the next event
     const calls = [...listeners].map(async ([listener, once]) => {

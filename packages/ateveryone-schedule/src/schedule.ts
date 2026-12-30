@@ -1,5 +1,13 @@
 import { Plugin } from 'ateveryone';
+import { Client } from 'atsomeone';
 import { Cron } from 'croner';
+import { DuplicateTaskError } from '#/errors/duplicate-task-error.js';
+import { InvalidTaskDateError } from '#/errors/invalid-task-date-error.js';
+import { InvalidTaskIdError } from '#/errors/invalid-task-id-error.js';
+import { MissingTaskStateError } from '#/errors/missing-task-state-error.js';
+import { MissingTaskStoreError } from '#/errors/missing-task-store-error.js';
+import { RecurringTaskStateError } from '#/errors/recurring-task-state-error.js';
+import { UnknownTaskError } from '#/errors/unknown-task-error.js';
 import { MemoryStore } from './memory-store.js';
 import type { Task } from './task.js';
 
@@ -120,10 +128,7 @@ export class Schedule extends Plugin {
   // Use the latest registration because hosts can recreate a bot in the same process
   static '~of'(type: Function) {
     const schedule = this.#all.get(type);
-    if (!schedule)
-      throw new Error(
-        `Task "${type.name}" is not registered. Add it to the tasks list in Schedule`,
-      );
+    if (!schedule) throw new UnknownTaskError({ task: type.name });
     return schedule;
   }
 
@@ -149,7 +154,7 @@ export class Schedule extends Plugin {
   async '~put'(type: Function, when: Date, state: Record<string, unknown>, id?: string) {
     const task = this.#find(type);
     const due = when.getTime();
-    if (Number.isNaN(due)) throw new RangeError(`Task "${task.id}" requires a valid run date`);
+    if (Number.isNaN(due)) throw new InvalidTaskDateError({ taskId: task.id });
 
     const key = this.#keyOf(task, id ?? crypto.randomUUID());
     const kept: Schedule.Kept = { state: this.#read(task, state), failures: 0 };
@@ -166,21 +171,28 @@ export class Schedule extends Plugin {
     if (store) return store;
     // Without a connected app, an in-memory store would disappear between invocations
     if (!this.#context)
-      throw new Error(
-        'Task storage is unavailable. Configure a store on Schedule or connect the app first',
-      );
+      throw new MissingTaskStoreError({
+        tasks: [...this.#tasks.keys()],
+      });
     return this.#memory;
   }
 
   #add(type: Task.Type) {
     const task = new type();
     const { id, schedule, state } = task;
-    if (id.includes(':')) throw new Error(`Task ID "${id}" cannot contain a colon`);
-    if (this.#tasks.has(id)) throw new Error(`Duplicate task ID "${id}"`);
+    if (id.includes(':')) throw new InvalidTaskIdError({ taskId: id, class: type.name });
+    const duplicate = this.#tasks.get(id);
+    if (duplicate)
+      throw new DuplicateTaskError({
+        taskId: id,
+        classes: [duplicate.type.name, type.name],
+      });
     if (schedule && Object.keys(state).length)
-      throw new Error(
-        `Recurring task "${id}" cannot declare state because scheduled runs receive no arguments`,
-      );
+      throw new RecurringTaskStateError({
+        taskId: id,
+        schedule,
+        fields: Object.keys(state),
+      });
     // Validate the cron expression at registration so invalid schedules fail early
     if (schedule) this.#nextOf(schedule);
     this.#tasks.set(id, { type, task });
@@ -200,7 +212,11 @@ export class Schedule extends Plugin {
     return Object.fromEntries(
       Object.entries(types).map(([key, type]) => {
         if (state[key] === undefined)
-          throw new Error(`Task "${id}" is missing the required state field "${key}"`);
+          throw new MissingTaskStateError({
+            taskId: id,
+            field: key,
+            given: Object.keys(state),
+          });
         return [key, type(state[key])];
       }),
     );
@@ -235,7 +251,11 @@ export class Schedule extends Plugin {
     const now = Date.now();
     const until = now + Schedule.#patience;
     const entries = await store.take(now, until);
-    return entries.map((entry) => this.#run(context, store, entry, until));
+    return entries.map((entry) =>
+      this.#run(context, store, entry, until).catch((error) =>
+        context.client.emit(Client.Events.Error, error),
+      ),
+    );
   }
 
   async #run(
@@ -260,7 +280,12 @@ export class Schedule extends Plugin {
     const { state, failures } = value as Schedule.Kept;
     let wait: number | undefined;
     try {
-      if (!type || !task) throw new Error(`No task is registered for stored run "${key}"`);
+      if (!type || !task)
+        throw new UnknownTaskError({
+          task: id!,
+          key,
+          registered: [...this.#tasks.keys()],
+        });
       await this.#runTask(context, type, () => {
         const read = this.#read(task, state);
         // Retry only after decoding succeeds. Retrying invalid state cannot fix it
@@ -311,11 +336,11 @@ export class Schedule extends Plugin {
     this.#wakeBy(Date.now() + Schedule.#longestSleep);
     try {
       // Let other tasks start on time even if these runs are still pending
-      for (const run of await this.#startDue(context)) run.catch(console.error);
+      await this.#startDue(context);
       this.#wakeBy((await this.#store.next()) ?? Infinity);
     } catch (error) {
-      // Timer callbacks have no caller to catch errors. The next poll retries
-      console.error(error);
+      // The next poll retries
+      await context.client.emit(Client.Events.Error, error);
     }
   }
 }

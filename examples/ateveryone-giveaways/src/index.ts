@@ -13,7 +13,7 @@ const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
   plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
 });
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 
 const app = new App({
   client,

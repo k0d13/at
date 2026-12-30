@@ -93,7 +93,9 @@ export default {
 - A plugin's `request(request, next)` hook wraps every outgoing Discord API request. Edit `request` to change what is sent and return the response from `next()`. `request.fullRoute` and `request.body` can contain tokens. Log `Plugin.maskRoute(request.fullRoute)` instead, and never the raw body.
 - `client.handle` routes requests to the first matching plugin. `Interactions` and `WebhookEvents` verify Discord signatures automatically.
 - Supply a context with `waitUntil` for background work. Use `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or `{ waitUntil: (work) => work.catch(console.error) }` on a persistent server.
-- The **Interactions Endpoint URL** must be live during verification. `handle` rejects if no listener responds to the interaction.
+- The **Interactions Endpoint URL** must be live during verification. A listener must respond to every interaction.
+- A failed listener, or an interaction without a response, emits `Client.Events.Error` with any plugin, and `handle` returns HTTP 500. Without an error listener, `handle` rejects.
+- Each kind of error has its own class extending `SomeoneError`, such as `AlreadyRespondedError`, exported by the package that throws it. Check with `instanceof`, not the message. `error.data` has details for debugging. Requests that Discord rejects throw a `DiscordAPIError`, also exported from `atsomeone`.
 - Webhook events may be delivered more than once. Guard against duplicate side effects if a listener fails or takes longer than three seconds.
 
 ### Over the gateway
@@ -110,7 +112,7 @@ const client = new Client({
   ],
 });
 
-client.on(Gateway.Events.Error, console.error); // Handle listener errors
+client.on(Client.Events.Error, console.error); // Handle listener errors
 client.on(Gateway.Events.MessageCreate, async (message) => {
   if (message.author.bot) return;
   if (message.content === 'ping') await message.reply('pong');

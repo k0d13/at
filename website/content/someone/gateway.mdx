@@ -23,7 +23,7 @@ const client = new Client({
   ],
 });
 
-client.on(Gateway.Events.Error, console.error);
+client.on(Client.Events.Error, console.error);
 client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
@@ -143,7 +143,7 @@ Listeners share the payload with the client, so avoid changing it. `Raw` also in
 
 ## Errors
 
-The gateway emits `Gateway.Events.Error` when a listener throws. Register an error listener such as `client.on(Gateway.Events.Error, console.error)` to prevent unhandled errors from stopping the process.
+The client emits [`Client.Events.Error`](/someone/events#listener-errors) when a listener throws or the connection fails. Register an error listener such as `client.on(Client.Events.Error, console.error)` to prevent unhandled errors from stopping the process.
 
 ## Restarting
 
