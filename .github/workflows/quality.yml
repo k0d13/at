@@ -123,7 +123,7 @@ jobs:
 
       # One upload with every flag, which codecov.yml splits by package
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: .coverage/lcov.info

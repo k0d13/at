@@ -19,14 +19,14 @@
     "@ateveryone/schedule": "workspace:^",
     "@atsomeone/gateway": "workspace:^",
     "@atsomeone/http": "workspace:^",
-    "@vercel/functions": "^3.0.0",
+    "@vercel/functions": "^4.0.8",
     "ateveryone": "workspace:^",
     "atsomeone": "workspace:^",
     "discord-api-types": "^0.38.65",
-    "postgres": "^3.4.0"
+    "postgres": "^4.4.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261225.1",
     "wrangler": "^4.177.0"
   }
 }

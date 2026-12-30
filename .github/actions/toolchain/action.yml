@@ -6,7 +6,7 @@ runs:
   steps:
     # Node and pnpm come from mise.toml, so CI runs the same versions as local
     - name: Install the toolchain
-      uses: jdx/mise-action@v5.6.2
+      uses: jdx/mise-action@v5.8.0
       with:
         cache: true
 
