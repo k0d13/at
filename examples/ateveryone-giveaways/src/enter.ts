@@ -1,18 +1,25 @@
 import { Button } from 'ateveryone';
 import { MessageFlags } from 'discord-api-types/v10';
-import { giveaways } from './giveaways.ts';
+import { updateCardSoon } from './card.ts';
+import { getGiveaway, toggleEntrant } from './giveaways.ts';
 
 export class Enter extends Button {
   id = 'enter';
   label = 'Enter';
-  override state = { giveaway: String };
 
-  async run(interaction: Button.Interaction<Enter>, { giveaway: id }: Button.State<Enter>) {
-    const giveaway = giveaways.get(id);
-    giveaway?.entrants.add(interaction.user.id);
+  async run(interaction: Button.Interaction<Enter>) {
+    const { client, message, user } = interaction;
+    const giveaway = getGiveaway(message.id);
+    // It can be over for a moment before the winners are picked
+    if (!giveaway || giveaway.winners || giveaway.endsAt <= Date.now()) {
+      await interaction.reply({ content: 'This one has ended', flags: MessageFlags.Ephemeral });
+      return;
+    }
 
+    const isIn = toggleEntrant(giveaway.id, user.id);
+    updateCardSoon(client, giveaway.id);
     await interaction.reply({
-      content: giveaway ? 'You are in, good luck!' : 'This one has ended',
+      content: isIn ? 'You are in, good luck! Press again to leave' : 'You are out',
       flags: MessageFlags.Ephemeral,
     });
   }

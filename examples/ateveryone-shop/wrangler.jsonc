@@ -6,5 +6,5 @@
   // For process.env
   "compatibility_flags": ["nodejs_compat"],
   "secrets": { "required": ["DISCORD_TOKEN", "DISCORD_PUBLIC_KEY"] },
-  "kv_namespaces": [{ "binding": "STORE" }],
+  "d1_databases": [{ "binding": "STORE", "database_name": "shop" }],
 }

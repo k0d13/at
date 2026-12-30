@@ -80,4 +80,4 @@ The connection is from [`@discordjs/voice`](https://discordjs.guide/voice), whic
 - [Durable Objects](https://at.js.org/someone/durable-objects) and [relaying events](https://at.js.org/someone/relay)
 - [Voice](https://at.js.org/someone/voice), with playing and listening
 - [API reference](https://at.js.org/someone/api/gateway)
-- Examples: [gateway](../../examples/atsomeone-gateway), [relay](../../examples/atsomeone-relay), [Durable Object](../../examples/atsomeone-durable-object), [voice](../../examples/ateveryone-voice)
+- Examples: [message log](../../examples/atsomeone-message-log), [music](../../examples/ateveryone-music)

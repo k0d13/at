@@ -15,12 +15,16 @@ class Shop extends View {
   async render(interaction: View.Interaction<Shop>, { tab }: View.State<Shop>) {
     const items = await stock.list(tab);
     return {
-      embeds: [new EmbedBuilder().setTitle(tab).setDescription(items.join('\n'))],
+      flags: MessageFlags.IsComponentsV2,
       components: [
-        new ActionRowBuilder<ButtonBuilder>().addComponents(
-          Shop.with({ tab: 'Cakes' }, { label: 'Cakes', disabled: tab === 'Cakes' }),
-          Shop.with({ tab: 'Breads' }, { label: 'Breads', disabled: tab === 'Breads' }),
-        ),
+        new ContainerBuilder()
+          .addTextDisplayComponents((text) => text.setContent(`### ${tab}\n${items.join('\n')}`))
+          .addActionRowComponents<ButtonBuilder>((row) =>
+            row.addComponents(
+              Shop.with({ tab: 'Cakes' }, { label: 'Cakes', disabled: tab === 'Cakes' }),
+              Shop.with({ tab: 'Breads' }, { label: 'Breads', disabled: tab === 'Breads' }),
+            ),
+          ),
       ],
     };
   }
@@ -47,9 +51,9 @@ The [builders](/everyone/actions#in-a-builder) are from `@discordjs/builders`, a
 
 ## What `render` gives
 
-It gives a message, as `reply` takes. Give the same parts each time, as anything left out, such as `content`, stays as it was before.
+It gives a message, as `reply` takes. With components v2 everything is in `components`, so always give `flags: MessageFlags.IsComponentsV2`, and no `content` or `embeds`.
 
-For components v2, everything can go in a `ContainerBuilder`. It then always needs `flags: MessageFlags.IsComponentsV2`, and has no `content` or `embeds`.
+Without that flag, give the same parts each time, as anything left out, such as `content`, stays as it was before.
 
 ## A long list
 
@@ -66,15 +70,21 @@ class Leaderboard extends View {
   ) {
     const { names, total } = await scores.list(guild, { skip: from, take: 10 });
     return {
-      embeds: [new EmbedBuilder().setTitle('Top bakers').setDescription(names.join('\n'))],
+      flags: MessageFlags.IsComponentsV2,
       components: [
-        new ActionRowBuilder<ButtonBuilder>().addComponents(
-          Leaderboard.with({ guild, from: from - 10 }, { label: 'Back', disabled: from === 0 }),
-          Leaderboard.with(
-            { guild, from: from + 10 },
-            { label: 'Next', disabled: from + 10 >= total },
+        new ContainerBuilder()
+          .addTextDisplayComponents((text) =>
+            text.setContent(`### Top bakers\n${names.join('\n')}`),
+          )
+          .addActionRowComponents<ButtonBuilder>((row) =>
+            row.addComponents(
+              Leaderboard.with({ guild, from: from - 10 }, { label: 'Back', disabled: from === 0 }),
+              Leaderboard.with(
+                { guild, from: from + 10 },
+                { label: 'Next', disabled: from + 10 >= total },
+              ),
+            ),
           ),
-        ),
       ],
     };
   }
@@ -117,7 +127,7 @@ In `render`, that is `deferUpdate` for a press. A button of your own may have do
 if (interaction.isComponent() && !interaction.responded) await interaction.deferUpdate();
 ```
 
-For only the user to see it, give `flags: MessageFlags.Ephemeral`, to `deferReply` if you use it.
+For only the user to see it, add `MessageFlags.Ephemeral` to the flags, and to `deferReply` if you use it.
 
 ## Who can press them
 

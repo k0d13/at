@@ -66,4 +66,4 @@ const isNew = await redis.set(key, Date.now() + seconds * 1000, { NX: true, EX: 
 if (isNew) return next();
 ```
 
-There is a bot with this to run, in the [cooldowns example](https://github.com/k0d13/at/tree/main/examples/ateveryone-cooldowns).
+The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) has a `/daily` with this, kept in a D1 database.

@@ -1,29 +1,23 @@
 # Examples
 
-One for each big feature, each with one way to run it. They all share one `.env`.
+Small bots that do one job, each with one way to run it. They all share one `.env`.
 
 ## With @someone
 
-| Example                                                  | Read it for                                               | Try                 |
-| -------------------------------------------------------- | --------------------------------------------------------- | ------------------- |
-| [`atsomeone-gateway`](./atsomeone-gateway)               | Events over the gateway, and what a cache is for          | Delete a message    |
-| [`atsomeone-interactions`](./atsomeone-interactions)     | Commands, buttons and modals over HTTP, without @everyone | `/colour`           |
-| [`atsomeone-relay`](./atsomeone-relay)                   | Gateway events in a serverless bot                        | Make a text channel |
-| [`atsomeone-durable-object`](./atsomeone-durable-object) | The gateway on Cloudflare, with no server                 | Make a text channel |
+| Example                                            | What it is                                                  | Try              | Uses                         |
+| -------------------------------------------------- | ----------------------------------------------------------- | ---------------- | ---------------------------- |
+| [`atsomeone-suggestions`](./atsomeone-suggestions) | A suggestion box that people vote on and moderators approve | `/suggest`       | Commands, buttons and modals |
+| [`atsomeone-message-log`](./atsomeone-message-log) | A log of deleted and edited messages, for moderators        | Delete a message | Gateway events and caching   |
 
 ## With @everyone
 
-| Example                                                | Read it for                                        | Try                                     |
-| ------------------------------------------------------ | -------------------------------------------------- | --------------------------------------- |
-| [`ateveryone-commands`](./ateveryone-commands)         | Options, autocomplete, subcommands and permissions | `/hug`, `/time`, `/random`, `/slowmode` |
-| [`ateveryone-actions`](./ateveryone-actions)           | Buttons, select menus, modals and views            | `/colour`, `/colours`                   |
-| [`ateveryone-shop`](./ateveryone-shop)                 | A whole shop in one message, with a view           | `/shop`                                 |
-| [`ateveryone-events`](./ateveryone-events)             | Event classes, over the gateway                    | Make a text channel                     |
-| [`ateveryone-giveaways`](./ateveryone-giveaways)       | Running something on a schedule                    | `/giveaway`, for one minute             |
-| [`ateveryone-voice`](./ateveryone-voice)               | Audio in a voice channel, and a status             | `/play`, in a voice channel             |
-| [`ateveryone-cooldowns`](./ateveryone-cooldowns)       | A middleware of your own                           | `/cookie` twice                         |
-| [`ateveryone-linked-roles`](./ateveryone-linked-roles) | Linked roles, and people logging in                | `/bake`, then link your account         |
-| [`ateveryone-saykit`](./ateveryone-saykit)             | Translations                                       | `/hug`, with your Discord in French     |
+| Example                                            | What it is                                                  | Try                                          | Uses                                          |
+| -------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------- | --------------------------------------------- |
+| [`ateveryone-shop`](./ateveryone-shop)             | A bakery to buy from, with coins to earn and treats to give | `/shop`, `/daily`, `/give`                   | Views, menus, a database, cooldowns           |
+| [`ateveryone-moderation`](./ateveryone-moderation) | Bans, kicks, timeouts, purging and slowmode                 | `/ban`, `/purge`, and **Time out** on a user | Permissions, middlewares, autocomplete        |
+| [`ateveryone-tickets`](./ateveryone-tickets)       | Support tickets in private threads, in English and French   | `/ticket-panel`                              | Modals, threads, translations                 |
+| [`ateveryone-giveaways`](./ateveryone-giveaways)   | Giveaways that pick a winner when time is up                | `/giveaway`, for `30s`                       | Scheduled tasks, a database, message commands |
+| [`ateveryone-music`](./ateveryone-music)           | A music bot with search, a queue and a live player          | `/play`, in a voice channel                  | Voice, components v2, middlewares             |
 
 ## Setting up
 
@@ -37,4 +31,4 @@ Then follow the README of the one you want to run.
 
 ## Switching between them
 
-Registering replaces every global command the application has. Those on Cloudflare have a `register` script, so run it again when you switch to one, or change its commands. `ateveryone-giveaways` and `ateveryone-voice` register as they start.
+Registering replaces every global command the application has. Those on Cloudflare have a `register` script, so run it again when you switch to one, or change its commands. `ateveryone-giveaways` and `ateveryone-music` register as they start.

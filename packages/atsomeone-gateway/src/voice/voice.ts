@@ -131,8 +131,15 @@ export class Voice extends Plugin {
     try {
       return await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
     } catch (cause) {
+      // Discord says nothing when it refuses, so it is still waiting for the first answer
+      const isRefused = connection.state.status === VoiceConnectionStatus.Signalling;
       this.#destroy(connection);
-      throw new Error(`Could not join the voice channel ${channel.id}`, { cause });
+      throw new Error(
+        isRefused
+          ? `Discord did not let the bot into the voice channel ${channel.id}, check that it can view and connect to it`
+          : `Could not connect to the voice channel ${channel.id}`,
+        { cause },
+      );
     }
   }
 

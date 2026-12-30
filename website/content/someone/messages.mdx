@@ -1,8 +1,8 @@
 ---
 title: Messages
 description: Send, edit and read messages
-metaTitle: 'Send Discord messages, embeds and components'
-metaDescription: 'Send, edit, reply to, pin and delete Discord messages in TypeScript, with embeds, buttons, components v2 and webhooks.'
+metaTitle: 'Send Discord messages with components v2'
+metaDescription: 'Send, edit, reply to, pin and delete Discord messages in TypeScript, with components v2, buttons, embeds and webhooks.'
 ---
 
 ```ts
@@ -21,18 +21,28 @@ Anything you send is in camel case, and any part of it can be a builder from `@d
 
 ```ts
 await interaction.reply({
-  embeds: [{ title: 'Hi', footer: { text: 'From a bot', iconUrl } }],
-  components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
-  flags: MessageFlags.Ephemeral,
+  flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+  components: [
+    {
+      type: ComponentType.Container,
+      accentColor: 0x5865f2,
+      components: [
+        { type: ComponentType.TextDisplay, content: '### Hi\n-# From a bot' },
+        new ActionRowBuilder<ButtonBuilder>().addComponents(button),
+      ],
+    },
+  ],
 });
 
 const application = await client.fetchApplication();
 await application.commands.create(new SlashCommandBuilder().setName('hi').setDescription('Say hi'));
 ```
 
-## Embeds and components
+The flag is for components v2, where all of the message is in `components`. Leave out `content` and `embeds` with it.
 
-Embeds and components are classes too, including components v2, and can be sent again as they are:
+## Components
+
+Components are classes too, and so are embeds. Both can be sent again as they are:
 
 ```ts
 for (const component of message.components ?? []) {

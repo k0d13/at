@@ -39,10 +39,10 @@ Fill in `examples/.env` [as described here](./examples#setting-up), then from th
 ```sh
 pnpm install
 pnpm build
-pnpm -C examples/ateveryone-events start
+pnpm -C examples/ateveryone-giveaways start
 ```
 
-Make a text channel in your server, and the bot says **First!** in it.
+Use `/giveaway` in your server for `30s`, press **Enter**, and wait to win.
 
 ## Make a bot
 
@@ -148,21 +148,15 @@ To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
 
 ## Examples
 
-| Example                                                           | Runs on            | Read it for                                        |
-| ----------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
-| [`atsomeone-gateway`](./examples/atsomeone-gateway)               | Node               | Events over the gateway, and what a cache is for   |
-| [`atsomeone-interactions`](./examples/atsomeone-interactions)     | Cloudflare Workers | Commands, buttons and modals without @everyone     |
-| [`atsomeone-relay`](./examples/atsomeone-relay)                   | Node and Workers   | Gateway events in a serverless bot                 |
-| [`atsomeone-durable-object`](./examples/atsomeone-durable-object) | Durable Objects    | The gateway with no server                         |
-| [`ateveryone-commands`](./examples/ateveryone-commands)           | Cloudflare Workers | Options, autocomplete, subcommands and permissions |
-| [`ateveryone-actions`](./examples/ateveryone-actions)             | Cloudflare Workers | Buttons, select menus, modals and views            |
-| [`ateveryone-shop`](./examples/ateveryone-shop)                   | Cloudflare Workers | A whole shop in one message, with a view           |
-| [`ateveryone-events`](./examples/ateveryone-events)               | Node               | Event classes                                      |
-| [`ateveryone-giveaways`](./examples/ateveryone-giveaways)         | Node               | Running something on a schedule                    |
-| [`ateveryone-voice`](./examples/ateveryone-voice)                 | Node               | Playing audio in a voice channel, and a status     |
-| [`ateveryone-cooldowns`](./examples/ateveryone-cooldowns)         | Cloudflare Workers | Writing a middleware                               |
-| [`ateveryone-linked-roles`](./examples/ateveryone-linked-roles)   | Cloudflare Workers | A role for people who link their account           |
-| [`ateveryone-saykit`](./examples/ateveryone-saykit)               | Cloudflare Workers | A bot in English and French                        |
+| Example                                                     | Runs on            | What it is                                                  |
+| ----------------------------------------------------------- | ------------------ | ----------------------------------------------------------- |
+| [`atsomeone-suggestions`](./examples/atsomeone-suggestions) | Cloudflare Workers | A suggestion box that people vote on and moderators approve |
+| [`atsomeone-message-log`](./examples/atsomeone-message-log) | Node               | A log of deleted and edited messages, for moderators        |
+| [`ateveryone-shop`](./examples/ateveryone-shop)             | Cloudflare Workers | A bakery to buy from, with coins to earn and treats to give |
+| [`ateveryone-moderation`](./examples/ateveryone-moderation) | Cloudflare Workers | Bans, kicks, timeouts, purging and slowmode                 |
+| [`ateveryone-tickets`](./examples/ateveryone-tickets)       | Cloudflare Workers | Support tickets in private threads, in English and French   |
+| [`ateveryone-giveaways`](./examples/ateveryone-giveaways)   | Node               | Giveaways that pick a winner when time is up                |
+| [`ateveryone-music`](./examples/ateveryone-music)           | Node               | A music bot with search, a queue and a live player          |
 
 ## Packages
 

@@ -1,24 +1,44 @@
 import { Task } from 'ateveryone';
-import { TextChannel } from 'atsomeone';
-import { giveaways } from './giveaways.ts';
+import { type Client, PartialMessage } from 'atsomeone';
+import { updateCard } from './card.ts';
+import { getEndingBefore, getGiveaway, pickWinners } from './giveaways.ts';
 
+// Those with a timer already, as this can also run between two minutes
+const timers = new Set<string>();
+
+/** Sets a timer for each giveaway that ends before this runs again. */
 export class Draw extends Task {
   schedule = '* * * * *';
 
-  async run() {
-    for (const [id, { channelId, prize, endsAt, entrants }] of giveaways) {
-      if (endsAt > Date.now()) continue;
+  run() {
+    // A little over a minute, in case the next run is late
+    for (const { id, endsAt } of getEndingBefore(Date.now() + 65_000)) {
+      if (timers.has(id)) continue;
 
-      // Before anything slow, so that the next run cannot draw it again
-      giveaways.delete(id);
-
-      const winner = [...entrants][Math.floor(Math.random() * entrants.size)];
-      const channel = await this.client.channels.fetch(channelId);
-      if (!(channel instanceof TextChannel)) continue;
-
-      await channel.send(
-        winner ? `<@${winner}> won **${prize}**!` : `Nobody entered to win **${prize}**`,
-      );
+      timers.add(id);
+      const delay = Math.max(endsAt - Date.now(), 0);
+      setTimeout(() => {
+        timers.delete(id);
+        endGiveaway(this.client, id).catch(console.error);
+      }, delay);
     }
   }
+}
+
+/** Pick the winners and tell everyone. Does nothing if it has ended. */
+export async function endGiveaway(client: Client, id: string) {
+  const giveaway = getGiveaway(id);
+  if (!giveaway || giveaway.winners) return;
+
+  // Nothing is awaited before this, so the timer and the command cannot both end it
+  const winners = pickWinners(giveaway);
+  await updateCard(client, id);
+  if (!winners.length) return;
+
+  // Editing the card pings nobody
+  const message = new PartialMessage(client, { id, channel_id: giveaway.channelId });
+  await message.reply({
+    content: `Congratulations ${winners.map((winner) => `<@${winner}>`).join(', ')}, you won **${giveaway.prize}**!`,
+    allowedMentions: { users: winners },
+  });
 }

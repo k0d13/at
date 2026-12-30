@@ -55,6 +55,17 @@ Discord takes Opus, so a file that has it already, in Ogg or WebM, needs nothing
 ffmpeg -i song.mp3 -c:a libopus song.ogg
 ```
 
+## Showing what is playing
+
+A voice channel has a status under its name, which is a good place for the current song:
+
+```ts
+await channel.setStatus('Never Gonna Give You Up');
+await channel.setStatus(null); // Clear it
+```
+
+The bot needs the Set Voice Channel Status permission, and to be in the channel, so clear it before leaving. From outside, it needs Manage Channels too. Stages have no status, so `setStatus` is only on a `GuildVoiceChannel`.
+
 ## Listening
 
 The bot joins deafened, so it is not sent what people say. To hear them, join with `deafened: false`:
@@ -81,7 +92,7 @@ await state?.channel?.join();
 
 <WithEveryone title="See it in a bot made with @everyone">
 
-The [voice example](/everyone/examples) has `/play` and `/stop` commands, ready to run.
+The [music bot](https://github.com/k0d13/at/tree/main/examples/ateveryone-music) has search and a queue, ready to run.
 
 </WithEveryone>
 

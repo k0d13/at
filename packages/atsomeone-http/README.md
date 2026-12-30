@@ -99,4 +99,4 @@ Each plugin takes requests at any address, so they can share one. To give one it
 
 ## Documentation
 
-[HTTP interactions](https://at.js.org/someone/http-interactions) · [Webhook events](https://at.js.org/someone/webhook-events) · [OAuth2](https://at.js.org/someone/oauth2) · [Linked roles](https://at.js.org/someone/linked-roles) · [API reference](https://at.js.org/someone/api/http) · [Example](../../examples/atsomeone-interactions)
+[HTTP interactions](https://at.js.org/someone/http-interactions) · [Webhook events](https://at.js.org/someone/webhook-events) · [OAuth2](https://at.js.org/someone/oauth2) · [Linked roles](https://at.js.org/someone/linked-roles) · [API reference](https://at.js.org/someone/api/http) · [Example](../../examples/atsomeone-suggestions)

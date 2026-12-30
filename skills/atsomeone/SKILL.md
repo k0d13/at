@@ -155,9 +155,13 @@ await application.commandsIn(guildId).set([]); // Those of one server
 
 ```ts
 const message = await channel.send({
-  content: 'Hi',
-  embeds: [{ title: 'A title', color: 0x5865f2, footer: { text: 'From a bot' } }],
+  flags: MessageFlags.IsComponentsV2,
   components: [
+    {
+      type: ComponentType.Container,
+      accentColor: 0x5865f2,
+      components: [{ type: ComponentType.TextDisplay, content: '### A title\n-# From a bot' }],
+    },
     {
       type: ComponentType.ActionRow,
       components: [
@@ -171,14 +175,13 @@ const message = await channel.send({
     },
   ],
 });
-await message.edit('Hi, everyone');
 await message.react('👋');
 
 const latest = await channel.fetchMessages({ limit: 50 });
 await channel.deleteMessages([...latest.values()], 'Clearing up'); // Under two weeks old
 ```
 
-Builders from `@discordjs/builders` work anywhere in what is sent. For components v2, add `flags: MessageFlags.IsComponentsV2`, and leave out `content` and `embeds`.
+Builders from `@discordjs/builders` work anywhere in what is sent. Prefer components v2 to embeds. They need `flags: MessageFlags.IsComponentsV2`, and no `content` or `embeds`. Unlike an embed, their text can mention people, so give `allowedMentions` when someone else wrote it.
 
 Narrow channels by `channel.type === ChannelType.GuildText`, or with `instanceof` for what they can do: a `TextChannel` has messages, a `GuildChannel` has permissions, and a `GuildThreadedChannel` has threads.
 

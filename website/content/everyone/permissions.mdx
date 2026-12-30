@@ -41,7 +41,7 @@ class Ban extends Command {
 }
 ```
 
-- `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher, so Discord can still refuse to ban someone above the bot.
+- `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher. The [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation) has a middleware for that.
 - A middleware can say what an interaction is known to have after it, as `Middleware<{ guild: Guild }>`. `UserPermissions` does for `guild` and `member`, as nobody passes it outside of a server.
 - Actions do not get the middlewares of the command that sent them, so give them their own if not everyone should press them.
 

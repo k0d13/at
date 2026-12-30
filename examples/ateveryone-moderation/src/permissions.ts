@@ -1,0 +1,33 @@
+import { BotPermissions, UserPermissions } from 'ateveryone';
+import type { RepliableInteraction } from 'atsomeone';
+import { MessageFlags } from 'discord-api-types/v10';
+
+export abstract class UserCan extends UserPermissions {
+  async denied(interaction: RepliableInteraction) {
+    await interaction.reply({
+      content: `You need ${this.missing} to use this`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  static with(permissions: bigint): new () => UserCan {
+    return class extends UserCan {
+      permissions = permissions;
+    };
+  }
+}
+
+export abstract class BotCan extends BotPermissions {
+  async denied(interaction: RepliableInteraction) {
+    await interaction.reply({
+      content: `I need ${this.missing} to do this`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+
+  static with(permissions: bigint): new () => BotCan {
+    return class extends BotCan {
+      permissions = permissions;
+    };
+  }
+}

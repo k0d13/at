@@ -15,7 +15,7 @@ pnpm add @ateveryone/saykit ateveryone atsomeone saykit
 pnpm add -D @saykit/config @saykit/format-json @saykit/transform-js unplugin-saykit tsdown
 ```
 
-SayKit compiles your code, so a bot with it needs a build. The [example](../../examples/ateveryone-saykit) uses tsdown, and has the [`saykit.config.ts`](../../examples/ateveryone-saykit/saykit.config.ts) and [`tsdown.config.ts`](../../examples/ateveryone-saykit/tsdown.config.ts) to copy.
+SayKit compiles your code, so a bot with it needs a build. The [tickets example](../../examples/ateveryone-tickets) uses tsdown, and has the [`saykit.config.ts`](../../examples/ateveryone-tickets/saykit.config.ts) and [`tsdown.config.ts`](../../examples/ateveryone-tickets/tsdown.config.ts) to copy.
 
 ## Set up the catalogue
 
@@ -74,4 +74,4 @@ pnpm ateveryone deploy dist/index.mjs
 
 ## Documentation
 
-[Translations](https://at.js.org/everyone/translations) · [API reference](https://at.js.org/everyone/api/saykit) · [SayKit](https://saykit.js.org) · [@everyone](../ateveryone) · [Example](../../examples/ateveryone-saykit)
+[Translations](https://at.js.org/everyone/translations) · [API reference](https://at.js.org/everyone/api/saykit) · [SayKit](https://saykit.js.org) · [@everyone](../ateveryone) · [Example](../../examples/ateveryone-tickets)

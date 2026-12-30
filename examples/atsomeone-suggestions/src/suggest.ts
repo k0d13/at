@@ -1,0 +1,142 @@
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ContainerBuilder,
+  LabelBuilder,
+  ModalBuilder,
+  SlashCommandBuilder,
+  TextInputBuilder,
+} from '@discordjs/builders';
+import { ContainerComponent, type Interaction, PermissionsBitField } from 'atsomeone';
+import {
+  ButtonStyle,
+  InteractionContextType,
+  MessageFlags,
+  PermissionFlagsBits,
+  TextInputStyle,
+} from 'discord-api-types/v10';
+
+export const suggestCommand = new SlashCommandBuilder()
+  .setName('suggest')
+  .setDescription('Suggest something for this server')
+  .setContexts(InteractionContextType.Guild);
+
+// To post the votes, and count them later
+const needed = new PermissionsBitField(
+  PermissionFlagsBits.ViewChannel |
+    PermissionFlagsBits.AddReactions |
+    PermissionFlagsBits.ReadMessageHistory,
+);
+
+export async function onInteraction(interaction: Interaction) {
+  if (interaction.isCommand() && interaction.commandName === 'suggest') {
+    if (!interaction.appPermissions.has(needed)) {
+      await interaction.reply({
+        content: `I need ${interaction.appPermissions.missing(needed)} here first`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    const title = new TextInputBuilder()
+      .setCustomId('title')
+      .setStyle(TextInputStyle.Short)
+      .setMaxLength(100);
+    const details = new TextInputBuilder()
+      .setCustomId('details')
+      .setStyle(TextInputStyle.Paragraph)
+      .setMaxLength(2000);
+
+    await interaction.showModal(
+      new ModalBuilder()
+        .setCustomId('suggestion')
+        .setTitle('Suggest something')
+        .addLabelComponents(
+          new LabelBuilder().setLabel('Your idea').setTextInputComponent(title),
+          new LabelBuilder().setLabel('Why it would be good').setTextInputComponent(details),
+        ),
+    );
+  }
+
+  if (interaction.isModal() && interaction.customId === 'suggestion') {
+    const card = new ContainerBuilder()
+      .setAccentColor(0x5865f2)
+      .addTextDisplayComponents((text) => text.setContent(`### ${interaction.fields.get('title')}`))
+      .addTextDisplayComponents((text) =>
+        text.setContent(String(interaction.fields.get('details'))),
+      )
+      .addTextDisplayComponents((text) => text.setContent(`-# Suggested by ${interaction.user}`));
+    const approve = new ButtonBuilder()
+      .setCustomId('approve')
+      .setLabel('Approve')
+      .setStyle(ButtonStyle.Success);
+    const decline = new ButtonBuilder()
+      .setCustomId('decline')
+      .setLabel('Decline')
+      .setStyle(ButtonStyle.Danger);
+
+    const message = await interaction.reply({
+      flags: MessageFlags.IsComponentsV2,
+      components: [card, new ActionRowBuilder<ButtonBuilder>().addComponents(approve, decline)],
+      // Or a suggestion could mention everyone
+      allowedMentions: { parse: [] },
+    });
+    await message.react('👍');
+    await message.react('👎');
+  }
+
+  if (interaction.isComponent()) {
+    // Everyone sees the buttons, so check who pressed one
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+      await interaction.reply({
+        content: 'Only people who manage the server can decide',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    const reason = new TextInputBuilder()
+      .setCustomId('reason')
+      .setStyle(TextInputStyle.Paragraph)
+      .setMaxLength(500)
+      .setRequired(false);
+
+    await interaction.showModal(
+      new ModalBuilder()
+        .setCustomId(interaction.customId)
+        .setTitle(interaction.customId === 'approve' ? 'Approve this' : 'Decline this')
+        .addLabelComponents(new LabelBuilder().setLabel('Reason').setTextInputComponent(reason)),
+    );
+  }
+
+  if (interaction.isModal() && ['approve', 'decline'].includes(interaction.customId)) {
+    // As it is now, with the votes, and in case someone else decided while they wrote
+    const message = await interaction.message?.fetch();
+    const [suggestion, buttons] = message?.components ?? [];
+    if (!(suggestion instanceof ContainerComponent) || !buttons) {
+      await interaction.reply({
+        content: 'Someone else has already decided',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    // One of each is from the bot
+    const [yes, no] = ['👍', '👎'].map((emoji) => {
+      const reaction = message?.reactions?.find((reaction) => reaction.emoji.name === emoji);
+      return reaction ? reaction.count - Number(reaction.me) : 0;
+    });
+    const isApproved = interaction.customId === 'approve';
+    const reason = interaction.fields.get('reason');
+    const decision = `**${isApproved ? 'Approved' : 'Declined'}** by ${interaction.user}, with ${yes} for and ${no} against`;
+
+    // The suggestion is only kept in the message, so add to what is there
+    const card = new ContainerBuilder(suggestion.toJSON())
+      .setAccentColor(isApproved ? 0x57f287 : 0xed4245)
+      .addSeparatorComponents((separator) => separator)
+      .addTextDisplayComponents((text) =>
+        text.setContent(reason ? `${decision}\n${reason}` : decision),
+      );
+    await interaction.update({ components: [card], allowedMentions: { parse: [] } });
+  }
+}

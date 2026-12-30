@@ -1,0 +1,14 @@
+{
+  "name": "@atsomeone/message-log-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "node --env-file=../.env src/index.ts"
+  },
+  "dependencies": {
+    "@atsomeone/gateway": "workspace:^",
+    "atsomeone": "workspace:^",
+    "discord-api-types": "^0.38.65"
+  }
+}

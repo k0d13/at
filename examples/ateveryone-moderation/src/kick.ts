@@ -1,0 +1,37 @@
+import { Command, StringOption, UserOption } from 'ateveryone';
+import { InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
+import { Outranks } from './outranks.ts';
+import { BotCan, UserCan } from './permissions.ts';
+
+export class Kick extends Command {
+  name = 'kick';
+  description = 'Remove someone, who can join again';
+  override contexts = [InteractionContextType.Guild];
+  override defaultMemberPermissions = PermissionFlagsBits.KickMembers;
+  override middlewares = [
+    UserCan.with(PermissionFlagsBits.KickMembers),
+    BotCan.with(PermissionFlagsBits.KickMembers),
+    Outranks,
+  ];
+  override options = {
+    who: new UserOption({ description: 'Who to kick', required: true }),
+    reason: new StringOption({ description: 'Why, for the audit log', maxLength: 400 }),
+  };
+
+  async run(
+    interaction: Command.Interaction<Kick>,
+    { who, reason = 'No reason given' }: Command.Options<Kick>,
+  ) {
+    const member = interaction.options.member('who');
+    if (!member) {
+      await interaction.reply({ content: `${who} is not here`, flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    await member.kick(`${interaction.user.username}: ${reason}`);
+    await interaction.reply({
+      content: `Kicked **${who.username}**: ${reason}`,
+      allowedMentions: { parse: [] },
+    });
+  }
+}
