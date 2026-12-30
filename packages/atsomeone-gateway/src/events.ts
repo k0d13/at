@@ -5,6 +5,7 @@ import {
   type BaseChannel,
   type Channel,
   type Client,
+  type ClientUser,
   Emoji,
   Entitlement,
   type Guild,
@@ -57,7 +58,7 @@ export type RawEvents = {
 // Each updates the cache, and returns the arguments listeners get. Events not here give what Discord sent
 export const handlers = {
   // A new session, so anything could have happened since the last one
-  [Events.Ready](client, data, loading): [user: User] {
+  [Events.Ready](client, data, loading): [user: ClientUser] {
     const [shard, count] = data.shard ?? [0, 1];
     const ids = new Set(data.guilds.map((guild) => guild.id));
     for (const id of ids) loading.add(id);
@@ -73,7 +74,7 @@ export const handlers = {
       if (mine && !ids.has(id)) client.guilds['~remove'](id);
     }
 
-    return [client.users['~add'](data.user)];
+    return [client['~setUser'](data.user)];
   },
 
   // Joined is false for guilds it was already in, sent when it connects and after an outage
@@ -574,8 +575,8 @@ export const handlers = {
     return [new Subscription(client, data)];
   },
 
-  [Events.UserUpdate](client, data): [user: User] {
-    return [client.users['~add'](data)];
+  [Events.UserUpdate](client, data): [user: ClientUser] {
+    return [client['~setUser'](data)];
   },
 } satisfies {
   // Loading has the guilds the client is in that Discord has yet to send

@@ -1,4 +1,4 @@
-import { Collection } from '@discordjs/collection';
+import { Collection, type ReadonlyCollection } from '@discordjs/collection';
 import type { BaseImageURLOptions, ImageURLOptions } from '@discordjs/rest';
 import type {
   APIGuild,
@@ -748,6 +748,19 @@ export class Guild extends PartialGuild<Guild.Data> {
     const data = await this.client.api.guilds.get(this.id);
     this['~patch'](data);
     return this;
+  }
+
+  // At least these, and only from Discord if one is not known. Any that were deleted are left out
+  async '~fetchRoles'(ids: readonly Snowflake[]): Promise<ReadonlyCollection<Snowflake, Role>> {
+    const isCached = this.client.guilds.cache.get(this.id) === this;
+    // Once cached, the roles it came with are not kept up to date, but those in its manager are
+    const known = isCached
+      ? this.roles.cache
+      : new Collection(
+          this['~data'].roles.map((data) => [data.id, new Role(this.client, data, this)]),
+        );
+
+    return ids.every((id) => known.has(id)) ? known : this.roles.fetch();
   }
 
   /** Fetch the user who owns the guild. */

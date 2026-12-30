@@ -15,6 +15,8 @@ const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
 
 `banMany` takes many at once, and says which could not be banned.
 
+To check that a moderator is above who they picked, use [`outranks`](/someone/members#who-is-above-who).
+
 <WithEveryone title="Keep commands to moderators with @everyone">
 
 A [middleware](/everyone/permissions) checks what someone can do before your command runs, and you say what they are told if they cannot.

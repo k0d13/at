@@ -13,21 +13,14 @@ export class Outranks extends Middleware {
     if (!member || !target) return next();
 
     const guild = await member.guild.fetch();
-    const [roles, bot] = await Promise.all([
-      guild.roles.fetch(),
-      guild.members.fetch(interaction.applicationId),
-    ]);
-    const [memberRank, targetRank, botRank] = [member, target, bot].map(({ roleIds = [] }) =>
-      Math.max(0, ...roleIds.map((id) => roles.get(id)?.position ?? 0)),
-    ) as [number, number, number];
+    const bot = await guild.members.fetchMe();
 
     let problem: string | undefined;
     if (target.id === member.id) problem = 'You cannot use this on yourself';
     else if (target.id === bot.id) problem = 'You cannot use this on me';
     else if (target.id === guild.ownerId) problem = `${target} owns this server`;
-    else if (member.id !== guild.ownerId && memberRank <= targetRank)
-      problem = `${target} has a role as high as yours`;
-    else if (botRank <= targetRank) problem = `${target} has a role as high as mine`;
+    else if (!(await member.outranks(target))) problem = `${target} has a role as high as yours`;
+    else if (!(await bot.outranks(target))) problem = `${target} has a role as high as mine`;
     if (!problem) return next();
 
     await interaction.reply({ content: problem, flags: MessageFlags.Ephemeral });

@@ -1,15 +1,19 @@
 import type { ImageURLOptions } from '@discordjs/rest';
-import type {
-  APIGuildMember,
-  RESTPatchAPIGuildMemberJSONBody,
-  Snowflake,
+import {
+  type APIGuildMember,
+  type APIOverwrite,
+  PermissionFlagsBits,
+  type RESTPatchAPIGuildMemberJSONBody,
+  type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
 import { GuildMemberFlagsBitField } from '#/utils/bit-fields/guild-member-flags-bit-field.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
+import type { Channel } from './channels/channel.js';
 import type { Guild, PartialGuild } from './guild.js';
-import type { Role } from './role.js';
+import type { PartialRole, Role } from './role.js';
 import { PartialUser, type User } from './user.js';
 
 export namespace PartialGuildMember {
@@ -108,6 +112,106 @@ export class PartialGuildMember<
   async fetch(): Promise<GuildMember> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
     return guild.members.fetch(this.id);
+  }
+
+  /**
+   * Fetch what the member can do in a channel, or in the guild as a whole.
+   *
+   * Only what is not known already is fetched. A thread goes by the channel it is in, but takes
+   * `SendMessagesInThreads` to talk in, and a private one has to be joined too.
+   *
+   * @throws If the channel is not in the member's guild
+   */
+  async fetchPermissions(channel?: Channel.Resolvable) {
+    // Before anything else, so that not even an owner passes for a channel in another guild
+    const overwrites = channel === undefined ? undefined : await this.#fetchOverwrites(channel);
+
+    const { guild, roleIds, timedOutUntil } = await this['~withRoles']();
+    const everything = new PermissionsBitField(Object.values(PermissionFlagsBits));
+    if (guild.ownerId === this.id) return everything;
+
+    const ids = [guild.id, ...roleIds];
+    const roles = await guild['~fetchRoles'](ids);
+    let permissions = new PermissionsBitField(ids.map((id) => roles.get(id)?.permissions ?? 0n));
+    if (permissions.has(PermissionFlagsBits.Administrator)) return everything;
+
+    if (overwrites) permissions = this.#overwrite(permissions, overwrites, ids);
+    if (!timedOutUntil) return permissions;
+
+    const { ViewChannel, ReadMessageHistory } = PermissionFlagsBits;
+    return new PermissionsBitField(permissions.valueOf() & (ViewChannel | ReadMessageHistory));
+  }
+
+  /**
+   * Check whether the member is above another, or above a role, as they have to be to change it.
+   *
+   * The owner is above everyone. Nobody is above themselves, or someone with the same highest role.
+   * Only what is not known already is fetched.
+   *
+   * @throws If the other is not in the member's guild
+   */
+  async outranks(target: PartialGuildMember | PartialRole) {
+    if (target.guild.id !== this.guild.id)
+      throw new Error(`${target.id} is not in the guild of member ${this.id}`);
+
+    const { guild, roleIds } = await this['~withRoles']();
+    const isMember = target instanceof PartialGuildMember;
+    if (isMember && (target.id === this.id || target.id === guild.ownerId)) return false;
+    if (guild.ownerId === this.id) return true;
+
+    const theirs = isMember ? (target.roleIds ?? (await target.fetch()).roleIds) : [target.id];
+    const roles = await guild['~fetchRoles']([guild.id, ...roleIds, ...theirs]);
+
+    // The older of two in the same position is above the other. Everyone has the lowest, so having
+    // only that is as good as none
+    const [highest] = [...roles.values()]
+      .filter(({ id }) => id !== guild.id && (roleIds.includes(id) || theirs.includes(id)))
+      .sort((a, b) => b.position - a.position || Number(BigInt(a.id) - BigInt(b.id)));
+    return highest !== undefined && !theirs.includes(highest.id);
+  }
+
+  // Discord can leave out the roles, and the guild has to be whole to know who owns it
+  async '~withRoles'(): Promise<{
+    guild: Guild;
+    roleIds: readonly Snowflake[];
+    timedOutUntil: Date | undefined;
+  }> {
+    const { roleIds, timedOutUntil } = this;
+    if (!roleIds) return this.fetch();
+
+    const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
+    return { guild, roleIds, timedOutUntil };
+  }
+
+  async #fetchOverwrites(resolvable: Channel.Resolvable) {
+    const { channels } = this.client;
+    const known =
+      typeof resolvable === 'string' ? channels['~get']({ id: resolvable }) : resolvable;
+    const channel = await known['~fetchPermitting']();
+    if (channel.guildId !== this.guild.id)
+      throw new Error(`Channel ${channel.id} is not in the guild of member ${this.id}`);
+
+    return channel['~data'].permission_overwrites!;
+  }
+
+  // Those for everyone, then for all of their roles together, then for only them
+  #overwrite(
+    base: PermissionsBitField,
+    overwrites: readonly APIOverwrite[],
+    [everyone, ...roleIds]: Snowflake[],
+  ) {
+    let permissions = base;
+    for (const step of [[everyone], roleIds, [this.id]]) {
+      const applied = overwrites.filter(({ id }) => step.includes(id));
+      permissions = permissions
+        .remove(applied.map(({ deny }) => BigInt(deny)))
+        .add(applied.map(({ allow }) => BigInt(allow)));
+    }
+
+    // Nothing else can be done in a channel that they cannot see
+    return permissions.has(PermissionFlagsBits.ViewChannel)
+      ? permissions
+      : new PermissionsBitField();
   }
 
   /**

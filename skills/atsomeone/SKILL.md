@@ -39,9 +39,10 @@ await member.addRole(roleId, 'Asked nicely');
 | A channel             | `client.channels.fetch(id)`                        |
 | A user                | `client.users.fetch(id)`                           |
 | A member, or everyone | `guild.members.fetch(id)`, `guild.members.fetch()` |
+| The bot as a member   | `guild.members.fetchMe()`                          |
 | A role, or all        | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
 | A message             | `channel.fetchMessage(id)`                         |
-| The bot itself        | `client.fetchMe()`, `client.fetchApplication()`    |
+| The bot itself        | `client.user.fetch()`, `client.fetchApplication()` |
 
 ## Rules that matter
 
@@ -212,6 +213,12 @@ const client = new Client({
 | `ephemeral: true`                    | `flags: MessageFlags.Ephemeral`                                 |
 | `guild.members.cache.get(id)`        | `await guild.members.fetch(id)`                                 |
 | `member.roles.add(role)`             | `member.addRole(role)`                                          |
+| `member.permissionsIn(channel)`      | `await member.fetchPermissions(channel)`                        |
+| `member.permissions`                 | `await member.fetchPermissions()`                               |
+| `role.comparePositionTo(other)`      | `await member.outranks(memberOrRole)`                           |
+| `client.user.setUsername(name)`      | `client.user.edit({ username: name })`                          |
+| `client.user.setActivity(...)`       | `client.user.setPresence({ activity })`, with `Gateway`         |
+| `guild.members.me`                   | `await guild.members.fetchMe()`                                 |
 | `guild.channels.create(...)`         | `guild.createChannel(...)`                                      |
 | `channel.messages.fetch(id)`         | `channel.fetchMessage(id)`                                      |
 | `channel.bulkDelete(n)`              | `channel.fetchMessages`, then `channel.deleteMessages`          |

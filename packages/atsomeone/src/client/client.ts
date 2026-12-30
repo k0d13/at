@@ -1,16 +1,13 @@
 import { Collection } from '@discordjs/collection';
 import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, REST } from '@discordjs/rest';
-import type {
-  RESTGetAPICurrentUserGuildsQuery,
-  RESTPatchAPICurrentUserJSONBody,
-  Snowflake,
-} from 'discord-api-types/v10';
+import type { APIUser, RESTGetAPICurrentUserGuildsQuery, Snowflake } from 'discord-api-types/v10';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { MessageManager } from '#/managers/message-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { Application } from '#/structures/application.js';
+import { ClientUser, PartialClientUser } from '#/structures/client-user.js';
 import { GuildTemplate } from '#/structures/guild-template.js';
 import { Invite } from '#/structures/invite.js';
 import { SoundboardSound } from '#/structures/soundboard-sound.js';
@@ -50,9 +47,6 @@ export namespace Client {
 
   /** Which of the client's guilds to fetch. */
   export type GuildsOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
-
-  /** What to change about the client's own user. */
-  export type EditMeOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody>;
 
   /** What a client is made with. */
   export interface Options<Plugins extends readonly Plugin<any, any>[] = []> {
@@ -97,6 +91,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   readonly plugins: readonly Plugin<any, any>[];
   readonly '~limits': Client.CacheLimits;
   #requests = 0;
+  #user?: ClientUser | PartialClientUser;
 
   /** @throws If `env.token` is missing, or a plugin cannot be set up. */
   constructor(options: Client.Options<Plugins>) {
@@ -123,6 +118,27 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   }
 
   /**
+   * The client's own user, which is partial until the gateway is ready or it is fetched.
+   *
+   * @throws If the token is not one, as that is where the id is from
+   */
+  get user(): ClientUser | PartialClientUser {
+    // Not made with the client, so that one with a made up token still works
+    this.#user ??= new PartialClientUser(this, {
+      id: atob(this.env.get('token', true).split('.', 1)[0]!),
+    });
+    return this.#user;
+  }
+
+  // Patched once it is whole, so that whoever holds it sees the change
+  '~setUser'(data: APIUser) {
+    this.users['~add'](data);
+    const user = this.#user?.complete() ? this.#user['~patch'](data) : new ClientUser(this, data);
+    this.#user = user;
+    return user;
+  }
+
+  /**
    * Get the plugin of this class, so one made in the options can still be reached.
    *
    * The client on a structure can have any plugin, as its type does not say which it was made with.
@@ -140,17 +156,6 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   /** Fetch the client's application. */
   async fetchApplication() {
     return new Application(this, await this.api.applications.getCurrent());
-  }
-
-  /** Fetch the client's own user. */
-  async fetchMe() {
-    return this.users['~add'](await this.api.users.getCurrent());
-  }
-
-  /** Edit the client's own user. Images are data URIs, such as `data:image/png;base64,...`. */
-  async editMe(options: Client.EditMeOptions) {
-    const body = Payload.write<RESTPatchAPICurrentUserJSONBody>(options);
-    return this.users['~add'](await this.api.users.edit(body));
   }
 
   /** Fetch the guilds the client is in, up to 200 at a time, by id. */

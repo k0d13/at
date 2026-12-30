@@ -74,6 +74,15 @@ export class BaseChannel<
     this.client.channels['~remove'](this.id);
   }
 
+  // Whichever channel says what can be done here, which for a thread is the one it is in
+  async '~fetchPermitting'(): Promise<BaseChannel> {
+    if (this['~data'].permission_overwrites) return this;
+    if (this.complete()) throw new Error(`Channel ${this.id} is not in a guild`);
+
+    const channel: BaseChannel = await this.fetch();
+    return channel['~fetchPermitting']();
+  }
+
   // Text channels can become announcement channels and back, which takes another class
   '~refresh'(data: Channel.Data): Channel.Of<Type> {
     const isSame = this.complete() && this.type === data.type;

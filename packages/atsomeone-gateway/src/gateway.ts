@@ -1,4 +1,4 @@
-import { Client, Payload, Plugin } from 'atsomeone';
+import { type Client, PartialClientUser, Payload, Plugin } from 'atsomeone';
 import {
   type GatewayActivityUpdateData,
   type GatewayDispatchPayload,
@@ -12,7 +12,7 @@ import { GatewayInfo } from './gateway-info.js';
 import { Shard } from './shard.js';
 
 declare module 'atsomeone' {
-  interface Client {
+  interface PartialClientUser<Data extends PartialUser.Data> {
     /**
      * Change how the bot shows up in member lists, replacing all of what it was. Added by the
      * `Gateway` plugin.
@@ -134,8 +134,8 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#client = client;
 
     // Every client shares the class, so it looks for the plugin of its own
-    Client.prototype.setPresence = function (presence) {
-      this.plugin(Gateway)['~setPresence'](presence);
+    PartialClientUser.prototype.setPresence = function (presence) {
+      this.client.plugin(Gateway)['~setPresence'](presence);
     };
   }
 

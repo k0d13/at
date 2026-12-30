@@ -37,12 +37,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
   }}
 />
 
-| Member                         | What it is                                                         |
-| ------------------------------ | ------------------------------------------------------------------ |
-| `Gateway.Events`               | Every event, and `Error` for listeners that throw                  |
-| `connect()`                    | Connects, and is done once ready. Does nothing if it already is    |
-| `destroy()`                    | Disconnects. With a `store`, connecting later carries on from here |
-| `client.setPresence(presence)` | Changes how the bot shows up in member lists                       |
+| Member                              | What it is                                                         |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `Gateway.Events`                    | Every event, and `Error` for listeners that throw                  |
+| `connect()`                         | Connects, and is done once ready. Does nothing if it already is    |
+| `destroy()`                         | Disconnects. With a `store`, connecting later carries on from here |
+| `client.user.setPresence(presence)` | Changes how the bot shows up in member lists                       |
 
 ### `Gateway.Presence`
 

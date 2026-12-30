@@ -35,6 +35,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 | Member                                        | What it is                                        |
 | --------------------------------------------- | ------------------------------------------------- |
+| `user`                                        | The bot's own user, partial at first              |
 | `guilds`, `channels`, `users`                 | Managers, each with `fetch` and `cache`           |
 | `messages`                                    | A manager with only `cache`                       |
 | `api`                                         | Discord's API as it is, with its own names        |
@@ -44,7 +45,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `on`, `once`, `off`, `listenerCount`          | [Listening](/someone/events#listening)            |
 | `emit(event, ...args)`                        | Calls every listener, and waits for them          |
 | `fetchApplication()`                          | The application, with its commands and products   |
-| `fetchMe()`, `editMe(options)`                | The bot's own user                                |
 | `fetchGuilds(options?)`                       | The servers it is in, up to 200 at a time         |
 | `fetchInvite(code)`                           | An invite, with member counts                     |
 | `fetchSticker(id)`                            | A sticker                                         |
@@ -76,8 +76,9 @@ Each has a `client`, and `fetch()` to get it again. In a string, those that can 
 | Class                | Methods                                                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Guild`              | `edit`, `editMe`, `leave`, `ban`, `banMany`, `unban`, `prune`, `moveChannels`, `moveRoles`, `editVoiceState`, `editOnboarding`, `editWelcomeScreen`, `editWidgetSettings`, `editIncidentActions`, `searchMessages`, `widgetImageUrl`, and `fetch…` and `create…` for what is in it |
-| `GuildMember`        | `edit`, `addRole`, `removeRole`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`                                                                                                                                                                            |
+| `GuildMember`        | `fetchPermissions`, `outranks`, `edit`, `addRole`, `removeRole`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`                                                                                                                                            |
 | `User`               | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                                                                                                                                            |
+| `ClientUser`         | What `User` has, `edit`, and `setPresence` with a [gateway](/someone/gateway#status)                                                                                                                                                                                               |
 | `Message`            | `reply`, `edit`, `delete`, `react`, `removeReaction`, `clearReactions`, `fetchReactionUsers`, `pin`, `unpin`, `publish`, `startThread`, `resolveComponent`                                                                                                                         |
 | `TextChannel`        | `send`, `sendTyping`, `fetchMessage`, `fetchMessages`, `fetchPins`, `deleteMessages`                                                                                                                                                                                               |
 | `GuildChannel`       | `edit`, `delete`, `setPermissions`, `clearPermissions`                                                                                                                                                                                                                             |

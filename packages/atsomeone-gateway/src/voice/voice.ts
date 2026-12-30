@@ -77,7 +77,6 @@ export class Voice extends Plugin {
   readonly #adapters = new Map<Snowflake, DiscordGatewayAdapterLibraryMethods>();
   #client?: Client<readonly Plugin[]>;
   #gateway?: Gateway;
-  #userId?: Snowflake;
 
   /**
    * Start listening to the client's gateway.
@@ -111,12 +110,11 @@ export class Voice extends Plugin {
     const { guildId } = channel;
     if (!guildId) throw new Error('Only channels in a guild can be joined');
 
-    this.#userId ??= (await this.#client.fetchMe()).id;
     const connection = joinVoiceChannel({
       guildId,
       channelId: channel.id,
       // Two clients in one process can be in the same guild
-      group: this.#userId,
+      group: this.#client.user.id,
       selfMute: options.muted ?? false,
       selfDeaf: options.deafened ?? true,
       adapterCreator: this.#adapt(guildId),
@@ -168,7 +166,7 @@ export class Voice extends Plugin {
 
     if (event === GatewayDispatchEvents.VoiceStateUpdate) {
       const state = data as GatewayVoiceStateUpdateDispatchData;
-      if (state.guild_id && state.user_id === this.#userId)
+      if (state.guild_id && state.user_id === this.#client?.user.id)
         this.#adapters.get(state.guild_id)?.onVoiceStateUpdate(state);
     }
   }

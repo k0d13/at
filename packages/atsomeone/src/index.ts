@@ -36,6 +36,7 @@ export * from './structures/channels/guild-voice-channel.js';
 export * from './structures/channels/guild-voiced-channel.js';
 export * from './structures/channels/text-channel.js';
 export * from './structures/channels/thread-channel.js';
+export * from './structures/client-user.js';
 export * from './structures/components/action-row-component.js';
 export * from './structures/components/auto-select-component.js';
 export * from './structures/components/base-component.js';

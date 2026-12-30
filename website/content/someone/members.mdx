@@ -2,7 +2,7 @@
 title: Members and roles
 description: Find people in a server, and change what they have
 metaTitle: 'Discord members and roles'
-metaDescription: 'Find Discord server members, give and take roles, change nicknames, and time out, kick or ban people from a TypeScript bot.'
+metaDescription: 'Find Discord server members, check their permissions, give and take roles, and time out, kick or ban people from a TypeScript bot.'
 ---
 
 ```ts
@@ -40,13 +40,49 @@ await member.removeRole(role);
 
 `guild.fetchRoleMemberCounts()` says how many members have each role, without fetching them all.
 
-A bot can only give out roles below its own highest one.
+A bot can only give out roles below its own highest one, which [`outranks`](#who-is-above-who) checks.
 
 <WithEveryone title="Handing out roles? @everyone can help">
 
 Commands can [take a user and a role](/everyone/commands#options) as options, and people can earn roles by [linking their account](/everyone/linked-roles).
 
 </WithEveryone>
+
+## What someone can do
+
+`fetchPermissions` works out what a member can do in a channel, from their roles and what is set there. Without a channel, it is for the server as a whole:
+
+```ts
+const permissions = await member.fetchPermissions(channel);
+if (permissions.has(PermissionFlagsBits.SendMessages)) console.log(`${member} can talk here`);
+
+const missing = (await member.fetchPermissions()).missing(PermissionFlagsBits.BanMembers);
+```
+
+`fetchMe` gives the bot's own member, such as to check before sending somewhere:
+
+```ts
+const me = await guild.members.fetchMe();
+const permissions = await me.fetchPermissions(channelId);
+if (permissions.has(PermissionFlagsBits.SendMessages)) await channel.send('Hi');
+```
+
+- Owners and administrators can do everything. Someone timed out can only look.
+- A thread goes by the channel it is in. To talk there takes `SendMessagesInThreads`, not `SendMessages`, and a private one has to be joined too.
+- An interaction comes with this for its own channel, as [`memberPermissions` and `appPermissions`](/someone/interactions).
+
+## Who is above who
+
+Permissions are not enough to change someone. Their highest role has to be lower too:
+
+```ts
+if (await member.outranks(target)) await target.kick();
+if (await me.outranks(role)) await target.addRole(role);
+```
+
+The owner is above everyone, and nobody is above themselves or someone with the same highest role.
+
+Both of these only ask Discord for what they do not know. With `guilds`, `roles` and `channels` in the [cache](/someone/caching) and the gateway to keep them up to date, that is nothing at all.
 
 ## Sending someone away
 

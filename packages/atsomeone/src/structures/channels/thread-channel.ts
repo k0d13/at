@@ -35,6 +35,12 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     return this.client.channels['~get']<Channel.Threaded>({ id, guild_id });
   }
 
+  override async '~fetchPermitting'(): Promise<BaseChannel> {
+    const { parent } = this;
+    if (parent) return parent['~fetchPermitting']();
+    return super['~fetchPermitting']();
+  }
+
   /** Fetch who is in the thread, by user id. */
   async fetchMembers(): Promise<Collection<Snowflake, ThreadMember>> {
     const members = (await this.client.api.threads.getAllMembers(this.id)) as ThreadMember.Data[];

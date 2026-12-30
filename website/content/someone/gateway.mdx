@@ -48,7 +48,7 @@ new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers
 
 ## Status
 
-`presence` is how the bot shows up in member lists, and `client.setPresence` changes it whenever you like:
+`presence` is how the bot shows up in member lists, and `client.user.setPresence` changes it whenever you like:
 
 ```ts
 const client = new Client({
@@ -61,14 +61,14 @@ const client = new Client({
   ],
 });
 
-client.setPresence({
+client.user.setPresence({
   status: PresenceUpdateStatus.Idle,
   // Only the state is shown for this type, though Discord wants a name
   activity: { type: ActivityType.Custom, name: 'Custom', state: 'Having a nap' },
 });
 ```
 
-It replaces all of what was there, so `client.setPresence({})` goes back to being online with nothing under the name. Change it now and then and not all the time, as Discord disconnects bots that send too much.
+It replaces all of what was there, so `client.user.setPresence({})` goes back to being online with nothing under the name. Change it now and then and not all the time, as Discord disconnects bots that send too much.
 
 ## Errors
 
@@ -109,7 +109,7 @@ new Gateway({
 
 - **Start them one after another**, each once `connect()` is done in the last. Discord limits how many shards can log in at once, and processes cannot see each other's.
 - Each process only gets events for its own servers, and only caches those. Direct messages all go to shard 0.
-- `client.setPresence` only changes the shards it is called on, and [voice channels](/someone/voice) can only be joined from the process that has their server.
+- `client.user.setPresence` only changes the shards it is called on, and [voice channels](/someone/voice) can only be joined from the process that has their server.
 - They can all share a `store`, as each shard is saved on its own. To change `count`, stop them all first.
 
 ## Voice

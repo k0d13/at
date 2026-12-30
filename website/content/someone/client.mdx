@@ -33,6 +33,7 @@ A [task](/everyone/tasks) is a class that runs every minute, every morning or wh
 | A channel             | `client.channels.fetch(id)`                        |
 | A user                | `client.users.fetch(id)`                           |
 | A member, or everyone | `guild.members.fetch(id)`, `guild.members.fetch()` |
+| The bot as a member   | `guild.members.fetchMe()`                          |
 | A role, or all        | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
 | A message             | `channel.fetchMessage(id)`                         |
 
@@ -48,7 +49,7 @@ const channel = await interaction.client.channels.fetch(channelId);
 
 ## Its plugins
 
-`client.plugin(Gateway)` gets a plugin by its class. It throws if there is none. Some add methods of their own too, such as [`client.setPresence`](/someone/gateway#status) and [`channel.join`](/someone/voice).
+`client.plugin(Gateway)` gets a plugin by its class. It throws if there is none. Some add methods of their own too, such as [`client.user.setPresence`](/someone/gateway#status) and [`channel.join`](/someone/voice).
 
 ## Parts of things
 
@@ -64,11 +65,18 @@ You can still do things with a partial one, such as `guild.ban(user)`, as that o
 ## The bot itself
 
 ```ts
-const me = await client.fetchMe();
-await client.editMe({ username: 'Biscuit' });
+await client.user.edit({ username: 'Biscuit' });
 await guild.editMe({ nick: 'Biscuit the dog' }); // Only in one server
 
 const guilds = await client.fetchGuilds(); // Up to 200 at a time
+```
+
+`client.user` always has its `id`, such as to tell whether a message is its own. Until the gateway is ready it is a `PartialClientUser`, and then a whole `ClientUser` that is kept up to date. Without a gateway, `fetch` gets the rest:
+
+```ts
+if (message.author.id === client.user.id) return;
+
+const { username } = await client.user.fetch();
 ```
 
 ## Images

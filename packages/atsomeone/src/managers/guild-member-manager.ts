@@ -42,6 +42,11 @@ export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMem
     return this.#fetchMany(target);
   }
 
+  /** Fetch the client's own member. */
+  async fetchMe() {
+    return this.fetch(this.client.user.id);
+  }
+
   /**
    * Find members by the start of a username or nickname.
    *

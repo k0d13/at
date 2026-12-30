@@ -306,6 +306,8 @@ class Ban extends Command {
 }
 ```
 
+These only look at permissions. Before changing someone, check `await interaction.member.outranks(target)` too, as whoever has the higher role wins.
+
 There is no built-in cooldown. Write a middleware for it, as in the [cooldowns guide](https://at.js.org/everyone/cooldowns.mdx).
 
 ## Events and tasks

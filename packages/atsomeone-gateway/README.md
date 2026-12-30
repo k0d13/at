@@ -50,7 +50,7 @@ Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners tha
 ## Status
 
 ```ts
-client.setPresence({
+client.user.setPresence({
   activity: { type: ActivityType.Playing, name: 'with a biscuit' },
 });
 ```
