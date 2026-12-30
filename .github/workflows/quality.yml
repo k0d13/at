@@ -136,7 +136,7 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: .coverage/lcov.info
-          flags: atsomeone,atsomeone-http,atsomeone-gateway,ateveryone,ateveryone-saykit
+          flags: atsomeone,atsomeone-http,atsomeone-gateway,ateveryone,ateveryone-saykit,ateveryone-schedule
 
       - name: Upload coverage artifacts
         if: always()

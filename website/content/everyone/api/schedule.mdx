@@ -1,0 +1,63 @@
+---
+title: '@ateveryone/schedule'
+description: API reference for the plugin that runs tasks
+metaTitle: '@ateveryone/schedule API reference'
+metaDescription: 'API reference for @ateveryone/schedule, the plugin that runs tasks in an @everyone Discord bot on a cron schedule, or once at a set time.'
+---
+
+```ts
+import { Schedule, SqlStore, Task } from '@ateveryone/schedule';
+```
+
+import { TypeTable } from 'fumadocs-ui/components/type-table';
+
+## `Schedule`
+
+A [plugin](/everyone/plugins) that runs tasks when they are due. See [tasks](/everyone/tasks).
+
+<TypeTable
+  type={{
+    tasks: {
+      description: 'Every task class.',
+      type: 'Task.Type[]',
+      required: true,
+    },
+    store: {
+      description:
+        'Where to keep when they are due, or a function that gives it. Hosts that call tick need one.',
+      type: 'Schedule.Store | (() => Schedule.Store)',
+    },
+  }}
+/>
+
+## `Task`
+
+| Member       | What it is                                           |
+| ------------ | ---------------------------------------------------- |
+| `id`         | Differs between tasks, and cannot have a `:` in it   |
+| `schedule`   | When to run by itself, as a cron expression in UTC   |
+| `state`      | What `at` has to give it, if it has no schedule      |
+| `actions`    | The actions it sends                                 |
+| `client`     | A client to do things with, only in `run`            |
+| `run(state)` | What to do, with `state` typed as `Task.State<Self>` |
+
+| Static method              | What it does                                            |
+| -------------------------- | ------------------------------------------------------- |
+| `at(when, state, { id }?)` | Runs it once at a time, or moves the one with that `id` |
+| `cancel(id)`               | Cancels the time with that `id`                         |
+
+## `Schedule.Store`
+
+| Method                  | What it does                                                    |
+| ----------------------- | --------------------------------------------------------------- |
+| `get(key)`              | Gives a value, or `undefined` if there is none                  |
+| `put(key, value, due?)` | Keeps a value, in place of any with the same key                |
+| `delete(key, due?)`     | Forgets one, but only if it is due then when given a time       |
+| `take(now, until)`      | Gives those due by `now`, and makes them due at `until` instead |
+| `next()`                | Says when the first is due, or `undefined` if there are none    |
+
+All of them can give a promise, and times are in milliseconds. `take` has to do both of its parts at once, or two processes could get the same one. Values with no `due` are for others, such as `Gateway`, so `take` and `next` leave them out.
+
+## `SqlStore`
+
+`new SqlStore(query)` is a store in a SQLite or Postgres database. `query` is a tag for SQL that gives the rows. It makes its own table, `at_store`, the first time it needs it.

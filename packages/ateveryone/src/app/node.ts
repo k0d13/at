@@ -9,7 +9,7 @@ import type { App } from './app.js';
  * createServer(toNodeHandler(app)).listen(3000);
  * ```
  */
-export function toNodeHandler(app: Pick<App, 'fetch'>) {
+export function toNodeHandler(app: Pick<App, 'handle'>) {
   return async (req: IncomingMessage, res: ServerResponse) => {
     try {
       const chunks: Uint8Array[] = [];
@@ -23,7 +23,7 @@ export function toNodeHandler(app: Pick<App, 'fetch'>) {
         body: chunks.length ? new Blob(chunks as BlobPart[]) : null,
       });
 
-      const response = await app.fetch(request);
+      const response = await app.handle(request);
 
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(await response.text());

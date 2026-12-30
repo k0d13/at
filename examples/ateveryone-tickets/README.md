@@ -44,7 +44,7 @@ This adds it to `src/locales/en.json`. Translate what is new in `fr.json`, and r
 | Opening the thread                  | its `run`, in `src/ticket.ts`     |
 | Closing it                          | `CloseTicket`, in `src/ticket.ts` |
 | The languages, and which is current | `src/i18n.ts`                     |
-| Turning translations on for the app | `extensions`, in `src/index.ts`   |
+| Turning translations on for the app | `plugins`, in `src/index.ts`      |
 | Where messages are found and kept   | `saykit.config.ts`                |
 | Compiling them                      | `tsdown.config.ts`                |
 

@@ -54,7 +54,7 @@ class Hug extends Command {
 const app = new App({
   client,
   commands: [Hug],
-  extensions: [new SayKit({ catalogue, scope })],
+  plugins: [new SayKit({ catalogue, scope })],
 });
 ```
 

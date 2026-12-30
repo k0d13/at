@@ -1,4 +1,4 @@
-import { Extension } from 'ateveryone';
+import { Plugin } from 'ateveryone';
 import type { Interaction } from 'atsomeone';
 import { Locale } from 'discord-api-types/v10';
 import type { Catalogue, Scope } from 'saykit';
@@ -28,11 +28,11 @@ export namespace SayKit {
  * const app = new App({
  *   client,
  *   commands: [Hug],
- *   extensions: [new SayKit({ catalogue, scope })],
+ *   plugins: [new SayKit({ catalogue, scope })],
  * });
  * ```
  */
-export class SayKit extends Extension {
+export class SayKit extends Plugin {
   readonly #catalogue: Catalogue;
   readonly #scope: Scope;
 
@@ -45,7 +45,7 @@ export class SayKit extends Extension {
     scope.use(catalogue.locale(catalogue.locales[0]));
   }
 
-  override async describe(next: () => Promise<Extension.Description>) {
+  override async describe(next: () => Promise<Plugin.Description>) {
     const [first] = this.#catalogue.locales;
     const body = await this.#scope.run(this.#catalogue.locale(first), next);
     for (const locale of Object.values(Locale)) {

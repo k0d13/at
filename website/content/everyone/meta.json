@@ -17,7 +17,7 @@
     "middlewares",
     "translations",
     "linked-roles",
-    "extensions",
+    "plugins",
     "---Deployment---",
     "command-registration",
     "hosting",

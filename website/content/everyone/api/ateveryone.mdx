@@ -2,7 +2,7 @@
 title: ateveryone
 description: API reference for the app and what goes in it
 metaTitle: 'ateveryone API reference'
-metaDescription: 'API reference for ateveryone, the Discord bot framework: the app, commands, options, actions, modals, events, tasks and middlewares.'
+metaDescription: 'API reference for ateveryone, the Discord bot framework: the app, commands, options, actions, modals, events and middlewares.'
 ---
 
 ```ts
@@ -13,16 +13,17 @@ import { App, Button, Command } from 'ateveryone';
 
 See [the app](/everyone/app) for its options.
 
-| Method                          | What it does                                                          |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `fetch(request, context?)`      | Gives a request to the plugin it is for. Answers 400 if there is none |
-| `start()`                       | Connects the plugins that keep a connection open, and runs tasks      |
-| `scheduled({ cron }, context?)` | Runs the tasks with a schedule                                        |
-| `register(guild?)`              | Replaces the commands Discord has, and the linked role if everywhere  |
-| `describe()`                    | Gives everything Discord is sent to register the app                  |
-| `fetchApplication()`            | Fetches the application of the bot                                    |
+| Method                      | What it does                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `handle(request, context?)` | Gives a request to the plugin it is for. Answers 400 if there is none                   |
+| `connect()`                 | Connects the plugins that keep going by themselves, of both the client and app          |
+| `destroy()`                 | Closes what `connect` opened                                                            |
+| `tick(context?)`            | Has the plugins of the app do what is due by now, for hosts that call this every minute |
+| `register(guild?)`          | Replaces the commands Discord has, and the linked role if everywhere                    |
+| `describe()`                | Gives everything Discord is sent to register the app                                    |
+| `fetchApplication()`        | Fetches the application of the bot                                                      |
 
-`context` has the `waitUntil` of a serverless host. Both also take an `env` before it, as some hosts give one.
+`context` has the `waitUntil` of a serverless host. `handle`, `connect` and `tick` throw if there is nothing for them to use.
 
 ## Commands
 
@@ -80,14 +81,6 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 | `client`       | The client it came from                                  |
 | `run(...args)` | Given what the plugin emits, typed as `Event.Args<Self>` |
 
-## `Task`
-
-| Member     | What it is                               |
-| ---------- | ---------------------------------------- |
-| `schedule` | When to run, as a cron expression in UTC |
-| `client`   | A client to do things with               |
-| `run()`    | What to do                               |
-
 ## `Middleware<Proven>`
 
 `run(interaction, next, target)` calls `next` to carry on. `target` is the command or action that was used.
@@ -107,12 +100,16 @@ Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(st
 | `products`            | What has to be bought. Any is enough |
 | `denied(interaction)` | What to do without one               |
 
-## `Extension`
+## `Plugin`
 
-| Method                        | Runs around                                        |
-| ----------------------------- | -------------------------------------------------- |
-| `prepare?(interaction, next)` | Everything, including middlewares and autocomplete |
-| `describe?(next)`             | How the app is registered                          |
+| Member                        | What it is for                                                          |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `actions`                     | The buttons, menus and modals it sends                                  |
+| `prepare?(interaction, next)` | Runs around everything, including middlewares and autocomplete          |
+| `describe?(next)`             | Runs around how the app is registered                                   |
+| `connect?(client)`            | Starts what keeps going by itself. It can be called again while it does |
+| `destroy?()`                  | Stops what `connect` started                                            |
+| `tick?(client, context)`      | Does what is due by now                                                 |
 
 ## `ateveryone/builders`
 

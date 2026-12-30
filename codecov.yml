@@ -33,6 +33,9 @@ flags:
   ateveryone-saykit:
     paths:
       - packages/ateveryone-saykit/
+  ateveryone-schedule:
+    paths:
+      - packages/ateveryone-schedule/
 
 # Components are path-based slices of the single merged report (no extra
 # uploads). They drive per-package PR status checks and dashboard breakdown.
@@ -60,3 +63,6 @@ component_management:
     - component_id: ateveryone-saykit
       name: ateveryone-saykit
       paths: [packages/ateveryone-saykit/**]
+    - component_id: ateveryone-schedule
+      name: ateveryone-schedule
+      paths: [packages/ateveryone-schedule/**]

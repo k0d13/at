@@ -40,9 +40,9 @@ export namespace Gateway {
 
   /** Somewhere that outlasts the process, such as Redis, or the storage of a Durable Object. */
   export interface Store {
-    get(key: string): Promise<unknown>;
-    put(key: string, value: unknown): Promise<unknown>;
-    delete(key: string): Promise<unknown>;
+    get(key: string): unknown;
+    put(key: string, value: unknown): unknown;
+    delete(key: string): unknown;
   }
 
   /** How the bot shows up in member lists. */

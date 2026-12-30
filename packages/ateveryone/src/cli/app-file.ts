@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { App } from '#/app/app.js';
 
-/** A file that has an app as its default export, which may be made for Workers. */
+/** A file that exports an app by that name, which may be made for Workers. */
 export class AppFile {
   readonly #path: string;
 
@@ -11,11 +11,10 @@ export class AppFile {
     this.#path = path;
   }
 
-  // Undefined if its default export is not an app
+  // Undefined if it exports no app
   async load() {
     this.#standInForWorkers();
-    const module: { default?: App } = await import(pathToFileURL(resolve(this.#path)).href);
-    const app = module.default;
+    const { app }: { app?: App } = await import(pathToFileURL(resolve(this.#path)).href);
 
     // Not instanceof, as the app can come from another copy of ateveryone
     if (!app?.describe || !app.fetchApplication) return;

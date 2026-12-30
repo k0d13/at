@@ -5,30 +5,17 @@ metaTitle: 'Host a Discord bot on Workers, Vercel or Node'
 metaDescription: 'Host a TypeScript Discord bot on Cloudflare Workers, Vercel, Netlify, Bun, Deno or Node, or inside a Next.js or Hono project you already have.'
 ---
 
-| To run it on                  | Use                                 |
-| ----------------------------- | ----------------------------------- |
-| Bun, Deno, Cloudflare Workers | `export default app`                |
-| Vercel, Netlify and such      | `app.fetch(request, { waitUntil })` |
-| Node, over HTTP               | `createServer(toNodeHandler(app))`  |
-| Anything, over the gateway    | `await app.start()`                 |
+Keep the app in a file of its own, and it is the same on every host. Then there are three things to call, whichever your host is:
 
-Which of these you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/someone/events#which-one-you-need).
+| Method                         | For                                                               |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `app.handle(request, context)` | Commands and anything else that comes over HTTP                   |
+| `app.connect()`                | The gateway, and [tasks](/everyone/tasks) on a host that stays on |
+| `app.tick(context)`            | Tasks on a host that does not. Call it every minute               |
 
-You can change your mind later, as commands and events stay the same. For [tasks](/everyone/tasks), what keeps time is different on each.
+Which you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/someone/events#which-one-you-need). You can change your mind later, as commands, events and tasks stay the same.
 
-## Bun and Deno
-
-Both serve a file that exports the app, with `bun src/app.ts` and `deno serve src/app.ts`:
-
-```ts
-export default app;
-```
-
-To start a server yourself, give it `app.fetch`:
-
-```ts
-Bun.serve({ port: 3000, fetch: (request) => app.fetch(request) });
-```
+The [hosting example](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting) has one bot on every host here, with everything it needs.
 
 ## Node
 
@@ -37,41 +24,116 @@ Over HTTP, `toNodeHandler` makes what a Node server calls for each request:
 ```ts
 import { createServer } from 'node:http';
 import { toNodeHandler } from 'ateveryone/node';
-import app from './app.ts';
+import { app } from './app.ts';
 
 createServer(toNodeHandler(app)).listen(3000);
+await app.connect(); // Only if it has tasks
+```
+
+## Bun and Deno
+
+Both serve a file by its default export, with `bun src/index.ts` and `deno serve src/index.ts`:
+
+```ts
+import { app } from './app.ts';
+
+await app.connect(); // Only if it has tasks
+
+export default { fetch: (request: Request) => app.handle(request) };
 ```
 
 ## Cloudflare Workers
 
-Export the app here too, and turn on `nodejs_compat`. Give the app a function that makes a client, not a client. Requests on Workers cannot wait on each other, so a shared client loses calls.
+```ts title="src/index.ts"
+export default {
+  fetch: (request: Request, _env: unknown, context: Plugin.RequestContext) =>
+    app.handle(request, context),
+  // Only if it has tasks
+  scheduled: (_controller: unknown, _env: unknown, context: Plugin.RequestContext) =>
+    app.tick(context),
+};
+```
 
-## Vercel and other serverless hosts
+Turn on `nodejs_compat`. For tasks, Cloudflare also has to be told to call `scheduled` every minute:
+
+```jsonc title="wrangler.jsonc"
+{
+  "triggers": { "crons": ["* * * * *"] },
+}
+```
+
+That does not happen on your machine. With `wrangler dev`, open `/cdn-cgi/local/scheduled` to do it yourself.
+
+Give the app a function that makes a client, not a client. Requests on Workers cannot wait on each other, so a shared client loses calls.
+
+## Vercel
 
 ```ts title="api/discord.ts"
 import { waitUntil } from '@vercel/functions';
-import app from '../src/app.ts';
+import { app } from '../src/app.ts';
 
-export const POST = (request: Request) => app.fetch(request, { waitUntil });
+export const POST = (request: Request) => app.handle(request, { waitUntil });
 ```
 
-Vercel can stop once it has a response, so `waitUntil` tells it what is still running. Any other serverless host needs its own, such as the `context` that Netlify gives.
+Vercel can stop once it has a response, so `waitUntil` tells it what is still running.
 
 People [logging in](/someone/oauth2) come with `GET`, so export the same as `GET` for that, from a file at its path.
 
+For tasks, Vercel calls an address of yours when it is time. Pass that on, after checking that it is Vercel:
+
+```ts title="api/tick.ts"
+import { waitUntil } from '@vercel/functions';
+import { app } from '../src/app.ts';
+
+export async function GET(request: Request) {
+  const { CRON_SECRET } = process.env;
+  const isVercel = request.headers.get('authorization') === `Bearer ${CRON_SECRET}`;
+  if (!CRON_SECRET || !isVercel) return new Response(null, { status: 401 });
+
+  await app.tick({ waitUntil });
+  return new Response();
+}
+```
+
+Set `CRON_SECRET` to anything long and random, and say when to call it:
+
+```json title="vercel.json"
+{
+  "crons": [{ "path": "/api/tick", "schedule": "* * * * *" }]
+}
+```
+
+Its free plan only does this once a day. Tasks still run there, but as late as that.
+
+## Netlify
+
+The `context` that Netlify gives is all the app needs:
+
+```ts title="netlify/functions/discord.ts"
+export default (request: Request, context: Plugin.RequestContext) => app.handle(request, context);
+
+export const config = { path: '/discord' };
+```
+
+```ts title="netlify/functions/tick.ts"
+export default (_request: Request, context: Plugin.RequestContext) => app.tick(context);
+
+export const config = { schedule: '* * * * *' };
+```
+
 ## Over the gateway
 
-Give the client the [`Gateway`](/someone/gateway) plugin, and start the app:
+Give the client the [`Gateway`](/someone/gateway) plugin, and connect the app:
 
 ```ts
 client.on(Gateway.Events.Error, console.error);
 
 const app = new App({ client, commands: [Hug] });
 await app.register();
-await app.start();
+await app.connect();
 ```
 
-In a [Durable Object](/someone/durable-objects), call `app.start()` where @someone would call `connect()`.
+In a [Durable Object](/someone/durable-objects), call `app.connect()` where @someone would call the client's.
 
 ## A few gateway events
 
@@ -79,22 +141,22 @@ With [`RelayedEvents`](/someone/relay), a serverless app gets the gateway events
 
 ## In a project you already have
 
-Send the address you want to `app.fetch`, and everything else stays yours. In Next.js, that is a file where you want it to be:
+Send the address you want to `app.handle`, and everything else stays yours. In Next.js, that is a file where you want it to be:
 
 ```ts title="app/some/deep/path/route.ts"
-const handle = (request: Request) => app.fetch(request, { waitUntil });
+const handle = (request: Request) => app.handle(request, { waitUntil });
 export { handle as GET, handle as POST };
 ```
 
 `GET` is only for people [logging in](/someone/oauth2). With Hono, it is a route:
 
 ```ts
-site.all('/some/deep/path', (c) => app.fetch(c.req.raw, c.executionCtx));
+site.all('/some/deep/path', (c) => app.handle(c.req.raw, c.executionCtx));
 ```
 
 ## Paths
 
-`app.fetch` gives each request to the plugin it is for, so they can all share one address, wherever it is. To give one its own, pass it the whole path:
+`app.handle` gives each request to the plugin it is for, so they can all share one address, wherever it is. To give one its own, pass it the whole path:
 
 ```ts
 plugins: [

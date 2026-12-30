@@ -12,10 +12,9 @@
 - [Actions](https://at.js.org/everyone/actions): the buttons, select menus and modals a command sends
 - [Views](https://at.js.org/everyone/views), messages made from their state, with buttons that never run out
 - [Events](https://at.js.org/everyone/events), from any plugin of the client
-- [Tasks](https://at.js.org/everyone/tasks), which run on a schedule
 - [Middlewares](https://at.js.org/everyone/middlewares), which run around commands and actions
 - [Linked roles](https://at.js.org/everyone/linked-roles), for servers to give to people who link their account
-- [Extensions](https://at.js.org/everyone/extensions), which change a whole app, such as by [translating it](../ateveryone-saykit)
+- [Plugins](https://at.js.org/everyone/plugins), which change a whole app, such as by [translating it](../ateveryone-saykit), or [running tasks at set times](../ateveryone-schedule)
 - Actions [inside builders](https://at.js.org/everyone/actions#in-a-builder) from `@discordjs/builders`
 - `ateveryone deploy`, to [register commands and linked roles](https://at.js.org/everyone/command-registration)
 
@@ -32,7 +31,7 @@ For a bot that uses the gateway, swap `@atsomeone/http` for [`@atsomeone/gateway
 ```ts
 import { Interactions } from '@atsomeone/http/interactions';
 import { App, Button, Command, UserOption } from 'ateveryone';
-import { Client } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 
 class Hug extends Command {
@@ -63,7 +62,7 @@ class HugBack extends Button {
   }
 }
 
-export default new App({
+export const app = new App({
   client: () =>
     new Client({
       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
@@ -71,6 +70,11 @@ export default new App({
     }),
   commands: [Hug],
 });
+
+export default {
+  fetch: (request: Request, _env: unknown, context: Plugin.RequestContext) =>
+    app.handle(request, context),
+};
 ```
 
 That is a whole bot, ready to be a Cloudflare Worker with `nodejs_compat` on. Tell Discord about its commands whenever they change:

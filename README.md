@@ -100,10 +100,10 @@ The app puts it together:
 ```ts title="src/app.ts"
 import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 import { Hug } from './hug.ts';
 
-export default new App({
+export const app = new App({
   client: () =>
     new Client({
       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
@@ -111,9 +111,14 @@ export default new App({
     }),
   commands: [Hug],
 });
+
+export default {
+  fetch: (request: Request, _env: unknown, context: Plugin.RequestContext) =>
+    app.handle(request, context),
+};
 ```
 
-An app can be what a worker exports, so all that is left is to tell Wrangler about it:
+The default export is what a worker runs, so all that is left is to tell Wrangler about it:
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -160,13 +165,14 @@ To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
 
 ## Packages
 
-| Package                                              | Description                                                             |
-| ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`atsomeone`](./packages/atsomeone)                  | The client, structures, managers and plugin support                     |
-| [`@atsomeone/http`](./packages/atsomeone-http)       | Receives interactions and webhook events over HTTP                      |
-| [`@atsomeone/gateway`](./packages/atsomeone-gateway) | Receives events over a WebSocket, relays them, and joins voice channels |
-| [`ateveryone`](./packages/ateveryone)                | The app, commands and actions, and the command line                     |
-| [`@ateveryone/saykit`](./packages/ateveryone-saykit) | Translates commands and actions with SayKit                             |
+| Package                                                  | Description                                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`atsomeone`](./packages/atsomeone)                      | The client, structures, managers and plugin support                     |
+| [`@atsomeone/http`](./packages/atsomeone-http)           | Receives interactions and webhook events over HTTP                      |
+| [`@atsomeone/gateway`](./packages/atsomeone-gateway)     | Receives events over a WebSocket, relays them, and joins voice channels |
+| [`ateveryone`](./packages/ateveryone)                    | The app, commands and actions, and the command line                     |
+| [`@ateveryone/saykit`](./packages/ateveryone-saykit)     | Translates commands and actions with SayKit                             |
+| [`@ateveryone/schedule`](./packages/ateveryone-schedule) | Runs tasks on a schedule, or once at a set time                         |
 
 ## Agent skills
 

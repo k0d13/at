@@ -27,11 +27,11 @@ Any that a plugin of the client has. For `Event<Gateway>` that is everything in 
 
 ## Starting
 
-For the gateway, `app.start()` connects. Add a listener for errors to the client itself, or one that throws stops the process:
+For the gateway, `app.connect()` connects. Add a listener for errors to the client itself, or one that throws stops the process:
 
 ```ts
 client.on(Gateway.Events.Error, console.error);
-await app.start();
+await app.connect();
 ```
 
-Over HTTP there is nothing to start, as `app.fetch` passes each request to the right plugin.
+Over HTTP there is nothing to connect, as `app.handle` passes each request to the right plugin.

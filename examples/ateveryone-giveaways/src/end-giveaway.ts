@@ -1,7 +1,7 @@
 import { MessageCommand } from 'ateveryone';
 import type { Message } from 'atsomeone';
 import { InteractionContextType, MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
-import { endGiveaway } from './draw.ts';
+import { Draw } from './draw.ts';
 import { getGiveaway } from './giveaways.ts';
 
 export class EndGiveaway extends MessageCommand {
@@ -19,8 +19,8 @@ export class EndGiveaway extends MessageCommand {
       return;
     }
 
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    await endGiveaway(interaction.client, id);
-    await interaction.editReply('Ended');
+    // Moves the time it had to now
+    await Draw.at(new Date(), { giveaway: id }, { id });
+    await interaction.reply({ content: 'Ending it now', flags: MessageFlags.Ephemeral });
   }
 }

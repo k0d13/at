@@ -19,7 +19,7 @@ This replaces every command already there, so ones you deleted go too. If the ap
 ateveryone deploy [file]
 ```
 
-`file` has the app as its default export, and is `src/app.ts` if left out.
+`file` exports the app by that name, as in `export const app = new App(…)`, and is `src/app.ts` if left out.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 
@@ -59,8 +59,6 @@ A change is to anything Discord is told, such as a description, an option or a t
 
 A [linked role](/everyone/linked-roles) has a line for each thing it can ask for, such as `+ Cookies (linked role)`. Discord only takes those everywhere, so they are left out with `--guild`.
 
-If the app has [tasks](/everyone/tasks) and there is a Wrangler config in the same folder, it also says which schedules that is missing.
-
 ## What it can load
 
 It needs Node 22.18 or later, and reads:
@@ -79,15 +77,15 @@ await application.commandsIn(guildId).set([]);
 
 ## From code
 
-A bot on a server can do it as it starts, so its file has no app to export:
+A bot on a server can do it as it starts:
 
 ```ts title="src/index.ts"
 const app = new App({ client, commands: [Hug] });
 await app.register();
-await app.start();
+await app.connect();
 ```
 
-Do not give a file like this to `ateveryone deploy`, which would start the bot by importing it. There is also:
+`ateveryone deploy` runs the file it is given, so do not give it one like this, or that starts the bot too. Put the app in a file of its own to use both. There is also:
 
 ```ts
 await app.register(guildId); // In one server

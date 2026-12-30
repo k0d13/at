@@ -1,0 +1,82 @@
+---
+title: Plugins
+description: Change how a whole app works
+metaTitle: 'Extend a Discord bot framework'
+metaDescription: 'Write a plugin that wraps everything an @everyone app does, and changes how its commands are registered with Discord.'
+---
+
+A `Plugin` does what a middleware cannot, for a whole app. `prepare` runs around everything, including middlewares and autocomplete. `describe` runs around how the app is registered. A plugin can also [do things by itself](#doing-things-by-itself).
+
+```ts
+import { App, Plugin } from 'ateveryone';
+
+class Logger extends Plugin {
+  override async prepare(interaction: Interaction, next: () => Promise<void>) {
+    console.log(`Used by ${interaction.user.username}`);
+    await next();
+  }
+}
+
+const app = new App({ client, commands: [Tag], plugins: [new Logger()] });
+```
+
+The first is the outermost, so it runs before the others and finishes after them.
+
+The client has a list of plugins too, but of another kind. Those say [where events come from](/someone/custom-plugins), such as `Gateway`, and extend the `Plugin` from `atsomeone`. TypeScript says so if one is in the wrong list.
+
+A middleware is enough for most things. Use a plugin when it has to:
+
+- run for autocomplete too
+- set something up before middlewares run, such as an `AsyncLocalStorage`
+- change what Discord is sent when registering
+- do something that nobody asked for, such as at a set time
+
+## Changing what is registered
+
+`next` makes everything Discord would be sent: `commands`, and `linkedRole` if there is [one](/everyone/linked-roles). Change it and pass it on:
+
+```ts
+class Beta extends Plugin {
+  override async describe(next: () => Promise<Plugin.Description>) {
+    const { commands, ...rest } = await next();
+    return {
+      ...rest,
+      commands: commands.map((command) => ({ ...command, name: `beta-${command.name}` })),
+    };
+  }
+}
+```
+
+Each call to `next` makes it all again, which is how [translations](/everyone/translations) gets one for each language.
+
+## Doing things by itself
+
+An app passes on its own [three ways in](/everyone/app#running-it), so a plugin can have a connection or a timer of its own:
+
+```ts
+class Stats extends Plugin {
+  #timer: NodeJS.Timeout | undefined;
+
+  // On a host that stays on
+  override async connect(client: Client) {
+    this.#timer ??= setInterval(() => this.#post(client).catch(console.error), 60_000);
+  }
+
+  override async destroy() {
+    clearInterval(this.#timer);
+    this.#timer = undefined;
+  }
+
+  // On one that does not, which calls it every minute instead
+  override async tick(client: Client) {
+    await this.#post(client);
+  }
+
+  async #post(client: Client) {
+    const application = await client.fetchApplication();
+    // Send it somewhere
+  }
+}
+```
+
+`connect` can be called again while it is still going, so check for that. If the plugin sends buttons or anything else to use, list them in its `actions`, as for a command.

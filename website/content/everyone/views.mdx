@@ -115,7 +115,8 @@ Menus and [modals](/everyone/modals) can do the same, such as a menu to filter b
 
 ```ts
 class OpenBakery extends Task {
-  schedule = '0 9 * * *';
+  id = 'open-bakery';
+  override schedule = '0 9 * * *';
   override actions = [Shop];
 
   async run() {

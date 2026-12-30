@@ -1,11 +1,11 @@
 ---
 name: ateveryone
-description: Use when building, changing or debugging a Discord bot with @everyone (the `ateveryone` or `@ateveryone/saykit` packages), or when code extends Command, Button, Modal, Event, Middleware or Task from `ateveryone`. Covers the app, commands and options, buttons, select menus and modals with state, views, middlewares, permissions, events, tasks, registering, hosting, and the discord.js habits that do not work here.
+description: Use when building, changing or debugging a Discord bot with @everyone (the `ateveryone`, `@ateveryone/saykit` or `@ateveryone/schedule` packages), or when code extends Command, Button, Modal, Event or Middleware from `ateveryone`, or Task from `@ateveryone/schedule`. Covers the app, commands and options, buttons, select menus and modals with state, views, middlewares, permissions, events, tasks, registering, hosting, and the discord.js habits that do not work here.
 ---
 
 # @everyone
 
-A Discord bot framework for TypeScript, `ateveryone` on npm. Each command, button, modal, event and task is a class, and an `App` runs the right one. It runs on a client from @someone, `atsomeone` on npm, which is what interactions, users, channels and messages come from. For those, read the `atsomeone` skill too if it is installed.
+A Discord bot framework for TypeScript, `ateveryone` on npm. Each command, button, modal and event is a class, and an `App` runs the right one. It runs on a client from @someone, `atsomeone` on npm, which is what interactions, users, channels and messages come from. For those, read the `atsomeone` skill too if it is installed.
 
 This is not discord.js, though the names are often close. Do not guess a method from discord.js: look at the types in `node_modules/ateveryone/dist` and `node_modules/atsomeone/dist`, or the docs.
 
@@ -58,10 +58,10 @@ export class HugBack extends Button {
 ```ts title="src/app.ts"
 import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 import { Hug } from './hug.ts';
 
-export default new App({
+export const app = new App({
   client: () =>
     new Client({
       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
@@ -69,13 +69,18 @@ export default new App({
     }),
   commands: [Hug],
 });
+
+export default {
+  fetch: (request: Request, _env: unknown, context: Plugin.RequestContext) =>
+    app.handle(request, context),
+};
 ```
 
-`App` takes `client`, `commands`, `events`, `tasks`, `middlewares`, `extensions` and `linkedRole`.
+`App` takes `client`, `commands`, `events`, `middlewares`, `plugins` and `linkedRole`.
 
 ## Rules that matter
 
-1. **List classes, not instances.** `commands: [Hug]`, `actions: [HugBack]`, `middlewares: [OwnerOnly]`. Only options, fields, requirements, plugins, the client and extensions are made with `new`.
+1. **List classes, not instances.** `commands: [Hug]`, `actions: [HugBack]`, `middlewares: [OwnerOnly]`. Only options, fields, requirements, plugins and the client are made with `new`.
 2. **List every button, menu and modal in the `actions` of whatever sends it**, or using it fails. An action that sends another has `actions` too.
 3. **Type `run` with the class itself**: `Command.Interaction<Hug>`, `Command.Options<Hug>`, `Button.State<HugBack>`. Do not write those types by hand.
 4. **Keep nothing about one use on a command or action.** One instance is shared by everyone. Middlewares are made for each use, so they can have fields.
@@ -324,16 +329,40 @@ class Welcome extends Event<Gateway> {
 }
 
 class DailyQuestion extends Task {
-  schedule = '0 9 * * MON'; // Cron, in UTC. Write weekdays as names, as hosts number them differently
+  id = 'daily-question';
+  override schedule = '0 9 * * MON'; // Cron, in UTC
 
   async run() {
     const channel = await this.client.channels.fetch(channelId);
     if (channel instanceof TextChannel) await channel.send('What are you reading?');
   }
 }
+
+class Remind extends Task {
+  id = 'remind';
+  override state = { user: String, text: String }; // Instead of a schedule, not as well
+
+  async run({ user, text }: Task.State<Remind>) {
+    await (await this.client.users.fetch(user)).send(text);
+  }
+}
+
+// Once, at a Date. The id is optional, and the same one again moves it
+await Remind.at(when, { user: interaction.user.id, text }, { id: 'tea' });
+await Remind.cancel('tea');
+
+const app = new App({
+  client,
+  commands: [RemindMe],
+  plugins: [new Schedule({ tasks: [DailyQuestion, Remind], store })],
+});
 ```
 
-Events and tasks have `this.client`, and `actions` for what they send. Commands and actions use `interaction.client`. For a reminder at a certain time, store when it is due and have a task look every minute, not `setTimeout`.
+`Task`, `Schedule` and `SqlStore` are from `@ateveryone/schedule`, which has to be installed.
+
+Events and tasks have `this.client`, and `actions` for what they send. Commands and actions use `interaction.client`. For anything at a certain time, such as a reminder or the end of a temporary ban, use `at` and not `setTimeout`. `this.client` of a task only works in `run`, not in its fields.
+
+The `store` is `new SqlStore(sql)` for a Postgres package with a tag, or `new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values))` for `node:sqlite`. For others, see the [tasks guide](https://at.js.org/everyone/tasks.mdx). The same one can go to `Gateway`.
 
 ## Registering
 
@@ -343,25 +372,27 @@ pnpm ateveryone deploy src/app.ts --guild 1234    # Only in one server, for test
 pnpm ateveryone deploy src/app.ts                 # Everywhere
 ```
 
-This replaces every command the application has there, so ask before running it without `--dry-run` or `--guild` on a bot that people use. It needs the app as the file's default export, and reads `.env`. It loads TypeScript as it is on Node 22.18 or later, if imports end in `.ts`.
+This replaces every command the application has there, so ask before running it without `--dry-run` or `--guild` on a bot that people use. The file has to `export const app`. It reads `.env`. It loads TypeScript as it is on Node 22.18 or later, if imports end in `.ts`.
 
 A file that starts the bot by itself must not be given to `deploy`, as importing it would start it. Those call `await app.register()` in code.
 
 ## Hosting
 
-| Where                      | How                                                                   |
-| -------------------------- | --------------------------------------------------------------------- |
-| Cloudflare Workers         | `export default app`, with the `nodejs_compat` flag for `process.env` |
-| Bun, Deno                  | `export default app`                                                  |
-| Vercel and such            | `app.fetch(request, { waitUntil })`                                   |
-| Node, over HTTP            | `createServer(toNodeHandler(app))`, from `ateveryone/node`            |
-| Anywhere, over the gateway | `await app.start()`                                                   |
+Keep the app in `src/app.ts` as `export const app`, and call it from the file the host runs. There is no `app.fetch` or `app.start`, and an app cannot be the default export itself.
+
+| Where                      | How                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Cloudflare Workers         | `export default { fetch: (request, env, context) => app.handle(request, context) }`, with the `nodejs_compat` flag for `process.env` |
+| Bun, Deno                  | `export default { fetch: (request) => app.handle(request) }`                                                                         |
+| Vercel and such            | `app.handle(request, { waitUntil })`                                                                                                 |
+| Node, over HTTP            | `createServer(toNodeHandler(app))`, from `ateveryone/node`                                                                           |
+| Anywhere, over the gateway | `await app.connect()`                                                                                                                |
 
 - On Workers, `client` has to be a function that makes one, or requests lose calls. Nothing in memory lasts between requests, so use a store.
 - Over HTTP, the address goes in the developer portal as the Interactions Endpoint URL. Locally, `wrangler dev --tunnel --env-file .env` gives one.
-- Tasks need `app.start()` on a server. On Workers, list each schedule under `triggers.crons`, written the same.
+- Tasks need `await app.connect()` on anything that stays on, over HTTP too. Elsewhere, have the host call `app.tick(context)` every minute, such as from `scheduled` on Workers with `"crons": ["* * * * *"]`. The schedules themselves only go in the tasks.
 
-Over the gateway, share one client and do not export the app:
+Over the gateway, share one client:
 
 ```ts
 const client = new Client({
@@ -370,9 +401,9 @@ const client = new Client({
 });
 client.on(Gateway.Events.Error, console.error); // Without this, a listener that throws stops the bot
 
-const app = new App({ client, commands: [Ban], events: [Welcome], tasks: [DailyQuestion] });
+const app = new App({ client, commands: [Ban], events: [Welcome] });
 await app.register();
-await app.start();
+await app.connect();
 ```
 
 ## Not discord.js
@@ -385,7 +416,7 @@ await app.start();
 | Collectors, or `awaitModalSubmit`            | A `Button`, select or `Modal` class, with `state`             |
 | `customId: 'hug:' + id`, then splitting it   | `state` and `with`                                            |
 | `ephemeral: true`                            | `flags: MessageFlags.Ephemeral`                               |
-| `client.login(token)`                        | `app.start()` for the gateway, nothing over HTTP              |
+| `client.login(token)`                        | `app.connect()` for the gateway, nothing over HTTP            |
 | `guild.members.cache.get(id)`                | `await guild.members.fetch(id)`, as nothing is cached for you |
 | A script that calls `rest.put(Routes...)`    | `ateveryone deploy`                                           |
 | One `try`/`catch` around everything to reply | A middleware around `next()`                                  |
@@ -407,5 +438,5 @@ await app.start();
 
 - **Translations**, with `@ateveryone/saykit`: [guide](https://at.js.org/everyone/translations.mdx). It needs a build step.
 - **Linked roles**, with `LinkedRole`: [guide](https://at.js.org/everyone/linked-roles.mdx)
-- **Extensions**, for what middlewares cannot do: [guide](https://at.js.org/everyone/extensions.mdx)
+- **Plugins of an app**, for what middlewares cannot do. They extend `Plugin` from `ateveryone`, and go on the app, while ones such as `Gateway` go on the client: [guide](https://at.js.org/everyone/plugins.mdx)
 - **A few gateway events in a serverless bot**, or the gateway with no server: [hosting](https://at.js.org/everyone/hosting.mdx)

@@ -18,7 +18,7 @@ export namespace BaseAction {
   export type Sent<Body> = Body & { toJSON(): Body };
 
   /** What `with` takes, where state can be left out if there is none. */
-  export type With<Self extends BaseAction, Options> =
+  export type With<Self extends Pick<BaseAction, 'state'>, Options> =
     {} extends State<Self>
       ? [state?: State<Self>, options?: Options]
       : [state: State<Self>, options?: Options];

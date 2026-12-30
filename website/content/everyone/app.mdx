@@ -1,19 +1,19 @@
 ---
 title: App
-description: Put commands, events and tasks together
+description: Put commands and events together
 metaTitle: 'Put a Discord bot together'
-metaDescription: 'An app holds the commands, events, tasks and middlewares of a Discord bot, and runs them over HTTP or the gateway from the same TypeScript code.'
+metaDescription: 'An app holds the commands, events and middlewares of a Discord bot, and runs them over HTTP or the gateway from the same TypeScript code.'
 ---
 
-An `App` has your commands, events and tasks, and a client to run them on:
+An `App` has your commands and events, and a client to run them on:
 
 ```ts title="src/app.ts"
 import { Interactions } from '@atsomeone/http/interactions';
 import { App } from 'ateveryone';
-import { Client } from 'atsomeone';
+import { Client, type Plugin } from 'atsomeone';
 import { Hug } from './hug.ts';
 
-export default new App({
+export const app = new App({
   client: () =>
     new Client({
       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
@@ -21,17 +21,21 @@ export default new App({
     }),
   commands: [Hug],
 });
+
+export default {
+  fetch: (request: Request, _env: unknown, context: Plugin.RequestContext) =>
+    app.handle(request, context),
+};
 ```
 
-| Option        | What it takes                                                       |
-| ------------- | ------------------------------------------------------------------- |
-| `client`      | A client to share, or a function that makes one                     |
-| `commands`    | Every [command](/everyone/commands) and command group               |
-| `events`      | [Events](/everyone/events) to listen for                            |
-| `tasks`       | [Tasks](/everyone/tasks) to run on a schedule                       |
-| `middlewares` | [Middlewares](/everyone/middlewares) for every command and action   |
-| `extensions`  | [Extensions](/everyone/extensions), such as for translating         |
-| `linkedRole`  | What servers can ask for in a [linked role](/everyone/linked-roles) |
+| Option        | What it takes                                                               |
+| ------------- | --------------------------------------------------------------------------- |
+| `client`      | A client to share, or a function that makes one                             |
+| `commands`    | Every [command](/everyone/commands) and command group                       |
+| `events`      | [Events](/everyone/events) to listen for                                    |
+| `middlewares` | [Middlewares](/everyone/middlewares) for every command and action           |
+| `plugins`     | [Plugins](/everyone/plugins) for the app, such as for tasks, or translating |
+| `linkedRole`  | What servers can ask for in a [linked role](/everyone/linked-roles)         |
 
 ## The client
 
@@ -44,11 +48,21 @@ const client = new Client({
 });
 
 const app = new App({ client, commands: [Hug] });
-await app.start();
+await app.connect();
 ```
 
 Its plugins say [where events come from](/someone/events#which-one-you-need).
 
 ## Running it
 
-Tell Discord about your commands by [registering](/everyone/command-registration) them, then pick [somewhere to host](/everyone/hosting) the app.
+An app does nothing until something calls it. There are three ways in, and most bots only need one or two:
+
+| Method                     | Call it when                                                         |
+| -------------------------- | -------------------------------------------------------------------- |
+| `handle(request, context)` | A request comes in, for plugins such as `Interactions`               |
+| `connect()`                | The process stays on, for the gateway and [tasks](/everyone/tasks)   |
+| `tick(context)`            | It is time to look for anything due, on a host that does not stay on |
+
+`destroy()` closes what `connect` opened. [Hosting](/everyone/hosting) has which to use where.
+
+Tell Discord about your commands by [registering](/everyone/command-registration) them too.

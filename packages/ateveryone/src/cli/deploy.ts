@@ -6,11 +6,10 @@ import { Payload } from 'atsomeone';
 import { ApplicationCommandType, ApplicationIntegrationType } from 'discord-api-types/v10';
 import { AppFile } from './app-file.js';
 import { Registration } from './registration.js';
-import { WranglerConfig } from './wrangler-config.js';
 
 export const deploy = new Command('deploy')
   .description('Register the commands and linked role of an app, replacing the ones already there')
-  .argument('[file]', 'the file that has the app as its default export', 'src/app.ts')
+  .argument('[file]', 'the file that exports the app, as `app`', 'src/app.ts')
   .option('-g, --guild <id>', 'only register commands, in one server, such as for testing')
   .option('-e, --env-file <file>', 'where to read environment variables from', '.env')
   .option('-d, --dry-run', 'show what would change, without changing it', false)
@@ -24,7 +23,8 @@ export const deploy = new Command('deploy')
     if (!existsSync(file)) command.error(`There is no file at ${file}, so say where the app is`);
 
     const app = await new AppFile(file).load();
-    if (!app) return command.error(`${file} needs to have an app as its default export`);
+    if (!app)
+      return command.error(`${file} needs to export the app, as in "export const app = new App"`);
 
     try {
       const application = await app.fetchApplication();
@@ -92,10 +92,6 @@ export const deploy = new Command('deploy')
         const count = `${commands.length} command${commands.length === 1 ? '' : 's'}`;
         console.log(`Registered ${count}${hasLinkedRole ? ' and a linked role' : ''}`);
       }
-
-      const config = new WranglerConfig();
-      for (const schedule of config.missing(app['~schedules'] ?? []))
-        console.log(styleText('yellow', `Add "${schedule}" to the crons in ${config.path}`));
     } catch (error) {
       command.error(error instanceof Error ? error.message : String(error));
     }

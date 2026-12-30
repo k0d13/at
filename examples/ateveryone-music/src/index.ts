@@ -33,5 +33,5 @@ const app = new App({
   events: [KeepWidgetLast, LeaveWhenAlone],
 });
 await app.register();
-await app.start();
+await app.connect();
 console.log('Ready, join a voice channel and try /play in its chat');

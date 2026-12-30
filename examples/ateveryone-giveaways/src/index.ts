@@ -1,10 +1,11 @@
+import { Schedule, SqlStore } from '@ateveryone/schedule';
 import { Gateway } from '@atsomeone/gateway';
 import { App } from 'ateveryone';
 import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 import { Draw } from './draw.ts';
 import { EndGiveaway } from './end-giveaway.ts';
-import { Ready } from './ready.ts';
+import { database } from './giveaways.ts';
 import { RerollGiveaway } from './reroll-giveaway.ts';
 import { StartGiveaway } from './start-giveaway.ts';
 
@@ -17,8 +18,14 @@ client.on(Gateway.Events.Error, console.error);
 const app = new App({
   client,
   commands: [StartGiveaway, EndGiveaway, RerollGiveaway],
-  events: [Ready],
-  tasks: [Draw],
+  plugins: [
+    new Schedule({
+      tasks: [Draw],
+      // The same file as the giveaways, so a restart forgets no end time either
+      store: new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values)),
+    }),
+  ],
 });
 await app.register();
-await app.start();
+await app.connect();
+console.log('Ready, try /giveaway');

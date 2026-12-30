@@ -1,22 +1,22 @@
 import type { Interaction } from 'atsomeone';
 import { Command } from '../commands/command.js';
-import type { Extension } from '../extensions/extension.js';
 import type { Middleware } from '../middlewares/middleware.js';
+import type { Plugin } from '../plugins/plugin.js';
 import type { Registry } from './registry.js';
 
-/** Runs what was used, through every extension and its middlewares. */
+/** Runs what was used, through every plugin and its middlewares. */
 export class Runner {
   readonly #registry: Registry;
-  readonly #extensions: readonly Extension[];
+  readonly #plugins: readonly Plugin[];
   readonly #middlewares: readonly Middleware.Type[];
 
   constructor(
     registry: Registry,
-    extensions: readonly Extension[],
+    plugins: readonly Plugin[],
     middlewares: readonly Middleware.Type[],
   ) {
     this.#registry = registry;
-    this.#extensions = extensions;
+    this.#plugins = plugins;
     this.#middlewares = middlewares;
   }
 
@@ -42,11 +42,11 @@ export class Runner {
     }
   }
 
-  async describe(make: () => Extension.Description) {
-    return this.#wrap<Extension, Extension.Description>(
-      this.#extensions,
+  async describe(make: () => Plugin.Description) {
+    return this.#wrap<Plugin, Plugin.Description>(
+      this.#plugins,
       async () => make(),
-      (extension, next) => (extension.describe ? extension.describe(next) : next()),
+      (plugin, next) => (plugin.describe ? plugin.describe(next) : next()),
     );
   }
 
@@ -67,8 +67,8 @@ export class Runner {
   }
 
   async #prepare(interaction: Interaction, run: () => Promise<void>) {
-    await this.#wrap(this.#extensions, run, (extension, next) => {
-      return extension.prepare ? extension.prepare(interaction, next) : next();
+    await this.#wrap(this.#plugins, run, (plugin, next) => {
+      return plugin.prepare ? plugin.prepare(interaction, next) : next();
     });
   }
 

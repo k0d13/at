@@ -224,6 +224,9 @@ importers:
 
   examples/ateveryone-giveaways:
     dependencies:
+      '@ateveryone/schedule':
+        specifier: workspace:^
+        version: link:../../packages/ateveryone-schedule
       '@atsomeone/gateway':
         specifier: workspace:^
         version: link:../../packages/atsomeone-gateway
@@ -381,9 +384,6 @@ importers:
       commander:
         specifier: ^15.1.0
         version: 15.1.0
-      croner:
-        specifier: ^11.2.1
-        version: 11.2.1
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -410,6 +410,19 @@ importers:
       saykit:
         specifier: ^0.14.1
         version: 0.14.1
+
+  packages/ateveryone-schedule:
+    dependencies:
+      croner:
+        specifier: ^11.2.1
+        version: 11.2.1
+    devDependencies:
+      ateveryone:
+        specifier: workspace:^
+        version: link:../ateveryone
+      atsomeone:
+        specifier: workspace:^
+        version: link:../atsomeone
 
   packages/atsomeone:
     dependencies:

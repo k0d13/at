@@ -52,6 +52,10 @@
   description: 'Related to @ateveryone/saykit'
   color: 'f97316'
 
+- name: 'package: @ateveryone/schedule'
+  description: 'Related to @ateveryone/schedule'
+  color: 'eab308'
+
 # Labels primarily for both issues and pull requests
 
 - name: blocked

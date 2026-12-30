@@ -52,7 +52,7 @@ export class StartGiveaway extends Command {
     });
 
     await Card.send(interaction, { giveaway: id });
-    // It can end before the next minute starts
-    new Draw(interaction.client).run();
+    // Named after the giveaway, so that ending it early can move it
+    await Draw.at(new Date(endsAt), { giveaway: id }, { id });
   }
 }

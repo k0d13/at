@@ -1,15 +1,26 @@
 ---
 title: Tasks
-description: Run something on a schedule
-metaTitle: 'Scheduled tasks for Discord bots'
-metaDescription: 'Run Discord bot tasks on a cron schedule in TypeScript, on your own server, with Cloudflare Workers cron triggers or on Vercel.'
+description: Run something on a schedule, or once at a time you pick
+metaTitle: 'Reminders and scheduled tasks for Discord bots'
+metaDescription: 'Run Discord bot tasks in TypeScript on a cron schedule, or once at a time such as for reminders, giveaways and temporary bans. On a server or serverless.'
 ---
 
-A `Task` runs by itself, such as every minute or every morning. It says when, as a [cron expression](https://crontab.guru), and has a `client` to do things with:
+A `Task` is something to run at a time. With a `schedule` it runs again and again, and with `at` it runs once, whenever you say. They come from a package of their own:
+
+```sh
+pnpm add @ateveryone/schedule
+```
+
+## Again and again
+
+`schedule` is a [cron expression](https://crontab.guru). In `run` there is a `client` to do things with, as nobody used anything to start it:
 
 ```ts
+import { Schedule, Task } from '@ateveryone/schedule';
+
 class DailyQuestion extends Task {
-  schedule = '0 9 * * *';
+  id = 'daily-question';
+  override schedule = '0 9 * * *';
 
   async run() {
     const channel = await this.client.channels.fetch(channelId);
@@ -17,12 +28,12 @@ class DailyQuestion extends Task {
   }
 }
 
-const app = new App({ client, commands: [Hug], tasks: [DailyQuestion] });
+const app = new App({
+  client,
+  commands: [Hug],
+  plugins: [new Schedule({ tasks: [DailyQuestion], store })],
+});
 ```
-
-One is made for each client, like [events](/everyone/events), and it has `actions` for any buttons or [views](/everyone/views) it sends. Something still has to keep time, which depends on where the bot runs.
-
-## Schedules
 
 | Schedule       | When it runs                  |
 | -------------- | ----------------------------- |
@@ -34,79 +45,179 @@ One is made for each client, like [events](/everyone/events), and it has `action
 
 Times are in UTC everywhere, and do not move when the clocks change.
 
-<Callout>
-  Write weekdays as names, as hosts do not agree on the numbers. `app.start()` has Monday as 1, but
-  on Cloudflare that is Sunday.
-</Callout>
+## Once
 
-## On a server
-
-`app.start()` runs the tasks for as long as the bot is on, and connects the gateway if there is one. Over HTTP, call it as well as making a server:
-
-```ts
-createServer(toNodeHandler(app)).listen(3000);
-await app.start();
-```
-
-A task that throws is logged, and still runs the next time. One that was due while the bot was off is missed.
-
-Every process that calls `start` runs every task. If you have several, such as for shards, give `tasks` to only one.
-
-## On Cloudflare Workers
-
-Exporting the app is enough for the code, but Cloudflare has to know the schedules too. List each one, written exactly the same:
-
-```jsonc title="wrangler.jsonc"
-{
-  "triggers": { "crons": ["0 9 * * *"] },
-}
-```
-
-Cloudflare says nothing about a task that is not listed. [`ateveryone deploy`](/everyone/command-registration) does, if it is run from the folder with the config.
-
-Schedules do not run on your machine. With `wrangler dev`, open this to run a task yourself, with its schedule at the end:
-
-```
-http://localhost:8787/cdn-cgi/local/scheduled?cron=0+9+*+*+*
-```
-
-## On Vercel
-
-Vercel calls an address of yours when it is time. Pass that on, after checking that it is Vercel:
-
-```ts title="api/daily.ts"
-import { waitUntil } from '@vercel/functions';
-import app from '../src/app.ts';
-
-export async function GET(request: Request) {
-  const { CRON_SECRET } = process.env;
-  const isVercel = request.headers.get('authorization') === `Bearer ${CRON_SECRET}`;
-  if (!CRON_SECRET || !isVercel) return new Response(null, { status: 401 });
-
-  await app.scheduled({ cron: '0 9 * * *' }, { waitUntil });
-  return new Response();
-}
-```
-
-Set `CRON_SECRET` to anything long and random, and list the address and schedule under `crons` in `vercel.json`.
-
-## Something at its own time
-
-A task has the same schedule each time the bot runs, so it cannot be made for one reminder or one giveaway. Keep when each is due in a database, and have a task look for any that are:
+For a reminder, say what the task needs in `state`, as for a [button](/everyone/actions#state):
 
 ```ts
 class Remind extends Task {
-  schedule = '* * * * *';
+  id = 'remind';
+  override state = { user: String, text: String };
 
-  async run() {
-    for (const { userId, text } of await reminders.takeDue(new Date())) {
-      const user = await this.client.users.fetch(userId);
-      await user.send(text);
-    }
+  async run({ user, text }: Task.State<Remind>) {
+    const someone = await this.client.users.fetch(user);
+    await someone.send(text);
   }
 }
 ```
 
-Each can be up to a minute late, but a restart loses none.
+Add it to the `tasks` too, then give it a time from anywhere:
 
-On a server, they can be on time too. Have the task look a minute ahead, and set a timer for each that it finds. The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) is a whole bot made this way.
+```ts
+const tomorrow = new Date(Date.now() + 86_400_000);
+await Remind.at(tomorrow, { user: interaction.user.id, text });
+```
+
+A task can also give itself its next time, by using `at` in `run`. If one process has several apps with the same task, extend it to give each its own. Otherwise `at` is for the app made last.
+
+## Changing your mind
+
+Name a time with an `id` to find it again. Each task has its own, so it can be the id of whoever or whatever it is for:
+
+```ts
+await Unban.at(friday, { guild: guild.id, user: who.id }, { id: who.id });
+
+// The same id moves it
+await Unban.at(sunday, { guild: guild.id, user: who.id }, { id: who.id });
+
+await Unban.cancel(who.id);
+```
+
+For something in several servers at once, put the server in the id too.
+
+## Keeping time
+
+This is the same for every task, so your host never has to know a schedule:
+
+- **A host that stays on:** `app.connect()` runs each task on time. Over HTTP, call it as well as making a server.
+- **One that does not:** have it call `app.tick()` every minute. That runs whatever is due, so tasks can be up to a minute late.
+
+[Hosting](/everyone/hosting) has how to do that on each.
+
+<Callout>
+  Without either, tasks never run, and nothing says so. `at` only keeps the time, for one of these
+  to find.
+</Callout>
+
+## A store
+
+The store keeps when everything is due. `SqlStore` is one for SQLite and Postgres, and makes its own table. Give it a tag for SQL, as many Postgres packages have:
+
+```ts
+import postgres from 'postgres';
+
+const store = new SqlStore(postgres(process.env.DATABASE_URL));
+```
+
+For others, join the SQL with a `?` for each value. This is the SQLite in Node, Bun and Deno, which is a file and needs nothing installed:
+
+```ts
+import { DatabaseSync } from 'node:sqlite';
+
+const database = new DatabaseSync('bot.db');
+const store = new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values));
+```
+
+And this is D1, on Cloudflare:
+
+```ts
+const store = new SqlStore(async (sql, ...values) => {
+  const { results } = await env.DB.prepare(sql.join('?'))
+    .bind(...values)
+    .run();
+  return results;
+});
+```
+
+With `app.connect()` you can leave the store out. Times are then only in memory, so a restart forgets reminders, and misses any schedule that comes while the bot is off.
+
+For anything else, such as Redis, write the [five methods](/everyone/api/schedule#schedulestore) of a `Schedule.Store`. If reaching it differs by request, give a function that makes one.
+
+### Sharing it with the gateway
+
+`Gateway` takes the same store, to [carry on after a restart](/someone/gateway#restarting):
+
+```ts
+const app = new App({
+  client: new Client({
+    env: { token: process.env.DISCORD_TOKEN },
+    plugins: [new Gateway({ intents: GatewayIntentBits.Guilds, store })],
+  }),
+  commands: [RemindMe],
+  plugins: [new Schedule({ tasks: [Remind], store })],
+});
+```
+
+### Between several processes
+
+Processes that share a store, such as for shards, run each time once between them. A reminder that another process set can be up to a minute late. Two different bots each need a store of their own.
+
+## If something goes wrong
+
+- **The bot was off:** whatever came due runs once it is back. A schedule that came several times runs once.
+- **`run` throws:** the error is logged, and it is not tried again. A schedule still runs the next time.
+- **The bot stops partway:** a time from `at` runs again five minutes after it started. One that takes longer than that can run twice, so have it check what is already done. A schedule waits for its next time.
+- **The task is gone, or wants other state:** the error is logged, and the time is forgotten.
+
+The first time a schedule is seen, it waits for its next time. The same goes for one you change.
+
+## In a Durable Object
+
+On Cloudflare, a [Durable Object](https://developers.cloudflare.com/durable-objects) can be the store, and wake up just as something is due:
+
+```ts title="src/runs.ts"
+import { type Schedule, SqlStore } from '@ateveryone/schedule';
+import { DurableObject } from 'cloudflare:workers';
+import { app } from './app.ts';
+
+/** Keeps when each task is due, with an alarm for the first of them. */
+export class Runs extends DurableObject implements Schedule.Store {
+  readonly #store = new SqlStore((sql, ...values) =>
+    this.ctx.storage.sql.exec(sql.join('?'), ...values).toArray(),
+  );
+
+  async get(key: string) {
+    return this.#store.get(key);
+  }
+
+  async put(key: string, value: unknown, due?: number) {
+    await this.#store.put(key, value, due);
+    await this.#setAlarm();
+  }
+
+  async delete(key: string, due?: number) {
+    await this.#store.delete(key, due);
+    await this.#setAlarm();
+  }
+
+  async take(now: number, until: number) {
+    const entries = await this.#store.take(now, until);
+    await this.#setAlarm();
+    return entries;
+  }
+
+  async next() {
+    return this.#store.next();
+  }
+
+  override async alarm() {
+    await app.tick();
+  }
+
+  async #setAlarm() {
+    const next = await this.#store.next();
+    if (next === undefined) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(next);
+  }
+}
+```
+
+The app reaches it with a function, as a worker cannot share one between requests:
+
+```ts title="src/app.ts"
+plugins: [new Schedule({ tasks: [Remind], store: () => env.RUNS.getByName('runs') })],
+```
+
+If any task has a `schedule`, call `app.tick()` from a cron trigger too, such as every hour. It sets the first alarm after you deploy, and they set each other from there. The [hosting example](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting/cloudflare-alarm) has all of the files.
+
+The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) is a whole bot made with `at`.

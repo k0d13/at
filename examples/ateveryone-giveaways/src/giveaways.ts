@@ -14,7 +14,7 @@ export interface Giveaway {
 }
 
 // Comes with Node, and is one file, so a restart forgets nothing
-const database = new DatabaseSync(new URL('../giveaways.db', import.meta.url));
+export const database = new DatabaseSync(new URL('../giveaways.db', import.meta.url));
 database.exec(`
   CREATE TABLE IF NOT EXISTS giveaways (
     id TEXT PRIMARY KEY,
@@ -47,13 +47,6 @@ export function getGiveaway(id: string): Giveaway | undefined {
     )
     .get(id) as (Omit<Giveaway, 'winners'> & { winners: string | null }) | undefined;
   return row && { ...row, winners: row.winners ? JSON.parse(row.winners) : undefined };
-}
-
-/** Those still open that end before a time, or should have already. */
-export function getEndingBefore(time: number) {
-  return database
-    .prepare('SELECT id, endsAt FROM giveaways WHERE winners IS NULL AND endsAt < ?')
-    .all(time) as Pick<Giveaway, 'id' | 'endsAt'>[];
 }
 
 /** Enter someone, or take them out if they had. Says whether they are in now. */

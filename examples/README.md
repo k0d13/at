@@ -11,13 +11,13 @@ Small bots that do one job, each with one way to run it. They all share one `.en
 
 ## With @everyone
 
-| Example                                            | What it is                                                  | Try                                          | Uses                                          |
-| -------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------- | --------------------------------------------- |
-| [`ateveryone-shop`](./ateveryone-shop)             | A bakery to buy from, with coins to earn and treats to give | `/shop`, `/daily`, `/give`                   | Views, menus, a database, cooldowns           |
-| [`ateveryone-moderation`](./ateveryone-moderation) | Bans, kicks, timeouts, purging and slowmode                 | `/ban`, `/purge`, and **Time out** on a user | Permissions, middlewares, autocomplete        |
-| [`ateveryone-tickets`](./ateveryone-tickets)       | Support tickets in private threads, in English and French   | `/ticket-panel`                              | Modals, threads, translations                 |
-| [`ateveryone-giveaways`](./ateveryone-giveaways)   | Giveaways that pick a winner when time is up                | `/giveaway`, for `30s`                       | Scheduled tasks, a database, message commands |
-| [`ateveryone-music`](./ateveryone-music)           | A music bot with search, a queue and a live player          | `/play`, in a voice channel                  | Voice, components v2, middlewares             |
+| Example                                            | What it is                                                  | Try                                          | Uses                                              |
+| -------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------- |
+| [`ateveryone-shop`](./ateveryone-shop)             | A bakery to buy from, with coins to earn and treats to give | `/shop`, `/daily`, `/give`                   | Views, menus, a database, cooldowns               |
+| [`ateveryone-moderation`](./ateveryone-moderation) | Bans, kicks, timeouts, purging and slowmode                 | `/ban`, `/purge`, and **Time out** on a user | Permissions, middlewares, autocomplete            |
+| [`ateveryone-tickets`](./ateveryone-tickets)       | Support tickets in private threads, in English and French   | `/ticket-panel`                              | Modals, threads, translations                     |
+| [`ateveryone-giveaways`](./ateveryone-giveaways)   | Giveaways that pick a winner when time is up                | `/giveaway`, for `30s`                       | Tasks at a set time, a database, message commands |
+| [`ateveryone-music`](./ateveryone-music)           | A music bot with search, a queue and a live player          | `/play`, in a voice channel                  | Voice, components v2, middlewares                 |
 
 ## Setting up
 

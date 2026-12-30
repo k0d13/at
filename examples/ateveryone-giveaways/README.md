@@ -30,19 +30,19 @@ Then try `/giveaway` for `30s`, and press the button.
 | Ending each one on time                     | `src/draw.ts`                               |
 | What a giveaway looks like, and updating it | `src/card.ts`                               |
 | Keeping them in a database                  | `src/giveaways.ts`                          |
+| Keeping when each one ends                  | `src/index.ts`                              |
 | Commands used by right clicking a message   | `src/end-giveaway.ts`, `reroll-giveaway.ts` |
-| Doing something as the bot starts           | `src/ready.ts`                              |
 
 ## How it ends on time
 
-A task runs every minute at most, and every giveaway ends at a time of its own. So the task looks for those that end before it runs again, and sets a timer for each. It also runs when a giveaway starts, as that one can be shorter than a minute.
+Starting a giveaway gives the `Draw` task a time, with `Draw.at`. The `Schedule` in `src/index.ts` keeps it in its `store`, and runs the task when it comes.
 
-The timers are lost when the bot stops, but the giveaways are not. They are in `giveaways.db`, a [SQLite](https://nodejs.org/api/sqlite.html) file that Node can use by itself. The task runs again as the bot starts, and ends any that it missed.
+Both the times and the giveaways are in `giveaways.db`, a [SQLite](https://nodejs.org/api/sqlite.html) file that Node can use by itself. So nothing is lost when the bot stops, and any that should have ended by then do as it starts.
 
 ## How two things at once stay right
 
-- **The timer and End giveaway:** the winners are saved before anything is awaited, so whichever is second finds that it has ended.
+- **End giveaway, just as it ends anyway:** the command only moves the time to now. If the task does run twice, the second finds that there are winners already.
 - **People entering as it ends:** the button looks at the time too, so nobody gets in after it.
 - **Many people entering:** updates of a [view](https://at.js.org/everyone/views) happen one at a time, and a newer one replaces any still waiting. So a crowd takes only a few edits, and an old count cannot replace the winners.
 
-Further reading: [views](https://at.js.org/everyone/views), [tasks](https://at.js.org/everyone/tasks) and [events](https://at.js.org/everyone/events).
+Further reading: [views](https://at.js.org/everyone/views) and [tasks](https://at.js.org/everyone/tasks).

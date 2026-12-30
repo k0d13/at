@@ -1,14 +1,12 @@
-import type { Client, Guild, Interaction, Plugin } from 'atsomeone';
+import type { Client, Guild, Interaction } from 'atsomeone';
 import { GatewayDispatchEvents } from 'discord-api-types/v10';
 import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
-import type { Extension } from '../extensions/extension.js';
 import type { LinkedRole } from '../linked-roles/linked-role.js';
 import type { Middleware } from '../middlewares/middleware.js';
-import type { Task } from '../tasks/task.js';
+import type { Plugin } from '../plugins/plugin.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
-import { Scheduler } from './scheduler.js';
 
 export namespace App {
   /** What `commands` takes: the class of a command or command group. */
@@ -23,47 +21,31 @@ export namespace App {
     /** Events to listen for */
     events?: Events;
     /** The first is the outermost, so it runs before the others and finishes after them */
-    extensions?: readonly Extension[];
+    plugins?: readonly Plugin[];
     /** What servers can ask of people for a linked role */
     linkedRole?: LinkedRole.Type;
     /** Run around every command and action, before any of their own */
     middlewares?: readonly Middleware.Type[];
-    /** What to run on a schedule */
-    tasks?: readonly Task.Type[];
   }
 
   /** A client with plugins for interactions and each event. */
   export interface ClientFor<Events extends readonly Event.Type[]> extends Pick<
     Client,
-    'plugins' | 'fetchApplication' | 'connect' | 'handle'
+    'plugins' | 'fetchApplication' | 'connect' | 'destroy' | 'handle'
   > {
     on: (
       event: GatewayDispatchEvents.InteractionCreate | InstanceType<Events[number]>['name'],
       listener: (...args: any[]) => unknown,
     ) => void;
   }
-
-  /** What hosts call on the default export of a file. Some give an `env` before the `context`. */
-  export interface DefaultExport {
-    /** Answer a request */
-    fetch: {
-      (request: Request, context?: Plugin.RequestContext): Promise<Response>;
-      (request: Request, env: unknown, context: Plugin.RequestContext): Promise<Response>;
-    };
-    /** Do what is due on a schedule */
-    scheduled: {
-      (controller: { cron: string }, context?: Plugin.RequestContext): Promise<void>;
-      (controller: { cron: string }, env: unknown, context: Plugin.RequestContext): Promise<void>;
-    };
-  }
 }
 
 /**
- * Runs the commands, actions, events and tasks of a bot on an `atsomeone` client.
+ * Runs the commands, actions and events of a bot on an `atsomeone` client.
  *
  * @example
  * ```ts
- * export default new App({
+ * export const app = new App({
  *   client: () =>
  *     new Client({
  *       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
@@ -71,34 +53,37 @@ export namespace App {
  *     }),
  *   commands: [Hug],
  * });
+ *
+ * // In the file that a host runs
+ * export default { fetch: (request, env, context) => app.handle(request, context) };
  * ```
  */
-export class App<const Events extends readonly Event.Type[] = []> implements App.DefaultExport {
+export class App<const Events extends readonly Event.Type[] = []> {
+  // A host that gives no context stays on after the response, so only errors need catching
+  static readonly #staysOn: Plugin.RequestContext = {
+    waitUntil: (work) => void work.catch(console.error),
+  };
+
   readonly #types: readonly App.CommandType[];
   readonly #client: () => App.ClientFor<Events>;
   readonly #events: readonly Event.Type[];
+  readonly #plugins: readonly Plugin[];
   readonly #linkedRole: LinkedRole.Type | undefined;
   readonly #registry: Registry;
   readonly #runner: Runner;
-  readonly #scheduler: Scheduler;
   readonly #attached = new WeakSet<App.ClientFor<Events>>();
+  // Kept so that connecting again does not make another, and to have something to destroy
+  #connected: App.ClientFor<Events> | undefined;
 
-  constructor({
-    client,
-    commands,
-    events,
-    extensions,
-    linkedRole,
-    middlewares,
-    tasks,
-  }: App.Options<Events>) {
+  constructor({ client, commands, events, plugins, linkedRole, middlewares }: App.Options<Events>) {
     this.#types = commands;
     this.#events = events ?? [];
+    this.#plugins = plugins ?? [];
     this.#linkedRole = linkedRole;
 
     this.#registry = new Registry(commands.map((type) => new type()));
-    this.#runner = new Runner(this.#registry, extensions ?? [], middlewares ?? []);
-    this.#scheduler = new Scheduler(tasks ?? []);
+    this.#runner = new Runner(this.#registry, this.#plugins, middlewares ?? []);
+    for (const { actions } of this.#plugins) this.#registry.addActions(actions);
 
     if (typeof client === 'function') {
       this.#client = () => this.#attach(client());
@@ -113,8 +98,8 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
     return this.#client().fetchApplication();
   }
 
-  /** Get everything Discord is sent to register the app, with what extensions add. */
-  async describe(): Promise<Extension.Description> {
+  /** Get everything Discord is sent to register the app, with what its plugins add. */
+  async describe(): Promise<Plugin.Description> {
     return this.#runner.describe(() => ({
       commands: this.#types.map((type) => new type().toJSON()),
       linkedRole: this.#linkedRole && new this.#linkedRole().toJSON(),
@@ -136,18 +121,31 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
   }
 
   /**
-   * Connect the plugins that keep a connection open, such as the gateway, and run tasks on time.
+   * Connect everything that keeps going by itself, such as the gateway, or a schedule.
    *
-   * @throws If there is no such plugin or task
+   * For a process that stays on. Calling it again is safe, which some hosts need to stay awake.
+   *
+   * @throws If no plugin of the client or app has anything to connect, or one cannot
    */
-  async start() {
-    const client = this.#client();
+  async connect() {
+    const client = (this.#connected ??= this.#client());
+    const plugins = this.#plugins.filter((plugin) => plugin.connect);
     const canConnect = client.plugins.some((plugin) => plugin.connect);
-    if (!canConnect && this.#scheduler.isEmpty)
-      throw new Error('The app has no tasks, and no plugin to connect, such as Gateway');
+    if (!canConnect && !plugins.length)
+      throw new Error('The app has nothing to connect, such as Gateway or Schedule');
 
     if (canConnect) await client.connect();
-    this.#scheduler.start(client);
+    await Promise.all(plugins.map((plugin) => plugin.connect?.(client as Client)));
+  }
+
+  /** Close what `connect` opened. */
+  async destroy() {
+    const client = this.#connected;
+    if (!client) return;
+
+    this.#connected = undefined;
+    await Promise.all(this.#plugins.map((plugin) => plugin.destroy?.()));
+    await client.destroy();
   }
 
   /**
@@ -158,40 +156,24 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
    * @returns A 400 response if no plugin takes it, or it has a body that is not a JSON object
    * @throws If the client has no plugin for requests
    */
-  readonly fetch: App.DefaultExport['fetch'] = async (
-    request: Request,
-    envOrContext?: unknown,
-    context?: Plugin.RequestContext,
-  ) => {
-    return this.#client().handle(request, this.#contextOf(envOrContext, context));
-  };
-
-  /**
-   * Run the tasks with a schedule, for hosts that keep time themselves.
-   *
-   * @throws If no task has it
-   */
-  readonly scheduled: App.DefaultExport['scheduled'] = async (
-    { cron }: { cron: string },
-    envOrContext?: unknown,
-    context?: Plugin.RequestContext,
-  ) => {
-    this.#scheduler.run(this.#client(), cron, this.#contextOf(envOrContext, context));
-  };
-
-  // For deploy, to compare with what the host has
-  get '~schedules'() {
-    return this.#scheduler.tasks(this.#client()).map((task) => task.schedule);
+  async handle(request: Request, context: Plugin.RequestContext = App.#staysOn): Promise<Response> {
+    return this.#client().handle(request, context);
   }
 
-  // A host that gives none stays on after the response, so only errors need catching
-  #contextOf(envOrContext: unknown, context?: Plugin.RequestContext): Plugin.RequestContext {
-    if (context) return context;
+  /**
+   * Do what is due by now, for a host that calls this now and then instead of staying on.
+   *
+   * It is done once all of that is. Every minute is best, as nothing is done between calls.
+   *
+   * @throws If no plugin of the app has anything to do, or one cannot
+   */
+  async tick(context: Plugin.RequestContext = App.#staysOn) {
+    const plugins = this.#plugins.filter((plugin) => plugin.tick);
+    if (!plugins.length)
+      throw new Error('The app has nothing to do at a time, so add a plugin such as Schedule');
 
-    const given = envOrContext as Partial<Plugin.RequestContext> | undefined;
-    if (typeof given?.waitUntil === 'function') return given as Plugin.RequestContext;
-
-    return { waitUntil: (work) => void work.catch(console.error) };
+    const client = this.#client() as Client;
+    await Promise.all(plugins.map((plugin) => plugin.tick?.(client, context)));
   }
 
   #attach(client: App.ClientFor<Events>) {
@@ -208,7 +190,6 @@ export class App<const Events extends readonly Event.Type[] = []> implements App
       this.#registry.addActions(event.actions);
       client.on(event.name, (...args) => event.run(...args));
     }
-    for (const task of this.#scheduler.tasks(client)) this.#registry.addActions(task.actions);
 
     return client;
   }
