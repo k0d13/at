@@ -1,0 +1,133 @@
+---
+title: Views
+description: A message made from its state, with buttons that change it
+metaTitle: 'Discord messages with tabs, filters and lists'
+metaDescription: 'Make Discord messages with tabs, filters and long lists as TypeScript classes. Buttons say what the state is next, and keep working after a restart.'
+---
+
+A `View` is a message made from its state. Its buttons say what the state is next, and pressing one renders it again:
+
+```ts
+class Shop extends View {
+  id = 'shop';
+  override state = { tab: String };
+
+  async render(interaction: View.Interaction<Shop>, { tab }: View.State<Shop>) {
+    const items = await stock.list(tab);
+    return {
+      embeds: [new EmbedBuilder().setTitle(tab).setDescription(items.join('\n'))],
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          Shop.with({ tab: 'Cakes' }, { label: 'Cakes', disabled: tab === 'Cakes' }),
+          Shop.with({ tab: 'Breads' }, { label: 'Breads', disabled: tab === 'Breads' }),
+        ),
+      ],
+    };
+  }
+}
+```
+
+It is an [action](/everyone/actions), so list it in the `actions` of what sends it. Reply with it and the state to start with:
+
+```ts
+class OpenShop extends Command {
+  name = 'shop';
+  description = 'See what is baked today';
+  override actions = [Shop];
+
+  async run(interaction: Command.Interaction<OpenShop>) {
+    await Shop.reply(interaction, { tab: 'Cakes' });
+  }
+}
+```
+
+The state is kept [in the buttons](/everyone/actions#state), so nothing is stored. They work for as long as the message is there, even after the bot restarts. There is room for about 160 letters, and anyone can read it.
+
+The [builders](/everyone/actions#in-a-builder) are from `@discordjs/builders`, and need `import 'ateveryone/builders'` once. Plain objects work too, if you say that `render` gives a `Promise<View.Rendered>`.
+
+## What `render` gives
+
+It gives a message, as `reply` takes. Give the same parts each time, as anything left out, such as `content`, stays as it was before.
+
+For components v2, everything can go in a `ContainerBuilder`. It then always needs `flags: MessageFlags.IsComponentsV2`, and has no `content` or `embeds`.
+
+## A long list
+
+Keep where you are in the state, and give a button to either side:
+
+```ts
+class Leaderboard extends View {
+  id = 'leaderboard';
+  override state = { guild: String, from: Number };
+
+  async render(
+    interaction: View.Interaction<Leaderboard>,
+    { guild, from }: View.State<Leaderboard>,
+  ) {
+    const { names, total } = await scores.list(guild, { skip: from, take: 10 });
+    return {
+      embeds: [new EmbedBuilder().setTitle('Top bakers').setDescription(names.join('\n'))],
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          Leaderboard.with({ guild, from: from - 10 }, { label: 'Back', disabled: from === 0 }),
+          Leaderboard.with(
+            { guild, from: from + 10 },
+            { label: 'Next', disabled: from + 10 >= total },
+          ),
+        ),
+      ],
+    };
+  }
+}
+```
+
+A list can get shorter after a button was sent, so be ready for there to be nothing at `from`.
+
+## Doing something else
+
+A button from a view only changes what it shows. For one that does something, such as buying, use a [`Button`](/everyone/actions), and show the view again with `update`:
+
+```ts
+class Buy extends Button {
+  id = 'buy';
+  label = 'Buy one';
+  override state = { tab: String };
+
+  async run(interaction: Button.Interaction<Buy>, { tab }: Button.State<Buy>) {
+    await stock.buy(tab, interaction.user.id);
+    await Shop.update(interaction, { tab });
+  }
+}
+```
+
+Menus and [modals](/everyone/modals) can do the same, such as a menu to filter by. List them in the `actions` of the view, and put them in its `components` with their own `with`. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) has all of these together.
+
+## Taking a while
+
+Answer within three seconds, or defer first. `reply` then edits what is there:
+
+```ts
+await interaction.deferReply();
+await Shop.reply(interaction, { tab: 'Cakes' });
+```
+
+In `render`, that is `deferUpdate` for a press. A button of your own may have done it already, so check first:
+
+```ts
+if (interaction.isComponent() && !interaction.responded) await interaction.deferUpdate();
+```
+
+For only the user to see it, give `flags: MessageFlags.Ephemeral`, to `deferReply` if you use it.
+
+## Who can press them
+
+Anyone who sees the message can, unless you say otherwise. Keep who it is for in the state, and return nothing once you have answered anyone else:
+
+```ts
+if (interaction.user.id !== by) {
+  await interaction.reply({ content: 'Use `/shop` for your own', flags: MessageFlags.Ephemeral });
+  return;
+}
+```
+
+As with any action, only its own [middlewares](/everyone/middlewares) and the app's run for a press, not those of the command.

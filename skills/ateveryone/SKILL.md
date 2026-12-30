@@ -1,6 +1,6 @@
 ---
 name: ateveryone
-description: Use when building, changing or debugging a Discord bot with @everyone (the `ateveryone` or `@ateveryone/saykit` packages), or when code extends Command, Button, Modal, Event, Middleware or Task from `ateveryone`. Covers the app, commands and options, buttons, select menus and modals with state, middlewares, permissions, events, tasks, registering, hosting, and the discord.js habits that do not work here.
+description: Use when building, changing or debugging a Discord bot with @everyone (the `ateveryone` or `@ateveryone/saykit` packages), or when code extends Command, Button, Modal, Event, Middleware or Task from `ateveryone`. Covers the app, commands and options, buttons, select menus and modals with state, views, middlewares, permissions, events, tasks, registering, hosting, and the discord.js habits that do not work here.
 ---
 
 # @everyone
@@ -219,6 +219,46 @@ class RenameModal extends Modal {
 - Fields are required unless `required: false`, the opposite of options.
 - `showModal` has to be the first answer, so do not defer before it. A modal cannot open another.
 - Other fields: `StringSelectField`, `UserSelectField`, `RoleSelectField`, `ChannelSelectField`, `MentionableSelectField`, `FileField`, `CheckboxField`, `CheckboxGroupField`, `RadioField`, `ColorField`.
+
+## Views
+
+For tabs, filters, long lists and anything else where a button only changes what a message shows, extend `View`. A button from its `with` says what the state is next, and pressing it renders again:
+
+```ts
+class Bans extends View {
+  id = 'bans';
+  override state = { by: String, sort: String, from: Number };
+
+  async render(interaction: View.Interaction<Bans>, { by, sort, from }: View.State<Bans>) {
+    if (interaction.user.id !== by) {
+      await interaction.reply({ content: 'Not for you', flags: MessageFlags.Ephemeral });
+      return; // Nothing, to leave the message as it is
+    }
+
+    const names = await listBans(sort);
+    return {
+      content: names.slice(from, from + 10).join('\n') || 'Nobody',
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          Bans.with({ by, sort: 'name', from: 0 }, { label: 'By name', disabled: sort === 'name' }),
+          Bans.with({ by, sort: 'date', from: 0 }, { label: 'By date', disabled: sort === 'date' }),
+        ),
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          Bans.with({ by, sort, from: from - 10 }, { label: 'Back', disabled: from === 0 }),
+          Bans.with(
+            { by, sort, from: from + 10 },
+            { label: 'Next', disabled: from + 10 >= names.length },
+          ),
+        ),
+      ],
+    };
+  }
+}
+```
+
+- Send it with `await Bans.reply(interaction, { by: interaction.user.id, sort: 'name', from: 0 })`, and list it in `actions`.
+- A button that does something, such as unbanning, is a `Button`. Its `run` does it, then `Bans.update(interaction, state)` shows the view again on the same message. Menus and modals can too.
+- With plain objects in place of builders, say that `render` gives a `Promise<View.Rendered>`.
 
 ## Middlewares and permissions
 

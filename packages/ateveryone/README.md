@@ -10,6 +10,7 @@
 
 - [Commands](https://at.js.org/everyone/commands), with typed options, autocomplete and subcommands
 - [Actions](https://at.js.org/everyone/actions): the buttons, select menus and modals a command sends
+- [Views](https://at.js.org/everyone/views), messages made from their state, with buttons that never run out
 - [Events](https://at.js.org/everyone/events), from any plugin of the client
 - [Tasks](https://at.js.org/everyone/tasks), which run on a schedule
 - [Middlewares](https://at.js.org/everyone/middlewares), which run around commands and actions

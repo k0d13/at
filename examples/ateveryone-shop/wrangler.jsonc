@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ateveryone-shop-example",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // For process.env
+  "compatibility_flags": ["nodejs_compat"],
+  "secrets": { "required": ["DISCORD_TOKEN", "DISCORD_PUBLIC_KEY"] },
+  "kv_namespaces": [{ "binding": "STORE" }],
+}

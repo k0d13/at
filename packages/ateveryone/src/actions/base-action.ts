@@ -10,7 +10,7 @@ export namespace BaseAction {
   export type Proof<Self extends BaseAction> = Middleware.Proof<Self['middlewares'][number]>;
 
   /** The values of the `state` of an action, as `run` is given them and `with` takes them. */
-  export type State<Self extends BaseAction> = string extends keyof Self['state']
+  export type State<Self extends Pick<BaseAction, 'state'>> = string extends keyof Self['state']
     ? Record<string, never>
     : { [Key in keyof Self['state']]: ReturnType<Self['state'][Key]> };
 
@@ -53,8 +53,9 @@ export abstract class BaseAction {
 
   abstract '~handle'(interaction: ComponentInteraction | ModalInteraction): Promise<void>;
 
-  '~customId'(state: Record<string, unknown> = {}) {
-    const values = Object.keys(this.state).map((key) => String(state[key]));
+  // Before the state can come values of the action's own, such as to tell two buttons apart
+  '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
+    const values = [...before, ...Object.keys(this.state).map((key) => state[key])].map(String);
     const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
     if (customId.length > 100)
       throw new RangeError(`Action ${this.id} has ${customId.length - 100} characters too many`);
@@ -69,11 +70,15 @@ export abstract class BaseAction {
     }) as BaseAction.Sent<Body>;
   }
 
-  '~state'(customId: string): Record<string, unknown> {
-    const values = PackedState['~read'](customId.slice(this.id.length + 1));
+  '~unpack'(customId: string) {
+    return PackedState['~read'](customId.slice(this.id.length + 1)) ?? [];
+  }
+
+  '~state'(customId: string, skip = 0): Record<string, unknown> {
+    const values = this['~unpack'](customId).slice(skip);
     const keys = Object.entries(this.state);
     // It was sent before its state was changed
-    if (values?.length !== keys.length)
+    if (values.length !== keys.length)
       throw new Error(`Action ${this.id} expects different state from what it was sent with`);
     return Object.fromEntries(keys.map(([key, type], index) => [key, type(values[index]!)]));
   }

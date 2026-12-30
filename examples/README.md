@@ -16,7 +16,8 @@ One for each big feature, each with one way to run it. They all share one `.env`
 | Example                                                | Read it for                                        | Try                                     |
 | ------------------------------------------------------ | -------------------------------------------------- | --------------------------------------- |
 | [`ateveryone-commands`](./ateveryone-commands)         | Options, autocomplete, subcommands and permissions | `/hug`, `/time`, `/random`, `/slowmode` |
-| [`ateveryone-actions`](./ateveryone-actions)           | Buttons, select menus and modals                   | `/colour`                               |
+| [`ateveryone-actions`](./ateveryone-actions)           | Buttons, select menus, modals and views            | `/colour`, `/colours`                   |
+| [`ateveryone-shop`](./ateveryone-shop)                 | A whole shop in one message, with a view           | `/shop`                                 |
 | [`ateveryone-events`](./ateveryone-events)             | Event classes, over the gateway                    | Make a text channel                     |
 | [`ateveryone-giveaways`](./ateveryone-giveaways)       | Running something on a schedule                    | `/giveaway`, for one minute             |
 | [`ateveryone-voice`](./ateveryone-voice)               | Audio in a voice channel, and a status             | `/play`, in a voice channel             |

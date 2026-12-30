@@ -1,7 +1,7 @@
 import { Button, Command, Modal, StringOption, StringSelect, TextField } from 'ateveryone';
 import { ComponentType, MessageFlags } from 'discord-api-types/v10';
 
-const colours: Record<string, number> = {
+export const colours: Record<string, number> = {
   Blurple: 0x5865f2,
   Coral: 0xff7f50,
   Crimson: 0xdc143c,

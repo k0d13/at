@@ -155,7 +155,8 @@ To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
 | [`atsomeone-relay`](./examples/atsomeone-relay)                   | Node and Workers   | Gateway events in a serverless bot                 |
 | [`atsomeone-durable-object`](./examples/atsomeone-durable-object) | Durable Objects    | The gateway with no server                         |
 | [`ateveryone-commands`](./examples/ateveryone-commands)           | Cloudflare Workers | Options, autocomplete, subcommands and permissions |
-| [`ateveryone-actions`](./examples/ateveryone-actions)             | Cloudflare Workers | Buttons, select menus and modals                   |
+| [`ateveryone-actions`](./examples/ateveryone-actions)             | Cloudflare Workers | Buttons, select menus, modals and views            |
+| [`ateveryone-shop`](./examples/ateveryone-shop)                   | Cloudflare Workers | A whole shop in one message, with a view           |
 | [`ateveryone-events`](./examples/ateveryone-events)               | Node               | Event classes                                      |
 | [`ateveryone-giveaways`](./examples/ateveryone-giveaways)         | Node               | Running something on a schedule                    |
 | [`ateveryone-voice`](./examples/ateveryone-voice)                 | Node               | Playing audio in a voice channel, and a status     |

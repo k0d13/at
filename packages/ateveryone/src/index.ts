@@ -21,6 +21,7 @@ export * from './actions/select-menus/role-select.js';
 export * from './actions/select-menus/select-menu.js';
 export * from './actions/select-menus/string-select.js';
 export * from './actions/select-menus/user-select.js';
+export * from './actions/view.js';
 export * from './app/app.js';
 export * from './commands/base-command.js';
 export * from './commands/command-group.js';

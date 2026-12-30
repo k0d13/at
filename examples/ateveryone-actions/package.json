@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@atsomeone/http": "workspace:^",
+    "@discordjs/builders": "^1.16.0",
     "ateveryone": "workspace:^",
     "atsomeone": "workspace:^",
     "discord-api-types": "^0.38.65"

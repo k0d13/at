@@ -33,7 +33,9 @@
     "skills"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/builders.mjs"
+  ],
   "imports": {
     "#/*": "./src/*"
   },

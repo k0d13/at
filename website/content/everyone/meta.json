@@ -10,6 +10,7 @@
     "commands",
     "actions",
     "modals",
+    "views",
     "events",
     "tasks",
     "---Features---",
