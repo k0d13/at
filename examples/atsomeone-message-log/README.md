@@ -1,30 +1,30 @@
 # A log of deleted and edited messages
 
-Delete or edit a message, and the bot posts what it said and who wrote it in **#message-log**, for moderators to look back at. It uses @someone by itself. Start in [index.ts](./src/index.ts), which lists the file that handles each event.
+The bot logs edits and deletions in **#message-log**, including the original content and author when available. [index.ts](./src/index.ts) registers a separate @someone listener for each gateway event.
 
 ## Run from the repository root
 
-[Set up the examples](../README.md#setting-up) first, if you have not yet. In the developer portal, also turn on **Message Content Intent**, under **Bot**.
+See the [shared setup](../README.md#setting-up) for credentials and build commands. Enable **Message Content Intent** under **Bot** in the developer portal.
 
 ```sh
 pnpm -C examples/atsomeone-message-log start
 ```
 
-Once it says it is ready, make a text channel called `message-log` that only moderators and the bot can see. Then send a message somewhere else, edit it, and delete it.
+The destination must be a text channel named `message-log`. Restrict access to the bot and moderators because the log can contain messages from other channels.
 
-## Where to look
+## Source guide
 
-| Concern                            | Where                                     |
-| ---------------------------------- | ----------------------------------------- |
-| Picking which events Discord sends | `intents`, in `src/index.ts`              |
-| Keeping messages and channels      | `cache`, in `src/index.ts`                |
-| Listeners that throw               | `Gateway.Events.Error`, in `src/index.ts` |
-| What a deleted message was         | `src/message-delete.ts`                   |
-| Many deleted at once, in a file    | `src/message-delete-bulk.ts`              |
-| What a message said before an edit | `old`, in `src/message-update.ts`         |
+| Feature                    | Implementation                                               |
+| -------------------------- | ------------------------------------------------------------ |
+| Gateway intents            | [`src/index.ts`](./src/index.ts)                             |
+| Message and channel caches | [`src/index.ts`](./src/index.ts)                             |
+| Listener errors            | `Gateway.Events.Error` in [`src/index.ts`](./src/index.ts)   |
+| Single deletion            | [`src/message-delete.ts`](./src/message-delete.ts)           |
+| Bulk deletion report       | [`src/message-delete-bulk.ts`](./src/message-delete-bulk.ts) |
+| Previous message content   | `old` in [`src/message-update.ts`](./src/message-update.ts)  |
 
-## Why a message can be missing
+## Cache limits
 
-For a deleted message, Discord only sends its id. For an edit, it only sends what it says now. So the bot remembers the latest 10,000 it has seen since it started, and can only log those.
+Discord omits the original content from deletion and update events. The bot can recover it only for the latest 10,000 messages cached since startup. A restart clears the message cache.
 
-Further reading: [caching](https://at.js.org/someone/caching) and [the gateway](../../packages/atsomeone-gateway).
+Related guides · [caching](https://at.js.org/someone/caching) and [the gateway](../../packages/atsomeone-gateway).

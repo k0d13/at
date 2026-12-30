@@ -4,13 +4,13 @@ import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 
 export namespace Onboarding {
-  /** What can be changed about onboarding. Prompts replace all of those there are. */
+  /** Onboarding settings. Supplying `prompts` replaces all existing prompts. */
   export type EditOptions = Payload.Body<RESTPutAPIGuildOnboardingJSONBody>;
 }
 
-/** What new members of a guild are asked, and the channels they start with. */
+/** The guild's onboarding questions and default channels for new members. */
 export class Onboarding extends Base<APIGuildOnboarding> {
-  /** The id of the guild it is for. */
+  /** ID of the guild these settings apply to. */
   get id() {
     return this['~data'].guild_id;
   }
@@ -19,17 +19,17 @@ export class Onboarding extends Base<APIGuildOnboarding> {
     return this['~data'].enabled;
   }
 
-  /** Which channels count towards how many Discord requires. */
+  /** Determines which channels count towards Discord's minimum channel requirements. */
   get mode() {
     return this['~data'].mode;
   }
 
-  /** The channels every new member starts with. */
+  /** IDs of the channels new members start with. */
   get defaultChannelIds() {
     return this['~data'].default_channel_ids;
   }
 
-  /** The questions, each with its options and what picking one gives. */
+  /** Onboarding questions, available answers and the roles or channels each answer grants. */
   get prompts() {
     return this['~data'].prompts.map(({ options, ...prompt }) => ({
       ...Payload.read(prompt),
@@ -44,7 +44,7 @@ export class Onboarding extends Base<APIGuildOnboarding> {
     return this.client.guilds['~get']({ id: this.id });
   }
 
-  /** Fetch the onboarding again. */
+  /** Fetches the guild's current onboarding settings. */
   async fetch() {
     const data = await this.client.api.guilds.getOnboarding(this.id);
     this['~patch'](data);
@@ -52,10 +52,10 @@ export class Onboarding extends Base<APIGuildOnboarding> {
   }
 
   /**
-   * Change the onboarding.
+   * Updates the guild's onboarding settings.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new onboarding object. The original is unchanged.
    */
   async edit(options: Onboarding.EditOptions, reason?: string) {
     const body = Payload.write<RESTPutAPIGuildOnboardingJSONBody>(options);

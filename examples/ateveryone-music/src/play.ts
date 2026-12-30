@@ -8,14 +8,14 @@ import { Widget } from './widget.ts';
 
 export class Play extends Command {
   name = 'play';
-  description = 'Play a song in the voice channel you are in';
+  description = 'Play or queue music from Audius in your voice channel';
   override contexts = [InteractionContextType.Guild];
   override middlewares = [InVoiceChat];
-  // Sent by the widget, which this makes
+  // Register the player controls sent by the widget
   override actions = [Player];
   override options = {
     song: new StringOption({
-      description: 'What to search for, or a link to a song, album or playlist on Audius',
+      description: 'Search Audius or paste a link to a song, album or playlist',
       required: true,
       autocomplete: async (_interaction, typed) => {
         if (typed.startsWith('https://')) return [];
@@ -34,13 +34,17 @@ export class Play extends Command {
     await interaction.deferReply();
     const found = await find(song);
     if (!found?.tracks.length) {
-      await interaction.editReply('I could not find that on Audius');
+      await interaction.editReply(
+        "I couldn't find a playable match on Audius. Try another search or link.",
+      );
       return;
     }
 
     const connection = await channel.join().catch(console.error);
     if (!connection) {
-      await interaction.editReply('I could not join, check that I can connect and speak here');
+      await interaction.editReply(
+        "I couldn't join this channel. Check that I have Connect and Speak permissions.",
+      );
       return;
     }
 
@@ -52,11 +56,11 @@ export class Play extends Command {
     queue.add(found.tracks, interaction.user);
 
     const { title, user, tracks } = found;
-    const what = `**${title}** by ${user.name}${tracks.length === 1 ? '' : `, ${tracks.length} songs`}`;
+    const what = `**${title}** by ${user.name}${tracks.length === 1 ? '' : ` (${tracks.length} songs)`}`;
     const position = queue.songs.length - tracks.length;
     await interaction.editReply({
-      content: position ? `Added ${what}, number ${position} in the queue` : `Playing ${what}`,
-      // Titles are from anyone, and could have @everyone in them
+      content: position ? `Queued ${what} at position ${position}.` : `Now playing ${what}`,
+      // Track titles can contain mentions. Display them without sending notifications
       allowedMentions: { parse: [] },
     });
   }

@@ -4,7 +4,7 @@ export interface Track {
   id: string;
   title: string;
   permalink: string;
-  /** In seconds. */
+  /** Track duration in seconds. */
   duration: number;
   artwork: { '480x480'?: string } | null;
   user: { name: string };
@@ -23,13 +23,13 @@ async function get<Data>(path: string, query: Record<string, string> = {}) {
     `${api}${path}?${new URLSearchParams({ ...query, app_name: 'music-bot' })}`,
   );
   if (response.status === 404 || response.status === 400) return undefined;
-  if (!response.ok) throw new Error(`Audius answered ${path} with ${response.status}`);
+  if (!response.ok) throw new Error(`Audius returned HTTP ${response.status} for ${path}`);
 
   const { data } = (await response.json()) as { data: Data };
   return data;
 }
 
-// Some are only for people who paid the artist
+// Exclude tracks that require a purchase
 function isFree(track: Track) {
   return track.is_streamable && !track.is_stream_gated;
 }
@@ -47,7 +47,7 @@ export async function getTrending() {
   return getTracks('/tracks/trending', { limit: '25' });
 }
 
-/** What someone asked for: a suggestion they picked, a link, or only words. */
+/** Resolves an autocomplete selection, Audius link or search query. */
 export async function find(text: string) {
   if (text.startsWith('track:')) {
     const track = await get<Track>(`/tracks/${encodeURIComponent(text.slice('track:'.length))}`);
@@ -62,7 +62,7 @@ export async function find(text: string) {
       return playlist && tracks && { ...playlist, title: playlist.playlist_name, tracks };
     }
 
-    // A link to an artist gives them instead
+    // Artist links resolve to a user instead of a playable track
     return found?.title ? { ...found, tracks: [found].filter(isFree) } : undefined;
   }
 
@@ -70,9 +70,10 @@ export async function find(text: string) {
   return track && { ...track, tracks: [track] };
 }
 
-/** The song itself, as an MP3. */
+/** Fetches the track's MP3 stream. */
 export async function* download(track: Track) {
   const response = await fetch(`${api}/tracks/${track.id}/stream?app_name=music-bot`);
-  if (!response.ok) throw new Error(`Audius could not play ${track.title}`);
+  if (!response.ok)
+    throw new Error(`Could not stream "${track.title}" from Audius (HTTP ${response.status})`);
   yield* response.body!;
 }

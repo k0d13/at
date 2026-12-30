@@ -3,7 +3,7 @@ import { ButtonStyle } from 'discord-api-types/v10';
 import { InVoiceChat } from './in-voice-chat.ts';
 import { queues } from './queue.ts';
 
-// The buttons only change the queue, which then says so, and the widget is updated
+// The widget listens for queue changes, so buttons only need to update the queue
 
 export class Pause extends Button {
   id = 'pause';

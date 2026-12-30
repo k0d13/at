@@ -1,22 +1,22 @@
 import { PermissionFlagsBits } from 'discord-api-types/v10';
 import { BitField } from './bit-field.js';
 
-/** Permissions. With `Administrator`, `has` is true for all of them. */
+/** Permission flags. With `Administrator`, `has` returns `true` for every permission. */
 export class PermissionsBitField extends BitField<bigint> {
   override has(...bits: BitField.Resolvable<bigint>[]) {
     return super.has(PermissionFlagsBits.Administrator) || super.has(...bits);
   }
 
-  /** Get which of these are not held, which is none for an administrator. */
+  /** Returns the requested permissions that are missing. Administrators have all permissions. */
   missing(...bits: BitField.Resolvable<bigint>[]) {
     return this.has(...bits)
       ? new PermissionsBitField()
       : new PermissionsBitField(bits).remove(this);
   }
 
-  // For people to read, such as "Ban Members, Manage Server"
+  // Format permission names for display, for example "Ban Members, Manage Server"
   override toString() {
-    // Some have an old name too, which comes first, so the new one replaces it
+    // Later names replace legacy aliases for the same permission bit
     const names = new Map(Object.entries(PermissionFlagsBits).map(([name, bit]) => [bit, name]));
 
     return [...names]

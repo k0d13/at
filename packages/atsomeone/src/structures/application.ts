@@ -21,33 +21,33 @@ import { Product } from './product.js';
 import type { PartialUser, User } from './user.js';
 
 export namespace Application {
-  /** What can be changed about the application. */
+  /** Editable application properties. */
   export type EditOptions = Payload.Body<RESTPatchCurrentApplicationJSONBody>;
 
-  /** Something that a guild can require for a linked role. */
+  /** A requirement that guild admins can apply to a linked role. */
   export type RoleConnectionMetadata =
     Payload.Body<RESTPutAPIApplicationRoleConnectionMetadataJSONBody>[number];
 
-  /** Which entitlements to get. */
+  /** Filters and pagination for application entitlements. */
   export interface EntitlementsOptions {
-    /** Only those of this user */
+    /** Restricts results to this user. */
     user?: User.Resolvable;
-    /** Only those of this guild */
+    /** Restricts results to this guild. */
     guild?: Guild.Resolvable;
-    /** Only those for these products */
+    /** Restricts results to these products. */
     products?: readonly Product.Resolvable[];
-    /** Leave out those that have ended */
+    /** Excludes entitlements that have ended. */
     excludeEnded?: boolean;
-    /** Only entitlements before this id */
+    /** Only entitlements before this ID. */
     before?: Snowflake;
-    /** Only entitlements after this id */
+    /** Only entitlements after this ID. */
     after?: Snowflake;
-    /** From 1 to 100, 100 if not given */
+    /** Page size from 1 to 100. Defaults to 100. */
     limit?: number;
   }
 }
 
-/** A Discord application, which is what the client's bot belongs to. */
+/** Discord application associated with the bot. */
 export class Application extends BaseSnowflake<APIApplication> {
   readonly commands: ApplicationCommandManager;
 
@@ -67,7 +67,7 @@ export class Application extends BaseSnowflake<APIApplication> {
     return this['~data'].icon ?? undefined;
   }
 
-  /** Get the URL of its icon, if it has one. */
+  /** Returns the application icon URL, if available. */
   iconUrl(options?: BaseImageURLOptions) {
     const hash = this['~data'].icon;
     return hash ? this.client.rest.cdn.appIcon(this.id, hash, options) : undefined;
@@ -77,42 +77,42 @@ export class Application extends BaseSnowflake<APIApplication> {
     return this['~data'].description;
   }
 
-  /** While this is set, the gateway gets no interactions. */
+  /** Interactions go to this HTTP endpoint instead of the gateway while the URL is set. */
   get interactionsEndpointUrl() {
     return this['~data'].interactions_endpoint_url ?? undefined;
   }
 
-  /** Approximate. */
+  /** Approximate number of guilds that have installed the application. */
   get guildCount() {
     return this['~data'].approximate_guild_count;
   }
 
-  /** Fetch the application again. */
+  /** Fetches the latest application data. */
   async fetch() {
     const data = await this.client.api.applications.getCurrent();
     this['~patch'](data);
     return this;
   }
 
-  /** Fetch one of its emojis. */
+  /** Fetches an application emoji by ID. */
   async fetchEmoji(id: Snowflake) {
     const data = await this.client.api.applications.getEmoji(this.id, id);
     return new Emoji(this.client, data, this);
   }
 
-  /** Fetch all of its emojis. */
+  /** Fetches all application emojis. */
   async fetchEmojis() {
     const { items } = await this.client.api.applications.getEmojis(this.id);
     return new Collection(items.map((data) => [data.id, new Emoji(this.client, data, this)]));
   }
 
-  /** Fetch what it has for sale. */
+  /** Fetches the application's products. */
   async fetchProducts() {
     const products = await this.client.api.monetization.getSKUs(this.id);
     return new Collection(products.map((data) => [data.id, new Product(this.client, data)]));
   }
 
-  /** Fetch what people have bought, up to 100 at a time. */
+  /** Fetches up to 100 product entitlements per request. */
   async fetchEntitlements({
     user,
     guild,
@@ -133,36 +133,36 @@ export class Application extends BaseSnowflake<APIApplication> {
     );
   }
 
-  /** Fetch what guilds can require for a linked role. */
+  /** Fetches the application's linked role requirements. */
   async fetchRoleConnectionMetadata() {
     return Payload.read(await this.client.api.roleConnections.getMetadataRecords(this.id));
   }
 
   /**
-   * Change the application.
+   * Updates the application.
    *
-   * @returns A new object, as this one stays as it was
+   * @returns A new application object. The original is unchanged.
    */
   async edit(options: Application.EditOptions) {
     const body = Payload.write<RESTPatchCurrentApplicationJSONBody>(options);
     return this['~copy']()['~patch'](await this.client.api.applications.editCurrent(body));
   }
 
-  /** Create an emoji that belongs to the application. */
+  /** Creates an application emoji. */
   async createEmoji(options: Emoji.ApplicationOptions) {
     const body = Payload.write<RESTPostAPIApplicationEmojiJSONBody>(options);
     const data = await this.client.api.applications.createEmoji(this.id, body);
     return new Emoji(this.client, data, this);
   }
 
-  /** Replace what guilds can require for a linked role, with up to 5 records. */
+  /** Replaces all linked role requirements with up to five metadata records. */
   async setRoleConnectionMetadata(records: readonly Application.RoleConnectionMetadata[]) {
     const body = records.map((record) => Payload.write(record));
     const data = await this.client.api.roleConnections.updateMetadataRecords(this.id, body);
     return Payload.read(data);
   }
 
-  /** Give a user or guild a test entitlement, to try a subscription without paying. */
+  /** Grants a test entitlement to a user or guild without a purchase. */
   async createTestEntitlement(product: Product.Resolvable, owner: PartialUser | PartialGuild) {
     const isGuild = owner instanceof PartialGuild;
     const data = await this.client.api.monetization.createTestEntitlement(this.id, {
@@ -173,7 +173,10 @@ export class Application extends BaseSnowflake<APIApplication> {
     return new Entitlement(this.client, data as APIEntitlement);
   }
 
-  /** Manage the commands of one guild, which are separate from the global ones. */
+  /**
+   * Returns the guild's command manager. Guild commands are registered separately from global
+   * commands.
+   */
   commandsIn(guild: Guild.Resolvable) {
     return new ApplicationCommandManager(this, Base['~resolveId'](guild));
   }

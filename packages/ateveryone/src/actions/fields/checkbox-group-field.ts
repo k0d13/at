@@ -2,7 +2,7 @@ import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A group of checkboxes in a modal, giving the values of those ticked. */
+/** Returns the values of all selected checkboxes. */
 export class CheckboxGroupField extends BaseField<
   ComponentType.CheckboxGroup,
   BaseField.ChoiceData<ComponentType.CheckboxGroup>

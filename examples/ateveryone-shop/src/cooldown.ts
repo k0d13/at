@@ -13,7 +13,7 @@ export abstract class Cooldown extends Middleware {
     if (!end) return next();
 
     await interaction.reply({
-      content: `You can use this again <t:${Math.ceil(end / 1000)}:R>`,
+      content: `Try again <t:${Math.ceil(end / 1000)}:R>.`,
       flags: MessageFlags.Ephemeral,
     });
   }

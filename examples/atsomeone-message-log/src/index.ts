@@ -15,18 +15,18 @@ const client = new Client({
         GatewayIntentBits.MessageContent,
     }),
   ],
-  // Messages to know what a deleted or edited one said, and channels to find the log
+  // Cache messages for the original text and channels to locate the log
   cache: { messages: 10_000, channels: Infinity },
 });
 
 client.on(Gateway.Events.Ready, (user) => {
-  console.log(`Ready as ${user.username}, make a #message-log channel and delete a message`);
+  console.log(`Ready as ${user.username}. Create #message-log to record edits and deletions.`);
 });
 client.on(Gateway.Events.MessageUpdate, onMessageUpdate);
 client.on(Gateway.Events.MessageDelete, onMessageDelete);
 client.on(Gateway.Events.MessageDeleteBulk, onMessageDeleteBulk);
 
-// Without this, a listener that throws would stop the bot
+// Handle listener failures so the bot can keep running
 client.on(Gateway.Events.Error, console.error);
 
 await client.connect();

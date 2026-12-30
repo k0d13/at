@@ -1,7 +1,7 @@
 import type { APIAutoPopulatedSelectMenuComponent } from 'discord-api-types/v10';
 import { SelectComponent } from './select-component.js';
 
-/** A select menu that Discord fills in, so it only has what was picked to begin with. */
+/** A select menu populated by Discord. The message includes only the initial selections. */
 export abstract class AutoSelectComponent<
   Data extends APIAutoPopulatedSelectMenuComponent = APIAutoPopulatedSelectMenuComponent,
 > extends SelectComponent<Data> {

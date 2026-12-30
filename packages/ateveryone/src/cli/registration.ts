@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import { InteractionContextType } from 'discord-api-types/v10';
 
-/** Compares what an app would register with what Discord has. */
+/** Compares the proposed registration payload with Discord's current definitions. */
 export class Registration extends null {
-  // Discord also gives each its own, such as an id and version, and may add more
+  // Compare only registration fields. Discord adds IDs, versions and other metadata
   static readonly #keys = new Set([
     'type',
     'key',
@@ -43,7 +43,7 @@ export class Registration extends null {
     if (!Array.isArray(item)) return item;
     if (key === 'options' || key === 'choices') return item.map((child) => this.#simplify(child));
 
-    // The rest are in no order
+    // Order and duplicates do not affect these values
     const sorted = [...new Set(item)].sort((a, b) => a - b);
     const isEverywhere =
       key === 'contexts' &&
@@ -55,7 +55,7 @@ export class Registration extends null {
     return isEverywhere ? undefined : sorted;
   }
 
-  // Discord can give these for something that was left out
+  // Discord can return default values for omitted fields
   static #isDefault(item: unknown) {
     if (item === undefined || item === null || item === false || item === '') return true;
     return typeof item === 'object' && !Object.keys(item).length;

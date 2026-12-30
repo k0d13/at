@@ -5,7 +5,7 @@ import type {
 import { Payload } from '#/utils/payload.js';
 import { RepliableInteraction } from './repliable-interaction.js';
 
-/** What every kind of command being used has. */
+/** Properties shared by slash and context menu command interactions. */
 export abstract class CommandInteraction<
   Data extends APIApplicationCommandInteraction = APIApplicationCommandInteraction,
 > extends RepliableInteraction<Data> {
@@ -19,7 +19,7 @@ export abstract class CommandInteraction<
     return this['~data'].data.type;
   }
 
-  /** Respond with a modal. */
+  /** Opens a modal as the initial response. */
   async showModal(modal: Payload.Write<APIModalInteractionResponseCallbackData>) {
     await this['~respond'](() =>
       this.client.api.interactions.createModal(this.id, this.token, Payload.write(modal)),

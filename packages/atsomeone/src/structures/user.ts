@@ -8,11 +8,11 @@ import type { DMChannel } from './channels/dm-channel.js';
 import type { Message } from './message.js';
 
 export namespace PartialUser {
-  /** What Discord sends of a partial user. */
+  /** Discord payload for a partial user. */
   export type Data = Pick<APIUser, 'id'> & Partial<APIUser>;
 }
 
-/** A user with only some of their data, which may be no more than their id. */
+/** A user with limited data, sometimes only an ID. */
 export class PartialUser<
   Data extends PartialUser.Data = PartialUser.Data,
 > extends BaseSnowflake<Data> {
@@ -30,7 +30,9 @@ export class PartialUser<
     return this['~data'].discriminator;
   }
 
-  /** Undefined if Discord only sent an id. */
+  /**
+   * Global display name, falling back to the username. Returns `undefined` if neither is available.
+   */
   get displayName(): string | undefined {
     return this.globalName ?? this.username;
   }
@@ -38,22 +40,22 @@ export class PartialUser<
     return this['~data'].avatar;
   }
 
-  /** Get the URL of their own avatar, if they have set one. */
+  /** Returns the user's custom avatar URL, if set. */
   avatarUrl(options?: ImageURLOptions) {
     const hash = this['~data'].avatar;
     return hash ? this.client.rest.cdn.avatar(this.id, hash, options) : undefined;
   }
 
   /**
-   * Get the URL of the avatar people see, one of Discord's own if they have not set one.
+   * Returns the user's avatar URL, falling back to the default Discord avatar.
    *
-   * @returns Undefined if Discord did not say whether they have one
+   * @returns `undefined` if Discord omitted the avatar field.
    */
   displayAvatarUrl(options?: ImageURLOptions): string | undefined {
     if (this.avatar === undefined) return undefined;
     if (this.avatar) return this.avatarUrl(options);
 
-    // Only bots still have a discriminator, and theirs decides it
+    // Bots use the discriminator for their default avatar. Other users use the user ID
     const discriminator = Number(this.discriminator);
     const index = discriminator ? discriminator % 5 : calculateUserDefaultAvatarIndex(this.id);
 
@@ -64,18 +66,18 @@ export class PartialUser<
     return Payload.read<Data['avatar_decoration_data']>(this['~data'].avatar_decoration_data);
   }
 
-  /** Get the URL of their avatar decoration, if they have one. */
+  /** Returns the user's avatar decoration URL, if available. */
   avatarDecorationUrl() {
     const asset = this['~data'].avatar_decoration_data?.asset;
     return asset ? this.client.rest.cdn.avatarDecoration(asset) : undefined;
   }
 
-  /** Discord only sends banners and accent colours with users you fetch. */
+  /** User banner. Discord includes banners and accent colours only when fetching a user. */
   get banner(): Data['banner'] {
     return this['~data'].banner;
   }
 
-  /** Get the URL of their banner, if there is one. */
+  /** Returns the user's banner URL, if available. */
   bannerUrl(options?: ImageURLOptions) {
     const hash = this['~data'].banner;
     return hash ? this.client.rest.cdn.banner(this.id, hash, options) : undefined;
@@ -91,18 +93,18 @@ export class PartialUser<
     return this instanceof User;
   }
 
-  /** Fetch the whole user. */
+  /** Fetches the full user. */
   async fetch(): Promise<User> {
     return this.client.users['~add'](await this.client.api.users.get(this.id));
   }
 
-  /** Get the direct message channel with them, creating it if there is none. */
+  /** Returns the direct message channel with this user, creating it if necessary. */
   async createDM() {
     const data = await this.client.api.users.createDM(this.id);
     return this.client.channels['~add'](data) as DMChannel;
   }
 
-  /** Send them a direct message. */
+  /** Sends the user a direct message. */
   async send(options: Message.Options) {
     const channel = await this.createDM();
     return channel.send(options);
@@ -110,11 +112,11 @@ export class PartialUser<
 }
 
 export namespace User {
-  /** A user, or their id. */
+  /** User or user ID. */
   export type Resolvable = Snowflake | PartialUser;
 }
 
-/** A Discord user, outside of any guild. */
+/** A Discord user independent of guild membership. */
 export class User extends PartialUser<APIUser> {
   override get displayName() {
     return super.displayName!;
@@ -123,7 +125,7 @@ export class User extends PartialUser<APIUser> {
     return super.displayAvatarUrl(options)!;
   }
 
-  // Discord leaves it out for people
+  // Discord omits the bot flag for human users
   override get bot() {
     return super.bot ?? false;
   }

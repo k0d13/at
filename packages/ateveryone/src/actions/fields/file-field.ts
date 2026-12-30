@@ -2,7 +2,7 @@ import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A file upload in a modal, giving the attachments uploaded. */
+/** Returns the attachments uploaded through the modal. */
 export class FileField extends BaseField<ComponentType.FileUpload> {
   readonly type = ComponentType.FileUpload;
 

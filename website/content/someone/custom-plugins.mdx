@@ -1,11 +1,11 @@
 ---
 title: Custom plugins
-description: Bring your own events to a client
+description: Extend the client with typed events, HTTP handlers and resource methods
 metaTitle: 'Write a plugin for a Discord client'
 metaDescription: 'Write a plugin that adds its own typed events, environment variables, request handling and methods to an @someone Discord client.'
 ---
 
-A plugin says which events it adds and which env variables it needs, and a client with it has both. `setup` is called as the client is made:
+A `Plugin` declares the events it emits and the environment variables it requires. The client calls `setup` during construction. In this timer plugin, the `tick` event carries a single `Date` argument.
 
 ```ts
 import { type Client, Plugin } from 'atsomeone';
@@ -30,9 +30,11 @@ export class Ticker extends Plugin<Events> {
 }
 ```
 
-A plugin that keeps something open has `connect`, as here, and `destroy` to close it. One that gets requests has `handle`, and `accepts` to say which are its own when several share a URL. The client calls them all from its own `connect`, `destroy` and `handle`.
+## Plugin lifecycle
 
-Use it like any other. The client now has a `tick` event, with its type:
+`client.connect()` calls each plugin's `connect` hook to start timers or open connections. `client.destroy()` calls `destroy` to release those resources. HTTP plugins receive requests through `client.handle`.
+
+Registering `Ticker` adds `tick` to the client's event names. TypeScript infers `at` as a `Date`.
 
 ```ts
 const client = new Client({
@@ -44,26 +46,28 @@ client.on('tick', (at) => console.log(at.toISOString()));
 await client.connect();
 ```
 
-## Needing a variable
+## Required environment variables
 
-The second type says which `env` variables a plugin needs. A client cannot be made without them:
+The second type parameter declares required `env` keys. A client using `Votes` must supply `env.votesSecret`.
 
 ```ts
 export class Votes extends Plugin<{ vote: [userId: string] }, 'votesSecret'> {}
 ```
 
-## Getting requests
+## HTTP routing
 
-| Method                     | What it is for                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `handle(request, context)` | Answers a request. Check who sent it first                                                                                                 |
-| `accepts(data, request)`   | Says whether a request is for this plugin, so it can share a URL. `data` is its body, which is empty for `GET`. Without this, it takes any |
+| Method                     | Behaviour                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `handle(request, context)` | Verifies the sender and returns a response                                                               |
+| `accepts(data, request)`   | Matches requests by body or path. `data` is the parsed JSON object or `{}` for a request without a body. |
 
-Pass work that carries on after the response to `context.waitUntil`, or a serverless host cuts it off. `client.emit` waits for every listener, so it is what to pass.
+The client chooses the first handler that accepts the request. A plugin without `accepts` matches every request, so its position matters when plugins share a URL.
 
-## Adding methods
+`client.emit` waits for all listeners. Pass its promise to `context.waitUntil` if listeners need to continue after a serverless response.
 
-A plugin can add to what Discord sends too, as [`Voice`](/someone/voice) does with `channel.join()`. Say what it adds for TypeScript, and add it in `setup`:
+## Resource methods
+
+Plugins can extend Discord resource classes, as [`Voice`](/someone/voice) does with `channel.join()`. The module declaration describes the method to TypeScript. `setup` installs it on the prototype at runtime.
 
 ```ts
 import { type Client, Plugin, PartialUser } from 'atsomeone';
@@ -82,15 +86,15 @@ export class Votes extends Plugin {
   }
 
   async count(userId: string) {
-    return 0; // From wherever they are kept
+    return 0; // Replace with the stored vote count
   }
 }
 ```
 
-- Every client shares these classes, so get the plugin from `this.client`, and not from the one in `setup`. It throws for a client without the plugin.
-- Add to the partial class, such as `PartialUser`, and the whole one has it too.
-- `TextChannel` is the exception, as some channels take a copy of its methods before any plugin is set up.
+- All clients share these prototypes. Resolve the plugin through `this.client` so each call uses the resource's own client. Looking up a missing plugin throws.
+- Extending a partial class such as `PartialUser` also extends the full class.
+- Some channels copy `TextChannel` methods before plugin setup. Methods added later won't reach those copies.
 
 ## With @everyone
 
-In an [app](/everyone/app), `app.connect()` calls `client.connect`, and `app.handle` calls `client.handle`. An `Event<Ticker>` works too.
+An [@everyone app](/everyone/app) delegates `app.connect()` and `app.handle` to the client. Its event classes can use `Event<Ticker>`.

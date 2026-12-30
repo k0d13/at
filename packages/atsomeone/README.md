@@ -4,13 +4,13 @@
 
 # atsomeone
 
-> A small client for the Discord API, with a class for everything Discord sends.
+> A TypeScript client for the Discord API with opt-in caching and typed events.
 
-The core of @someone. The client only makes REST requests, and gets events from plugins, so the same bot can be serverless or always on. You can use it by itself, or with [`ateveryone`](../ateveryone) for a class for each command and button.
+Fetch a member, send a message or manage roles with a bot token. Add a plugin for incoming events over [HTTP](../atsomeone-http) or the [gateway](../atsomeone-gateway).
 
-- `Client` sends requests, and has `guilds`, `channels` and `users` to fetch from.
-- Structures, such as `Message` and `GuildTextChannel`, have what Discord sent and methods for what you can do with it.
-- `Plugin` is how events get in. There is one for [HTTP](../atsomeone-http) and one for [the gateway](../atsomeone-gateway).
+- `Client` exposes managers for servers, channels and users.
+- Objects such as `Message` and `GuildTextChannel` combine Discord's data with methods like `reply` and `send`.
+- [@everyone](../ateveryone) builds on the same client if you want a class for each command, button and event.
 
 ## Install
 
@@ -18,19 +18,19 @@ The core of @someone. The client only makes REST requests, and gets events from 
 pnpm add atsomeone discord-api-types
 ```
 
-`discord-api-types` has the enums, such as `ChannelType`. For events, also add a plugin:
+`discord-api-types/v10` provides enums such as `ChannelType`. Event plugins are available as separate imports.
 
 | Plugin                                              | From                             | For                                     |
 | --------------------------------------------------- | -------------------------------- | --------------------------------------- |
 | [`Interactions`](../atsomeone-http#interactions)    | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
 | [`WebhookEvents`](../atsomeone-http#webhook-events) | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
-| [`OAuth2`](../atsomeone-http#logging-in)            | `@atsomeone/http/oauth2`         | People logging in with Discord          |
-| [`Gateway`](../atsomeone-gateway)                   | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
+| [`OAuth2`](../atsomeone-http#logging-in)            | `@atsomeone/http/oauth2`         | Discord sign-in                         |
+| [`Gateway`](../atsomeone-gateway)                   | `@atsomeone/gateway`             | Live events over WebSocket              |
 | [`RelayedEvents`](https://at.js.org/someone/relay)  | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
 
 ## Usage
 
-Without a plugin, the client is enough for a script:
+A script that only makes API requests needs no plugins or persistent connection.
 
 ```ts
 import { Client } from 'atsomeone';
@@ -42,7 +42,9 @@ const guilds = await client.fetchGuilds();
 console.log(`${application.name} is in ${guilds.size} servers`);
 ```
 
-With one, listen with `client.on`:
+## Gateway events
+
+With `@atsomeone/gateway` installed, `client.on` registers typed listeners. Reading ordinary message text also requires **Message Content Intent** in the developer portal.
 
 ```ts
 import { Gateway } from '@atsomeone/gateway';
@@ -51,9 +53,12 @@ import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+  plugins: [
+    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+  ],
 });
 
+client.on(Gateway.Events.Error, console.error);
 client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
@@ -61,13 +66,13 @@ client.on(Gateway.Events.MessageCreate, (message) => {
 await client.connect();
 ```
 
-Events reach `client.on` the same way wherever they come from, so you can change plugin and keep your listeners. Each plugin has the names of its events, such as `Gateway.Events`.
+Each plugin exposes its own event names, such as `Gateway.Events.MessageCreate`. Listeners for shared events can stay the same when switching plugins.
 
-Nothing is cached unless you ask, and anything @someone does not cover is on `client.api`.
+[Caching](https://at.js.org/someone/caching) is off by default. For endpoints without a dedicated method, `client.api` exposes the underlying Discord API.
 
 ## Documentation
 
-- [Quickstart](https://at.js.org/someone/quickstart), then [the client](https://at.js.org/someone/client) and [events](https://at.js.org/someone/events)
+- [Quickstart](https://at.js.org/someone/quickstart), [client](https://at.js.org/someone/client) and [events](https://at.js.org/someone/events)
 - What you can do: [interactions](https://at.js.org/someone/interactions), [messages](https://at.js.org/someone/messages), [channels](https://at.js.org/someone/channels), [members](https://at.js.org/someone/members), [servers](https://at.js.org/someone/servers), [moderation](https://at.js.org/someone/moderation) and [products](https://at.js.org/someone/products)
 - [Caching](https://at.js.org/someone/caching) and [writing a plugin](https://at.js.org/someone/custom-plugins)
 - [API reference](https://at.js.org/someone/api/atsomeone)

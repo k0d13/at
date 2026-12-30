@@ -5,19 +5,23 @@ import { changeBags } from './store.ts';
 
 export class Give extends Command {
   name = 'give';
-  description = 'Give someone a treat, or some coins';
+  description = 'Give another user coins or a bakery item';
   override contexts = [InteractionContextType.Guild];
   override options = {
-    who: new UserOption({ description: 'Who to give it to', required: true }),
+    who: new UserOption({ description: 'Recipient of the gift', required: true }),
     what: new StringOption({
-      description: 'What to give them',
+      description: 'Coins or bakery item to give',
       required: true,
       choices: [
         { name: '🪙 Coins', value: 'coins' },
         ...items.map(({ name, emoji }) => ({ name: `${emoji} ${name}`, value: name })),
       ],
     }),
-    amount: new IntegerOption({ description: 'How many, or 1', minValue: 1, maxValue: 1000 }),
+    amount: new IntegerOption({
+      description: 'Quantity to give (default 1)',
+      minValue: 1,
+      maxValue: 1000,
+    }),
   };
 
   async run(
@@ -25,7 +29,10 @@ export class Give extends Command {
     { who, what, amount = 1 }: Command.Options<Give>,
   ) {
     if (who.bot || who.id === interaction.user.id) {
-      await interaction.reply({ content: 'Pick someone else', flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: 'Choose someone other than yourself.',
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
@@ -35,13 +42,18 @@ export class Give extends Command {
     );
     if (!given) {
       await interaction.reply({
-        content: 'You do not have that many',
+        content:
+          what === 'coins'
+            ? "You don't have enough coins."
+            : "You don't have enough of that item in your bag.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
     const emoji = items.find(({ name }) => name === what)?.emoji ?? '🪙';
-    await interaction.reply(`${interaction.user} gave ${who} ${emoji} ${amount} × ${what}`);
+    const gift =
+      what === 'coins' ? `${amount} coin${amount === 1 ? '' : 's'}` : `${amount} × ${what}`;
+    await interaction.reply(`${interaction.user} gave ${who} ${emoji} ${gift}.`);
   }
 }

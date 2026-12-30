@@ -3,21 +3,21 @@ import type { Middleware } from '#/middlewares/middleware.js';
 import { PackedState } from './packed-state.js';
 
 export namespace BaseAction {
-  /** What an action list takes: an action class. */
+  /** Action class accepted by an `actions` list. */
   export type Type = new () => BaseAction;
 
-  /** What an interaction is known to have after the middlewares of an action. */
+  /** Interaction properties guaranteed by the action's middleware. */
   export type Proof<Self extends BaseAction> = Middleware.Proof<Self['middlewares'][number]>;
 
-  /** The values of the `state` of an action, as `run` is given them and `with` takes them. */
+  /** State accepted by `with` and passed to `run`, inferred from the action's fields. */
   export type State<Self extends Pick<BaseAction, 'state'>> = string extends keyof Self['state']
     ? Record<string, never>
     : { [Key in keyof Self['state']]: ReturnType<Self['state'][Key]> };
 
-  /** Something as Discord takes it, which can go in a message or in a builder. */
+  /** Discord payload accepted by messages and component builders. */
   export type Sent<Body> = Body & { toJSON(): Body };
 
-  /** What `with` takes, where state can be left out if there is none. */
+  /** Arguments to `with`. The state argument is optional for actions without state fields. */
   export type With<Self extends Pick<BaseAction, 'state'>, Options> =
     {} extends State<Self>
       ? [state?: State<Self>, options?: Options]
@@ -25,46 +25,50 @@ export namespace BaseAction {
 }
 
 /**
- * Something a user can use after it was sent.
+ * Base class for interactions triggered by an existing component or modal.
  *
- * One is made for the whole app to answer with, so nothing about a single use should be kept on it.
+ * The app reuses action handlers. Keep data specific to a single interaction in local variables.
  */
 export abstract class BaseAction {
   /**
-   * Starts the custom id, which is how the app finds what was used.
-   *
-   * It has to differ between actions, and cannot have a `:` in it.
+   * Unique action ID used to route interactions. It prefixes the custom ID and cannot contain a
+   * colon.
    */
   abstract readonly id: string;
 
   /**
-   * What to keep between sending this and it being used, such as `{ from: String }`.
+   * Fields encoded in the component's public custom ID, such as `{ from: String }`.
    *
-   * It is kept in the custom id, which anyone can read. There is room for about 160 letters, or 17 of
-   * Discord's ids.
+   * The packed state typically fits about 160 Latin letters or 17 Discord IDs. Keep sensitive data
+   * out of the custom ID.
    */
   readonly state: Record<string, typeof String | typeof Number> = {};
 
-  /** Run around `run`, in order. Those of the command that sent this do not apply. */
+  /**
+   * Middleware for this action, in execution order. Actions do not inherit the sending command's
+   * middleware.
+   */
   readonly middlewares: readonly Middleware.Type[] = [];
 
-  /** Any others that this sends, so that they are answered too. */
+  /** Other action classes this action can send or open. */
   readonly actions: readonly BaseAction.Type[] = [];
 
   abstract '~handle'(interaction: ComponentInteraction | ModalInteraction): Promise<void>;
 
-  // Before the state can come values of the action's own, such as to tell two buttons apart
+  // Action-specific values precede the state, for example a button index
   '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
     const values = [...before, ...Object.keys(this.state).map((key) => state[key])].map(String);
     const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
     if (customId.length > 100)
-      throw new RangeError(`Action ${this.id} has ${customId.length - 100} characters too many`);
+      throw new RangeError(
+        `The custom ID for action "${this.id}" is ${customId.length} characters long. Discord allows at most 100`,
+      );
     return customId;
   }
 
   '~send'<Body extends object>(data: Payload.Write<Body>): BaseAction.Sent<Body> {
     const body = Payload.write<Body>(data);
-    // Hidden from spreading, or a builder would copy it and lose what is changed after
+    // Keep toJSON non-enumerable so spreading the object cannot copy a closure over the old data
     return Object.defineProperty(body, 'toJSON', {
       value: () => ({ ...body }),
     }) as BaseAction.Sent<Body>;
@@ -77,9 +81,11 @@ export abstract class BaseAction {
   '~state'(customId: string, skip = 0): Record<string, unknown> {
     const values = this['~unpack'](customId).slice(skip);
     const keys = Object.entries(this.state);
-    // It was sent before its state was changed
+    // The action's state schema may have changed since the component was sent
     if (values.length !== keys.length)
-      throw new Error(`Action ${this.id} expects different state from what it was sent with`);
+      throw new Error(
+        `Action "${this.id}" expected ${keys.length} state fields but received ${values.length}`,
+      );
     return Object.fromEntries(keys.map(([key, type], index) => [key, type(values[index]!)]));
   }
 }

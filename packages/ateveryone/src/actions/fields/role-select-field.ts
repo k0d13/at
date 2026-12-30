@@ -2,7 +2,7 @@ import type { ModalInteraction, PartialRole } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A menu of roles in a modal, giving the roles picked. */
+/** Returns the roles selected in the modal. */
 export class RoleSelectField extends BaseField<ComponentType.RoleSelect> {
   readonly type = ComponentType.RoleSelect;
 

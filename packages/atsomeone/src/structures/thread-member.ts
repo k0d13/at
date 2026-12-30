@@ -4,11 +4,11 @@ import { Base } from './base.js';
 import type { ThreadChannel } from './channels/thread-channel.js';
 
 export namespace ThreadMember {
-  /** Discord's thread member, which here always has a user id. */
+  /** Discord thread member payload with a required user ID. */
   export type Data = APIThreadMember & Required<Pick<APIThreadMember, 'user_id'>>;
 }
 
-/** A user who is in a thread. */
+/** A user's membership in a thread. */
 export class ThreadMember extends Base<ThreadMember.Data> {
   readonly thread: ThreadChannel;
 
@@ -31,14 +31,14 @@ export class ThreadMember extends Base<ThreadMember.Data> {
     return new Date(this['~data'].join_timestamp);
   }
 
-  /** Fetch the member again. */
+  /** Fetches the latest thread membership data. */
   async fetch() {
     const data = await this.client.api.threads.getMember(this.thread.id, this.id);
     this['~patch'](data);
     return this;
   }
 
-  /** Remove them from the thread. */
+  /** Removes the user from the thread. */
   async remove() {
     await this.thread.removeMember(this.id);
   }

@@ -4,7 +4,7 @@ import { onInteraction } from './suggest.ts';
 
 export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
-    // Workers needs a client for each request
+    // Create a separate client for each Worker request
     const client = new Client({
       env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
       plugins: [new Interactions()],

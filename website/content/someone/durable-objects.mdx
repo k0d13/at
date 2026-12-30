@@ -1,11 +1,11 @@
 ---
 title: Durable Objects
-description: Keep the gateway open on Cloudflare, with no server
+description: Run a Discord gateway connection on Cloudflare
 metaTitle: 'Discord gateway on Durable Objects'
 metaDescription: 'Keep a Discord gateway connection open in a Cloudflare Durable Object, so a bot can hear messages and members with no server. With the Wrangler config.'
 ---
 
-`Gateway` also runs in a Cloudflare [Durable Object](https://developers.cloudflare.com/durable-objects) instead of on a server. The object's storage is already a `store`, and listeners run in there too:
+A Cloudflare [Durable Object](https://developers.cloudflare.com/durable-objects) can host the `Gateway` connection and its listeners. The object's built-in storage implements the gateway's `store` interface.
 
 ```ts
 import { Gateway } from '@atsomeone/gateway';
@@ -19,10 +19,10 @@ export class Bot extends DurableObject {
     plugins: [new Gateway({ store: this.ctx.storage, intents: GatewayIntentBits.GuildMembers })],
   });
 
-  // Not called connect, as that is something else on a Durable Object
+  // Durable Objects reserve connect for a different operation
   async start() {
     await this.client.connect();
-    // An object that nothing calls is shut down after a minute or two, so this keeps it going
+    // Keep the object active between requests
     await this.ctx.storage.setAlarm(Date.now() + 30_000);
   }
 
@@ -38,12 +38,14 @@ export default {
 };
 ```
 
-A cron trigger, such as every five minutes, starts it after you deploy and again if it ever stops. The [Wrangler config](#wrangler-config) for it all is below.
+A [cron trigger](#wrangler-config) starts the object after deployment and restarts it if it stops. A five-minute interval limits how long the bot waits for the next trigger.
 
-- Cloudflare restarts objects now and then, and when you deploy, which is why it needs the `store`. That holds up to 2 MB for each server, so set a limit for `members` if you [cache](/someone/caching) them.
-- It is always on, which uses about 10,800 GB-s a day. The free plan has 13,000, so one bot fits if nothing else in your account uses much.
-- It cannot join [voice channels](/someone/voice), as Workers have no UDP.
-- An object has 128 MB of memory, so a bot in a lot of servers is better off on one of your own.
+## Storage and runtime limits
+
+- Cloudflare can restart the object during deployments or normal operation. Persistent storage lets the gateway [resume a session](/someone/gateway#restarting). Each server's cached data must fit in one value, so limit [member caching](/someone/caching) for large servers.
+- A continuously active object with 128 MB of memory uses about 10,800 GB-s per day. Allow for this in the account's usage budget.
+- Workers lack UDP support, so the bot cannot join [voice channels](/someone/voice).
+- The 128 MB memory budget limits how much server data the bot can hold.
 
 <WithEveryone title="This works with @everyone too">
 
@@ -62,9 +64,9 @@ Call [`app.connect()`](/everyone/hosting#over-the-gateway) in place of the clien
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "BOT", "class_name": "Bot" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bot"] }],
-  // Starts the bot once deployed, and again if it ever stops
+  // Start the bot after deployment or an interruption
   "triggers": { "crons": ["*/5 * * * *"] },
 }
 ```
 
-Schedules do not run on your machine. With `wrangler dev`, open `/cdn-cgi/local/scheduled` to start it yourself.
+During local development, opening `/cdn-cgi/local/scheduled` under `wrangler dev` simulates the scheduled trigger.

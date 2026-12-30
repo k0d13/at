@@ -3,23 +3,21 @@ import type { Client } from 'atsomeone';
 import { Schedule } from './schedule.js';
 
 export namespace Task {
-  /** What `tasks` takes: a task class. */
+  /** Task class accepted by `Schedule.Options.tasks`. */
   export type Type = new (client?: any) => Task;
 
-  /** The state `run` is given, for a task to say with its own class. */
+  /** State passed to `run`, inferred from the task's `state` declaration. */
   export type State<Self extends Pick<Task, 'state'>> = BaseAction.State<Self>;
 
-  /** How to set a time for a task. */
+  /** Options for scheduling a single run with `Task.at`. */
   export interface AtOptions {
-    /** Name it, such as after who it is for, to move or cancel it later */
+    /** Identifies a pending run within this task. Reuse the ID to reschedule or cancel it. */
     id?: string;
   }
 }
 
 /**
- * Runs code at a time: again and again with a `schedule`, or whenever `at` says.
- *
- * One is made for each run.
+ * A recurring or one-time job. The scheduler creates a new instance for each run.
  *
  * @example
  * ```ts
@@ -48,20 +46,19 @@ export namespace Task {
 export abstract class Task {
   readonly #client: Client | undefined;
 
-  /** Says which task a time was for. It has to differ between tasks, and cannot have a `:` in it. */
+  /** Unique task ID within the scheduler. Colons are reserved. */
   abstract readonly id: string;
 
-  /** When to run by itself, as a cron expression in UTC. */
+  /** Five-field cron expression for recurring runs, evaluated in UTC. */
   readonly schedule: string | undefined;
 
   /**
-   * What `at` has to give it to run with, such as `{ user: String }`.
-   *
-   * A task with a schedule cannot have any, as nothing would give it.
+   * Fields required by `at`, such as `{ user: String }`. Recurring tasks cannot declare state
+   * because cron supplies no arguments.
    */
   readonly state: Record<string, typeof String | typeof Number> = {};
 
-  /** The buttons, menus and views this sends, so that they are answered. */
+  /** Action classes for the buttons, menus and views this handler sends. */
   readonly actions: readonly BaseAction.Type[] = [];
 
   constructor(client?: Client) {
@@ -69,25 +66,27 @@ export abstract class Task {
   }
 
   /**
-   * A client to do things with, as nobody used anything to start this.
+   * Discord client for the current run.
    *
-   * @throws If used outside of `run`, such as in a field, as there may be none yet
+   * @throws If the task has no client, as can happen during field initialisation.
    */
   get client(): Client {
-    if (!this.#client) throw new Error(`Task ${this.id} only has a client in its run method`);
+    if (!this.#client)
+      throw new Error(`Task "${this.id}" has no client yet. Access the client in run()`);
     return this.#client;
   }
 
   /**
-   * Run the task once at this time, or as soon as it can if that has passed.
+   * Schedules a single run at `when`. Past dates run at the next opportunity.
    *
-   * It is kept in the `store` of the schedule, so it still runs if the bot restarts before then. If
-   * `run` throws, it is tried again up to four times, over about two and a half hours.
-   * If several schedules have the task, it is for the one made last.
+   * A persistent store preserves the run across restarts. If `run` throws, the scheduler retries up
+   * to four times over about two and a half hours. If several schedulers register this task, the
+   * most recently created one handles the call.
    *
-   * @throws If no schedule has the task, or it has nowhere to keep this
+   * @throws If no scheduler registered this task, storage is unavailable, or the date or state is
+   *   invalid.
    */
-  // `Pick` and not Task, or the type of a task that sets its own next time would depend on itself
+  // Pick avoids a circular type when a task schedules itself
   static async at<Self extends Pick<Task, 'state'>>(
     this: new (client?: any) => Self,
     when: Date,
@@ -97,14 +96,14 @@ export abstract class Task {
   }
 
   /**
-   * Cancel a time by the `id` it was given. Does nothing if there is none, such as if it has run.
+   * Cancels a pending run by ID. Has no effect if the run already finished or the ID is unknown.
    *
-   * @throws If no schedule has the task, or it has nowhere to keep times
+   * @throws If no scheduler registered this task or storage is unavailable.
    */
   static async cancel(this: new (client?: any) => Pick<Task, 'state'>, id: string) {
     await Schedule['~of'](this)['~cancel'](this, id);
   }
 
-  /** Do what the task is for, with the state it was given. */
+  /** Executes one run with the state supplied when it was scheduled. */
   abstract run(state: Record<string, unknown>): unknown;
 }

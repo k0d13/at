@@ -9,11 +9,11 @@ import { PartialEmoji } from './emoji.js';
 import type { PartialGuild } from './guild.js';
 
 export namespace WelcomeScreen {
-  /** What can be changed about a welcome screen. */
+  /** Changes to a guild's welcome screen. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildWelcomeScreenJSONBody>;
 }
 
-/** What new members of a guild see first, with up to five channels to look at. */
+/** Welcome screen for new guild members, with up to five suggested channels. */
 export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
   readonly guild: PartialGuild;
 
@@ -22,7 +22,7 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
     this.guild = guild;
   }
 
-  /** The id of the guild it is for. */
+  /** ID of the guild these settings apply to. */
   get id() {
     return this.guild.id;
   }
@@ -41,7 +41,7 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
     );
   }
 
-  /** Fetch the welcome screen again. */
+  /** Fetches the guild's current welcome screen. */
   async fetch() {
     const data = await this.client.api.guilds.getWelcomeScreen(this.guild.id);
     this['~patch'](data);
@@ -49,10 +49,10 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
   }
 
   /**
-   * Change the welcome screen.
+   * Updates the guild's welcome screen.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new welcome screen object. The original is unchanged.
    */
   async edit(options: WelcomeScreen.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildWelcomeScreenJSONBody>(options);

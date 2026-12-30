@@ -21,11 +21,11 @@ const app = new App({
   plugins: [
     new Schedule({
       tasks: [Draw],
-      // The same file as the giveaways, so a restart forgets no end time either
+      // Store draw times in the same database so they survive restarts
       store: new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values)),
     }),
   ],
 });
 await app.register();
 await app.connect();
-console.log('Ready, try /giveaway');
+console.log('Ready. Use /giveaway to start a giveaway.');

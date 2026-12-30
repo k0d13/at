@@ -1,4 +1,4 @@
-// For action rows to take actions
+// Let Discord.js action rows accept framework actions
 import 'ateveryone/builders';
 import { type ButtonBuilder, ContainerBuilder } from '@discordjs/builders';
 import { View } from 'ateveryone';
@@ -6,7 +6,7 @@ import { MessageFlags } from 'discord-api-types/v10';
 import { Enter } from './enter.ts';
 import { getGiveaway } from './giveaways.ts';
 
-/** What a giveaway looks like, both while it is open and after. */
+/** Displays the entry button while a giveaway is open and the results after the draw. */
 export class Card extends View {
   id = 'card';
   override state = { giveaway: String };
@@ -18,8 +18,8 @@ export class Card extends View {
     const mentions = winners?.map((id) => `<@${id}>`).join(', ');
     const details = [
       `### ${prize}`,
-      winners ? (mentions ? `Won by ${mentions}` : 'Nobody won') : `Ends ${time}`,
-      `-# From <@${hostId}>, ${winnerCount} to win, ${entrantCount} entered${winners ? `, ended ${time}` : ''}`,
+      winners ? (mentions ? `Won by ${mentions}` : 'No entries this time.') : `Ends ${time}`,
+      `-# Hosted by <@${hostId}> · ${entrantCount} entered · ${winners ? `Ended ${time}` : `${winnerCount} winner${winnerCount === 1 ? '' : 's'}`}`,
     ].join('\n');
 
     return {

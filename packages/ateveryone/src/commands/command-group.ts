@@ -7,12 +7,12 @@ import { BaseCommand } from './base-command.js';
 import type { Command } from './command.js';
 
 export namespace CommandGroup {
-  /** What a group can hold: the class of a command or of another group. */
+  /** Slash command or nested group class accepted by a command group. */
   export type Child = new () => Command | CommandGroup;
 }
 
 /**
- * A slash command made of subcommands. Its middlewares run before those of the one that was used.
+ * A group of slash subcommands. Group middleware runs before the selected subcommand's middleware.
  *
  * @example
  * ```ts
@@ -27,7 +27,7 @@ export abstract class CommandGroup extends BaseCommand {
   readonly type = ApplicationCommandType.ChatInput;
   abstract readonly description: string;
 
-  /** The subcommands. These can be groups too, but only one deep. */
+  /** Subcommands and groups. Discord allows one level of nested groups. */
   abstract readonly commands: readonly CommandGroup.Child[];
 
   toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody {

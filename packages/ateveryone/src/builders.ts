@@ -1,5 +1,5 @@
-// Only types, for action rows from `@discordjs/builders` to take actions. Import it once, anywhere in
-// a bot.
+// Import this module once to let @discordjs/builders action rows accept actions. The augmentation
+// only affects types
 
 import type { AnyComponentBuilder, RestOrArray } from '@discordjs/builders';
 import type { APIComponentInMessageActionRow } from 'discord-api-types/v10';

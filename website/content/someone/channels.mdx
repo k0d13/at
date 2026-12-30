@@ -1,11 +1,11 @@
 ---
 title: Channels
-description: A class for each kind of channel, with only what it can do
+description: Channel types, threads, permissions and voice features
 metaTitle: 'Discord channels, threads and forums'
 metaDescription: 'Create and edit Discord channels, forum posts, threads and stages in TypeScript, and set their permissions, with a class for each kind of channel.'
 ---
 
-Each kind of channel has its own class, such as `GuildTextChannel`, `GuildForumChannel` and `ThreadChannel`, with only what it can do. Checking its type narrows it down:
+Each channel class exposes methods for its Discord channel type. Checking `channel.type` narrows the TypeScript type to a specific class such as `GuildTextChannel` or `GuildVoiceChannel`.
 
 ```ts
 const channel = await client.channels.fetch(channelId);
@@ -13,14 +13,14 @@ if (channel.type === ChannelType.GuildText) await channel.startThread({ name: 'Q
 if (channel.type === ChannelType.GuildVoice) console.log(channel.status);
 ```
 
-Channels that come with an interaction have their class already, though maybe not every field. Where Discord only gives an id, such as `message.channel`, you get a plain `TextChannel` unless it is cached. That can still send, and `fetch` gives its real class:
+Interactions include typed channels, sometimes with partial data. When Discord sends only a channel ID, `message.channel` falls back to a `TextChannel` unless the concrete channel is cached. It can already send messages. `fetch()` retrieves the specific channel class.
 
 ```ts
 await message.channel.send('Hi');
 const full = await message.channel.fetch();
 ```
 
-To narrow by what a channel can do, not what it is, look for the class it shares: a `TextChannel` has messages, a `GuildChannel` has permissions, and a `GuildThreadedChannel` has threads.
+Shared classes also describe capabilities. `TextChannel` supports messages, `GuildChannel` supports permission overrides and `GuildThreadedChannel` supports threads.
 
 <WithEveryone title="Commands can ask for a channel with @everyone">
 
@@ -28,7 +28,7 @@ A [`ChannelOption`](/everyone/commands#options) gives your command the channel, 
 
 </WithEveryone>
 
-## Making one
+## Creating and editing channels
 
 ```ts
 const channel = await guild.createChannel({
@@ -38,11 +38,11 @@ const channel = await guild.createChannel({
 await channel.edit({ name: 'answers' }, 'Changed our mind');
 ```
 
-Most changes take a reason last, which shows in the audit log.
+Most methods that modify a channel accept an audit log reason as the last argument.
 
 ## Posts and threads
 
-The posts of a forum are threads:
+Forum posts are threads. `createPost` creates the thread and its first message in a single request.
 
 ```ts
 const post = await forum.createPost({
@@ -57,11 +57,11 @@ const open = await guild.fetchActiveThreads();
 const old = await channel.fetchArchivedThreads({ limit: 10 });
 ```
 
-`fetchArchivedThreads({ private: true })` needs permission to manage threads. `fetchJoinedArchivedThreads` does not, but only gives those the bot is in.
+`fetchArchivedThreads({ private: true })` requires **Manage Threads**. `fetchJoinedArchivedThreads` only returns private threads the bot has joined and doesn't require that permission.
 
-## Permissions in a channel
+## Channel permissions
 
-`setPermissions` replaces what a role or member can do in one channel. Anything in neither list stays as it is for the rest of the server:
+`setPermissions` replaces the channel override for a role or member. Permissions omitted from both `allow` and `deny` inherit from the remaining permission rules. `clearPermissions` removes the override.
 
 ```ts
 await channel.setPermissions(role, {
@@ -71,17 +71,17 @@ await channel.setPermissions(role, {
 await channel.clearPermissions(role);
 ```
 
-For what that comes to for one person, see [what someone can do](/someone/members#what-someone-can-do).
+[Member permissions](/someone/members#what-someone-can-do) show the effective result after combining roles and overrides.
 
 ## Stages and sounds
 
 ```ts
 const stage = await channel.startStage({ topic: 'Questions and answers' });
 await stage.edit({ topic: 'Only questions' });
-await stage.delete(); // Ends it
+await stage.delete(); // Ends the stage
 
 const sounds = await guild.fetchSoundboardSounds();
 await voice.playSound(sounds.first()!);
 ```
 
-Only voice channels can play sounds, and the bot has to [be in there](/someone/voice).
+Playing a sound requires the bot to [join the voice channel](/someone/voice).

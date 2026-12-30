@@ -24,11 +24,11 @@ import type { GuildVoicedChannel } from './guild-voiced-channel.js';
 import type { TextChannel } from './text-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
 
-/** Any kind of channel there is, which checking the type narrows down. */
+/** Union of channel classes. Check `type` to narrow the channel. */
 export type Channel = Channel.Types[keyof Channel.Types];
 
 export namespace Channel {
-  /** Every kind of channel in one, as Discord does: which fields are there depends on the type. */
+  /** Raw Discord channel data. Available fields depend on the channel type. */
   export interface Data {
     id: Snowflake;
     type: ChannelType;
@@ -53,16 +53,16 @@ export namespace Channel {
     recipients?: APIUser[];
   }
 
-  /** The least that is known of a channel: its id. */
+  /** Minimum channel data, consisting of its ID. */
   export type PartialData = Pick<Data, 'id'> & Partial<Data>;
 
-  /** A channel, or its id. */
+  /** Channel or channel ID. */
   export type Resolvable = Snowflake | BaseChannel;
 
-  /** What to change on a channel. */
+  /** Editable channel properties. */
   export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody>;
 
-  /** The class for each channel type. */
+  /** Maps each channel type to its class. */
   export interface Types {
     [ChannelType.GuildText]: GuildTextChannel;
     [ChannelType.DM]: DMChannel;
@@ -78,18 +78,18 @@ export namespace Channel {
     [ChannelType.GuildMedia]: GuildMediaChannel;
   }
 
-  /** The class for a type, or any channel if it is not known. */
+  /** Class for the specified channel type, or the full channel union when unknown. */
   export type Of<Type> = Type extends keyof Types ? Types[Type] : Channel;
 
-  /** Any channel with messages. */
+  /** A channel that supports messages. */
   export type Text = Extract<Channel, TextChannel>;
 
-  /** Any channel in a guild but threads. */
+  /** Guild channels other than threads. Threads inherit permissions from their parent channel. */
   export type Guild = Extract<Channel, GuildChannel>;
 
-  /** Any channel that can be joined. */
+  /** Channel that supports a voice connection. */
   export type Voice = Extract<Channel, GuildVoicedChannel>;
 
-  /** Any channel that can have threads in it. */
+  /** A channel that supports threads. */
   export type Threaded = Extract<Channel, GuildThreadedChannel>;
 }

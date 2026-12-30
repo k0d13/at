@@ -1,20 +1,20 @@
 import type { Client } from '#/client/client.js';
 
-/** Something Discord sends, wrapped with the client. */
+/** A Discord resource bound to the client that received it. */
 export abstract class Base<Data extends object> {
   readonly client: Client;
   readonly '~data': Data;
 
   constructor(client: Client, data: Data) {
     this.client = client;
-    // Copied, so patching does not write to an object the caller still holds
+    // Copy the payload so patches cannot mutate the caller's data
     this['~data'] = { ...data };
   }
   '~patch'(data: Partial<Data>) {
     Object.assign(this['~data'], data);
     return this;
   }
-  // Apart from the original, so that patching one leaves the other as it was
+  // Give the copy its own data so patches cannot affect the original
   '~copy'(): this {
     const copy = Object.create(Object.getPrototypeOf(this));
     return Object.assign(copy, this, { '~data': { ...this['~data'] } });
@@ -28,12 +28,12 @@ export abstract class Base<Data extends object> {
     return this.id;
   }
 
-  /** Whether this is the whole thing, rather than a partial. */
+  /** Whether this object contains the complete resource. */
   complete(): boolean {
     return true;
   }
 
-  /** Whether this has less on it than the whole thing. */
+  /** Whether this object contains only partial data. */
   partial() {
     return !this.complete();
   }

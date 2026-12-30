@@ -2,7 +2,7 @@ import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A menu of choices in a modal, giving the values of those picked. */
+/** Returns the selected values from a predefined list. */
 export class StringSelectField extends BaseField<
   ComponentType.StringSelect,
   BaseField.ChoiceData<ComponentType.StringSelect>

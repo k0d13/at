@@ -13,11 +13,11 @@ import { ScheduledEvent } from './scheduled-event.js';
 import type { User } from './user.js';
 
 export namespace PartialInvite {
-  /** What Discord sends of a partial invite. */
+  /** Partial invite payload from Discord. */
   export type Data = Pick<APIInvite, 'code'> & Partial<Invite.Data>;
 }
 
-/** An invite with only some of its data, which may be no more than its code. */
+/** A partial invite, possibly containing only its code. */
 export class PartialInvite<
   Data extends PartialInvite.Data = PartialInvite.Data,
 > extends Base<Data> {
@@ -35,7 +35,7 @@ export class PartialInvite<
     return `https://discord.gg/${this.code}`;
   }
 
-  /** Only on invites from the gateway, or from a guild or channel's list. */
+  /** Use count, available from the gateway or a guild's or channel's invite list. */
   get uses() {
     return this['~data'].uses;
   }
@@ -43,7 +43,7 @@ export class PartialInvite<
     return this['~data'].max_uses;
   }
 
-  /** In seconds. */
+  /** Maximum invite age in seconds. */
   get maxAge() {
     return this['~data'].max_age;
   }
@@ -95,25 +95,25 @@ export class PartialInvite<
     return this instanceof Invite;
   }
 
-  /** Fetch the whole invite, with member counts. */
+  /** Fetches the complete invite with member counts. */
   async fetch(): Promise<Invite> {
     return this.client.fetchInvite(this.code);
   }
 
-  /** Fetch the ids of the only users who can accept it, for an invite made for certain users. */
+  /** Fetches the allowed user IDs for a targeted invite. */
   async fetchTargetUserIds(): Promise<Snowflake[]> {
-    // A CSV file, with a header and then an id on each line
+    // The CSV contains a header followed by one user ID per line
     const file = await this.client.api.invites.getTargetUsers(this.code);
     const lines = new TextDecoder().decode(file).split(/\r?\n/);
     return lines.filter((line) => /^\d+$/.test(line));
   }
 
-  /** Fetch how far Discord is with the users the invite was given, as many take it a while. */
+  /** Fetches Discord's processing status for the targeted invite's user list. */
   async fetchTargetUsersStatus() {
     return Payload.read(await this.client.api.invites.getTargetUsersJobStatus(this.code));
   }
 
-  /** Let more users accept it, up to 1000 at a time. */
+  /** Adds up to 1,000 users to the invite's allowed list. */
   async addTargetUsers(users: readonly User.Resolvable[]) {
     const body: RESTPostAPIInviteTargetUsersBulkAddJSONBody = {
       user_ids: users.map((user) => Base['~resolveId'](user)),
@@ -121,7 +121,7 @@ export class PartialInvite<
     await this.client.rest.post(Routes.inviteTargetUsersBulkAdd(this.code), { body });
   }
 
-  /** Stop users from accepting it, up to 1000 at a time. */
+  /** Removes up to 1,000 users from the invite's allowed list. */
   async removeTargetUsers(users: readonly User.Resolvable[]) {
     const body: RESTPostAPIInviteTargetUsersBulkDeleteJSONBody = {
       user_ids: users.map((user) => Base['~resolveId'](user)),
@@ -130,9 +130,9 @@ export class PartialInvite<
   }
 
   /**
-   * Delete the invite.
+   * Deletes the invite.
    *
-   * @param reason Shown in the audit log
+   * @param reason Reason recorded in the audit log.
    */
   async delete(reason?: string) {
     await this.client.api.invites.delete(this.code, { reason });
@@ -140,33 +140,29 @@ export class PartialInvite<
 }
 
 export namespace Invite {
-  /**
-   * What Discord sends of a whole invite.
-   *
-   * The ids are how the gateway gives the guild and channel.
-   */
+  /** Discord invite payload. Gateway events identify the guild and channel by ID. */
   export type Data = APIInvite &
     Partial<Omit<APIExtendedInvite, keyof APIInvite>> & {
       guild_id?: Snowflake;
       channel_id?: Snowflake;
     };
 
-  /** What a new invite can be given. */
+  /** Options for creating an invite. */
   export type Options = Payload.Body<RESTPostAPIChannelInviteJSONBody>;
 }
 
-/** A link that lets people join a guild or channel. */
+/** An invitation to join a guild or channel. */
 export class Invite extends PartialInvite<Invite.Data> {
   get type() {
     return this['~data'].type;
   }
 
-  /** Approximate, and only on a fetched invite. */
+  /** Approximate member count, available on fetched invites. */
   get memberCount() {
     return this['~data'].approximate_member_count;
   }
 
-  /** Approximate count of those online, only on a fetched invite. */
+  /** Approximate online member count, available on fetched invites. */
   get presenceCount() {
     return this['~data'].approximate_presence_count;
   }

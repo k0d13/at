@@ -5,11 +5,11 @@ metaTitle: 'Gateway events in a serverless bot'
 metaDescription: 'Relay Discord gateway events, such as messages and new members, to a serverless bot over HTTP. Deploy the bot without its connection dropping.'
 ---
 
-A bot can be serverless and still hear about messages and members. A small process stays connected to the gateway, and passes on the events you pick. All of the bot's own code stays in the serverless part, so you can deploy it without dropping the connection.
+A relay forwards selected gateway events to an HTTP endpoint. A small process maintains the WebSocket connection while the serverless bot handles the events. Deploying new handlers leaves the connection open.
 
-## Sending
+## Gateway process
 
-`Relay` sends the events you pick to the rest of your bot, from a process that does nothing else:
+`Relay` runs alongside `Gateway`. Its `events` list selects which events to forward to `url`. The gateway still needs the corresponding intents.
 
 ```ts
 import { Gateway } from '@atsomeone/gateway';
@@ -25,13 +25,13 @@ const client = new Client({
   ],
 });
 
-client.on(Gateway.Events.Error, console.error); // Such as when an event could not be sent
+client.on(Gateway.Events.Error, console.error); // Includes delivery failures
 await client.connect();
 ```
 
-## Receiving
+## HTTP endpoint
 
-The bot receives them with `RelayedEvents`, and the same `relaySecret`, which can be anything long and random:
+`RelayedEvents` receives the forwarded events through `client.handle`. Both clients must use the same long, random `relaySecret`.
 
 ```ts
 import { RelayedEvents } from '@atsomeone/gateway/relay';
@@ -53,7 +53,7 @@ export default {
 };
 ```
 
-Listeners get what they would from the gateway.
+Listeners receive the same arguments as the corresponding gateway listeners.
 
 <WithEveryone title="Relayed events work with @everyone too">
 
@@ -61,8 +61,8 @@ An [event class](/everyone/hosting#a-few-gateway-events) works the same for them
 
 </WithEveryone>
 
-## What to expect
+## Delivery guarantees
 
-- An event is tried four times, over about 20 seconds, if the bot cannot be reached or has a server error. After that it is lost, so do not rely on getting every one.
-- Events can arrive out of order, and now and then twice.
-- `Gateway.Events.GuildCreate` is only sent for servers the bot has just joined.
+- If the endpoint is unreachable or returns a server error, the relay makes up to four attempts over roughly 20 seconds. It drops the event if delivery still fails.
+- Events can arrive out of order or more than once.
+- The relay forwards `GuildCreate` only when the bot joins a new server.

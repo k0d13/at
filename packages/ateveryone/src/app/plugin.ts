@@ -5,48 +5,48 @@ import type { Event } from '#/events/event.js';
 import type { LinkedRole } from '#/linked-roles/linked-role.js';
 
 export namespace Plugin {
-  /** What a plugin needs from the host, the same as for one on a client. */
+  /** Host context for HTTP requests, shared with client plugins. */
   export type RequestContext = ClientPlugin.RequestContext;
 
   /**
-   * Everything that can make something run, by name.
-   *
-   * A plugin that runs things by itself can add its own, by declaring it on this interface.
+   * Named triggers for app handlers. Plugins can extend this interface to declare additional
+   * triggers.
    */
   export interface Causes {
-    /** Someone used a command or action, or is typing an option of one */
+    /** Command, action or autocomplete interaction. */
     interaction: Interaction;
-    /** A plugin of the client emitted this event */
+    /** Event emitted by a client plugin. */
     event: Event<any>;
   }
 
-  /** What made something run: exactly one of `Causes`, with the others undefined. */
+  /** Trigger for the current handler. Exactly one property from `Causes` is defined. */
   export type Cause = {
     [Name in keyof Causes]: Pick<Causes, Name> & {
       [Other in Exclude<keyof Causes, Name>]?: undefined;
     };
   }[keyof Causes];
 
-  /** What a plugin does things by itself with. */
+  /** Client and execution context for plugin background work. */
   export interface Context {
     client: Client;
-    /** Run something inside the `prepare` of every plugin, as the app does for all it runs */
+    /** Runs work through every registered plugin's `prepare` hook. */
     run(cause: Cause, work: () => Promise<void>): Promise<void>;
   }
 
-  /** What a plugin has when a host calls `app.tick`. */
+  /** Plugin context for a host-triggered `app.tick()` call. */
   export interface TickContext extends Context, RequestContext {}
 
-  /** What Discord is sent to register an app. */
+  /** Command and linked role definitions for Discord registration. */
   export interface Description {
     commands: ReturnType<BaseCommand['toJSON']>[];
-    /** What its linked role can ask for, if it has one */
+    /** Linked role requirement definitions, if configured. */
     linkedRole?: ReturnType<LinkedRole['toJSON']> | undefined;
   }
 }
 
 /**
- * Adds to a whole app, in ways that a middleware cannot. A client has plugins of its own.
+ * Extends the app with handler hooks, registration changes or background work. Client plugins
+ * provide separate event sources.
  *
  * @example
  * ```ts
@@ -58,28 +58,27 @@ export namespace Plugin {
  * ```
  */
 export abstract class Plugin {
-  /** The buttons, menus and views this sends, so that they are answered. */
+  /** Action classes for the buttons, menus and views this handler sends. */
   readonly actions: readonly BaseAction.Type[] = [];
 
-  /** Start what keeps going by itself. It can be called again while that is still going. */
+  /** Starts background work. May be called again while the plugin is active. */
   connect?(context: Plugin.Context): Promise<void>;
 
-  /** Stop what `connect` started. */
+  /** Stops the connections and background work started by `connect`. */
   destroy?(): Promise<void>;
 
   /**
-   * Do what is due by now, and be done once that is.
-   *
-   * It is for hosts that cannot stay on, which call it now and then in place of `connect`.
+   * Processes work due at the current time. Resolves when the work finishes. Serverless hosts
+   * invoke this hook through `app.tick()`.
    */
   tick?(context: Plugin.TickContext): Promise<void>;
 
-  /** Runs around how the app is registered. Each call to `next` makes all of it again. */
+  /** Wraps registration payload generation. Each call to `next` builds a fresh payload. */
   describe?(next: () => Promise<Plugin.Description>): Promise<Plugin.Description>;
 
   /**
-   * Runs around everything the app runs: commands and actions with their middlewares, autocomplete,
-   * events, and what plugins do by themselves, such as tasks.
+   * Wraps commands, actions, their middleware, autocomplete requests, events and plugin work such
+   * as scheduled tasks.
    */
   prepare?(cause: Plugin.Cause, next: () => Promise<void>): Promise<void>;
 }

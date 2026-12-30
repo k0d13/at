@@ -1,22 +1,22 @@
 ---
 title: Translations
-description: Answer people in their own language, with SayKit
+description: Localised commands and replies with SayKit
 metaTitle: 'Translate a Discord bot'
 metaDescription: 'Translate a Discord bot into any language with SayKit. Localise slash commands, options and replies, so people are answered in their own language.'
 ---
 
-Write anything a bot says with `` say`...` ``, including the names of commands. Commands are registered in every language, and replies are in the language of whoever used it. It uses [SayKit](https://saykit.js.org).
+The [SayKit](https://saykit.js.org) plugin registers command names and options in each configured language. When someone uses a command, the plugin selects their Discord locale for replies.
 
-## Install
+## Build dependencies
 
 ```sh
 pnpm add @ateveryone/saykit ateveryone atsomeone saykit
 pnpm add -D @saykit/config @saykit/format-json @saykit/transform-js unplugin-saykit tsdown
 ```
 
-SayKit compiles your code, so a bot with it needs a build. The [tickets example](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets) uses tsdown, and has the [`saykit.config.ts`](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets/saykit.config.ts) and [`tsdown.config.ts`](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets/tsdown.config.ts) to copy.
+SayKit transforms your code during the build. The tickets example includes a tsdown configuration in [`saykit.config.ts`](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets/saykit.config.ts) and [`tsdown.config.ts`](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets/tsdown.config.ts).
 
-## Set up the catalogue
+## Catalogue and scope
 
 ```ts title="src/i18n.ts"
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -29,9 +29,11 @@ export const scope = createScope(new AsyncLocalStorage());
 export const { say } = scope;
 ```
 
-The first locale is the one you write in. The `AsyncLocalStorage` keeps people using the bot at once from getting each other's language.
+The first locale is the source language. `AsyncLocalStorage` keeps the active locale separate for concurrent interactions.
 
-## Usage
+## Localised commands
+
+The `say` tag marks strings for translation. The plugin uses `catalogue` to resolve locales and `scope` to track the active language.
 
 ```ts
 import { SayKit } from '@ateveryone/saykit';
@@ -50,21 +52,21 @@ class Hug extends Command {
   }
 }
 
-const app = new App({
+export const app = new App({
   client,
   commands: [Hug],
   plugins: [new SayKit({ catalogue, scope })],
 });
 ```
 
-- `say` works in the fields of commands, actions, their options and [linked roles](/everyone/linked-roles), in methods and in middlewares.
-- Keep mentions whole, as `${user}` or `${userMention(id)}`. SayKit puts invisible marks around each value, which break one written as `<@${id}>`.
-- For something the whole server reads, get its language with `const say = catalogue.locale(catalogue.match(interaction.guildLocale))`.
-- [Events](/everyone/events) and [tasks](/everyone/tasks) use the first language, as there is no interaction to take one from. To answer someone in theirs later, keep their `interaction.locale` in the state of the task, and get it the same way.
+- `say` works in command and action fields, options, [linked roles](/everyone/linked-roles), methods and middleware.
+- A mention must be a single interpolation, such as `${user}` or `${userMention(id)}`. SayKit wraps interpolated values in invisible markers that break the syntax of `<@${id}>`.
+- For a server-wide message, select the server's language with `const say = catalogue.locale(catalogue.match(interaction.guildLocale))`.
+- [Events](/everyone/events) and [tasks](/everyone/tasks) default to the first locale. For a reminder, save `interaction.locale` in the task state and pass that locale to `catalogue.match` when the task runs.
 
 ## Registering commands
 
-Give `ateveryone deploy` the built file:
+The registration CLI loads the compiled entry point. The build uses the translations in the extracted catalogue.
 
 ```sh
 pnpm saykit extract

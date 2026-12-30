@@ -22,42 +22,37 @@ declare module 'atsomeone' {
     Type extends ChannelType.GuildVoice | ChannelType.GuildStageVoice | undefined,
   > {
     /**
-     * Join the channel, or move to it from another in the same guild. Added by the `Voice` plugin.
+     * Joins this channel or moves the bot from another channel in the same guild. The `Voice`
+     * plugin destroys the connection if the bot is disconnected externally.
      *
-     * If the bot is disconnected by someone, its connection is destroyed.
-     *
-     * @throws If it could not join within 20 seconds, such as without permission to, or if the
-     * client has no `Voice`
+     * @throws If the connection is unavailable after 20 seconds or the client lacks `Voice`.
      */
     join(options?: Voice.JoinOptions): Promise<VoiceConnection>;
   }
 
   interface PartialGuild {
     /**
-     * The client's connection to voice here, if there is one. Added by the `Voice` plugin.
+     * Current voice connection in this guild, if any. Call `destroy()` to disconnect.
      *
-     * To leave, call `destroy()` on it.
-     *
-     * @throws If the client has no `Voice`
+     * @throws If the client lacks the `Voice` plugin.
      */
     readonly voiceConnection: VoiceConnection | undefined;
   }
 }
 
 export namespace Voice {
-  /** How to join a channel. */
+  /** Options for joining a voice channel. */
   export interface JoinOptions {
-    /** Whether to join muted */
+    /** Whether to join with the microphone muted. */
     muted?: boolean;
-    /** Whether to join deafened, which it does unless told not to. It hears nobody while it is */
+    /** Whether to join deafened. Defaults to `true`, which disables incoming audio. */
     deafened?: boolean;
   }
 }
 
 /**
- * Goes beside a `Gateway`, and adds `join` to voice channels, and `voiceConnection` to guilds.
- *
- * What those give is a connection from `@discordjs/voice`, which has all there is for audio.
+ * Adds `join` to voice channels and `voiceConnection` to guilds. Requires `Gateway` and uses
+ * `@discordjs/voice` for audio connections.
  *
  * @example
  * ```ts
@@ -79,21 +74,21 @@ export class Voice extends Plugin {
   #gateway?: Gateway;
 
   /**
-   * Start listening to the client's gateway.
+   * Starts listening for gateway voice events.
    *
-   * @throws If the client has no `Gateway`, or that does not have the `GuildVoiceStates` intent
+   * @throws If `Gateway` is missing or the `GuildVoiceStates` intent is disabled.
    */
   setup(client: Client<readonly Plugin[]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
-    if (!gateway) throw new Error('Voice needs the Gateway plugin on the same client');
+    if (!gateway) throw new Error('Voice requires Gateway on the same client');
     if (!(gateway['~intents'] & GatewayIntentBits.GuildVoiceStates))
-      throw new Error('Voice needs the gateway to have the GuildVoiceStates intent');
+      throw new Error('Voice requires the GuildVoiceStates intent on Gateway');
 
     this.#client = client;
     this.#gateway = gateway;
     gateway['~forward'](async (event, data) => this.#receive(event, data));
 
-    // Every client shares the class, so it looks for the plugin of its own
+    // All clients share this prototype. Resolve the plugin on the calling client
     GuildVoicedChannel.prototype.join = async function (options) {
       return this.client.plugin(Voice)['~join'](this, options);
     };
@@ -106,14 +101,14 @@ export class Voice extends Plugin {
   }
 
   async '~join'(channel: GuildVoicedChannel<any>, options: Voice.JoinOptions = {}) {
-    if (!this.#client) throw new Error('Add Voice to a client before joining a channel');
+    if (!this.#client) throw new Error('Add Voice to a client before joining a voice channel');
     const { guildId } = channel;
-    if (!guildId) throw new Error('Only channels in a guild can be joined');
+    if (!guildId) throw new Error('Voice can only join channels in a guild');
 
     const connection = joinVoiceChannel({
       guildId,
       channelId: channel.id,
-      // Two clients in one process can be in the same guild
+      // Separate voice connections when multiple clients share a guild
       group: this.#client.user.id,
       selfMute: options.muted ?? false,
       selfDeaf: options.deafened ?? true,
@@ -129,13 +124,13 @@ export class Voice extends Plugin {
     try {
       return await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
     } catch (cause) {
-      // Discord says nothing when it refuses, so it is still waiting for the first answer
+      // Discord sends no refusal event, so a rejected join stays in Signalling
       const isRefused = connection.state.status === VoiceConnectionStatus.Signalling;
       this.#destroy(connection);
       throw new Error(
         isRefused
-          ? `Discord did not let the bot into the voice channel ${channel.id}, check that it can view and connect to it`
-          : `Could not connect to the voice channel ${channel.id}`,
+          ? `Timed out joining voice channel ${channel.id}. Check that the bot has View Channel and Connect permissions`
+          : `Could not connect to voice channel ${channel.id}`,
         { cause },
       );
     }
@@ -171,7 +166,7 @@ export class Voice extends Plugin {
     }
   }
 
-  // Being moved looks the same as being disconnected, until it starts to connect again
+  // A move initially looks like a disconnect. Allow time for reconnection
   async #recover(connection: VoiceConnection) {
     try {
       await Promise.race([
@@ -183,7 +178,7 @@ export class Voice extends Plugin {
     }
   }
 
-  // It throws if it already is
+  // Destroying a connection twice throws
   #destroy(connection: VoiceConnection) {
     if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
   }

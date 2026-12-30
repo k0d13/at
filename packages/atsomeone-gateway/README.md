@@ -4,15 +4,15 @@
 
 # @atsomeone/gateway
 
-> Gateway events and voice for [@someone](../atsomeone), from a server, a Durable Object or a relay.
+> Live Discord events, voice connections and event forwarding for [@someone](../atsomeone).
 
-Most events, such as messages and new members, only come over the gateway. This is a WebSocket that something has to keep open, which can be any of these:
+The gateway keeps a WebSocket connection open for events such as messages and member joins. A relay can forward selected events to a serverless bot while a separate process maintains the connection.
 
-| Where                   | Use                                                    | Good for                                      |
-| ----------------------- | ------------------------------------------------------ | --------------------------------------------- |
-| A server of yours       | [`Gateway`](#usage)                                    | Most bots, and any in a lot of servers        |
-| A Durable Object        | [`Gateway`](https://at.js.org/someone/durable-objects) | Small bots with no server to run              |
-| Beside a serverless bot | [`Relay`](https://at.js.org/someone/relay)             | A bot that is serverless but for a few events |
+| Host                                   | Plugin                                                 | Best fit                                              |
+| -------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| Long-running process                   | [`Gateway`](#usage)                                    | Bots that need a live cache, voice or multiple shards |
+| Cloudflare Durable Object              | [`Gateway`](https://at.js.org/someone/durable-objects) | Small bots hosted on Cloudflare                       |
+| Long-running process and HTTP endpoint | [`Relay`](https://at.js.org/someone/relay)             | Serverless handlers for selected gateway events       |
 
 ## Install
 
@@ -29,9 +29,12 @@ import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+  plugins: [
+    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+  ],
 });
 
+client.on(Gateway.Events.Error, console.error);
 client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
@@ -39,16 +42,16 @@ client.on(Gateway.Events.MessageCreate, (message) => {
 await client.connect();
 ```
 
-`connect()` resolves once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
+`client.connect()` resolves when the bot is ready. It rejects if Discord refuses the connection, for example because the token is invalid.
 
-Discord only sends what you ask for in `intents`. `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the [developer portal](https://discord.com/developers/applications).
+Intents select which events and data Discord sends. `GuildMembers`, `GuildPresences` and `MessageContent` also require access in the [developer portal](https://discord.com/developers/applications).
 
-Add `client.on(Gateway.Events.Error, console.error)` to log errors from listeners. Without it, a listener that throws stops the process.
+`Gateway.Events.Error` receives listener failures. An unhandled error can stop the process. [Voice](https://at.js.org/someone/voice) additionally requires a host with UDP support.
 
 ## Documentation
 
-- [Gateway](https://at.js.org/someone/gateway), with intents and carrying on after a restart
+- [Gateway intents and session recovery](https://at.js.org/someone/gateway)
 - [Durable Objects](https://at.js.org/someone/durable-objects) and [relaying events](https://at.js.org/someone/relay)
-- [Voice](https://at.js.org/someone/voice), with playing and listening
+- [Voice playback and reception](https://at.js.org/someone/voice)
 - [API reference](https://at.js.org/someone/api/gateway)
 - Examples: [message log](../../examples/atsomeone-message-log), [music](../../examples/ateveryone-music)

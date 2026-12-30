@@ -8,22 +8,22 @@ import { GuildVoicedChannel } from './guild-voiced-channel.js';
 
 /** A voice channel in a guild. */
 export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice> {
-  /** Only from the gateway. */
+  /** Channel status supplied by the gateway. */
   get status() {
     return this['~data'].status ?? undefined;
   }
 
-  /** Only from the gateway. */
+  /** Voice session start time supplied by the gateway. */
   get voiceStartedAt() {
     const started = this['~data'].voice_start_time;
     return started ? new Date(started * 1000) : undefined;
   }
 
   /**
-   * Set the status shown under the channel's name, up to 500 characters, or clear it with null.
+   * Sets the channel status, up to 500 characters. Pass `null` to clear it.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new channel object. The original is unchanged.
    */
   async setStatus(status: string | null, reason?: string) {
     const body: RESTPutAPIChannelVoiceStatusJSONBody = { status };
@@ -32,10 +32,8 @@ export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice
   }
 
   /**
-   * Play a soundboard sound here.
-   *
-   * The client has to be in the channel. A sound from another guild has to be given as the object,
-   * which says which guild that is.
+   * Plays a soundboard sound in the connected voice channel. For a sound from another guild, pass
+   * the full sound object so Discord receives its source guild ID.
    */
   async playSound(sound: SoundboardSound.Resolvable) {
     const isId = typeof sound === 'string';

@@ -6,7 +6,7 @@
 
 > [SayKit](https://saykit.js.org) translations for [@everyone](../ateveryone).
 
-Write anything a bot says with `` say`...` ``, including the names of commands. Commands are registered in every language, and replies are in the language of whoever used it.
+The `say` tag marks command names, options and replies for translation. Discord displays commands in each configured language, and the plugin selects the caller's locale for replies.
 
 ## Install
 
@@ -15,9 +15,9 @@ pnpm add @ateveryone/saykit ateveryone atsomeone saykit
 pnpm add -D @saykit/config @saykit/format-json @saykit/transform-js unplugin-saykit tsdown
 ```
 
-SayKit compiles your code, so a bot with it needs a build. The [tickets example](../../examples/ateveryone-tickets) uses tsdown, and has the [`saykit.config.ts`](../../examples/ateveryone-tickets/saykit.config.ts) and [`tsdown.config.ts`](../../examples/ateveryone-tickets/tsdown.config.ts) to copy.
+SayKit transforms the source during the build. The [tickets example](../../examples/ateveryone-tickets) includes a working [SayKit configuration](../../examples/ateveryone-tickets/saykit.config.ts) and [tsdown build](../../examples/ateveryone-tickets/tsdown.config.ts).
 
-## Set up the catalogue
+## Catalogue and scope
 
 ```ts title="src/i18n.ts"
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -30,9 +30,9 @@ export const scope = createScope(new AsyncLocalStorage());
 export const { say } = scope;
 ```
 
-The first locale is the one you write in. The `AsyncLocalStorage` keeps people using the bot at once from getting each other's language.
+The first locale is the source language. `AsyncLocalStorage` keeps each interaction's locale separate, even when several users run commands at once.
 
-## Usage
+## Localised commands
 
 ```ts
 import { SayKit } from '@ateveryone/saykit';
@@ -51,18 +51,18 @@ class Hug extends Command {
   }
 }
 
-const app = new App({
+export const app = new App({
   client,
   commands: [Hug],
   plugins: [new SayKit({ catalogue, scope })],
 });
 ```
 
-`say` works in the fields of commands, actions, their options and linked roles, in methods and in middlewares.
+`say` also works in actions, linked roles, methods and middleware.
 
 ## Registering commands
 
-Give `ateveryone deploy` the built file:
+`ateveryone deploy` reads the compiled entry point. The build uses translations from the extracted catalogue.
 
 ```sh
 pnpm saykit extract

@@ -5,18 +5,18 @@ import type { Gateway } from '#/gateway.js';
 import { Signer } from './signer.js';
 
 export namespace RelayedEvents {
-  /** What listeners get for each event, the same as from the gateway. */
+  /** Listener arguments for relayed events, matching the gateway. */
   export type Events = Omit<Gateway.Events, typeof Events.Error>;
 
-  /** Where to receive requests. */
+  /** HTTP endpoint configuration. */
   export interface Options {
-    /** The only path to take requests from, such as `/relay`. Any, unless given */
+    /** Request path to match, such as `/relay`. Defaults to all paths. */
     path?: `/${string}`;
   }
 }
 
 /**
- * Receives the events a `Relay` sends. Listeners get the same as they would from the gateway.
+ * Receives events forwarded by `Relay`. Listeners receive the same arguments as gateway listeners.
  *
  * @example
  * ```ts
@@ -31,7 +31,7 @@ export namespace RelayedEvents {
  * ```
  */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
-  /** The events a relay can send, for `client.on`. These are the gateway's, but for its errors. */
+  /** Gateway event names available through the relay, excluding `Error`. */
   static readonly Events = GatewayDispatchEvents;
 
   readonly #options: RelayedEvents.Options;
@@ -43,7 +43,7 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
     this.#options = options;
   }
 
-  /** Attach to a client, which calls this as it is made. */
+  /** Attaches the plugin during client construction. */
   setup(client: Client<[RelayedEvents]>) {
     this.#client = client;
   }
@@ -54,7 +54,7 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
   }
 
   override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
-    if (!this.#client) throw new Error('Add this plugin to a client before handling requests');
+    if (!this.#client) throw new Error('Add RelayedEvents to a client before handling requests');
 
     this.#signer ??= new Signer(this.#client.env.get('relaySecret', true));
     const body = await request.text();
@@ -62,14 +62,14 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
       return new Response(null, { status: 401 });
 
     const { relayed, data } = JSON.parse(body);
-    // Not waited for, or the relay would send it again when a listener throws or is slow
+    // Acknowledge before listeners finish so slow or failed listeners do not trigger redelivery
     context.waitUntil(this.#emit(this.#client, relayed, data));
     return new Response(null, { status: 204 });
   }
 
   async #emit(client: Client<[RelayedEvents]>, event: keyof RawEvents, data: unknown) {
     const handler = Reflect.get(handlers, event);
-    // The relay leaves out guilds that are only loading, so there are never any here
+    // The relay filters out initial guild loads, so the loading set is always empty
     const args = handler ? handler(client, data, new Set()) : [Payload.read(data)];
     await client.emit(event, ...(args as any));
   }

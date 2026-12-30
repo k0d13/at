@@ -17,9 +17,9 @@ import { TextChannel } from '#/structures/channels/text-channel.js';
 import { ThreadChannel } from '#/structures/channels/thread-channel.js';
 import { BaseManager } from './base-manager.js';
 
-/** The channels the client can reach. */
+/** Channels accessible to the client. */
 export class ChannelManager extends BaseManager<Channel> {
-  // Ids by guild, as looking through every channel for those of one is slow for a big bot
+  // Index channels by guild to avoid scanning the entire cache for one guild
   readonly #byGuild = new Map<Snowflake, Set<Snowflake>>();
 
   constructor(client: Client) {
@@ -55,13 +55,13 @@ export class ChannelManager extends BaseManager<Channel> {
         return new GuildForumChannel<ChannelType.GuildForum>(client, data, isComplete);
       case ChannelType.GuildMedia:
         return new GuildMediaChannel(client, data, isComplete);
-      // Only an id, or a type from after this was written
+      // Fall back to the base class when the channel type is missing or unknown
       default:
         return new BaseChannel(client, data, isComplete) as unknown as Channel;
     }
   }
 
-  // A channel that became another type needs another class
+  // A channel type change can require a different class
   override '~add'(data: Channel.Data) {
     const cached = this.cache.get(data.id);
     if (cached && cached.type !== data.type) this['~remove'](data.id);
@@ -90,17 +90,17 @@ export class ChannelManager extends BaseManager<Channel> {
     return channel;
   }
 
-  // The guilds with any cached, which can be without the guild itself
+  // Channels may remain cached even when their guild is absent
   '~guildIds'() {
     return this.#byGuild.keys();
   }
 
-  // The ids of those cached, which can be removed while looping
+  // Entries can be removed while iterating over this guild's channel IDs
   '~idsIn'(guildId: Snowflake): ReadonlySet<Snowflake> {
     return this.#byGuild.get(guildId) ?? new Set();
   }
 
-  // The cached one, or else one with what is known, which has its class if the type is
+  // Prefer the cached channel. Otherwise use the most specific class the payload allows
   '~get'<Type extends keyof Channel.Types>(
     data: Channel.PartialData & { type: Type },
   ): Channel.Types[Type];
@@ -111,7 +111,7 @@ export class ChannelManager extends BaseManager<Channel> {
     return this.cache.get(data.id) ?? this['~create'](data, false);
   }
 
-  // For where there are messages, so it can send even if its kind is not known
+  // Preserve message support even when the exact channel type is unknown
   '~getText'<Kind extends Channel.Text = Channel.Text>(
     data: Channel.PartialData,
   ): Kind | TextChannel<undefined> {
@@ -119,13 +119,13 @@ export class ChannelManager extends BaseManager<Channel> {
     return cached ?? new TextChannel<undefined>(this.client, data, false);
   }
 
-  // The same, for where people can talk
+  // Preserve voice support even when the exact channel type is unknown
   '~getVoice'(data: Channel.PartialData): Channel.Voice | GuildVoicedChannel<undefined> {
     const cached = this.cache.get(data.id) as Channel.Voice | undefined;
     return cached ?? new GuildVoicedChannel<undefined>(this.client, data, false);
   }
 
-  /** Get a channel from the cache, or fetch it. */
+  /** Returns a cached channel or fetches it from Discord. */
   async fetch(resolvable: Channel.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const id = Base['~resolveId'](resolvable);
     const cached = force ? undefined : this.cache.get(id);

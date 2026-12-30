@@ -1,31 +1,29 @@
 # A suggestion box
 
-`/suggest` opens a form, and posts what someone writes for others to vote on. Whoever manages the server can then approve or decline it, and say why. The votes are counted when they do. Each suggestion is kept in its message. Start in [suggest.ts](./src/suggest.ts), where one listener answers everything.
+`/suggest` opens a form and posts the submission for a reaction vote. Members with **Manage Server** can approve or decline it and give a reason. The bot counts votes when the decision is submitted. The message itself stores the suggestion.
 
-It uses @someone by itself, with builders from `@discordjs/builders`. With @everyone, each part has a class of its own. Compare it with [`ateveryone-tickets`](../ateveryone-tickets), which also has a form and a button, to see the difference.
+One @someone listener in [suggest.ts](./src/suggest.ts) routes commands, buttons and modal submissions. The bot builds the form with `@discordjs/builders`. For the same pattern with separate @everyone classes, see [support tickets](../ateveryone-tickets).
 
 ## Run from the repository root
 
-[Set up the examples](../README.md#setting-up) first, if you have not yet. The bot also needs the View Channel, Add Reactions and Read Message History permissions, and says so without them.
+See the [shared setup](../README.md#setting-up) for credentials and build commands. The bot also needs **View Channel**, **Add Reactions** and **Read Message History**.
 
 ```sh
-pnpm -C examples/atsomeone-suggestions register   # tell Discord about the command
-pnpm -C examples/atsomeone-suggestions start      # prints a temporary public address
+pnpm -C examples/atsomeone-suggestions register
+pnpm -C examples/atsomeone-suggestions start
 ```
 
-In the developer portal, set that address as the Interactions Endpoint URL. It is a new one each time you start.
+Wrangler prints a new tunnel URL on each start. Set it as the **Interactions Endpoint URL** in the developer portal while the bot is running.
 
-Then try `/suggest`, and press **Approve** on what it posts.
+## Source guide
 
-## Where to look
+| Feature                            | Implementation                         |
+| ---------------------------------- | -------------------------------------- |
+| Per-request Worker client          | [`src/index.ts`](./src/index.ts)       |
+| Command registration               | [`src/register.ts`](./src/register.ts) |
+| Suggestion form                    | `isCommand`                            |
+| Posting and initial reactions      | `isModal` for `suggestion`             |
+| Moderator access and decision form | `isComponent`                          |
+| Vote count and final message       | `isModal` for `approve` and `decline`  |
 
-| Concern                                        | Where                                  |
-| ---------------------------------------------- | -------------------------------------- |
-| A client for each request, which Workers needs | `src/index.ts`                         |
-| Registering a command without a command line   | `src/register.ts`                      |
-| Opening the form                               | `isCommand`                            |
-| Posting the suggestion, and reacting to it     | `isModal`, for `suggestion`            |
-| Checking who pressed, and asking why           | `isComponent`                          |
-| Counting the votes, and editing the message    | `isModal`, for `approve` and `decline` |
-
-Further reading: [`@atsomeone/http`](../../packages/atsomeone-http) and [payloads](https://at.js.org/someone/messages).
+Related guides · [`@atsomeone/http`](../../packages/atsomeone-http) and [payloads](https://at.js.org/someone/messages).

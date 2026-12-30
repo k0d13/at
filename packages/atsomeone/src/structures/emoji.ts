@@ -14,13 +14,13 @@ import { Base } from './base.js';
 import type { PartialGuild } from './guild.js';
 
 export namespace PartialEmoji {
-  /** Discord's emoji, which may be a standard one with no id. */
+  /** Discord emoji payload. Standard Unicode emojis have no Discord ID. */
   export type Data = APIEmoji;
 }
 
-/** A standard or custom emoji, which may only be known from where it was used. */
+/** A Unicode or custom emoji, possibly with only the data available from a reaction. */
 export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> extends Base<Data> {
-  /** Unknown where the emoji was only used, as it can be from anywhere. */
+  /** Guild or application that owns the emoji, if known. */
   readonly owner: PartialGuild | Application | undefined;
 
   constructor(client: Client, data: Data, owner?: PartialGuild | Application) {
@@ -28,7 +28,7 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     this.owner = owner;
   }
 
-  /** A standard emoji has no id, so this is the character itself. */
+  /** Discord ID for a custom emoji or the character itself for a Unicode emoji. */
   get id(): string {
     return this['~data'].id ?? this['~data'].name ?? '';
   }
@@ -43,7 +43,7 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     return this['~data'].id !== null;
   }
 
-  /** Null if it is custom and has since been deleted. */
+  /** Emoji name, or `null` for a deleted custom emoji. */
   get name(): Data['name'] {
     return this['~data'].name;
   }
@@ -52,16 +52,16 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
   }
 
   /**
-   * Get the URL of its image.
+   * Returns the custom emoji image URL.
    *
-   * @returns Undefined for a standard emoji, which is only text
+   * @returns `undefined` for a Unicode emoji.
    */
   imageUrl(options?: EmojiURLOptions) {
     if (!this.custom) return undefined;
     return this.client.rest.cdn.emoji(this.id, options ?? { animated: this.animated });
   }
 
-  /** How Discord wants it for reactions. */
+  /** Emoji identifier formatted for Discord's reaction endpoints. */
   get identifier() {
     return this.custom ? `${this.name ?? '_'}:${this.id}` : this.id;
   }
@@ -71,12 +71,13 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
   }
 
   /**
-   * Fetch the whole emoji from its guild or application.
+   * Fetches the complete emoji from its guild or application.
    *
-   * @throws If its owner is not known
+   * @throws If the emoji's owner is unknown.
    */
   async fetch(): Promise<Emoji> {
-    if (!this.owner) throw new Error('Only an emoji with a known owner can be fetched');
+    if (!this.owner)
+      throw new Error(`Cannot fetch emoji ${this.id} without its guild or application`);
     return this.owner.fetchEmoji(this.id);
   }
 
@@ -86,23 +87,26 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
 }
 
 export namespace Emoji {
-  /** Discord's custom emoji, which always has an id and a name. */
+  /** Custom emoji payload with an ID and a name. */
   export type Data = APIEmoji & { id: Snowflake; name: string };
 
-  /** An emoji, or the string Discord takes for it in reactions. */
+  /** Emoji instance or reaction identifier accepted by Discord. */
   export type Resolvable = string | PartialEmoji;
 
-  /** A new guild emoji. The image is a data URI, such as `data:image/png;base64,...` */
+  /**
+   * Guild emoji creation options. Supply the image as a data URI such as
+   * `data:image/png;base64,...`.
+   */
   export type Options = Payload.Body<RESTPostAPIGuildEmojiJSONBody>;
 
-  /** A new application emoji. */
+  /** Application emoji creation options. */
   export type ApplicationOptions = Payload.Body<RESTPostAPIApplicationEmojiJSONBody>;
 
-  /** What to change on an emoji. */
+  /** Editable emoji properties. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildEmojiJSONBody>;
 }
 
-/** A custom emoji that belongs to a guild or an application. */
+/** A custom emoji owned by a guild or application. */
 export class Emoji extends PartialEmoji<Emoji.Data> {
   declare readonly owner: PartialGuild | Application;
 
@@ -136,11 +140,10 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
   }
 
   /**
-   * Change the emoji.
-   * An application's emojis have no roles or audit log.
+   * Updates the emoji. Application emojis have no role restrictions or audit log.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new emoji object. The original is unchanged.
    */
   async edit(options: Emoji.EditOptions, reason?: string) {
     const { api } = this.client;
@@ -152,7 +155,7 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
     return this['~copy']()['~patch'](data as Emoji.Data);
   }
 
-  /** Delete the emoji. */
+  /** Deletes the emoji. */
   async delete(reason?: string) {
     const { api } = this.client;
     if (this.owner instanceof Application) {

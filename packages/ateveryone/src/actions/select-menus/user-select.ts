@@ -3,15 +3,15 @@ import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-type
 import { SelectMenu } from './select-menu.js';
 
 export namespace UserSelect {
-  /** What `run` is given, for a menu to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends UserSelect> = SelectMenu.Interaction<Self>;
 
-  /** The state `run` is given, for a menu to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends UserSelect> = SelectMenu.State<Self>;
 }
 
 /**
- * A menu of users, giving `run` the users picked.
+ * Passes the selected users to `run`.
  *
  * @example
  * ```ts

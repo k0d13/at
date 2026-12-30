@@ -1,6 +1,6 @@
 import type { Schedule } from './schedule.js';
 
-/** Forgets everything when the process stops, for a schedule that was given no other store. */
+/** In-memory scheduler storage. Pending runs are lost when the process stops. */
 export class MemoryStore implements Schedule.Store {
   readonly #entries = new Map<string, { value: unknown; due: number | undefined }>();
 

@@ -3,9 +3,8 @@ import type { Client } from './client.js';
 
 export namespace Plugin {
   /**
-   * What a plugin needs from the host to handle a request.
-   *
-   * Work that outlives the response goes to `waitUntil`, or a serverless host would cut it off.
+   * Host context for HTTP handlers. Pass background promises to `waitUntil` so work can continue
+   * after a serverless response.
    */
   export interface RequestContext {
     waitUntil(work: Promise<unknown>): void;
@@ -17,39 +16,39 @@ export namespace Plugin {
     ? All
     : never;
 
-  /** The events all of these plugins add to a client. */
+  /** Combined event map for the installed plugins. */
   export type EventsOf<Plugins extends readonly Plugin<any, any>[]> =
     Intersect<Plugins[number]['~events']> extends infer Events extends EventEmitter.Events
       ? Events
       : {};
 
-  /** The env variables these plugins need. */
+  /** Environment keys required by the installed plugins. */
   export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = Plugins[number]['~env'];
 }
 
-/** Adds to a client, usually a way of receiving events. */
+/** Extends the client with an event source or additional functionality. */
 export abstract class Plugin<Events extends EventEmitter.Events = {}, Name extends string = never> {
-  // Only types: the events this adds to a client, and the env variables it needs from one
+  // Type-only declarations for the plugin's events and required environment variables
   declare readonly '~events': Events;
   declare readonly '~env': Name;
 
-  /** Attach to a client, which calls this as it is made. */
+  /** Attaches the plugin during client construction. */
   abstract setup(client: Client<readonly Plugin<Events, Name>[]>): void;
 
   /**
-   * Whether a request is for this plugin, by its body or anything else about it.
+   * Tests whether this plugin handles the request. The client uses the first match.
    *
-   * For plugins that get events from requests, as one URL can be for several of them. Without this,
-   * it takes any. `data` is empty for a `GET` request, as those have no body.
+   * A plugin without this hook accepts all requests. For a request without a body, `data` is an
+   * empty object.
    */
   accepts?(data: object, request: Request): boolean;
 
-  /** Respond to a request from Discord or a relay. */
+  /** Handles a request from Discord or a relay. */
   handle?(request: Request, context: Plugin.RequestContext): Promise<Response>;
 
-  /** Open the connection, for plugins that get events from one they keep open. */
+  /** Starts the plugin's persistent connection. */
   connect?(): Promise<void>;
 
-  /** Close what `connect` opened. */
+  /** Stops the connections and background work started by `connect`. */
   destroy?(): Promise<void>;
 }

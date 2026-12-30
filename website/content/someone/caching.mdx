@@ -1,11 +1,11 @@
 ---
 title: Caching
-description: Keep what you need between events, and nothing else
+description: Cache limits, fresh data and previous values in events
 metaTitle: 'Cache Discord servers, members and messages'
 metaDescription: 'Choose what a Discord bot keeps in memory. Set a limit for servers, channels, roles, members and messages, and the gateway keeps them up to date.'
 ---
 
-Nothing is cached unless you ask, and each limit drops whatever Discord mentioned least recently.
+Caching is off by default. The `cache` option sets a limit per resource type. At capacity, the cache evicts the entry Discord mentioned least recently. `Infinity` removes the limit.
 
 ```ts
 const client = new Client({
@@ -15,25 +15,25 @@ const client = new Client({
 });
 ```
 
-Roles, members and `voiceStates` are kept per guild, on the guild, so the client throws if you ask for them without `guilds`.
+Roles, members and voice states live on their guild. Their limits apply per guild, and enabling any of them requires `guilds` caching.
 
-With a [`store`](/someone/gateway#restarting), the gateway saves all of this but messages, so it is still there after a restart.
+With a [gateway store](/someone/gateway#restarting), cached resources survive restarts except for messages.
 
-## Getting something
+## Cache freshness
 
-Fetching by id gives what is cached, and only asks Discord if it is not there. To ask anyway, use `force`, or call `fetch` on what you have:
+Fetches by ID use cached data when available. Both `force: true` and an object's own `fetch()` bypass the cache.
 
 ```ts
-const member = await guild.members.fetch(userId); // From the cache, if it can
+const member = await guild.members.fetch(userId); // Uses cached data when available
 await guild.members.fetch(userId, { force: true }); // Always from Discord
-await member.fetch(); // This too
+await member.fetch(); // Refreshes directly from Discord
 ```
 
-The gateway keeps the cache up to date, as far as its intents allow. Without `GuildMembers`, nothing says that a member lost a role, so use `force` before you go by their roles or permissions, or do not cache `members`. With no gateway, nothing is updated until you ask Discord like this.
+The gateway updates the cache only for events covered by its intents. Without `GuildMembers`, for instance, a cached member can retain a role they lost. Force a fresh fetch before checking permissions or disable member caching. Without a gateway, data only refreshes on explicit requests.
 
-## What changed
+## Previous values in events [#what-changed]
 
-Events for a change end with how it was before, if that was cached:
+Update listeners receive the previous value as their last argument. It is `undefined` if the resource wasn't cached.
 
 ```ts
 const client = new Client({
@@ -48,22 +48,22 @@ client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
 });
 ```
 
-This is there for servers, channels, threads, roles, members, messages, emojis, stickers, voice states and the bot's own user. `VoiceStateUpdate` is for joining, moving and leaving, so compare `old?.channel?.id` with `state.channel?.id` to tell which.
+Previous values are available for servers, channels, threads, roles, members, messages, emojis, stickers, voice states and the bot user. For `VoiceStateUpdate`, compare `old?.channel?.id` with `state.channel?.id` to distinguish joins, moves and departures.
 
-## What the bot changes
+## Edits made by the bot
 
-Editing gives you a new object, and leaves the one you have as it was:
+An edit returns a new object. Existing references keep their original values.
 
 ```ts
 const renamed = await role.edit({ name: 'Regulars' });
 console.log(`${role.name} is now ${renamed.name}`);
 ```
 
-The cache changes a moment later, when Discord sends the event. That is how the event can include the old version. Right after `member.addRole(role)`, `member.roleIds` is still without the role.
+The cache changes when the gateway receives the update event. This preserves the old value for listeners. Immediately after `member.addRole(role)`, the original `member.roleIds` still reflects the previous roles.
 
-## Messages
+## Deleted messages
 
-Discord only gives the id of a deleted message. `messages` keeps them, up to a limit for every channel together, so the event can have the whole message:
+A deletion event identifies the message but omits its content. Enabling `messages` lets listeners recover a cached copy. The limit applies across all channels combined.
 
 ```ts
 const client = new Client({
@@ -79,11 +79,11 @@ client.on(Gateway.Events.MessageDelete, (message) => {
 });
 ```
 
-Only messages since the bot started are there, along with any it fetched.
+Only messages received or fetched since startup can be in the cache.
 
-## Servers that load
+## Server joins and reconnects
 
-`Gateway.Events.GuildCreate` comes for every server each time the bot connects, so it also says whether the bot just joined:
+`Gateway.Events.GuildCreate` fires for existing servers on connection as well as new joins. The `joined` argument distinguishes a new membership.
 
 ```ts
 client.on(Gateway.Events.GuildCreate, (guild, joined) => {

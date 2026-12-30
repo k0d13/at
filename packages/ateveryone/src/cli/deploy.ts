@@ -8,29 +8,34 @@ import { AppFile } from './app-file.js';
 import { Registration } from './registration.js';
 
 export const deploy = new Command('deploy')
-  .description('Register the commands and linked role of an app, replacing the ones already there')
-  .argument('[file]', 'the file that exports the app, as `app`', 'src/app.ts')
-  .option('-g, --guild <id>', 'only register commands, in one server, such as for testing')
-  .option('-e, --env-file <file>', 'where to read environment variables from', '.env')
-  .option('-d, --dry-run', 'show what would change, without changing it', false)
+  .summary('Replace registered Discord commands')
+  .description(
+    'Replace global commands by default. Commands missing from the app are removed.\n' +
+      'Global deployments also update linked role requirements if configured.',
+  )
+  .argument('[file]', 'File with a named "app" export', 'src/app.ts')
+  .option('-g, --guild <id>', 'Replace commands only in the specified server')
+  .option('-e, --env-file <file>', 'Load environment variables', '.env')
+  .option('-d, --dry-run', 'Preview changes without applying them', false)
+  .helpOption('-h, --help', 'Show help')
   .action(async (file, { guild, envFile, dryRun }, command) => {
     if (existsSync(envFile)) {
       loadEnvFile(envFile);
     } else if (command.getOptionValueSource('envFile') === 'cli') {
-      command.error(`There is no file at ${envFile}`);
+      command.error(`Environment file "${envFile}" was not found`);
     }
 
-    if (!existsSync(file)) command.error(`There is no file at ${file}, so say where the app is`);
+    if (!existsSync(file))
+      command.error(`App file "${file}" was not found. Pass the app file path to deploy`);
 
     const app = await AppFile.load(file);
-    if (!app)
-      return command.error(`${file} needs to export the app, as in "export const app = new App"`);
+    if (!app) return command.error(`"${file}" must export an App instance named "app"`);
 
     try {
       const application = await app.fetchApplication();
       const manager = guild ? application.commandsIn(guild) : application.commands;
 
-      // A slash command and a right click one can share a name
+      // Include the type because slash and context menu commands can share a name
       const label = ({
         type = ApplicationCommandType.ChatInput,
         name,
@@ -43,16 +48,16 @@ export const deploy = new Command('deploy')
       };
 
       const { commands, linkedRole } = await app.describe();
-      // Discord only takes a linked role everywhere
+      // Linked role metadata applies to the entire application
       const hasLinkedRole = linkedRole !== undefined && !guild;
-      const requirement = ({ name }: { name: string }) => `${name} (linked role)`;
+      const requirement = ({ name }: { name: string }) => `${name} (linked role requirement)`;
 
-      // What Discord uses for a command that does not say
+      // Commands inherit the application's installation types by default
       const installs = application['~data'].integration_types_config;
       const integration_types = installs
         ? Object.keys(installs).map(Number)
         : [ApplicationIntegrationType.GuildInstall];
-      // These do nothing on a command in one server
+      // Discord ignores contexts and installation types for guild commands
       const ignored = guild && { contexts: undefined, integration_types: undefined };
 
       const after = new Map<string, object>();
@@ -63,7 +68,7 @@ export const deploy = new Command('deploy')
 
       const before = new Map<string, object>();
       for (const command of (await manager.fetch()).values()) {
-        // Setting commands leaves this one alone
+        // Bulk registration preserves the primary entry point
         if (command.type === ApplicationCommandType.PrimaryEntryPoint) continue;
         before.set(label(command), { ...command['~data'], ...ignored });
       }
@@ -74,7 +79,8 @@ export const deploy = new Command('deploy')
           before.set(requirement(item), Payload.write<object>(item));
       }
 
-      console.log(`${application.name}, ${guild ? `in server ${guild}` : 'in every server'}`);
+      const scope = guild ? `server ${guild}` : 'global';
+      console.log(`${application.name} (${scope}${dryRun ? ', dry run' : ''})`);
       for (const name of new Set([...after.keys(), ...before.keys()])) {
         const ours = after.get(name);
         const theirs = before.get(name);
@@ -86,11 +92,14 @@ export const deploy = new Command('deploy')
       }
 
       if (dryRun) {
-        console.log('Nothing was changed, as this was a dry run');
+        console.log('No changes applied.');
       } else {
         await app.register(guild);
         const count = `${commands.length} command${commands.length === 1 ? '' : 's'}`;
-        console.log(`Registered ${count}${hasLinkedRole ? ' and a linked role' : ''}`);
+        const requirements = hasLinkedRole
+          ? ` and ${linkedRole.length} linked role requirement${linkedRole.length === 1 ? '' : 's'}`
+          : '';
+        console.log(`Registered ${count}${requirements}.`);
       }
     } catch (error) {
       command.error(error instanceof Error ? error.message : String(error));

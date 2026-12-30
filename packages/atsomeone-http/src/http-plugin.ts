@@ -1,14 +1,14 @@
 import { type Client, type EventEmitter, Plugin } from 'atsomeone';
 
 export namespace HttpPlugin {
-  /** Where to receive requests. */
+  /** HTTP endpoint configuration. */
   export interface Options {
-    /** The only path to take requests from, such as `/discord`. Any, unless given */
+    /** Request path to match, such as `/discord`. Defaults to all paths. */
     path?: `/${string}`;
   }
 }
 
-/** Receives what Discord signs and sends over HTTP, turning away anything it did not sign. */
+/** Verifies Discord's signature on incoming HTTP requests and rejects invalid signatures. */
 export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plugin<
   Events,
   'publicKey'
@@ -32,7 +32,8 @@ export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plu
   }
 
   override async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
-    if (!this.#client) throw new Error('Add this plugin to a client before handling requests');
+    if (!this.#client)
+      throw new Error(`Add ${this.constructor.name} to a client before handling requests`);
 
     const body = await request.text();
     if (!(await this.#verify(this.#client, request.headers, body)))
@@ -68,7 +69,7 @@ export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plu
 
     const key = await this.#key;
     const signed = new TextEncoder().encode(timestamp + body);
-    // Some runtimes throw on a signature of the wrong length
+    // Some runtimes throw when the signature length is invalid
     return crypto.subtle.verify('Ed25519', key, this.#bytes(signature), signed).catch(() => false);
   }
 

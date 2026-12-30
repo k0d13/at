@@ -10,19 +10,18 @@ import {
 import { Middleware } from './middleware.js';
 
 export namespace UserPermissions {
-  /** What an interaction is known to have after `UserPermissions`. */
+  /** Interaction properties guaranteed by `UserPermissions`. */
   export interface Proof {
-    /** Server it was used in */
+    /** Guild where the interaction occurred. */
     guild: Guild | PartialGuild;
-    /** Whoever used it, as a member of that server */
+    /** Guild member who triggered the interaction. */
     member: GuildMember | PartialGuildMember;
   }
 }
 
 /**
- * Stops a use unless the user has some permissions in the channel.
- *
- * Nobody passes outside of a server. It does not look at whose role is higher.
+ * Checks the caller's channel permissions. Rejects interactions outside a guild. Role hierarchy
+ * requires a separate check.
  *
  * @example
  * ```ts
@@ -36,13 +35,13 @@ export namespace UserPermissions {
  * ```
  */
 export abstract class UserPermissions extends Middleware<UserPermissions.Proof> {
-  /** What the user has to be allowed to do in the channel. */
+  /** Required user permissions in the current channel. */
   abstract readonly permissions: BitField.Resolvable<bigint>;
 
-  /** Those the user lacks, set before `denied` is called. */
+  /** User permissions missing from the channel, populated before `denied` runs. */
   missing = new PermissionsBitField();
 
-  /** Carry on if the user has the permissions, or else call `denied`. */
+  /** Continues if the caller has all required permissions. Otherwise calls `denied`. */
   run(interaction: RepliableInteraction, next: Middleware.Next) {
     const { memberPermissions } = interaction;
     if (memberPermissions?.has(this.permissions)) return next();
@@ -51,6 +50,6 @@ export abstract class UserPermissions extends Middleware<UserPermissions.Proof> 
     return this.denied(interaction);
   }
 
-  /** What to do without them, such as reply with what is missing. */
+  /** Handles a failed permission check. Read `missing` for the permissions to report. */
   abstract denied(interaction: RepliableInteraction): unknown;
 }

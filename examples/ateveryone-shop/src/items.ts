@@ -2,7 +2,7 @@ export interface Item {
   name: string;
   emoji: string;
   price: number;
-  /** What the shop gives for one back */
+  /** Coins earned by selling one item. */
   sellPrice: number;
   shelf: 'Breads' | 'Cakes';
 }

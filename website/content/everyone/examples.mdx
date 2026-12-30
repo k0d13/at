@@ -1,26 +1,26 @@
 ---
 title: Examples
-description: Small bots to run and copy
+description: Example bots for Cloudflare Workers and Node
 metaTitle: 'Discord bot framework examples'
 metaDescription: 'Example Discord bots in TypeScript to run and copy, such as a music bot, support tickets, a shop, giveaways and tools for moderators.'
 ---
 
-Each is in the [repository](https://github.com/k0d13/at/tree/main/examples), with a README on how it works.
+The **shop** uses [views](/everyone/views) for tabs and buttons for purchases. The **giveaways** bot uses [tasks](/everyone/tasks) to schedule a draw. Each project includes a README with configuration details.
 
-| Example                                                                                         | What it is                                                  | Uses                                              | Runs on            |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------- | ------------------ |
-| [`ateveryone-shop`](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop)             | A bakery to buy from, with coins to earn and treats to give | Views, menus, a database, cooldowns               | Cloudflare Workers |
-| [`ateveryone-moderation`](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation) | Bans, kicks, timeouts, purging and slowmode                 | Permissions, middlewares, autocomplete            | Cloudflare Workers |
-| [`ateveryone-tickets`](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets)       | Support tickets in private threads, in English and French   | Modals, threads, translations                     | Cloudflare Workers |
-| [`ateveryone-giveaways`](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways)   | Giveaways that pick a winner when time is up                | Tasks at a set time, a database, message commands | Node               |
-| [`ateveryone-music`](https://github.com/k0d13/at/tree/main/examples/ateveryone-music)           | A music bot with search, a queue and a live player          | Voice, components v2, middlewares                 | Node               |
+| Example                                                                                         | Description                                                 | Uses                                         | Runs on            |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------- | ------------------ |
+| [`ateveryone-shop`](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop)             | A bakery to buy from, with coins to earn and treats to give | Views, menus, a database, cooldowns          | Cloudflare Workers |
+| [`ateveryone-moderation`](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation) | Bans, kicks, timeouts, purging and slowmode                 | Permissions, middleware, autocomplete        | Cloudflare Workers |
+| [`ateveryone-tickets`](https://github.com/k0d13/at/tree/main/examples/ateveryone-tickets)       | Support tickets in private threads, in English and French   | Modals, threads, translations                | Cloudflare Workers |
+| [`ateveryone-giveaways`](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways)   | Giveaways that pick a winner when time is up                | One-time tasks, a database, message commands | Node               |
+| [`ateveryone-music`](https://github.com/k0d13/at/tree/main/examples/ateveryone-music)           | A music bot with search, a queue and a live player          | Voice, Components V2, middleware             | Node               |
 
-## Running one
+## Running the examples
 
-They share one `.env`, which you only fill in once. [Set them up](https://github.com/k0d13/at/tree/main/examples#setting-up), then from the root:
+The examples share a single [`.env` file](https://github.com/k0d13/at/tree/main/examples#setting-up). The command below runs from the repository root.
 
 ```sh
 pnpm -C examples/ateveryone-giveaways start
 ```
 
-Those on Cloudflare also have `register`, which tells Discord about their commands. The ones on Node do that as they start.
+Cloudflare examples include a `register` script for Discord commands. Node examples register commands at startup.

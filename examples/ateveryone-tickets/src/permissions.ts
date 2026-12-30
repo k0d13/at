@@ -9,7 +9,7 @@ export class ManagersOnly extends UserPermissions {
   async denied(interaction: RepliableInteraction) {
     const missing = `${this.missing}`;
     await interaction.reply({
-      content: say`You need ${missing} to use this`,
+      content: say`You need ${missing} to use this command.`,
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -26,7 +26,7 @@ export class BotCanOpenTickets extends BotPermissions {
   async denied(interaction: RepliableInteraction) {
     const missing = `${this.missing}`;
     await interaction.reply({
-      content: say`I need ${missing} to do this`,
+      content: say`I need ${missing} to perform this action.`,
       flags: MessageFlags.Ephemeral,
     });
   }

@@ -7,17 +7,17 @@ import { BaseCommand } from './base-command.js';
 import type { BaseOption } from './options/base-option.js';
 
 export namespace Command {
-  /** What `run` is given, for a command to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends Command> = SlashCommandInteraction & BaseCommand.Proof<Self>;
 
-  /** The options `run` is given, keyed like `options`. */
+  /** Values passed to `run`, keyed by the command's `options` declaration. */
   export type Options<Self extends Command> = {
     [Key in keyof Self['options']]: BaseOption.Value<Self['options'][Key]>;
   };
 }
 
 /**
- * A slash command.
+ * A slash command with typed options.
  *
  * @example
  * ```ts
@@ -37,9 +37,8 @@ export abstract class Command extends BaseCommand {
   abstract readonly description: string;
 
   /**
-   * What can be filled in. Each key is what the option is called, unless it has a `name`.
-   *
-   * Required ones are registered first, as Discord needs.
+   * Slash command options. Each key supplies the default option name. Registration places required
+   * options before optional ones.
    */
   readonly options: Record<string, BaseOption> = {};
 
@@ -57,7 +56,7 @@ export abstract class Command extends BaseCommand {
     });
   }
 
-  /** Answer a use of the command, with what was filled in. */
+  /** Handles a slash command with the submitted option values. */
   abstract run(interaction: SlashCommandInteraction, options: Record<string, unknown>): unknown;
 
   async '~handle'(interaction: SlashCommandInteraction) {

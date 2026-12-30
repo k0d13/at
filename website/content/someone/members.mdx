@@ -1,9 +1,11 @@
 ---
 title: Members and roles
-description: Find people in a server, and change what they have
+description: Member lookup, roles, permissions and hierarchy
 metaTitle: 'Discord members and roles'
 metaDescription: 'Find Discord server members, check their permissions, give and take roles, and time out, kick or ban people from a TypeScript bot.'
 ---
+
+A `User` represents a Discord account. A `GuildMember` represents that account in one server, including its nickname and roles. `member.user` gives you the underlying account.
 
 ```ts
 const member = await guild.members.fetch(userId);
@@ -11,20 +13,20 @@ await member.addRole(role, 'Asked nicely');
 await member.edit({ nick: 'Biscuit' });
 ```
 
-A `User` is someone on Discord, and a `GuildMember` is them in one server. `member.user` goes from one to the other.
-
-## Finding people
+## Member lookup
 
 ```ts
 const [first] = (await guild.members.search('bis')).values();
 const everyone = await guild.members.fetch();
 ```
 
-`search` looks at the start of usernames and nicknames, and gives one unless you set a `limit`. `fetch` with no id gets everyone, 1,000 at a time, and needs the `GuildMembers` intent turned on in the developer portal.
+`search` matches the beginning of usernames and nicknames. It returns one result by default. Set `limit` for more.
+
+`guild.members.fetch()` retrieves all members in batches of 1,000. It requires the `GuildMembers` intent in the developer portal.
 
 ## Names
 
-`displayName` is what Discord shows: a nickname, or else a display name, or else the username. Put a user or member in a string to mention them:
+`displayName` uses the server nickname, then the account display name, then the username. Interpolating a user or member in a string produces a mention.
 
 ```ts
 await channel.send(`Welcome ${member}`);
@@ -38,7 +40,7 @@ await member.addRole(role);
 await member.removeRole(role);
 ```
 
-A bot can only give out roles below its own highest one, which [`outranks`](#who-is-above-who) checks.
+The bot can assign only roles below its highest role. [`outranks`](#who-is-above-who) checks that hierarchy.
 
 <WithEveryone title="Handing out roles? @everyone can help">
 
@@ -46,9 +48,9 @@ Commands can [take a user and a role](/everyone/commands#options) as options, an
 
 </WithEveryone>
 
-## What someone can do
+## Effective permissions [#what-someone-can-do]
 
-`fetchPermissions` works out what a member can do in a channel, from their roles and what is set there. Without a channel, it is for the server as a whole:
+`member.fetchPermissions(channel)` combines server roles with channel overrides. Without a channel, it returns server-wide permissions.
 
 ```ts
 const permissions = await member.fetchPermissions(channel);
@@ -57,7 +59,7 @@ if (permissions.has(PermissionFlagsBits.SendMessages)) console.log(`${member} ca
 const missing = (await member.fetchPermissions()).missing(PermissionFlagsBits.BanMembers);
 ```
 
-`fetchMe` gives the bot's own member, such as to check before sending somewhere:
+`guild.members.fetchMe()` returns the bot's membership in this server. Its permissions determine whether it can perform the requested action.
 
 ```ts
 const me = await guild.members.fetchMe();
@@ -65,22 +67,22 @@ const permissions = await me.fetchPermissions(channelId);
 if (permissions.has(PermissionFlagsBits.SendMessages)) await channel.send('Hi');
 ```
 
-- Owners and administrators can do everything. Someone timed out can only look.
-- A thread goes by the channel it is in. To talk there takes `SendMessagesInThreads`, not `SendMessages`, and a private one has to be joined too.
-- An interaction comes with this for its own channel, as [`memberPermissions` and `appPermissions`](/someone/interactions).
+- Owners and administrators have all permission flags. A timeout restricts the member to viewing channels and reading message history where permitted.
+- Threads inherit parent channel permissions. Posting requires `SendMessagesInThreads`. Private threads also require access to the thread.
+- Interactions include [`memberPermissions` and `appPermissions`](/someone/interactions) for the current channel.
 
-## Who is above who
+## Role hierarchy [#who-is-above-who]
 
-Permissions are not enough to change someone. Their highest role has to be lower too:
+Moderation and role changes also depend on hierarchy. `outranks` compares the member's highest role with the target member or role.
 
 ```ts
 if (await member.outranks(target)) await target.kick();
 if (await me.outranks(role)) await target.addRole(role);
 ```
 
-The owner is above everyone, and nobody is above themselves or someone with the same highest role.
+The server owner outranks every other member. A member cannot outrank themselves or another member with the same highest role.
 
-## Sending someone away
+## Timeouts, kicks and bans
 
 ```ts
 await member.timeout(new Date(Date.now() + 60_000), 'Calm down');
@@ -88,4 +90,4 @@ await member.kick('Rule 3');
 await member.ban({}, 'Rule 3 again');
 ```
 
-There is more in [moderation](/someone/moderation).
+See [Moderation](/someone/moderation) for bulk bans, raid controls and audit logs.

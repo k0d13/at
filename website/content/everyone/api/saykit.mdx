@@ -13,18 +13,17 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 ## `SayKit`
 
-A [plugin](/everyone/plugins) that registers commands and linked roles in every language, and answers in that of whoever used them. Events and tasks are in the first.
+The [SayKit plugin](/everyone/translations) registers localised commands and linked role requirements. Replies use the interaction's locale. Events and tasks use the first locale in the catalogue.
 
 <TypeTable
   type={{
     catalogue: {
-      description:
-        'From createCatalogue. Its first locale is the one commands are named in, and events and tasks use.',
+      description: 'The result of createCatalogue. List the source language first.',
       type: 'Catalogue',
       required: true,
     },
     scope: {
-      description: 'From createScope, with an AsyncLocalStorage.',
+      description: 'The scope returned by createScope(new AsyncLocalStorage()).',
       type: 'Scope',
       required: true,
     },
@@ -33,4 +32,4 @@ A [plugin](/everyone/plugins) that registers commands and linked roles in every 
 
 Locales are matched with Discord's, so `en` covers both `en-US` and `en-GB`.
 
-See [translations](/everyone/translations) for how to use it, and [SayKit's own docs](https://saykit.js.org/reference/api/saykit) for the rest.
+See [Translations](/everyone/translations) for the app integration and the [SayKit API](https://saykit.js.org/reference/api/saykit) for catalogue and scope methods.

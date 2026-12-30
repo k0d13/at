@@ -8,27 +8,27 @@ import {
 import { BaseAction } from './base-action.js';
 
 export namespace Button {
-  /** What `run` is given, for a button to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends Button> = ComponentInteraction & BaseAction.Proof<Self>;
 
-  /** The state `run` is given, for a button to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends Button> = BaseAction.State<Self>;
 
-  /** What `with` can change about one button. */
+  /** Overrides for a single button created with `Button.with`. */
   export interface Options {
-    /** Text on the button */
+    /** Button label. */
     label?: string;
-    /** Emoji on the button */
+    /** Emoji displayed on the button. */
     emoji?: Payload.Body<APIMessageComponentEmoji>;
-    /** Colour of the button */
+    /** Button style. */
     style?: ButtonStyle;
-    /** Show the button, but stop it from being clicked */
+    /** Displays the button without accepting clicks. */
     disabled?: boolean;
   }
 }
 
 /**
- * A button that runs code when clicked.
+ * A button with a click handler and optional typed state.
  *
  * @example
  * ```ts
@@ -49,13 +49,13 @@ export abstract class Button extends BaseAction {
   abstract readonly label: string | undefined;
   readonly emoji: Button.Options['emoji'];
 
-  /** Primary unless set. */
+  /** Defaults to `ButtonStyle.Primary`. */
   readonly style: ButtonStyle = ButtonStyle.Primary;
 
   /**
-   * This button for a message. The options are for when one differs from the rest.
+   * Creates a button with the supplied state and optional display overrides.
    *
-   * @throws If the custom id would be over 100 characters
+   * @throws If the custom ID exceeds 100 characters.
    */
   static with<Self extends Button>(
     this: new () => Self,
@@ -74,7 +74,7 @@ export abstract class Button extends BaseAction {
     });
   }
 
-  /** Answer a click, with the state the button was sent with. */
+  /** Handles a click with the state encoded in the button. */
   abstract run(interaction: ComponentInteraction, state: Record<string, unknown>): unknown;
 
   async '~handle'(interaction: ComponentInteraction) {

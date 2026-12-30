@@ -10,15 +10,20 @@ export class Enter extends Button {
   async run(interaction: Button.Interaction<Enter>) {
     const { message, user } = interaction;
     const giveaway = getGiveaway(message.id);
-    // It can be over for a moment before the winners are picked
+    // Entries close at the deadline, even if the draw hasn't run yet
     if (!giveaway || giveaway.winners || giveaway.endsAt <= Date.now()) {
-      await interaction.reply({ content: 'This one has ended', flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: 'Entries are closed for this giveaway.',
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
     const isIn = toggleEntrant(giveaway.id, user.id);
     await interaction.reply({
-      content: isIn ? 'You are in, good luck! Press again to leave' : 'You are out',
+      content: isIn
+        ? "You're in! Select Enter again to leave the giveaway."
+        : "You've left the giveaway.",
       flags: MessageFlags.Ephemeral,
     });
     await Card.update(message, { giveaway: giveaway.id });

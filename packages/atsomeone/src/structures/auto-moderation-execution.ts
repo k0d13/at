@@ -4,14 +4,14 @@ import { PartialAutoModerationRule } from './auto-moderation-rule.js';
 import { Base } from './base.js';
 import { PartialGuildMember } from './guild-member.js';
 
-/** One thing a rule did as someone set it off. A rule with several actions does each of them. */
+/** A single Auto Moderation action. A rule can emit multiple actions for the same trigger. */
 export class AutoModerationExecution extends Base<GatewayAutoModerationActionExecutionDispatchData> {
-  /** The id of the rule, as these have none of their own. */
+  /** ID of the triggering rule. Executions have no separate ID. */
   get id() {
     return this['~data'].rule_id;
   }
 
-  /** What was done. */
+  /** Action taken by Discord. */
   get action() {
     return Payload.read(this['~data'].action);
   }
@@ -24,7 +24,7 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
     return new PartialAutoModerationRule(this.client, { id, guild_id, trigger_type });
   }
 
-  /** Who set it off. */
+  /** User who triggered the rule. */
   get user() {
     return this.client.users['~get']({ id: this['~data'].user_id });
   }
@@ -35,20 +35,20 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
     return cached ?? new PartialGuildMember(this.client, { user: { id } }, guild);
   }
 
-  /** Where it was. Undefined if it was not in a channel, such as in their profile. */
+  /** Channel where the rule triggered, or `undefined` for a profile change. */
   get channel() {
     const { channel_id: id, guild_id } = this['~data'];
     return id ? this.client.channels['~getText']({ id, guild_id }) : undefined;
   }
 
-  /** What set it off. Undefined if it was blocked, or was not a message. */
+  /** Message that triggered the rule, if Discord created one. */
   get message() {
     const { message_id: id, channel_id, guild_id } = this['~data'];
     if (!id || !channel_id) return undefined;
     return this.client.messages['~get']({ id, channel_id, guild_id });
   }
 
-  /** The alert Discord sent. Undefined for any other action. */
+  /** Alert message sent by Discord, or `undefined` for other actions. */
   get alert() {
     const { alert_system_message_id: id, action, guild_id } = this['~data'];
     const channel_id = action.metadata?.channel_id;
@@ -56,17 +56,17 @@ export class AutoModerationExecution extends Base<GatewayAutoModerationActionExe
     return this.client.messages['~get']({ id, channel_id, guild_id });
   }
 
-  /** What they wrote. Empty without the `MessageContent` intent. */
+  /** Submitted content. Empty without the `MessageContent` intent. */
   get content() {
     return this['~data'].content;
   }
 
-  /** The part of `content` that set it off, which needs the same intent. */
+  /** Matching portion of `content`. Requires the `MessageContent` intent. */
   get matchedContent() {
     return this['~data'].matched_content ?? undefined;
   }
 
-  /** The word or phrase in the rule that it matched. */
+  /** Keyword or phrase that matched the content. */
   get matchedKeyword() {
     return this['~data'].matched_keyword ?? undefined;
   }

@@ -8,19 +8,19 @@ import type { PartialUser } from '../user.js';
 import { BaseChannel } from './base-channel.js';
 
 export namespace GuildChannel {
-  /** Who a permission overwrite is for. */
+  /** Role, guild member or user targeted by a permission overwrite. */
   export type PermissionTarget = PartialRole | PartialGuildMember | PartialUser;
 
-  /** What to set in a permission overwrite. */
+  /** Channel permission overwrite settings. */
   export interface PermissionOptions {
-    /** Permissions to allow */
+    /** Permissions this overwrite grants. */
     allow?: BitField.Resolvable<bigint>;
-    /** Permissions to deny */
+    /** Permissions this overwrite denies. */
     deny?: BitField.Resolvable<bigint>;
   }
 }
 
-/** Any channel in a guild but threads, which go by the channel they are in. */
+/** Guild channels other than threads. Threads inherit permissions from their parent channel. */
 export abstract class GuildChannel<
   Type extends ChannelType | undefined = ChannelType,
 > extends BaseChannel<Type> {
@@ -28,7 +28,7 @@ export abstract class GuildChannel<
     return this['~data'].position;
   }
 
-  /** What roles and members can do here, where it differs from the rest of the guild. */
+  /** Channel-specific permission overrides for roles and members. */
   get permissionOverwrites() {
     return this['~data'].permission_overwrites?.map(({ id, type, allow, deny }) => ({
       id,
@@ -39,11 +39,10 @@ export abstract class GuildChannel<
   }
 
   /**
-   * Replace what was set for a role or member here.
+   * Replaces the channel overwrite for a role or member. Permissions omitted from both lists
+   * inherit from the remaining permission rules.
    *
-   * Anything in neither list is as it is for the rest of the guild.
-   *
-   * @param reason Shown in the audit log
+   * @param reason Reason recorded in the audit log.
    */
   async setPermissions(
     target: GuildChannel.PermissionTarget,
@@ -60,7 +59,7 @@ export abstract class GuildChannel<
     await this.client.api.channels.editPermissionOverwrite(this.id, target.id, body, { reason });
   }
 
-  /** Remove the overwrite for a role or member. */
+  /** Removes the permission overwrite for a role or member. */
   async clearPermissions(target: Snowflake | GuildChannel.PermissionTarget, reason?: string) {
     const id = Base['~resolveId'](target);
     await this.client.api.channels.deletePermissionOverwrite(this.id, id, { reason });

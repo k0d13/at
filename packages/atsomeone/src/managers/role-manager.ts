@@ -5,7 +5,7 @@ import type { Guild } from '#/structures/guild.js';
 import { Role } from '#/structures/role.js';
 import { BaseManager } from './base-manager.js';
 
-/** The roles of a guild. */
+/** Manages the guild's roles. */
 export class RoleManager extends BaseManager<Role> {
   readonly #guild: Guild;
 
@@ -21,9 +21,9 @@ export class RoleManager extends BaseManager<Role> {
     return new Role(this.client, data, this.#guild);
   }
 
-  /** Get a role from the cache, or fetch it. */
+  /** Returns a cached role or fetches it from Discord. */
   fetch(resolvable: Role.Resolvable, options?: BaseManager.FetchOptions): Promise<Role>;
-  /** Fetch every role. */
+  /** Fetches all guild roles. */
   fetch(): Promise<Collection<Snowflake, Role>>;
   async fetch(resolvable?: Role.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const { guilds } = this.client.api;

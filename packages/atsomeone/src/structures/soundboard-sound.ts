@@ -9,11 +9,11 @@ import { Base } from './base.js';
 import { PartialEmoji } from './emoji.js';
 
 export namespace PartialSoundboardSound {
-  /** The least that is known of a sound: its id. */
+  /** Minimum soundboard sound data, including the sound ID. */
   export type Data = Pick<APISoundboardSound, 'sound_id'> & Partial<APISoundboardSound>;
 }
 
-/** A soundboard sound that Discord may have sent only some of. */
+/** A soundboard sound with partial data. */
 export class PartialSoundboardSound<
   Data extends PartialSoundboardSound.Data = PartialSoundboardSound.Data,
 > extends Base<Data> {
@@ -39,7 +39,7 @@ export class PartialSoundboardSound<
     return id || name ? new PartialEmoji(this.client, { id, name }) : undefined;
   }
 
-  /** Undefined for a standard sound, one of those everyone has. */
+  /** Guild that owns the sound, or `undefined` for a standard sound. */
   get guild() {
     const id = this['~data'].guild_id;
     if (!id) return undefined;
@@ -51,20 +51,21 @@ export class PartialSoundboardSound<
   }
 
   /**
-   * Fetch the whole sound from its guild.
+   * Fetches the full sound from its guild.
    *
-   * @throws If it has no guild, as a standard sound does not
+   * @throws If the sound has no guild, as with standard sounds.
    */
   async fetch(): Promise<SoundboardSound> {
     return this['~requireGuild']().fetchSoundboardSound(this.id);
   }
 
   /**
-   * Change the sound.
+   * Updates the sound.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
-   * @throws If it has no guild, as a standard sound does not
+   * @param reason Reason recorded in the audit log.
+   * @returns A new sound object. The original is unchanged.
+   *
+   * @throws If the sound has no guild, as with standard sounds.
    */
   async edit(options: SoundboardSound.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildSoundboardSoundJSONBody>(options);
@@ -74,9 +75,9 @@ export class PartialSoundboardSound<
   }
 
   /**
-   * Delete the sound.
+   * Deletes the sound.
    *
-   * @throws If it has no guild, as a standard sound does not
+   * @throws If the sound has no guild, as with standard sounds.
    */
   async delete(reason?: string) {
     await this.client.api.guilds //
@@ -84,25 +85,29 @@ export class PartialSoundboardSound<
   }
 
   '~requireGuild'() {
-    if (!this.guild) throw new Error('A standard sound has no guild, so cannot be changed');
+    if (!this.guild)
+      throw new Error(`Soundboard sound ${this.id} must belong to a guild for this operation`);
     return this.guild;
   }
 }
 
 export namespace SoundboardSound {
-  /** A sound, or its id. */
+  /** Soundboard sound or sound ID. */
   export type Resolvable = Snowflake | PartialSoundboardSound;
 
-  /** A new guild sound. The sound is a data URI, such as `data:audio/ogg;base64,...` */
+  /**
+   * Options for creating a guild sound. The audio must be a data URI such as
+   * `data:audio/ogg;base64,...`.
+   */
   export type Options = Payload.Body<RESTPostAPIGuildSoundboardSoundJSONBody>;
 
-  /** What to change on a sound. */
+  /** Changes to an existing soundboard sound. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildSoundboardSoundJSONBody>;
 }
 
-/** A soundboard sound with everything Discord sends. */
+/** A soundboard sound with the full data supplied by Discord. */
 export class SoundboardSound extends PartialSoundboardSound<APISoundboardSound> {
-  /** False while it cannot be used, such as when the guild has lost boosts. */
+  /** Whether the sound is available. A guild can lose access if its boost level drops. */
   get available() {
     return this['~data'].available;
   }

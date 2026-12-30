@@ -46,19 +46,19 @@ import {
 
 export const Events = {
   ...GatewayDispatchEvents,
-  /** From a listener that threw, or the connection. Without a listener for it, these are thrown */
+  /** Listener or connection error. Unhandled errors propagate to the process. */
   Error: 'ERROR',
 } as const;
 
-// What Discord sends with each event
+// Raw Discord payloads by event name
 export type RawEvents = {
   [Payload in GatewayDispatchPayload as Payload['t']]: Payload['d'];
 };
 
-// Each updates the cache, and returns the arguments listeners get. Events not here give what Discord sent.
-// Those for a change end with how it was, if that was cached
+// Handlers update the cache and build listener arguments. The last argument for updates is the
+// previous value, if cached. Unhandled events pass through the Discord payload
 export const handlers = {
-  // A new session, so anything could have happened since the last one
+  // A new session cannot replay missed events, so discard stale cache entries
   [Events.Ready](client, data, loading): [user: ClientUser] {
     const [shard, count] = data.shard ?? [0, 1];
     const ids = new Set(data.guilds.map((guild) => guild.id));
@@ -72,7 +72,7 @@ export const handlers = {
     return [client['~setUser'](data.user)];
   },
 
-  // Joined is false for guilds it was already in, sent when it connects and after an outage
+  // GuildCreate also fires on startup and recovery. Neither counts as joining a guild
   [Events.GuildCreate](client, data, loading): [guild: Guild | PartialGuild, joined: boolean] {
     if (data.unavailable) {
       loading.add(data.id);
@@ -83,7 +83,7 @@ export const handlers = {
 
     const joined = !loading.delete(data.id);
 
-    // Left out of the guild, they would be a second copy that nothing updates
+    // Keep these collections in their managers to avoid stale copies on the guild
     const {
       members,
       channels,
@@ -101,7 +101,7 @@ export const handlers = {
     guild.members['~replace'](members);
     guild.voiceStates['~replace'](voiceStates.map((state) => ({ ...state, guild_id: data.id })));
 
-    // Channels are kept on the client, so only this guild's can be replaced
+    // Channels share a client-wide cache. Replace only this guild's entries
     const all = [...channels, ...threads];
     const ids = new Set(all.map((channel) => channel.id));
     for (const id of client.channels['~idsIn'](data.id)) {
@@ -143,7 +143,7 @@ export const handlers = {
     client.channels['~remove'](data.id);
     client.messages['~removeIn'](data.id);
 
-    // Its threads go with it, without an event of their own
+    // Discord deletes child threads without sending separate deletion events
     for (const thread of client.channels.cache.values()) {
       const isInside = thread instanceof ThreadChannel && thread.parentId === data.id;
       if (!isInside) continue;
@@ -262,12 +262,12 @@ export const handlers = {
     return [new AutoModerationRule(client, data)];
   },
 
-  // One for each action of the rule
+  // Discord sends one event per action the rule executes
   [Events.AutoModerationActionExecution](client, data): [execution: AutoModerationExecution] {
     return [new AutoModerationExecution(client, data)];
   },
 
-  // These have every emoji or sticker the guild now has, not only what changed
+  // These events contain the guild's complete emoji or sticker list
   [Events.GuildEmojisUpdate](
     client,
     data,
@@ -347,7 +347,7 @@ export const handlers = {
     return [client.messages['~add'](data)];
   },
 
-  // Also sent when Discord adds the preview of a link, so what it says can be the same
+  // Adding a link preview can trigger an update without changing the message text
   [Events.MessageUpdate](client, data): [message: Message, old?: Message] {
     return client.messages['~update'](data);
   },
@@ -406,7 +406,7 @@ export const handlers = {
     return [client.messages['~get']({ id, channel_id, guild_id })];
   },
 
-  // The answer by its id, as in the poll's answers. Fetch the message for the poll itself
+  // The event identifies the answer by ID. The poll is available on the message
   [Events.MessagePollVoteAdd](
     client,
     data,
@@ -427,7 +427,7 @@ export const handlers = {
     return [data.answer_id, client.messages['~get']({ id, channel_id, guild_id }), user];
   },
 
-  // The member is only there in guilds
+  // Only guild events include a member
   [Events.TypingStart](
     client,
     data,
@@ -449,7 +449,7 @@ export const handlers = {
     return [channel, user, new PartialGuildMember(client, member, partial)];
   },
 
-  // Comparing channels tells joining, moving and leaving apart
+  // Compare channel IDs to distinguish joins, moves and disconnects
   [Events.VoiceStateUpdate](client, data): [state: VoiceState, old?: VoiceState] {
     const state = data as VoiceState.Data;
     const guild = client.guilds.cache.get(state.guild_id);
@@ -468,7 +468,7 @@ export const handlers = {
     return [left?.['~patch'](state) ?? new VoiceState(client, state), old];
   },
 
-  // Has either an emoji, or a sound that is only in the data, and maybe both
+  // An effect can include an emoji, a sound or both. Sound details live in the payload
   [Events.VoiceChannelEffectSend](
     client,
     data,
@@ -508,7 +508,7 @@ export const handlers = {
     return [new PartialSoundboardSound(client, data)];
   },
 
-  // For several that changed at once
+  // Discord can update several soundboard sounds in one event
   [Events.GuildSoundboardSoundsUpdate](
     client,
     data,
@@ -557,7 +557,7 @@ export const handlers = {
     return [new PartialIntegration(client, data, client.guilds['~get']({ id }))];
   },
 
-  // Discord only says that some integration in the guild changed, not which or how
+  // Discord identifies the guild but omits which integration changed and how
   [Events.GuildIntegrationsUpdate](client, { guild_id: id }): [guild: Guild | PartialGuild] {
     return [client.guilds['~get']({ id })];
   },
@@ -569,14 +569,14 @@ export const handlers = {
     return [new PartialInvite(client, data)];
   },
 
-  // Discord only says that some webhook in the channel changed, not which or how
+  // Discord identifies the channel but omits which webhook changed and how
   [Events.WebhooksUpdate](client, data): [channel: Channel | BaseChannel<undefined>] {
     const { channel_id: id, guild_id } = data;
     return [client.channels['~get']({ id, guild_id })];
   },
 
   [Events.InteractionCreate](client, data): [interaction: Interaction] {
-    // Pings are only sent over HTTP
+    // Discord sends pings only over HTTP
     return [Interaction.create(client, data as Interaction.Data)];
   },
 
@@ -606,7 +606,7 @@ export const handlers = {
     return [client['~setUser'](data), old];
   },
 } satisfies {
-  // Loading has the guilds the client is in that Discord has yet to send
+  // Tracks existing guilds still awaiting their initial GuildCreate event
   [Name in keyof RawEvents]?: (
     client: Client,
     data: RawEvents[Name],

@@ -1,26 +1,32 @@
 ---
 name: ateveryone
-description: Use when building, changing or debugging a Discord bot with @everyone (the `ateveryone`, `@ateveryone/saykit` or `@ateveryone/schedule` packages), or when code extends Command, Button, Modal, Event or Middleware from `ateveryone`, or Task from `@ateveryone/schedule`. Covers the app, commands and options, buttons, select menus and modals with state, views, middlewares, permissions, events, tasks, registering, hosting, and the discord.js habits that do not work here.
+description: Build, modify or debug TypeScript Discord bots that use ateveryone, @ateveryone/schedule or @ateveryone/saykit. Use for app configuration, class-based handlers, views, middleware, scheduled tasks, command registration and hosting.
 ---
 
 # @everyone
 
-A Discord bot framework for TypeScript, `ateveryone` on npm. Each command, button, modal and event is a class, and an `App` runs the right one. It runs on a client from @someone, `atsomeone` on npm, which is what interactions, users, channels and messages come from. For those, read the `atsomeone` skill too if it is installed.
+Use the project's existing `App`, client and host conventions. @everyone routes Discord interactions to classes. The underlying @someone client supplies the interaction, user, channel and message APIs. For client-specific work, consult the `atsomeone` skill if available.
 
-This is not discord.js, though the names are often close. Do not guess a method from discord.js: look at the types in `node_modules/ateveryone/dist` and `node_modules/atsomeone/dist`, or the docs.
+Check the installed types in `node_modules/ateveryone/dist` and `node_modules/atsomeone/dist` before borrowing a discord.js pattern. Keep the framework packages on the same release when changing dependencies.
 
-- Docs: https://at.js.org/everyone, with every page listed in https://at.js.org/llms.txt
-- Bots to copy from: https://github.com/k0d13/at/tree/main/examples
+[Framework docs](https://at.js.org/everyone) · [Documentation index](https://at.js.org/llms.txt) · [Example bots](https://github.com/k0d13/at/tree/main/examples)
 
-It is early, so anything can change between versions. Every `ateveryone`, `atsomeone`, `@ateveryone/*` and `@atsomeone/*` package has to be on the same version.
+## Handler conventions
 
-## The shape of a bot
+- Register classes in `commands`, `actions`, `events` and `middlewares`. Instantiate plugins, options, fields and requirements. The client can be an instance or a factory.
+- List each button, menu, modal or view in the sender's `actions`, including actions that open other actions. An unregistered component can appear in Discord but won't route to a handler.
+- Type `run` with its own class, such as `Command.Interaction<Hug>`, `Command.Options<Hug>` and `Button.State<HugBack>`. Let TypeScript infer option and state declarations. Broad annotations erase field information.
+- Use `override` for inherited properties such as `options`, `actions`, `state`, `middlewares`, `style` and `contexts`. Implement abstract fields such as `name`, `description` and `id` directly.
+- Keep per-interaction data local to `run`. Commands and actions may be reused. Middleware instances are per interaction.
+- Respond once within three seconds. For slow work, defer first and finish with `editReply`. Choose ephemeral visibility on the initial response or deferral.
+
+## HTTP app example
 
 ```sh
 pnpm add ateveryone atsomeone @atsomeone/http discord-api-types
 ```
 
-The project has to be an ES module project. For the gateway, use `@atsomeone/gateway` in place of `@atsomeone/http`. Enums such as `ButtonStyle` and `MessageFlags` come from `discord-api-types/v10`.
+Use ES modules and import Discord enums from `discord-api-types/v10`. This example uses a client factory for Cloudflare Workers. For gateway delivery, use `@atsomeone/gateway` and a shared client.
 
 ```ts title="src/hug.ts"
 import { Button, Command, UserOption } from 'ateveryone';
@@ -76,33 +82,23 @@ export default {
 };
 ```
 
-`App` takes `client`, `commands`, `events`, `middlewares`, `plugins` and `linkedRole`.
-
-## Rules that matter
-
-1. **List classes, not instances.** `commands: [Hug]`, `actions: [HugBack]`, `middlewares: [OwnerOnly]`. Only options, fields, requirements, plugins and the client are made with `new`.
-2. **List every button, menu and modal in the `actions` of whatever sends it**, or using it fails. An action that sends another has `actions` too.
-3. **Type `run` with the class itself**: `Command.Interaction<Hug>`, `Command.Options<Hug>`, `Button.State<HugBack>`. Do not write those types by hand.
-4. **Keep nothing about one use on a command or action.** One instance is shared by everyone. Middlewares are made for each use, so they can have fields.
-5. **Write `override`** on what the base class already has, such as `options`, `actions`, `state`, `middlewares`, `style` and `contexts`. `name`, `description`, `id`, `label`, `title` and `fields` do not need it. Do not annotate these with a type, as that loses what `run` is given.
-6. **Answer within three seconds, once.** Use `deferReply()` first if it takes longer, then `editReply()`.
-7. **Register again when a name, description or option changes.** Changing what `run` does needs nothing.
+`App` also accepts `events`, `middlewares`, `plugins` and `linkedRole`.
 
 ## Commands
 
-| Option class        | What `run` gets               |
-| ------------------- | ----------------------------- |
-| `StringOption`      | `string`                      |
-| `IntegerOption`     | `number`, a whole one         |
-| `NumberOption`      | `number`                      |
-| `BooleanOption`     | `boolean`                     |
-| `UserOption`        | `User`                        |
-| `ChannelOption`     | `Channel`                     |
-| `RoleOption`        | `PartialRole`                 |
-| `MentionableOption` | `User` or `PartialRole`       |
-| `AttachmentOption`  | An attachment, with its `url` |
+| Option class        | Value in `run`          |
+| ------------------- | ----------------------- |
+| `StringOption`      | `string`                |
+| `IntegerOption`     | `number` (integer)      |
+| `NumberOption`      | `number`                |
+| `BooleanOption`     | `boolean`               |
+| `UserOption`        | `User`                  |
+| `ChannelOption`     | `Channel`               |
+| `RoleOption`        | `PartialRole`           |
+| `MentionableOption` | `User` or `PartialRole` |
+| `AttachmentOption`  | Attachment with a `url` |
 
-The key is the option's name, unless it is given a `name`. An option can be undefined unless it is `required: true`. Limits are in camel case: `minValue`, `maxLength`, `channelTypes`.
+The property key supplies the option name unless `name` overrides it. Options can be `undefined` unless marked `required: true`. Limits use camelCase, including `minValue`, `maxLength` and `channelTypes`.
 
 ```ts
 class Paint extends Command {
@@ -112,10 +108,9 @@ class Paint extends Command {
     colour: new StringOption({
       description: 'Which colour',
       required: true,
-      // Return up to 25. People can still send anything, so check it in run
-      autocomplete: (_interaction, typed) => colours.filter((name) => name.startsWith(typed)),
+      autocomplete: (_interaction, typed) =>
+        colours.filter((name) => name.startsWith(typed)).slice(0, 25),
     }),
-    // An option has choices or autocomplete, not both
     finish: new StringOption({
       description: 'How shiny',
       choices: ['Matte', { name: 'Very shiny', value: 'gloss' }],
@@ -132,34 +127,33 @@ class Paint extends Command {
 }
 ```
 
-Subcommands are ordinary commands in a `CommandGroup`. They go in its `commands`, as in `commands = [TagShow, TagCreate]`. A group can hold groups, one deep.
-
-Right click commands are a `UserCommand` or `MessageCommand`, with no description. `run` gets the user or message second, and names can have spaces.
-
-`contexts`, `defaultMemberPermissions`, `integrationTypes` and `nsfw` say who sees a command. Set them on a group, not on what is in it.
+- **Autocomplete** — choose either `choices` or `autocomplete` per option. Return up to 25 suggestions. Filter private results in the callback and validate submitted input in `run`. Autocomplete bypasses middleware.
+- **Subcommands** — list command classes in `CommandGroup.commands`. Groups support one nested group level.
+- **Context menus** — extend `UserCommand` or `MessageCommand`. Names allow spaces. Omit `description`. The second argument to `run` is the target, while `interaction.user` identifies the caller.
+- **Visibility** — set `contexts`, `defaultMemberPermissions`, `integrationTypes` and `nsfw` on the top-level command or group.
 
 ## Buttons and select menus
 
-`with(state, options?)` makes one to send. `state` is kept in the custom id, so do not add a database, collector or map for it.
+`Action.with(state, options?)` creates a component with optional per-instance overrides. The custom ID carries the state across restarts.
 
-- State is `String` or `Number` for each key, with room for about 160 letters or 17 Discord ids. `with` throws if it is too much. For more, store it and keep its id in the state.
-- It is not secret. Check that whoever presses is allowed to, such as by comparing `interaction.user.id` with an id in the state.
-- Changing the keys of `state` breaks the ones already sent.
-- An `id` is unique in the app, and has no `:` in it.
+- Give each action a unique `id` without a colon. Declare fields as `String` or `Number`.
+- `with` throws if the packed custom ID exceeds 100 characters. For larger data, store a record ID and fetch the data in the handler.
+- Treat state as public. Check access on every interaction, for example by comparing a saved owner ID with `interaction.user.id`.
+- Changing the state schema can break components already posted.
 
 ```ts
 const button = HugBack.with({ from: user.id }, { label: 'Hug them', style: ButtonStyle.Success });
 ```
 
-Select menus are `StringSelect`, `UserSelect`, `RoleSelect`, `ChannelSelect` and `MentionableSelect`. `run` gets a list of what was picked, then the state. `minValues` and `maxValues` limit how many.
+`StringSelect`, `UserSelect`, `RoleSelect`, `ChannelSelect` and `MentionableSelect` receive `run(interaction, values, state)`. Use `minValues` and `maxValues` to constrain selection counts.
 
-Buttons that are only a link are not actions. Send them as a plain component: `{ type: ComponentType.Button, style: ButtonStyle.Link, label, url }`.
+Link buttons have no handler. Send a plain component such as `{ type: ComponentType.Button, style: ButtonStyle.Link, label, url }`.
 
-Components are plain objects in camel case. Builders from `@discordjs/builders` work too. `import 'ateveryone/builders'` once lets `ActionRowBuilder.addComponents` take actions directly. Builders cannot be command options or modal fields.
+Use camelCase component objects or `@discordjs/builders`. Import `'ateveryone/builders'` once for typed action rows. Command options and modal fields use framework classes.
 
 ## Modals
 
-A modal is an action, so list it in the `actions` of what opens it. `run` gets the fields, then the state:
+Register the modal in the opener's `actions`. The handler signature is `run(interaction, fields, state)`. Fields contain the submitted values. State carries the original context.
 
 ```ts
 class RenameModal extends Modal {
@@ -181,19 +175,19 @@ class RenameModal extends Modal {
 }
 ```
 
-Open it from a command or button, with values filled in if you like:
+`showModal` opens a form from a command or component. The second argument to `with` can prefill fields.
 
 ```ts
 await interaction.showModal(RenameModal.with({ tag }, { fields: { name: { value: tag } } }));
 ```
 
-- Fields are required unless `required: false`, the opposite of options.
-- `showModal` has to be the first answer, so do not defer before it. A modal cannot open another.
+- Fields are required by default. Use `required: false` for optional fields.
+- `showModal` must be the initial response. Deferring first or opening a second modal from a submission fails.
 - Other fields: `StringSelectField`, `UserSelectField`, `RoleSelectField`, `ChannelSelectField`, `MentionableSelectField`, `FileField`, `CheckboxField`, `CheckboxGroupField`, `RadioField`, `ColorField`.
 
 ## Views
 
-For tabs, filters, long lists and anything else where a button only changes what a message shows, extend `View`. A button from its `with` says what the state is next, and pressing it renders again:
+Use `View` for tabs, filters and pagination. Each `View.with` button carries the next state. Clicking it calls `render` and edits the same message. A restricted view can check the caller in `render` and return nothing after a private denial.
 
 ```ts
 class Bans extends View {
@@ -203,7 +197,7 @@ class Bans extends View {
   async render({ by, from }: View.State<Bans>, interaction: View.Interaction<Bans>) {
     if (interaction.user.id !== by) {
       await interaction.reply({ content: 'Not for you', flags: MessageFlags.Ephemeral });
-      return; // Nothing, to leave the message as it is
+      return; // Leave the original message unchanged
     }
 
     const names = await listBans();
@@ -223,14 +217,14 @@ class Bans extends View {
 }
 ```
 
-- Send it with `await Bans.send(interaction, { by: interaction.user.id, from: 0 })`, and list it in `actions`.
-- A button that does something, such as unbanning, is a `Button`. Its `run` does it, then `Bans.update(interaction, state)` shows the view again on the same message. Menus and modals can too.
-- Leave `interaction` out of `render` if it is not needed. The view can then also be sent with `send(channel, state)` or `send(user, state)`, and changed later with `update(message, state)`, such as from an event or task. Do not queue or throttle updates, as a newer one replaces any still waiting.
-- With plain objects in place of builders, say that `render` gives a `Promise<View.Rendered>`.
+- Register `Bans` in `actions`. Send the initial state with `await Bans.send(interaction, { by: interaction.user.id, from: 0 })`.
+- For a side effect such as unbanning, use a separate `Button` handler, perform the change and call `Bans.update(interaction, state)`. Menus and modals can also refresh the view.
+- Omit the second `render` parameter for views that work without an interaction. These support `send(channel, state)`, `send(user, state)` and `update(message, state)`. Pending edits to the same message coalesce on the client.
+- With plain component objects, annotate `render` as `View.Rendered` or `Promise<View.Rendered>`.
 
-## Middlewares and permissions
+## Middleware and permissions
 
-A middleware runs around a command or action. Without `next()`, nothing after it runs, so say why:
+Call `next()` to continue. When denying access, respond to the user and return without calling `next()`.
 
 ```ts
 class OwnerOnly extends Middleware {
@@ -241,9 +235,9 @@ class OwnerOnly extends Middleware {
 }
 ```
 
-The app's run first, then the group's, then the command's own. **Actions do not get the middlewares of the command that sent them**, so list them on the action too. None run for autocomplete.
+Command middleware runs in app, group and command order. An action runs only app middleware and its own checks. Apply restrictions to the action separately.
 
-`UserPermissions`, `BotPermissions` and `Purchases` are there to extend. After `UserPermissions`, `guild` and `member` are known to be there:
+Extend `UserPermissions` for caller checks, `BotPermissions` for bot checks and `Purchases` for product access. A successful `UserPermissions` check narrows `guild` and `member`.
 
 ```ts
 class ModeratorsOnly extends UserPermissions {
@@ -261,7 +255,7 @@ class Ban extends Command {
   name = 'ban';
   description = 'Ban someone';
   override options = { who: new UserOption({ description: 'Who to ban', required: true }) };
-  // Hides it, though the admins of a server can change that, so the middleware is the real check
+  // Server admins can change visibility. Middleware enforces access
   override defaultMemberPermissions = PermissionFlagsBits.BanMembers;
   override contexts = [InteractionContextType.Guild];
   override middlewares = [ModeratorsOnly];
@@ -273,26 +267,34 @@ class Ban extends Command {
 }
 ```
 
-These only look at permissions. Before changing someone, check `await interaction.member.outranks(target)` too, as whoever has the higher role wins.
+Permission flags alone don't establish role hierarchy. For moderation, check the bot's permissions and compare both the moderator and the bot with the target using `outranks`. See the [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation).
 
-For a cooldown, write a middleware, as in the [cooldowns guide](https://at.js.org/everyone/cooldowns.mdx).
+[Cooldown middleware](https://at.js.org/everyone/cooldowns.mdx) belongs after permission checks so denials don't consume the cooldown.
 
-## Events and tasks
+## Events
 
-Commands and buttons do not need the gateway. Messages, members and most other events do. The plugin of an event has to be on the client:
+Match the event's type parameter to a plugin on the client. HTTP handles commands and buttons. Live message and member events need the gateway or a relay. `GuildMemberAdd` requires the `GuildMembers` intent.
 
 ```ts
 class Welcome extends Event<Gateway> {
-  readonly name = Gateway.Events.GuildMemberAdd; // readonly, or the types are lost
+  readonly name = Gateway.Events.GuildMemberAdd; // Preserves the event argument types
 
   async run(...[member]: Event.Args<Welcome>) {
     await member.user.send(`Welcome to ${member.guild}`);
   }
 }
+```
 
+Events and tasks use `this.client` and register their own `actions`. Commands and actions use `interaction.client`.
+
+## Scheduled tasks
+
+Import `Task`, `Schedule` and `SqlStore` from `@ateveryone/schedule`. Register the task classes before calling `at`. Only access a task's `this.client` inside `run`.
+
+```ts
 class DailyQuestion extends Task {
   id = 'daily-question';
-  override schedule = '0 9 * * MON'; // Cron, in UTC
+  override schedule = '0 9 * * *'; // Daily at 09:00 UTC
 
   async run() {
     const channel = await this.client.channels.fetch(channelId);
@@ -302,16 +304,12 @@ class DailyQuestion extends Task {
 
 class Remind extends Task {
   id = 'remind';
-  override state = { user: String, text: String }; // Instead of a schedule, not as well
+  override state = { user: String, text: String };
 
   async run({ user, text }: Task.State<Remind>) {
     await (await this.client.users.fetch(user)).send(text);
   }
 }
-
-// Once, at a Date. The id is optional, and the same one again moves it
-await Remind.at(when, { user: interaction.user.id, text }, { id: 'tea' });
-await Remind.cancel('tea');
 
 const app = new App({
   client,
@@ -320,85 +318,88 @@ const app = new App({
 });
 ```
 
-`Task`, `Schedule` and `SqlStore` are from `@ateveryone/schedule`, which has to be installed.
+Cron schedules use five fields in UTC and cannot declare state. For reminders and temporary bans, `at` stores the date and state. An optional ID identifies a pending run within the task. Reusing it reschedules the run.
 
-Events and tasks have `this.client`, and `actions` for what they send. Commands and actions use `interaction.client`. For anything at a certain time, such as a reminder or the end of a temporary ban, use `at` and not `setTimeout`. `this.client` of a task only works in `run`, not in its fields.
+```ts
+const id = `tea-${interaction.user.id}`;
+await Remind.at(when, { user: interaction.user.id, text }, { id });
 
-If `run` throws, a time from `at` is tried again from the beginning, up to four times. Do not write retries, and check for anything that must not happen twice. Catch what would never work, such as a DM to someone who blocked the bot.
-
-The `store` is `new SqlStore(sql)` for a Postgres package with a tag, or `new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values))` for `node:sqlite`. For others, see the [tasks guide](https://at.js.org/everyone/tasks.mdx).
-
-## Registering
-
-```sh
-pnpm ateveryone deploy src/app.ts --dry-run       # + new, ~ changed, - gone
-pnpm ateveryone deploy src/app.ts --guild 1234    # Only in one server, for testing
-pnpm ateveryone deploy src/app.ts                 # Everywhere
+// In the cancellation handler
+await Remind.cancel(id);
 ```
 
-This replaces every command the application has there, so ask before running it without `--dry-run` or `--guild` on a bot that people use. The file has to `export const app`. It reads `.env`. It loads TypeScript as it is on Node 22.18 or later, if imports end in `.ts`.
+- Long-running hosts need `await app.connect()`, even for HTTP bots. Serverless hosts need a persistent `store` and a timer calling `app.tick(context)` every minute.
+- Without a store, connected apps lose pending runs on restart. `SqlStore` accepts a PostgreSQL tagged template or an adapter for SQLite or D1. See [storage examples](https://at.js.org/everyone/tasks.mdx).
+- If `run` throws, a one-time task retries from the beginning up to four times. Guard against duplicate effects. Handle permanent failures and return normally. Cron tasks wait for the next scheduled run.
 
-A file that starts the bot by itself must not be given to `deploy`, as importing it would start it. Those call `await app.register()` in code.
+## Command registration
+
+```sh
+pnpm ateveryone deploy src/app.ts --dry-run       # + added, ~ changed, - removed
+pnpm ateveryone deploy src/app.ts --guild 1234    # Test server only
+pnpm ateveryone deploy src/app.ts                 # Global registration
+```
+
+`deploy` replaces the command list in the selected scope. Preview changes with `--dry-run`. Confirm the intended scope before changing a live bot's registrations. Global and server registrations are separate. Re-register after changes to command definitions, including names, descriptions and options. Handler-only edits need a code deployment.
+
+The CLI imports the file, reads the named `app` export and loads `.env`. Keep startup calls out of the imported module. Node 22.18+ can load directly executable TypeScript with `.ts` imports. For transformed code, including SayKit, pass the compiled entry point.
 
 ## Hosting
 
-Keep the app in `src/app.ts` as `export const app`, and call it from the file the host runs. There is no `app.fetch` or `app.start`, and an app cannot be the default export itself.
+Keep the host entry point separate from the app definition when using the CLI. Route HTTP through `app.handle` and start persistent plugins with `app.connect()`.
 
-| Where                      | How                                                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Cloudflare Workers         | `export default { fetch: (request, env, context) => app.handle(request, context) }`, with the `nodejs_compat` flag for `process.env` |
-| Bun, Deno                  | `export default { fetch: (request) => app.handle(request) }`                                                                         |
-| Vercel and such            | `app.handle(request, { waitUntil })`                                                                                                 |
-| Node, over HTTP            | `createServer(toNodeHandler(app))`, from `ateveryone/node`                                                                           |
-| AWS Lambda                 | `export const handler = toLambdaHandler(app)`, from `ateveryone/lambda`                                                              |
-| Anywhere, over the gateway | `await app.connect()`                                                                                                                |
+| Where              | How                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Cloudflare Workers | `export default { fetch: (request, env, context) => app.handle(request, context) }`, with the `nodejs_compat` flag for `process.env` |
+| Bun, Deno          | `export default { fetch: (request) => app.handle(request) }`                                                                         |
+| Vercel             | `app.handle(request, { waitUntil })`                                                                                                 |
+| Node, over HTTP    | `createServer(toNodeHandler(app))`, from `ateveryone/node`                                                                           |
+| AWS Lambda         | `export const handler = toLambdaHandler(app)`, from `ateveryone/lambda`                                                              |
+| Gateway            | `await app.connect()`                                                                                                                |
 
-- On Workers, `client` has to be a function that makes one, or requests lose calls. Nothing in memory lasts between requests, so use a store.
-- Over HTTP, the address goes in the developer portal as the Interactions Endpoint URL. Locally, `wrangler dev --tunnel --env-file .env` gives one.
-- Tasks need `await app.connect()` on anything that stays on, over HTTP too. Elsewhere, have the host call `app.tick(context)` every minute, such as from `scheduled` on Workers with `"crons": ["* * * * *"]`.
+- On Workers, provide a client factory to isolate queued API calls by request. Store durable state outside the Worker.
+- HTTP interactions require a live **Interactions Endpoint URL** in the developer portal. `wrangler dev --tunnel --env-file .env` provides a temporary public URL.
+- Workers can trigger `app.tick(context)` from `scheduled` with `"crons": ["* * * * *"]`.
 
-Over the gateway, share one client:
+A gateway process shares one client. `app.register()` is optional when registration runs separately.
 
 ```ts
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
   plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers })],
 });
-client.on(Gateway.Events.Error, console.error); // Without this, a listener that throws stops the bot
+client.on(Gateway.Events.Error, console.error); // Handle listener errors
 
 const app = new App({ client, commands: [Ban], events: [Welcome] });
-await app.register();
+// Register separately or call app.register() at startup
 await app.connect();
 ```
 
-## Not discord.js
+## discord.js equivalents
 
-| Habit                                      | Here                                                          |
-| ------------------------------------------ | ------------------------------------------------------------- |
-| `new SlashCommandBuilder()`                | A `Command` class                                             |
-| `client.on('interactionCreate', ...)`      | Nothing, the app finds the class                              |
-| `interaction.options.getUser('who')`       | The second argument of `run`                                  |
-| Collectors, or `awaitModalSubmit`          | A `Button`, select or `Modal` class, with `state`             |
-| `customId: 'hug:' + id`, then splitting it | `state` and `with`                                            |
-| `ephemeral: true`                          | `flags: MessageFlags.Ephemeral`                               |
-| `client.login(token)`                      | `app.connect()` for the gateway, nothing over HTTP            |
-| `guild.members.cache.get(id)`              | `await guild.members.fetch(id)`, as nothing is cached for you |
-| A script that calls `rest.put(Routes...)`  | `ateveryone deploy`                                           |
+| discord.js pattern                         | @everyone equivalent                                        |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `new SlashCommandBuilder()`                | A `Command` class                                           |
+| `client.on('interactionCreate', ...)`      | The app routes interactions to registered classes           |
+| `interaction.options.getUser('who')`       | `options.who` in `run(interaction, options)`                |
+| Collectors or `awaitModalSubmit`           | A `Button`, select or `Modal` class, with `state`           |
+| `customId: 'hug:' + id`, then splitting it | `state` and `with`                                          |
+| `ephemeral: true`                          | `flags: MessageFlags.Ephemeral`                             |
+| `client.login(token)`                      | `app.connect()` for gateway delivery, `app.handle` for HTTP |
+| `guild.members.cache.get(id)`              | `await guild.members.fetch(id)` (caching is opt-in)         |
+| A script that calls `rest.put(Routes...)`  | `ateveryone deploy`                                         |
 
-## When it does not work
+## Troubleshooting
 
-| Symptom                                               | Look at                                                                              |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| The command is not in Discord, or has the old options | It was not registered again, or is registered in another server                      |
-| Each command shows twice                              | It is registered both everywhere and in that server                                  |
-| `run` options are all `any` or `undefined`            | `options` has a type annotation, or `run` is not typed with its own class            |
-| Discord refuses the Interactions Endpoint URL         | The bot is not running, or `DISCORD_PUBLIC_KEY` is wrong                             |
-| `expects different state from what it was sent with`  | The button was sent before its `state` changed                                       |
-| An event never comes                                  | The gateway does not have its intent, or it needs turning on in the developer portal |
+| Symptom                                              | What to check                                                              |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| Missing command or outdated options                  | Check the registered definition, application and server scope              |
+| Commands appear twice                                | Check for both global and server registrations                             |
+| `run` options are all `any` or `undefined`           | `options` has a type annotation, or `run` is not typed with its own class  |
+| Discord refuses the Interactions Endpoint URL        | The bot is not running, or `DISCORD_PUBLIC_KEY` is wrong                   |
+| `expects different state from what it was sent with` | The button was sent before its `state` changed                             |
+| Missing gateway event                                | Check the intent in both the client configuration and the developer portal |
 
-## More
+## Related guides
 
-- **Translations**, with `@ateveryone/saykit`: [guide](https://at.js.org/everyone/translations.mdx). It needs a build step.
-- **Linked roles**, with `LinkedRole`: [guide](https://at.js.org/everyone/linked-roles.mdx)
-- **Plugins of an app**, for what middlewares cannot do, such as running around every event and task too: [guide](https://at.js.org/everyone/plugins.mdx)
-- **A few gateway events in a serverless bot**, or the gateway with no server: [hosting](https://at.js.org/everyone/hosting.mdx)
+[Translations](https://at.js.org/everyone/translations.mdx) · [Linked roles](https://at.js.org/everyone/linked-roles.mdx) · [App plugins](https://at.js.org/everyone/plugins.mdx) · [Hosting and relays](https://at.js.org/everyone/hosting.mdx)

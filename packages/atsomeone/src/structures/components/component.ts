@@ -19,14 +19,14 @@ import { TextDisplayComponent } from './text-display-component.js';
 import { ThumbnailComponent } from './thumbnail-component.js';
 import { UserSelectComponent } from './user-select-component.js';
 
-/** Any kind of component, which checking the type narrows down. */
+/** Union of message component classes. Check `type` to narrow the component. */
 export type Component = Component.Types[keyof Component.Types];
 
 export namespace Component {
-  /** Any message component as Discord sends it. */
+  /** Raw message component payload from Discord. */
   export type Data = APIMessageComponent;
 
-  /** The class for each type of component. */
+  /** Maps Discord component types to component classes. */
   export interface Types {
     [ComponentType.ActionRow]: ActionRowComponent;
     [ComponentType.Button]: ButtonComponent;
@@ -47,16 +47,15 @@ export namespace Component {
     [ComponentType.MenuActionItem]: MenuActionItemComponent;
   }
 
-  /** The class for some of Discord's data, or each class if it could be several. */
+  /** Component class or union of classes matching the supplied payload. */
   export type Of<Raw extends APIMessageComponent> = Types[Raw['type']];
 
-  /** The components with a custom id, which an interaction can be for. */
+  /** Interactive components identified by a custom ID. */
   export type Interactive = Of<Extract<APIMessageComponent, { custom_id: string }>>;
 
   /**
-   * Make the class for a component as Discord sent it.
-   *
-   * A type `atsomeone` does not know is given as a `BaseComponent`.
+   * Wraps a Discord payload in the matching component class. Unknown types fall back to
+   * `BaseComponent`.
    */
   export function create<Raw extends APIMessageComponent>(client: Client, data: Raw): Of<Raw>;
   export function create(client: Client, data: APIMessageComponent): Component {
@@ -95,13 +94,13 @@ export namespace Component {
         return new OverflowMenuComponent(client, data);
       case ComponentType.MenuActionItem:
         return new MenuActionItemComponent(client, data);
-      // A type from after this was written
+      // Keep unknown component types as raw components
       default:
         return new BaseComponent(client, data) as unknown as Component;
     }
   }
 
-  /** Find the component with this custom id, however deep it is. */
+  /** Finds a component by custom ID, including nested components. */
   export function resolve(
     components: readonly Component[],
     customId: string,

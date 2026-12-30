@@ -1,11 +1,13 @@
 ---
 title: App
-description: Put commands and events together
-metaTitle: 'Put a Discord bot together'
-metaDescription: 'An app holds the commands, events and middlewares of a Discord bot, and runs them over HTTP or the gateway from the same TypeScript code.'
+description: Command routing, event handlers and client configuration
+metaTitle: 'Discord bot app configuration'
+metaDescription: 'Configure commands, events, middleware and plugins in a TypeScript Discord app using HTTP or the gateway.'
 ---
 
-An `App` has your commands and events, and a client to run them on:
+An `App` routes incoming Discord interactions and events to registered handlers. The [client](#the-client) provides the connection to Discord.
+
+## Configuration
 
 ```ts title="src/app.ts"
 import { Interactions } from '@atsomeone/http/interactions';
@@ -28,18 +30,18 @@ export default {
 };
 ```
 
-| Option        | What it takes                                                               |
-| ------------- | --------------------------------------------------------------------------- |
-| `client`      | A client to share, or a function that makes one                             |
-| `commands`    | Every [command](/everyone/commands) and command group                       |
-| `events`      | [Events](/everyone/events) to listen for                                    |
-| `middlewares` | [Middlewares](/everyone/middlewares) for every command and action           |
-| `plugins`     | [Plugins](/everyone/plugins) for the app, such as for tasks, or translating |
-| `linkedRole`  | What servers can ask for in a [linked role](/everyone/linked-roles)         |
+| Option        | Description                                                                      |
+| ------------- | -------------------------------------------------------------------------------- |
+| `client`      | A shared client or a factory that creates one per request                        |
+| `commands`    | Every [command](/everyone/commands) and command group                            |
+| `events`      | [Events](/everyone/events) to listen for                                         |
+| `middlewares` | [Middleware](/everyone/middlewares) for every command and action                 |
+| `plugins`     | App [plugins](/everyone/plugins) for features such as scheduling and translation |
+| `linkedRole`  | Requirements for a [linked role](/everyone/linked-roles)                         |
 
 ## The client
 
-Give it a function that makes a client, and there is one for each request, which some hosts [need](/everyone/hosting#cloudflare-workers). Anywhere else it can also be a client you already have, to share it:
+On [Cloudflare Workers](/everyone/hosting#cloudflare-workers), a factory (`client: () => new Client(...)`) creates a client per request. A long-running gateway connection uses a shared client.
 
 ```ts
 const client = new Client({
@@ -51,18 +53,18 @@ const app = new App({ client, commands: [Hug] });
 await app.connect();
 ```
 
-Its plugins say [where events come from](/someone/events#which-one-you-need).
+Client plugins like `Gateway` determine [which events your bot receives](/someone/events#which-one-you-need). App plugins like `Schedule` add behaviour to the framework.
 
-## Running it
+## App lifecycle [#running-it]
 
-An app does nothing until something calls it. There are three ways in, and most bots only need one or two:
+An app can use several entry points. A Worker that handles commands and sends reminders uses `handle` for incoming requests and `tick` for reminders.
 
-| Method                     | Call it when                                                         |
-| -------------------------- | -------------------------------------------------------------------- |
-| `handle(request, context)` | A request comes in, for plugins such as `Interactions`               |
-| `connect()`                | The process stays on, for the gateway and [tasks](/everyone/tasks)   |
-| `tick(context)`            | It is time to look for anything due, on a host that does not stay on |
+| Method                     | Call it when                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `handle(request, context)` | A request comes in, for plugins such as `Interactions`                              |
+| `connect()`                | The process stays on, for the gateway and [tasks](/everyone/tasks)                  |
+| `tick(context)`            | A serverless timer fires, typically once a minute. Tasks require a persistent store |
 
-`destroy()` closes what `connect` opened. [Hosting](/everyone/hosting) has which to use where.
+`app.destroy()` closes connections and timers at shutdown. See [Hosting](/everyone/hosting) for platform-specific entry points.
 
-Tell Discord about your commands by [registering](/everyone/command-registration) them too.
+[Command registration](/everyone/command-registration) controls which commands Discord displays.

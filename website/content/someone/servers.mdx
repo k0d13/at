@@ -1,19 +1,19 @@
 ---
 title: Servers
-description: Welcome people, and look after a server's settings
+description: Server settings, onboarding, invites and integrations
 metaTitle: 'Manage a Discord server'
 metaDescription: 'Edit a Discord server from TypeScript: its welcome screen, onboarding, invites, templates and integrations.'
 ---
 
-Discord calls a server a guild, and so does @someone. The rest of this page has a `guild`, such as from `client.guilds.fetch(id)`.
+Discord calls a server a guild. `client.guilds.fetch(id)` returns the `Guild` object for a server.
 
 ```ts
 await guild.edit({ name: 'Biscuit fans' }, 'New name');
 ```
 
-## Welcoming people
+## Welcome screen and onboarding
 
-The welcome screen is what new members see first, and onboarding is what they are asked:
+The welcome screen introduces the server to new members. Onboarding prompts let them choose channels and roles.
 
 ```ts
 await guild.editWelcomeScreen({
@@ -29,9 +29,9 @@ for (const { title, options } of onboarding.prompts) console.log(title, options.
 await onboarding.edit({ defaultChannelIds: [rules.id, chat.id] });
 ```
 
-When editing onboarding, `prompts` replaces every prompt there is, so include the ones to keep.
+An onboarding edit replaces the entire `prompts` list. Include any existing prompts that should remain.
 
-To greet each person as they join, listen for `Gateway.Events.GuildMemberAdd`.
+The [gateway](/someone/gateway) emits `GuildMemberAdd` when a member joins.
 
 <WithEveryone title="Welcome messages are a few lines with @everyone">
 
@@ -39,9 +39,9 @@ An [event](/everyone/events) is a class, and its docs start with one that welcom
 
 </WithEveryone>
 
-## Invites for certain people
+## Targeted invites
 
-An invite can be for only some users:
+A targeted invite restricts access to specific Discord users.
 
 ```ts
 const invite = await channel.createInvite({ targetUserIds: [user.id] });
@@ -51,7 +51,7 @@ const ids = await invite.fetchTargetUserIds();
 
 ## Templates
 
-A template is a copy of a server's settings, roles and channels, which anyone with the link can start a new server from:
+A template captures a server's settings, roles and channels. Anyone with its link can create a new server based on that configuration.
 
 ```ts
 const template = await guild.createTemplate({ name: 'Biscuit fans' });
@@ -59,11 +59,11 @@ console.log(template.url);
 if (template.outdated) await template.sync();
 ```
 
-`client.fetchTemplate(code)` gets one from any server.
+`client.fetchTemplate(code)` retrieves a template by code, including templates from other servers.
 
 ## Integrations
 
-These are the bots and other services connected to a server. Deleting one kicks its bot:
+Integrations connect bots and external services to a server. Deleting an integration also removes its associated bot.
 
 ```ts
 const integrations = await guild.fetchIntegrations();

@@ -13,19 +13,19 @@ import { Message } from '../message.js';
 import { BaseChannel } from './base-channel.js';
 
 export namespace TextChannel {
-  /** Which messages to get. */
+  /** Filters and pagination for message history. */
   export type MessagesOptions = RESTGetAPIChannelMessagesQuery;
 
-  /** Which pins to get. */
+  /** Pagination for pinned messages. */
   export interface PinsOptions {
-    /** Only messages pinned before this */
+    /** Only messages pinned before this date. */
     before?: Date;
-    /** From 1 to 50, 50 by default */
+    /** Page size from 1 to 50. Defaults to 50. */
     limit?: number;
   }
 }
 
-/** Anywhere with messages, whether or not the kind is known. */
+/** A channel that supports messages, even when its specific type is unknown. */
 export class TextChannel<
   Type extends ChannelType | undefined = ChannelType | undefined,
 > extends BaseChannel<Type> {
@@ -38,7 +38,7 @@ export class TextChannel<
     return pinned ? new Date(pinned) : undefined;
   }
 
-  /** Get one message of this channel from the cache, or fetch it. */
+  /** Returns the cached message for this channel or fetches it from Discord. */
   async fetchMessage(id: Snowflake, { force }: BaseManager.FetchOptions = {}): Promise<Message> {
     const cached = force ? undefined : this.client.messages.cache.get(id);
     if (cached?.channelId === this.id) return cached;
@@ -47,11 +47,7 @@ export class TextChannel<
     return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
-  /**
-   * Fetch messages from here, by id.
-   *
-   * Discord gives 50 unless `limit` says otherwise, and at most 100 at a time.
-   */
+  /** Fetches messages keyed by ID. Returns 50 by default and up to 100 per request. */
   async fetchMessages(options: TextChannel.MessagesOptions = {}) {
     const messages = await this.client.api.channels.getMessages(this.id, options);
 
@@ -62,11 +58,7 @@ export class TextChannel<
     );
   }
 
-  /**
-   * Fetch the pinned messages and when each was pinned, from the last pinned.
-   *
-   * Discord gives at most 50 at a time.
-   */
+  /** Fetches up to 50 pinned messages with their pin timestamps, most recently pinned first. */
   async fetchPins({ before, limit }: TextChannel.PinsOptions = {}) {
     const query = makeURLSearchParams({ before: before?.toISOString(), limit });
     const { items } = (await this.client.rest.get(Routes.channelMessagesPins(this.id), {
@@ -79,22 +71,22 @@ export class TextChannel<
     }));
   }
 
-  /** Send a message here. */
+  /** Sends a message to this channel. */
   async send(options: Message.Options) {
     const data = await this.client.api.channels //
       .createMessage(this.id, Message['~body'](options));
     return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
-  /** Show the client as typing here. */
+  /** Displays the bot's typing indicator in this channel. */
   async sendTyping() {
     await this.client.api.channels.showTyping(this.id);
   }
 
   /**
-   * Delete 2 to 100 messages at once.
+   * Deletes 2 to 100 messages in one request. All messages must be less than two weeks old.
    *
-   * @param reason Shown in the audit log
+   * @param reason Reason recorded in the audit log.
    */
   async deleteMessages(messages: readonly Message.Resolvable[], reason?: string) {
     const ids = messages.map((message) => Base['~resolveId'](message));

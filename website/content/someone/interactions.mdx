@@ -5,7 +5,7 @@ metaTitle: 'Answer slash commands, buttons and modals'
 metaDescription: 'Answer Discord slash commands, buttons, select menus, modals and autocomplete in TypeScript, with deferred replies, follow-ups and ephemeral messages.'
 ---
 
-An interaction is someone using a command, button, menu or modal of your bot's. Discord gives you three seconds to answer. There is one event for every kind, so check which it is:
+Discord sends commands, component clicks, modal submissions and autocomplete requests through the same `InteractionCreate` event. Type guards such as `isSlashCommand()` narrow the interaction and expose the fields available for that type.
 
 ```ts
 client.on(Interactions.Events.InteractionCreate, async (interaction) => {
@@ -16,15 +16,15 @@ client.on(Interactions.Events.InteractionCreate, async (interaction) => {
 });
 ```
 
-| Check                | For                                    | Has                             |
-| -------------------- | -------------------------------------- | ------------------------------- |
-| `isCommand()`        | Any command                            | `commandName`, `showModal()`    |
-| `isSlashCommand()`   | Slash commands                         | `options`                       |
-| `isUserCommand()`    | Commands from right clicking a user    | `targetUser`, `targetMember`    |
-| `isMessageCommand()` | Commands from right clicking a message | `targetMessage`                 |
-| `isComponent()`      | Buttons and select menus               | `customId`, `values`, `message` |
-| `isModal()`          | Modals that were submitted             | `customId`, `fields`            |
-| `isAutocomplete()`   | Someone typing an option               | `options.focused`, `respond()`  |
+| Type guard           | Interaction              | Available fields and methods    |
+| -------------------- | ------------------------ | ------------------------------- |
+| `isCommand()`        | Any command              | `commandName`, `showModal()`    |
+| `isSlashCommand()`   | Slash commands           | `options`                       |
+| `isUserCommand()`    | User context menu        | `targetUser`, `targetMember`    |
+| `isMessageCommand()` | Message context menu     | `targetMessage`                 |
+| `isComponent()`      | Buttons and select menus | `customId`, `values`, `message` |
+| `isModal()`          | Modal submissions        | `customId`, `fields`            |
+| `isAutocomplete()`   | Option suggestions       | `options.focused`, `respond()`  |
 
 <WithEveryone title="More than a few to check for? Let @everyone do it">
 
@@ -32,28 +32,30 @@ Each [command](/everyone/commands), [button](/everyone/actions) and [modal](/eve
 
 </WithEveryone>
 
-## Answering
+## Initial responses and follow-ups [#answering]
 
-| Method          | What it does                                                   |
-| --------------- | -------------------------------------------------------------- |
-| `reply()`       | Sends a message                                                |
-| `deferReply()`  | Shows that the bot is thinking, for `editReply()` later        |
-| `showModal()`   | Opens a modal. Not from another modal                          |
-| `update()`      | Edits the message that a button, menu or modal came from       |
-| `deferUpdate()` | Says nothing yet, for `editReply()` to edit that message later |
+Discord requires one initial response within three seconds. If the work takes longer, defer the response and edit it when the result is ready.
 
-An interaction is answered once, with one of these. After that, use `editReply()`, `deleteReply()`, `fetchReply()` and `followUp()`, for up to 15 minutes.
+| Method          | Behaviour                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `reply()`       | Sends a message                                                                              |
+| `deferReply()`  | Shows a loading indicator until `editReply()` supplies the result                            |
+| `showModal()`   | Opens a form from a command or component                                                     |
+| `update()`      | Edits the original message for a component or a modal opened from that component             |
+| `deferUpdate()` | Acknowledges a component or eligible modal submission for a later edit to the source message |
+
+After the initial response, `editReply()`, `deleteReply()`, `fetchReply()` and `followUp()` remain available for up to 15 minutes.
 
 ```ts
 await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-const report = await makeReport(); // Takes a while
+const report = await makeReport(); // Long-running operation
 await interaction.editReply(report);
 await interaction.followUp('Anything else?');
 ```
 
-`Ephemeral` makes a reply that only the user sees. It has to be chosen in the first answer.
+`MessageFlags.Ephemeral` limits the reply to the caller. Set it on the initial `reply` or `deferReply`. An edit cannot change the reply's visibility.
 
-## Suggesting options
+## Autocomplete
 
 ```ts
 if (interaction.isAutocomplete()) {
@@ -63,7 +65,7 @@ if (interaction.isAutocomplete()) {
 }
 ```
 
-Discord takes 25 at most. Someone can still send anything, so check the option when the command is used. With @everyone, this is [a function on the option](/everyone/commands#autocomplete).
+Discord displays up to 25 suggestions. Users can still submit other values, so validate the option when the command runs. @everyone defines [autocomplete on the option](/everyone/commands#autocomplete).
 
 ## Registering commands
 
@@ -72,8 +74,10 @@ const application = await client.fetchApplication();
 await application.commands.set([new SlashCommandBuilder().setName('hi').setDescription('Say hi')]);
 ```
 
-`set` replaces every command, while `create` adds or replaces one. For the commands of one server, use `application.commandsIn(guildId)` in place of `application.commands`. With @everyone, [`ateveryone deploy`](/everyone/command-registration) does this from your classes.
+`application.commands.set` replaces all global commands. `create` adds or replaces a single command. For server-specific commands, use `application.commandsIn(guildId)`. The [@everyone CLI](/everyone/command-registration) can register commands from classes.
 
-## Who and where
+## User and server context
 
-Every interaction has `user` and `locale`. In a server it also has `guild`, `member` and `memberPermissions`. `appPermissions` is what the bot can do in the channel. With @everyone, a [middleware](/everyone/permissions) checks these for you, and replies can be [in their language](/everyone/translations).
+Every interaction includes `user` and `locale`. Server interactions also include `guild`, `member` and `memberPermissions`. `appPermissions` describes the bot's permissions in the channel.
+
+@everyone provides [permission middleware](/everyone/permissions) and [localised replies](/everyone/translations).

@@ -1,8 +1,8 @@
 import { toLambdaHandler } from 'ateveryone/lambda';
 import { app } from './app.ts';
 
-/** For the function with a URL. */
+/** Handles Discord requests through a Lambda function URL. */
 export const handler = toLambdaHandler(app);
 
-/** For a second function, which EventBridge calls every minute. */
+/** Runs scheduled tasks when EventBridge invokes this function every minute. */
 export const tick = () => app.tick();

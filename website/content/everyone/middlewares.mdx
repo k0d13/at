@@ -1,11 +1,11 @@
 ---
 title: Middlewares
-description: Run something around commands and actions
+description: Check access, time commands and control which handlers run
 metaTitle: 'Middlewares for Discord commands'
 metaDescription: 'Run code before and after Discord commands and buttons in TypeScript, to check who is using them, time them or stop them.'
 ---
 
-A middleware runs around a command or action. It calls `next` to carry on, and can do anything before or after that. Without calling it, nothing after it runs:
+Middleware wraps a command or action. Calling `next()` passes control to the next middleware or the handler. Returning without calling `next()` stops execution.
 
 ```ts
 class OwnerOnly extends Middleware {
@@ -21,19 +21,21 @@ class Restart extends Command {
 }
 ```
 
-They run in the order they are listed. A new one is made for each use, so it can keep things in fields. `run` is also given the command or action that was used, as its third argument.
+The app creates a fresh middleware instance for each interaction, so you can safely keep per-interaction data in its fields. The optional third parameter of `run` identifies the command or action.
 
-## Order
+## Execution order
 
-1. The app's middlewares
-2. Those of the group a command is in
-3. The command's own
+Command middleware runs in the following order, with entries in each list running from first to last.
 
-Actions only get the app's and their own, not those of the command that sent them.
+1. App middleware
+2. Command group middleware, if applicable
+3. Command middleware
 
-## For the whole app
+A button click is a separate interaction. It runs the app's middleware followed by the button's own middleware. If a restricted command sends a restricted button, apply the check to both.
 
-An app can have middlewares too, which run around every command and action, before any of their own. Here is one that times them:
+## App middleware
+
+Middleware registered on the app applies to every command and action. `Timer` measures the time spent in `await next()`, including downstream middleware and the handler.
 
 ```ts
 class Timer extends Middleware {
@@ -47,8 +49,8 @@ class Timer extends Middleware {
 const app = new App({ client, commands: [Ban], middlewares: [Timer] });
 ```
 
-## Saying what is known
+## Interaction types
 
-A middleware can say what an interaction is known to have after it. `Middleware<{ guild: Guild }>` means `interaction.guild` is a `Guild` in every command that lists it, so `run` has no need to check.
+If a middleware checks that `interaction.guild` exists before calling `next()`, declare it as `Middleware<{ guild: Guild }>`. TypeScript then treats `interaction.guild` as a `Guild` inside commands that list the middleware. Your check must enforce that guarantee at runtime.
 
-For who can use a command, see [permissions](/everyone/permissions). For limiting how often, see [cooldowns](/everyone/cooldowns).
+[Permissions](/everyone/permissions) and [cooldowns](/everyone/cooldowns) are common uses of middleware.

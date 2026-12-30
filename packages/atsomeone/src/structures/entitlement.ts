@@ -1,7 +1,7 @@
 import type { APIEntitlement } from 'discord-api-types/v10';
 import { BaseSnowflake } from './base-snowflake.js';
 
-/** What a user or guild has access to, from a product. */
+/** Access to a product granted to a user or guild. */
 export class Entitlement extends BaseSnowflake<APIEntitlement> {
   get type() {
     return this['~data'].type;
@@ -29,7 +29,7 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return ends ? new Date(ends) : undefined;
   }
 
-  /** Whether it gives access now, so it has started, and has not ended or been used up. */
+  /** Whether access has started and the entitlement is neither expired nor consumed. */
   get active() {
     const { startsAt, endsAt, deleted, consumed } = this;
     const now = new Date();
@@ -49,7 +49,7 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return this.client.guilds['~get']({ id });
   }
 
-  /** Fetch the entitlement again. */
+  /** Fetches the latest entitlement data. */
   async fetch() {
     const data = await this.client.api.monetization //
       .getEntitlement(this.applicationId, this.id);
@@ -57,20 +57,16 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
     return this;
   }
 
-  /**
-   * Delete a test entitlement.
-   *
-   * Only for ones made with `createTestEntitlement`.
-   */
+  /** Deletes a test entitlement created with `createTestEntitlement`. */
   async delete() {
     await this.client.api.monetization //
       .deleteTestEntitlement(this.applicationId, this.id);
   }
 
   /**
-   * Mark a consumable as used up.
+   * Marks a consumable entitlement as used.
    *
-   * @returns A new object, as this one stays as it was
+   * @returns A new entitlement object. The original is unchanged.
    */
   async consume() {
     await this.client.api.monetization //

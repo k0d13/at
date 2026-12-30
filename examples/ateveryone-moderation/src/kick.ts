@@ -5,7 +5,7 @@ import { BotCan, UserCan } from './permissions.ts';
 
 export class Kick extends Command {
   name = 'kick';
-  description = 'Remove someone, who can join again';
+  description = 'Remove a member from the server without banning them';
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.KickMembers;
   override middlewares = [
@@ -14,8 +14,8 @@ export class Kick extends Command {
     Outranks,
   ];
   override options = {
-    who: new UserOption({ description: 'Who to kick', required: true }),
-    reason: new StringOption({ description: 'Why, for the audit log', maxLength: 400 }),
+    who: new UserOption({ description: 'Member to kick', required: true }),
+    reason: new StringOption({ description: 'Reason to record in the audit log', maxLength: 400 }),
   };
 
   async run(
@@ -24,13 +24,16 @@ export class Kick extends Command {
   ) {
     const member = interaction.options.member('who');
     if (!member) {
-      await interaction.reply({ content: `${who} is not here`, flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: `${who} isn't a member of this server.`,
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
     await member.kick(`${interaction.user.username}: ${reason}`);
     await interaction.reply({
-      content: `Kicked **${who.username}**: ${reason}`,
+      content: `Kicked **${who.username}**. Reason: ${reason}`,
       allowedMentions: { parse: [] },
     });
   }

@@ -2,16 +2,17 @@ import { type BitField, PermissionsBitField, type RepliableInteraction } from 'a
 import { Middleware } from './middleware.js';
 
 /**
- * Stops a use unless the bot has some permissions in the channel. Extend it with what to do then.
+ * Checks the bot's channel permissions before running a handler. Implement `denied` to respond when
+ * permissions are missing.
  */
 export abstract class BotPermissions extends Middleware {
-  /** What the bot has to be allowed to do in the channel. */
+  /** Required bot permissions in the current channel. */
   abstract readonly permissions: BitField.Resolvable<bigint>;
 
-  /** Those the bot lacks, set before `denied` is called. */
+  /** Bot permissions missing from the channel, populated before `denied` runs. */
   missing = new PermissionsBitField();
 
-  /** Carry on if the bot has the permissions, or else call `denied`. */
+  /** Continues if the bot has all required permissions. Otherwise calls `denied`. */
   run(interaction: RepliableInteraction, next: Middleware.Next) {
     const { appPermissions } = interaction;
     if (appPermissions.has(this.permissions)) return next();
@@ -20,6 +21,6 @@ export abstract class BotPermissions extends Middleware {
     return this.denied(interaction);
   }
 
-  /** What to do without them, such as reply with what is missing. */
+  /** Handles a failed permission check. Read `missing` for the permissions to report. */
   abstract denied(interaction: RepliableInteraction): unknown;
 }

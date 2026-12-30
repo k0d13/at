@@ -1,11 +1,11 @@
 ---
 title: OAuth2
-description: Have people log in with Discord, and act for them
+description: Discord sign-in and API access on behalf of a user
 metaTitle: 'Log in with Discord using OAuth2'
-metaDescription: 'Have people log in with Discord over OAuth2 in TypeScript. Keep and refresh their tokens, and call the Discord API as them for what they agreed to.'
+metaDescription: 'Discord OAuth2 sign-in, authorisation scopes, token refresh and API requests on behalf of a user in TypeScript.'
 ---
 
-Some things need a user to agree first, such as [linked roles](/someone/linked-roles). The `OAuth2` plugin sends people to Discord to log in, and gives you an event when they come back:
+`OAuth2` lets users grant your app access to their Discord account for specific actions, such as updating [linked roles](/someone/linked-roles). After sign-in, the plugin emits `Authorize` with the user and their `Authorization`.
 
 ```ts
 import { OAuth2 } from '@atsomeone/http/oauth2';
@@ -28,15 +28,17 @@ client.on(OAuth2.Events.Authorize, async (user, authorization) => {
 const response = await client.handle(request, ctx);
 ```
 
-People log in by opening the address you handle this at, and Discord sends them back to the same one. In the developer portal, add it under **OAuth2 > Redirects**, such as `https://example.com/login`. If it has no path, leave the `/` off the end.
+## Redirects and scopes
 
-| Option     | What it is                                                                 |
-| ---------- | -------------------------------------------------------------------------- |
-| `path`     | The only path to take, such as `/login`. Any, unless given                 |
-| `scopes`   | What to ask for. Who they are is always asked                              |
-| `redirect` | Where they end up after, whether they agreed or not. Discord, unless given |
+The same URL starts sign-in and receives the callback from Discord. Register that URL under **OAuth2 > Redirects** in the developer portal, for example `https://example.com/login`. For a domain without a path, omit the trailing slash.
 
-They are sent on once every listener is done. If someone says no, there is no event.
+| Option     | Description                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `path`     | Restricts the plugin to a path such as `/login`. By default it accepts GET requests on any path. |
+| `scopes`   | Additional permissions to request. The plugin always includes `identify`.                        |
+| `redirect` | Final destination after approval or denial. Defaults to Discord.                                 |
+
+After approval, the plugin waits for all `Authorize` listeners before redirecting. A denial redirects without emitting an event.
 
 <WithEveryone title="Logging in fits right into an @everyone app">
 
@@ -44,11 +46,11 @@ They are sent on once every listener is done. If someone says no, there is no ev
 
 </WithEveryone>
 
-The address comes from the request. If there is a proxy in front of yours, it has to keep the host and path as they are, and send `X-Forwarded-Proto`.
+The plugin derives the callback URL from the request. A reverse proxy must preserve the original host and path and forward the scheme in `X-Forwarded-Proto`.
 
-## Acting for them later
+## Reusing an authorisation [#acting-for-them-later]
 
-An `Authorization` is what someone agreed to. Keep what its `toJSON()` gives somewhere safe, as anyone with it can act for them too. To use it again, make one from that:
+`authorization.toJSON()` includes credentials that grant access on the user's behalf. Store the result securely. Reconstructing an `Authorization` lets a later request use those credentials.
 
 ```ts
 import { Authorization } from 'atsomeone';
@@ -57,20 +59,20 @@ const authorization = new Authorization(client, await db.get(userId));
 
 if (authorization.expired) {
   await authorization.refresh();
-  await db.set(userId, authorization.toJSON()); // The ones from before may stop working
+  await db.set(userId, authorization.toJSON()); // Persist the refreshed tokens
 }
 ```
 
-`refresh()` throws if they have since removed your app, so that is when to forget them. Discord also sends the [`ApplicationDeauthorized`](/someone/webhook-events) webhook event when they do.
+Save the new credentials after `refresh()`. If a user revokes access, refresh fails and the saved credentials should be discarded. Discord also emits [`ApplicationDeauthorized`](/someone/webhook-events) on revocation.
 
-| Method                                            | What it does                                                    |
-| ------------------------------------------------- | --------------------------------------------------------------- |
-| `fetchUser()`                                     | Fetches who it is for                                           |
-| `setRoleConnection(connection)`                   | Says what they have, for a [linked role](/someone/linked-roles) |
-| `fetchRoleConnection()`, `deleteRoleConnection()` | Gets or deletes that                                            |
-| `revoke()`                                        | Gives up the tokens                                             |
+| Method                                            | Behaviour                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| `fetchUser()`                                     | Fetches the user who granted access                          |
+| `setRoleConnection(connection)`                   | Updates the user's [linked role data](/someone/linked-roles) |
+| `fetchRoleConnection()`, `deleteRoleConnection()` | Reads or removes the user's role connection                  |
+| `revoke()`                                        | Revokes the tokens                                           |
 
-For anything else they agreed to, `authorization.api` is Discord's API as them, with its own names:
+`authorization.api` makes Discord API requests with the user's granted scopes. For example, listing servers requires the `guilds` scope.
 
 ```ts
 const guilds = await authorization.api.users.getGuilds();

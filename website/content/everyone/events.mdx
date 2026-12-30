@@ -1,11 +1,11 @@
 ---
 title: Events
-description: A class for each thing to listen for
+description: Respond to Discord events such as a member joining a server
 metaTitle: 'Discord event classes'
 metaDescription: 'Handle Discord events as TypeScript classes, such as welcoming new members, from the gateway, a relay or webhooks.'
 ---
 
-An `Event` says which plugin it comes from. Its name has to be `readonly`, for TypeScript to know what `run` is given. The client is `this.client`.
+An `Event` handles an event emitted by a client plugin. For instance, `GuildMemberAdd` requires the [gateway](/someone/gateway) and the guild members intent.
 
 ```ts
 class Welcome extends Event<Gateway> {
@@ -19,19 +19,21 @@ class Welcome extends Event<Gateway> {
 const app = new App({ client, commands: [Tag, AccountAge], events: [Welcome] });
 ```
 
-If it sends buttons, menus or [views](/everyone/views), list them in its `actions`, as for a command.
+`Event<Gateway>` identifies the plugin that emits the event. Keep `name` marked `readonly` so TypeScript can infer the arguments to `run` through `Event.Args<Welcome>`. Access the client through `this.client`.
 
-## Which events
+If the handler sends buttons, menus or [views](/everyone/views), register them in its `actions` array.
 
-Any that a plugin of the client has. For `Event<Gateway>` that is everything in `Gateway.Events`. The same goes for `Event<WebhookEvents>`, `Event<RelayedEvents>` and `Event<OAuth2>`.
+## Event sources
 
-## Starting
+The type parameter determines the available event names. `Event<Gateway>` uses `Gateway.Events`, while `Event<OAuth2>` uses `OAuth2.Events`. The same pattern applies to `WebhookEvents` and `RelayedEvents`.
 
-For the gateway, `app.connect()` connects. Listen for errors on the client itself, or an event that throws stops the process:
+## Connections and error handling
+
+Gateway listener errors go to `Gateway.Events.Error`. Without an error listener, an exception can stop the process.
 
 ```ts
 client.on(Gateway.Events.Error, console.error);
 await app.connect();
 ```
 
-Over HTTP there is nothing to connect, as `app.handle` passes each request to the right plugin.
+For HTTP events, `app.handle` routes each request to the appropriate plugin.

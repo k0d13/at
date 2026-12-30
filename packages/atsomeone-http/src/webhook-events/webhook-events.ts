@@ -4,14 +4,13 @@ import { HttpPlugin } from '#/http-plugin.js';
 import { Events, handlers } from './events.js';
 
 export namespace WebhookEvents {
-  /** What listeners get for each webhook event. */
+  /** Listener arguments for each webhook event. */
   export type Events = { [Name in keyof typeof handlers]: ReturnType<(typeof handlers)[Name]> };
 }
 
 /**
- * Receives webhook events over HTTP.
- *
- * Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
+ * Receives Discord webhook events over HTTP. Discord may redeliver an event if a listener throws or
+ * takes longer than three seconds.
  *
  * @example
  * ```ts
@@ -26,10 +25,10 @@ export namespace WebhookEvents {
  * ```
  */
 export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
-  /** The events this adds to a client, for `client.on`. */
+  /** Event names available to `client.on` through this plugin. */
   static readonly Events = Events;
 
-  // Interactions have an application id too, but these never have a token
+  // Interactions also have an application ID. Only interactions include a token
   protected recognises(data: object) {
     return 'application_id' in data && !('token' in data);
   }
@@ -42,11 +41,11 @@ export class WebhookEvents extends HttpPlugin<WebhookEvents.Events> {
     if (data.type === ApplicationWebhookType.Event) {
       const { type, data: raw } = data.event;
       const handler = Reflect.get(handlers, type);
-      // Discord could add some that are not known here yet
+      // Discord may send event types this version does not recognise
       if (handler) {
         const listeners = client.emit(type as keyof WebhookEvents.Events, ...handler(client, raw));
         context.waitUntil(listeners);
-        // Discord sends the event again if this fails or takes over three seconds
+        // Discord retries failed deliveries and responses that take longer than three seconds
         await listeners;
       }
     }

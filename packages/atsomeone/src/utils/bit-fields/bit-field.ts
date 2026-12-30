@@ -1,16 +1,12 @@
 export namespace BitField {
-  /** A flag, a bit field, or a list of either. */
+  /** A flag, a bit field or a list of either. */
   export type Resolvable<Flag extends number | bigint> =
     | Flag
     | BitField<Flag>
     | readonly Resolvable<Flag>[];
 }
 
-/**
- * An immutable set of flags.
- *
- * `Flag` is the enum they come from, or `bigint` for permissions, which are not one.
- */
+/** An immutable set of flags. `Flag` is the flag enum or `bigint` for permissions. */
 export class BitField<Flag extends number | bigint> {
   readonly #value: bigint;
 
@@ -22,23 +18,23 @@ export class BitField<Flag extends number | bigint> {
     return this.#value;
   }
 
-  // As Discord takes permissions, which are too big for a number
+  // Serialise permissions as decimal strings to avoid losing precision
   toJSON() {
     return this.#value.toString();
   }
 
-  /** Check that every one of these is set. */
+  /** Checks whether all specified flags are set. */
   has(...bits: BitField.Resolvable<Flag>[]) {
     const wanted = BitField.resolve(bits);
     return (this.#value & wanted) === wanted;
   }
 
-  /** Make a copy with these set too. */
+  /** Returns a copy with the specified flags set. */
   add(...bits: BitField.Resolvable<Flag>[]): this {
     return this.#with(this.#value | BitField.resolve(bits));
   }
 
-  /** Make a copy without these. */
+  /** Returns a copy with the specified flags cleared. */
   remove(...bits: BitField.Resolvable<Flag>[]): this {
     return this.#with(this.#value & ~BitField.resolve(bits));
   }
@@ -48,9 +44,9 @@ export class BitField<Flag extends number | bigint> {
   }
 
   /**
-   * Combine anything resolvable into one number.
+   * Combines flags and bit fields into a single `bigint`.
    *
-   * @throws If it is not a number, a bit field or a list of them
+   * @throws If a value is not a number, bigint, bit field or list of these.
    */
   static resolve(bits: unknown): bigint {
     if (typeof bits === 'bigint') return bits;
@@ -60,6 +56,6 @@ export class BitField<Flag extends number | bigint> {
       return bits.reduce<bigint>((all, bit) => all | BitField.resolve(bit), 0n);
     }
 
-    throw new TypeError(`Invalid bit field value: ${String(bits)}`);
+    throw new TypeError(`Invalid bit field value "${String(bits)}"`);
   }
 }

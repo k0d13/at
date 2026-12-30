@@ -18,10 +18,10 @@ import {
 
 export const suggestCommand = new SlashCommandBuilder()
   .setName('suggest')
-  .setDescription('Suggest something for this server')
+  .setDescription('Propose an idea for the server and let members vote')
   .setContexts(InteractionContextType.Guild);
 
-// To post the votes, and count them later
+// Add the voting reactions and read the totals when staff make a decision
 const needed = new PermissionsBitField(
   PermissionFlagsBits.ViewChannel |
     PermissionFlagsBits.AddReactions |
@@ -32,7 +32,7 @@ export async function onInteraction(interaction: Interaction) {
   if (interaction.isCommand() && interaction.commandName === 'suggest') {
     if (!interaction.appPermissions.has(needed)) {
       await interaction.reply({
-        content: `I need ${interaction.appPermissions.missing(needed)} here first`,
+        content: `I need ${interaction.appPermissions.missing(needed)} in this channel to post suggestions.`,
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -50,10 +50,12 @@ export async function onInteraction(interaction: Interaction) {
     await interaction.showModal(
       new ModalBuilder()
         .setCustomId('suggestion')
-        .setTitle('Suggest something')
+        .setTitle('New suggestion')
         .addLabelComponents(
-          new LabelBuilder().setLabel('Your idea').setTextInputComponent(title),
-          new LabelBuilder().setLabel('Why it would be good').setTextInputComponent(details),
+          new LabelBuilder().setLabel('Suggestion title').setTextInputComponent(title),
+          new LabelBuilder()
+            .setLabel('How would this help the server?')
+            .setTextInputComponent(details),
         ),
     );
   }
@@ -78,7 +80,7 @@ export async function onInteraction(interaction: Interaction) {
     const message = await interaction.reply({
       flags: MessageFlags.IsComponentsV2,
       components: [card, new ActionRowBuilder<ButtonBuilder>().addComponents(approve, decline)],
-      // Or a suggestion could mention everyone
+      // Prevent suggestions from pinging members or roles
       allowedMentions: { parse: [] },
     });
     await message.react('👍');
@@ -86,10 +88,10 @@ export async function onInteraction(interaction: Interaction) {
   }
 
   if (interaction.isComponent()) {
-    // Everyone sees the buttons, so check who pressed one
+    // The buttons are public, so check the moderator's permissions on each click
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       await interaction.reply({
-        content: 'Only people who manage the server can decide',
+        content: 'You need Manage Server to approve or decline suggestions.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -104,33 +106,33 @@ export async function onInteraction(interaction: Interaction) {
     await interaction.showModal(
       new ModalBuilder()
         .setCustomId(interaction.customId)
-        .setTitle(interaction.customId === 'approve' ? 'Approve this' : 'Decline this')
+        .setTitle(interaction.customId === 'approve' ? 'Approve suggestion' : 'Decline suggestion')
         .addLabelComponents(new LabelBuilder().setLabel('Reason').setTextInputComponent(reason)),
     );
   }
 
   if (interaction.isModal() && ['approve', 'decline'].includes(interaction.customId)) {
-    // As it is now, with the votes, and in case someone else decided while they wrote
+    // Refresh the vote totals and check for decisions made while the form was open
     const message = await interaction.message?.fetch();
     const [suggestion, buttons] = message?.components ?? [];
     if (!(suggestion instanceof ContainerComponent) || !buttons) {
       await interaction.reply({
-        content: 'Someone else has already decided',
+        content: 'This suggestion has already been reviewed.',
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    // One of each is from the bot
+    // Exclude the bot's initial reaction from each count
     const [yes, no] = ['👍', '👎'].map((emoji) => {
       const reaction = message?.reactions?.find((reaction) => reaction.emoji.name === emoji);
       return reaction ? reaction.count - Number(reaction.me) : 0;
     });
     const isApproved = interaction.customId === 'approve';
     const reason = interaction.fields.get('reason');
-    const decision = `**${isApproved ? 'Approved' : 'Declined'}** by ${interaction.user}, with ${yes} for and ${no} against`;
+    const decision = `**${isApproved ? 'Approved' : 'Declined'}** by ${interaction.user} · ${yes} for · ${no} against`;
 
-    // The suggestion is only kept in the message, so add to what is there
+    // Append the decision to the message to preserve the original suggestion
     const card = new ContainerBuilder(suggestion.toJSON())
       .setAccentColor(isApproved ? 0x57f287 : 0xed4245)
       .addSeparatorComponents((separator) => separator)

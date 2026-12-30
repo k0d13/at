@@ -5,11 +5,11 @@ import { BaseSnowflake } from './base-snowflake.js';
 import type { PartialGuild } from './guild.js';
 
 export namespace PartialIntegration {
-  /** The least that is known of an integration: its id. */
+  /** Minimum integration data, consisting of its ID. */
   export type Data = Pick<Integration.Data, 'id'> & Partial<Integration.Data>;
 }
 
-/** An integration with only some of its data, such as one that was deleted. */
+/** Partial guild integration, as received in deletion events. */
 export class PartialIntegration<
   Data extends PartialIntegration.Data = PartialIntegration.Data,
 > extends BaseSnowflake<Data> {
@@ -28,7 +28,7 @@ export class PartialIntegration<
     return this['~data'].name;
   }
 
-  /** The id of a bot's application. Undefined for any other type. */
+  /** Application ID for bot integrations, otherwise `undefined`. */
   get applicationId() {
     return this['~data'].application?.id ?? this['~data'].application_id;
   }
@@ -38,9 +38,9 @@ export class PartialIntegration<
   }
 
   /**
-   * Remove the integration, which kicks its bot and deletes its webhooks.
+   * Removes the integration, kicks its bot and deletes its webhooks.
    *
-   * @param reason Shown in the audit log
+   * @param reason Reason recorded in the audit log.
    */
   async delete(reason?: string) {
     await this.client.api.guilds.deleteIntegration(this.guild.id, this.id, { reason });
@@ -48,13 +48,13 @@ export class PartialIntegration<
 }
 
 export namespace Integration {
-  /** Discord's integration. The application's id is by itself only when one is deleted. */
+  /** Discord integration payload. Deletion events supply the application ID separately. */
   export type Data = APIGuildIntegration & { application_id?: Snowflake };
 }
 
-/** Something connected to a guild, such as a bot, or a Twitch or YouTube channel. */
+/** External service connected to a guild, such as a bot or a streaming channel. */
 export class Integration extends PartialIntegration<Integration.Data> {
-  /** Such as `discord` for a bot, or `twitch`. */
+  /** Service type, such as `discord` for bots or `twitch` for Twitch. */
   get type() {
     return this['~data'].type;
   }
@@ -62,12 +62,12 @@ export class Integration extends PartialIntegration<Integration.Data> {
     return this['~data'].enabled;
   }
 
-  /** The account on the other service. */
+  /** Account linked to the external service. */
   get account() {
     return this['~data'].account;
   }
 
-  /** The application of a bot. Undefined for any other type. */
+  /** Application associated with a bot integration, otherwise `undefined`. */
   get application() {
     return Payload.read(this['~data'].application);
   }
@@ -75,7 +75,7 @@ export class Integration extends PartialIntegration<Integration.Data> {
     return this['~data'].scopes ?? [];
   }
 
-  /** The role its subscribers get. */
+  /** Role assigned to subscribers. */
   get roleId() {
     return this['~data'].role_id;
   }
@@ -88,7 +88,7 @@ export class Integration extends PartialIntegration<Integration.Data> {
     return synced ? new Date(synced) : undefined;
   }
 
-  /** Who added it. */
+  /** User who added the integration. */
   get user() {
     const { user } = this['~data'];
     return user && this.client.users['~get'](user);

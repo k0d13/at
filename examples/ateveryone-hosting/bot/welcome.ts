@@ -1,7 +1,7 @@
 import { Gateway } from '@atsomeone/gateway';
 import { Event } from 'ateveryone';
 
-/** An event that only comes over the gateway, or from a relay beside one. */
+/** Welcomes new members through a gateway event, received directly or via a relay. */
 export class Welcome extends Event<Gateway> {
   readonly name = Gateway.Events.GuildMemberAdd;
 

@@ -1,6 +1,6 @@
 ---
 title: '@ateveryone/schedule'
-description: API reference for the plugin that runs tasks
+description: Scheduler options, task methods and storage interfaces
 metaTitle: '@ateveryone/schedule API reference'
 metaDescription: 'API reference for @ateveryone/schedule, the plugin that runs tasks in an @everyone Discord bot on a cron schedule, or once at a set time.'
 ---
@@ -13,20 +13,20 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 ## `Schedule`
 
-A [plugin](/everyone/plugins) that runs tasks when they are due. See [tasks](/everyone/tasks).
+The [scheduler plugin](/everyone/tasks) runs recurring and one-time tasks.
 
-Other plugins can run [around each task](/everyone/plugins#around-everything), as this adds `task` to `Plugin.Causes`.
+Importing `@ateveryone/schedule` adds `task` to `Plugin.Causes` so [other plugins](/everyone/plugins#around-everything) can wrap each run.
 
 <TypeTable
   type={{
     tasks: {
-      description: 'Every task class.',
+      description: 'Register both recurring and one-time task classes here.',
       type: 'Task.Type[]',
       required: true,
     },
     store: {
       description:
-        'Where to keep when they are due, or a function that gives it. Hosts that call tick need one.',
+        'A store or a factory that returns one. Required for app.tick(). With app.connect(), the default store is in memory.',
       type: 'Schedule.Store | (() => Schedule.Store)',
     },
   }}
@@ -34,32 +34,34 @@ Other plugins can run [around each task](/everyone/plugins#around-everything), a
 
 ## `Task`
 
-| Member       | What it is                                           |
-| ------------ | ---------------------------------------------------- |
-| `id`         | Differs between tasks, and cannot have a `:` in it   |
-| `schedule`   | When to run by itself, as a cron expression in UTC   |
-| `state`      | What `at` has to give it, if it has no schedule      |
-| `actions`    | The actions it sends                                 |
-| `client`     | A client to do things with, only in `run`            |
-| `run(state)` | What to do, with `state` typed as `Task.State<Self>` |
+| Member       | Description                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `id`         | Unique task identifier. Colons are reserved.                                               |
+| `schedule`   | Five-field cron expression in UTC for recurring runs                                       |
+| `state`      | String and number fields passed to `at`. A task with a cron schedule cannot declare state. |
+| `actions`    | Registered buttons, menus and views                                                        |
+| `client`     | Discord client available inside `run`                                                      |
+| `run(state)` | Handles one execution. Type the argument as `Task.State<Self>`.                            |
 
-| Static method              | What it does                                                                                              |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `at(when, state, { id }?)` | Runs it once at a time, or moves the one with that `id`. If it throws, it is tried again up to four times |
-| `cancel(id)`               | Cancels the time with that `id`                                                                           |
+| Static method              | Behaviour                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `at(when, state, { id }?)` | Saves a run for a `Date`. Reusing an ID replaces its pending run. If `run` throws, the scheduler retries up to four times. |
+| `cancel(id)`               | Cancels a pending run for this task. Does nothing if there is no match.                                                    |
 
 ## `Schedule.Store`
 
-| Method                         | What it does                                                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `get(key)`                     | Gives a value, or `undefined` if there is none                                                     |
-| `put(key, value, due?, from?)` | Keeps a value, in place of any with the same key. When given `from`, only if there is one due then |
-| `delete(key, due?)`            | Forgets one, but only if it is due then when given a time                                          |
-| `take(now, until)`             | Gives those due by `now`, and makes them due at `until` instead                                    |
-| `next()`                       | Says when the first is due, or `undefined` if there are none                                       |
+| Method                         | Behaviour                                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `get(key)`                     | Returns the stored value or `undefined`.                                                                        |
+| `put(key, value, due?, from?)` | Inserts or replaces a value. If `from` is supplied, update only an existing entry whose due time equals `from`. |
+| `delete(key, due?)`            | Deletes the entry only if its due time matches `due`, when supplied.                                            |
+| `take(now, until)`             | Returns entries due by `now` and moves their due times to `until` in the same operation.                        |
+| `next()`                       | Returns the earliest due time or `undefined` if nothing is scheduled.                                           |
 
-All of them can give a promise, and times are in milliseconds. `take` has to do both of its parts at once, or two processes could get the same one. So does `put` with `from`, or a time that was just cancelled could come back. Values with no `due` are for others, such as `Gateway`, so `take` and `next` leave them out.
+Methods may return promises. Use milliseconds since the Unix epoch for all timestamps. Exclude entries without `due` from `take` and `next` so the store can also hold Gateway data.
+
+Make `take` atomic so two processes cannot claim the same entry. For conditional writes, check the due time and apply the change atomically to avoid overwriting a newer reminder or restoring a cancelled one.
 
 ## `SqlStore`
 
-`new SqlStore(query)` is a store in a SQLite or Postgres database. `query` is a tag for SQL that gives the rows. It makes its own table, `at_store`, the first time it needs it.
+`new SqlStore(query)` supports SQLite and PostgreSQL. Pass a tagged template function that executes the SQL and returns rows. The store creates `at_store` on first use. See [database adapters](/everyone/tasks#a-store).

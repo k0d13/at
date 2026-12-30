@@ -2,32 +2,32 @@ import { Authorization, type Client, Plugin, type User } from 'atsomeone';
 import { OAuth2Scopes } from 'discord-api-types/v10';
 
 const Events = {
-  /** Someone logged in, and agreed to what was asked */
+  /** The user approved the requested scopes. */
   Authorize: 'OAUTH2_AUTHORIZE',
 } as const;
 
 export namespace OAuth2 {
-  /** What listeners get when someone logs in. */
+  /** User and authorisation passed to the sign-in listener. */
   export type Events = {
     [Events.Authorize]: [user: User, authorization: Authorization];
   };
 
-  /** What logging in is like. */
+  /** OAuth2 sign-in and redirect options. */
   export interface Options {
-    /** The only path to take requests from, such as `/login`. Any, unless given */
+    /** Sign-in and callback path, such as `/login`. Defaults to all paths. */
     path?: `/${string}`;
-    /** What to ask for, as well as who they are */
+    /** Additional OAuth2 scopes. The plugin always requests `identify`. */
     scopes?: readonly OAuth2Scopes[];
-    /** Where they end up after, whether they agreed or not. Discord itself, unless given */
+    /** Destination after approval or denial. Defaults to Discord. */
     redirect?: string;
   }
 }
 
 /**
- * Has people log in with Discord, such as for linked roles.
+ * Handles Discord sign-in and emits `Authorize` after approval.
  *
- * People log in at its address, and Discord sends them back to the same one. Add it in the developer
- * portal, as a redirect and as the Linked Roles Verification URL.
+ * Register the sign-in URL as the OAuth2 redirect in the developer portal. For linked roles, use
+ * the same URL as the Linked Roles Verification URL.
  *
  * @example
  * ```ts
@@ -44,7 +44,7 @@ export namespace OAuth2 {
  * ```
  */
 export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
-  /** The events this adds to a client, for `client.on`. */
+  /** Event names available to `client.on` through this plugin. */
   static readonly Events = Events;
 
   readonly #options: OAuth2.Options;
@@ -65,19 +65,19 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
   }
 
   /**
-   * Send someone to Discord to log in, or take them back from it.
+   * Starts Discord sign-in or handles its callback.
    *
-   * @throws If a listener does, or Discord does not take the code they came back with
+   * @throws If an authorisation listener throws or Discord rejects the authorisation code.
    */
   override async handle(request: Request): Promise<Response> {
-    if (!this.#client) throw new Error('Add this plugin to a client before handling requests');
+    if (!this.#client) throw new Error('Add OAuth2 to a client before handling requests');
 
     const url = new URL(request.url);
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
     if (!state) return this.#start(this.#client, request);
 
-    // Without this, someone could be sent a link that logs them in as another user
+    // Bind the callback to the browser that started the login to prevent login CSRF
     if (state !== this.#readCookie(request)) return new Response(null, { status: 400 });
 
     if (code) {
@@ -108,7 +108,7 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
     return this.#redirect(request, url, state, 600);
   }
 
-  // Lax, as Strict would leave it out when they come back from Discord
+  // SameSite=Lax sends the cookie on Discord's redirect back to the app
   #redirect(request: Request, location: string, state: string, maxAge: number) {
     const { pathname } = new URL(this.#redirectUri(request));
     const cookie = `oauth2_state=${state}; Path=${pathname}; Max-Age=${maxAge}`;
@@ -120,13 +120,13 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
     return request.headers.get('cookie')?.match(/(?:^|; )oauth2_state=([^;]+)/)?.[1];
   }
 
-  // Discord only takes ones from the developer portal, so it does not matter who says what it is
+  // Discord checks the redirect URI against the application's registered URLs
   #redirectUri(request: Request) {
     const url = new URL(request.url);
-    // Behind a proxy or tunnel, the request here is not the one they made
+    // Recover the public protocol when a proxy or tunnel terminates TLS
     const protocol = request.headers.get('x-forwarded-proto');
     if (protocol) url.protocol = protocol;
-    // The way an address with no path is usually written, as Discord needs it to be the same
+    // Match the registered origin exactly by omitting the trailing slash at the root
     return url.origin + (url.pathname === '/' ? '' : url.pathname);
   }
 }

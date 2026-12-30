@@ -1,36 +1,36 @@
 ---
 title: Commands
-description: Slash commands, subcommands and right click commands
+description: Slash commands, subcommands and context menu commands
 metaTitle: 'Discord slash commands in TypeScript'
 metaDescription: 'Write Discord slash commands as TypeScript classes, with typed options, choices, autocomplete, subcommands, and user and message commands.'
 ---
 
-A command is a class with a name, a description and something to run:
+A slash command defines a name, a description and a `run` method. Its `options` determine the arguments passed to `run`.
 
 ```ts
 class Dice extends Command {
   name = 'dice';
-  description = 'Roll a dice';
+  description = 'Roll a die';
   override options = {
     sides: new IntegerOption({ description: 'How many sides, or 6', minValue: 2, maxValue: 100 }),
   };
 
   async run(interaction: Command.Interaction<Dice>, { sides = 6 }: Command.Options<Dice>) {
-    await interaction.reply(`You rolled ${Math.ceil(Math.random() * sides)}`);
+    await interaction.reply(`You rolled ${Math.floor(Math.random() * sides) + 1}`);
   }
 }
 ```
 
-One of each command is made for the whole app, so do not keep anything about a single use on it.
+The [app](/everyone/app) reuses each class in `commands` across invocations. Per-interaction data belongs in local variables inside `run`. [Registration](/everyone/command-registration) makes the command available in Discord.
 
 ## Options
 
-An option is called what its key is, unless it has a `name`. It can be undefined unless it is `required`.
+Option names default to their keys. Override `name` to change the name shown in Discord. Values can be `undefined` unless `required: true` is set. A destructuring default like `sides = 6` handles omitted values.
 
-| Class               | What `run` gets               |
+| Class               | Value in `run`                |
 | ------------------- | ----------------------------- |
 | `StringOption`      | `string`                      |
-| `IntegerOption`     | `number`, a whole one         |
+| `IntegerOption`     | `number` (integer)            |
 | `NumberOption`      | `number`                      |
 | `BooleanOption`     | `boolean`                     |
 | `UserOption`        | `User`                        |
@@ -39,7 +39,7 @@ An option is called what its key is, unless it has a `name`. It can be undefined
 | `MentionableOption` | `User` or `PartialRole`       |
 | `AttachmentOption`  | An attachment, with its `url` |
 
-They take the limits Discord has, such as `minValue` for numbers, `maxLength` for text and `channelTypes` for channels. To give a fixed list, use `choices`:
+Constrain input with `minValue` for numbers, `maxLength` for text or `channelTypes` for channels. Use `choices` for a fixed list. In this example, choosing **Very tightly** passes `'tight'` to `run`.
 
 ```ts
 new StringOption({
@@ -50,7 +50,7 @@ new StringOption({
 
 ## Autocomplete
 
-Options can suggest as someone types. Middlewares do not run around this, so do not suggest anything private.
+`autocomplete` suggests values as the user types. Discord displays the first 25 matches.
 
 ```ts
 new StringOption({
@@ -59,13 +59,11 @@ new StringOption({
 });
 ```
 
-Someone can type anything, whether or not it was suggested, so check it.
-
-Only the first 25 are shown.
+Validate the final value in `run` because users can enter their own text. Middleware checks don't run during autocomplete, so filter out private results before returning suggestions.
 
 ## Subcommands
 
-A `CommandGroup` holds subcommands, which are ordinary commands, or other groups one deep. Its middlewares run before theirs.
+Group related commands under a common name. If `TagShow` has the name `show`, users invoke it with `/tag show`. Register `Tag` with the app. Groups can contain commands or one additional level of groups. Group middleware runs before command middleware.
 
 ```ts
 class Tag extends CommandGroup {
@@ -75,9 +73,9 @@ class Tag extends CommandGroup {
 }
 ```
 
-## Right click commands
+## Context menu commands
 
-A `UserCommand` or `MessageCommand` is used by right clicking one:
+A `UserCommand` appears in a user's context menu. The second argument to `run` is the selected user, while `interaction.user` identifies the caller.
 
 ```ts
 class AccountAge extends UserCommand {
@@ -89,8 +87,8 @@ class AccountAge extends UserCommand {
 }
 ```
 
-A `MessageCommand` is given the message in place of the user. Their names can have spaces and capitals.
+For a `MessageCommand`, the second argument is the selected message. Both kinds of context menu commands allow spaces and capital letters in their names.
 
-## Who sees a command
+## Command visibility
 
-Use `contexts` to keep a command to servers, and `defaultMemberPermissions` to hide it from people. See [permissions](/everyone/permissions#hide-it).
+`contexts` determines where a command is available. `defaultMemberPermissions` controls its default visibility within a server. See [Permissions](/everyone/permissions#hide-it).

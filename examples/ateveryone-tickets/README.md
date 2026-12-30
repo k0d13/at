@@ -1,45 +1,44 @@
 # Support tickets in English and French
 
-`/ticket-panel` puts a button in a channel for people to ask for help. It asks what is wrong, then opens a private thread for that person and the staff, with a button to close it. Everything it says is translated with [SayKit](https://saykit.js.org), so people get it in the language of their Discord. Start in [ticket.ts](./src/ticket.ts).
+`/ticket-panel` posts a button that opens a support form. [TicketForm](./src/ticket.ts) creates a private thread for the requester and staff, with a button to close the ticket. [SayKit](https://saykit.js.org) selects English or French based on the user's Discord locale.
 
 ## Run from the repository root
 
-[Set up the examples](../README.md#setting-up) first, if you have not yet. The bot also needs the Send Messages, Create Private Threads, Send Messages in Threads and Manage Threads permissions, and says so without them.
+See the [shared setup](../README.md#setting-up) for credentials and build commands. The bot also needs **Send Messages**, **Create Private Threads**, **Send Messages in Threads** and **Manage Threads**.
 
 ```sh
-pnpm -C examples/ateveryone-tickets register   # tell Discord about the commands
-pnpm -C examples/ateveryone-tickets start      # prints a temporary public address
+pnpm -C examples/ateveryone-tickets register
+pnpm -C examples/ateveryone-tickets start
 ```
 
-In the developer portal, set that address as the Interactions Endpoint URL. It is a new one each time you start.
+Wrangler prints a new tunnel URL on each start. Set it as the **Interactions Endpoint URL** in the developer portal while the bot is running.
 
-Then use `/ticket-panel` with the role of your staff, and press the button. Change your Discord to French, and press it again.
+The staff role passed to `/ticket-panel` determines who receives new tickets.
 
 ## Who can see a ticket
 
-Whoever opened it, the staff, and anyone with the Manage Threads permission in the channel. Each ticket mentions the role you picked, which is what adds the staff to it. So the role has to be one that anyone can mention, or the bot needs the Mention Everyone permission.
+The requester, staff and members with **Manage Threads** can see the ticket. The bot adds staff by mentioning their role in the thread. The role must be mentionable or the bot must have **Mention Everyone**.
 
-## Changing the text
+## Translations
 
-Edit a message in `src`, then extract it:
+The extraction script collects strings from `src`.
 
 ```sh
 pnpm -C examples/ateveryone-tickets extract
 ```
 
-This adds it to `src/locales/en.json`. Translate what is new in `fr.json`, and register again if it was part of a command.
+New strings appear in `src/locales/en.json`. Their French translations belong in `src/locales/fr.json`. Changes to command names, descriptions or options require registration again.
 
-## Where to look
+## Source guide
 
-| Concern                             | Where                             |
-| ----------------------------------- | --------------------------------- |
-| Posting the panel                   | `src/ticket-panel.ts`             |
-| Asking what is wrong                | `TicketForm`, in `src/ticket.ts`  |
-| Opening the thread                  | its `run`, in `src/ticket.ts`     |
-| Closing it                          | `CloseTicket`, in `src/ticket.ts` |
-| The languages, and which is current | `src/i18n.ts`                     |
-| Turning translations on for the app | `plugins`, in `src/index.ts`      |
-| Where messages are found and kept   | `saykit.config.ts`                |
-| Compiling them                      | `tsdown.config.ts`                |
+| Feature                         | Implementation                                      |
+| ------------------------------- | --------------------------------------------------- |
+| Ticket panel                    | [`src/ticket-panel.ts`](./src/ticket-panel.ts)      |
+| Form fields and thread creation | `TicketForm` in [`src/ticket.ts`](./src/ticket.ts)  |
+| **Close ticket** button         | `CloseTicket` in [`src/ticket.ts`](./src/ticket.ts) |
+| Locale selection                | [`src/i18n.ts`](./src/i18n.ts)                      |
+| SayKit plugin                   | [`src/index.ts`](./src/index.ts)                    |
+| String extraction               | `saykit.config.ts`                                  |
+| Build configuration             | `tsdown.config.ts`                                  |
 
-Further reading: [translations](https://at.js.org/everyone/translations) and [modals](https://at.js.org/everyone/modals).
+Related guides · [translations](https://at.js.org/everyone/translations) and [modals](https://at.js.org/everyone/modals).

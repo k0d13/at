@@ -19,7 +19,7 @@ const readChangelogSection = async (dir, version) => {
     return null;
   }
 
-  // Sections are `## <version>` and run until the next `## ` heading.
+  // Sections are `## <version>` and run until the next `## ` heading
   const pattern = new RegExp(
     `^## ${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`,
     'm',

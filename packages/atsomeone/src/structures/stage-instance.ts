@@ -9,14 +9,14 @@ import { BaseSnowflake } from './base-snowflake.js';
 import type { GuildStageChannel } from './channels/guild-stage-channel.js';
 
 export namespace StageInstance {
-  /** A new stage, in the channel it is started on. */
+  /** Options for starting a stage in a stage channel. */
   export type Options = Payload.Body<Omit<RESTPostAPIStageInstanceJSONBody, 'channel_id'>>;
 
-  /** What to change on a stage. */
+  /** Changes to a live stage. */
   export type EditOptions = Payload.Body<RESTPatchAPIStageInstanceJSONBody>;
 }
 
-/** A stage channel while it is live. */
+/** A live session in a stage channel. */
 export class StageInstance extends BaseSnowflake<APIStageInstance> {
   override toString() {
     return this.topic;
@@ -40,7 +40,7 @@ export class StageInstance extends BaseSnowflake<APIStageInstance> {
     return this.client.guilds['~get']({ id: this['~data'].guild_id });
   }
 
-  /** Fetch the stage again. */
+  /** Fetches the current stage instance. */
   async fetch() {
     const data = await this.client.api.stageInstances.get(this.channel.id);
     this['~patch'](data);
@@ -48,10 +48,10 @@ export class StageInstance extends BaseSnowflake<APIStageInstance> {
   }
 
   /**
-   * Change the stage.
+   * Updates the stage.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new stage instance object. The original is unchanged.
    */
   async edit(options: StageInstance.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIStageInstanceJSONBody>(options);
@@ -59,7 +59,7 @@ export class StageInstance extends BaseSnowflake<APIStageInstance> {
     return this['~copy']()['~patch'](data);
   }
 
-  /** End the stage, which leaves the channel as it is. */
+  /** Ends the live session and leaves the stage channel intact. */
   async delete(reason?: string) {
     await this.client.api.stageInstances.delete(this.channel.id, { reason });
   }

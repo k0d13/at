@@ -12,7 +12,7 @@ import {
 import type { GatewayInfo } from './gateway-info.js';
 
 export namespace Shard {
-  // What Discord needs to carry on from where a connection dropped
+  // Session data required to resume after a disconnect
   export interface Session {
     id: string;
     url: string | undefined;
@@ -24,18 +24,18 @@ export namespace Shard {
     count: number;
     intents: number;
     info: GatewayInfo;
-    // To carry on from, if there is one
+    // Previous session to resume, if available
     session: Session | undefined;
-    // Asked for each time, as it can change while connected
+    // Read the latest presence each time because it can change while connected
     presence(): GatewayPresenceUpdateData | undefined;
     onDispatch(payload: GatewayDispatchPayload): void;
     onError(error: unknown): void;
-    // Discord turned it away, and would again
+    // Reports a rejection that reconnecting cannot resolve
     onRefused(error: Error): void;
   }
 }
 
-/** One connection to Discord, which it opens again whenever it drops. */
+/** Maintains one gateway connection and reconnects after interruptions. */
 export class Shard {
   static readonly #refusals = new Set<number | undefined>([
     GatewayCloseCodes.AuthenticationFailed,
@@ -78,12 +78,12 @@ export class Shard {
     return this.#session;
   }
 
-  // Whether it is the one that a guild is on
+  // Whether Discord assigns this guild to this shard
   has(guildId: Snowflake) {
     return (BigInt(guildId) >> 22n) % BigInt(this.count) === BigInt(this.id);
   }
 
-  // Done once it has been ready, or is closed
+  // Resolves when the shard first becomes ready or closes
   async open() {
     if (!this.#socket && !this.#isClosed) {
       clearTimeout(this.#reopen);
@@ -94,7 +94,7 @@ export class Shard {
     await this.#started.promise;
   }
 
-  // For good. Unless the session is kept, Discord shows the bot as offline
+  // Close permanently. Ending the session also marks the bot offline
   close(keepSession = false) {
     this.#isClosed = true;
     this.#started.resolve();
@@ -102,7 +102,7 @@ export class Shard {
     this.#drop(keepSession);
   }
 
-  // False if it is not ready, when Discord would not take it
+  // Discord accepts payloads only once the shard is ready
   send(payload: GatewaySendPayload) {
     if (!this.#isReady) return false;
     this.#send(payload);
@@ -202,7 +202,7 @@ export class Shard {
     }
     if (payload.t === GatewayDispatchEvents.Resumed) {
       this.#onReady();
-      // It could have changed since the session began
+      // Presence may have changed since the session started
       this.sendPresence();
     }
 
@@ -219,14 +219,18 @@ export class Shard {
   #onClose(code?: number) {
     if (Shard.#refusals.has(code)) {
       this.close();
-      this.#options.onRefused(new Error(`Discord refused: ${GatewayCloseCodes[code!]}`));
+      this.#options.onRefused(
+        new Error(
+          `Discord rejected the gateway connection for shard ${this.id} with code ${code} (${GatewayCloseCodes[code!]})`,
+        ),
+      );
       return;
     }
 
     if (code === GatewayCloseCodes.InvalidSeq || code === GatewayCloseCodes.SessionTimedOut)
       this.#session = undefined;
 
-    // The address a session came with can go away before the session does
+    // A resume URL can expire before its session. Fall back to the default gateway
     if (this.#session && !this.#isReady) this.#session.url = undefined;
 
     this.#restart();
@@ -250,13 +254,13 @@ export class Shard {
     this.#isReady = false;
     clearTimeout(this.#heartbeat);
     clearTimeout(this.#timeout);
-    // Discord ends the session after 1000, and keeps it after any code of our own
+    // Close code 1000 ends the session. A custom code allows resumption
     socket?.close(keepSession ? 4200 : 1000);
   }
 
   #beat(interval: number, wait = interval) {
     this.#heartbeat = setTimeout(() => {
-      // The last one went unanswered, so nothing is getting through
+      // A missing heartbeat acknowledgement signals a stalled connection
       if (!this.#isAcknowledged) return this.#restart();
 
       this.#isAcknowledged = false;

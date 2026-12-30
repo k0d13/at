@@ -11,44 +11,44 @@ import { OAuth2 } from '@atsomeone/http/oauth2';
 import { WebhookEvents } from '@atsomeone/http/webhook-events';
 ```
 
-`Interactions` and `WebhookEvents` need `publicKey` in the client's `env`, and `OAuth2` needs `clientId` and `clientSecret`.
+`Interactions` and `WebhookEvents` verify requests with `env.publicKey`. `OAuth2` uses `env.clientId` and `env.clientSecret`.
 
-Each can take a `path`, to only get requests from there in an [app](/everyone/hosting#paths).
+The optional `path` restricts a plugin to a specific [endpoint](/everyone/hosting#paths).
 
 ## `Interactions`
 
-| Member                     | What it is                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `Interactions.Events`      | Only `InteractionCreate`, the same as the gateway has                         |
-| `handle(request, context)` | Answers a request from Discord. Throws if no listener answers the interaction |
+| Member                     | Description                                                  |
+| -------------------------- | ------------------------------------------------------------ |
+| `Interactions.Events`      | `InteractionCreate`, shared with the gateway                 |
+| `handle(request, context)` | Dispatches the interaction. Rejects if no listener responds. |
 
 ## `WebhookEvents`
 
-| Member                     | What it is                                              |
-| -------------------------- | ------------------------------------------------------- |
-| `WebhookEvents.Events`     | The [events](/someone/webhook-events) it has            |
-| `handle(request, context)` | Answers once every listener is done. Throws if one does |
+| Member                     | Description                                                     |
+| -------------------------- | --------------------------------------------------------------- |
+| `WebhookEvents.Events`     | Supported [application webhook events](/someone/webhook-events) |
+| `handle(request, context)` | Waits for all listeners. Rejects if a listener throws.          |
 
 ## `OAuth2`
 
-Can also take `scopes` and `redirect`. See [logging in](/someone/oauth2).
+`scopes` requests additional permissions. `redirect` sets the final destination after sign-in or denial. See [OAuth2](/someone/oauth2).
 
-| Member            | What it is                                                                                  |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `OAuth2.Events`   | Only `Authorize`, with the user and their `Authorization`                                   |
-| `handle(request)` | Sends someone to log in, or takes them back once every listener is done. Throws if one does |
+| Member            | Description                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `OAuth2.Events`   | `Authorize` supplies the user and their `Authorization`                                                                       |
+| `handle(request)` | Starts sign-in or processes the callback. Waits for authorisation listeners before redirecting. Rejects if a listener throws. |
 
-## The context
+## Request context
 
-`context` only needs `waitUntil(work)`. See [where it runs](/someone/http-interactions#where-it-runs) for each host's.
+The request context supplies `waitUntil(work)` for background promises. See [host-specific contexts](/someone/http-interactions#where-it-runs).
 
 ## Responses
 
-| Status | Meaning                                           |
-| ------ | ------------------------------------------------- |
-| 200    | Discord was checking that the address works       |
-| 202    | An interaction was answered                       |
-| 204    | A webhook event was handled                       |
-| 302    | Someone is logging in, or has                     |
-| 400    | Someone came back from a login they did not start |
-| 401    | Discord did not sign the request                  |
+| Status | Meaning                                                     |
+| ------ | ----------------------------------------------------------- |
+| 200    | Discord endpoint verification succeeded                     |
+| 202    | The bot responded to an interaction through the Discord API |
+| 204    | The webhook request completed successfully                  |
+| 302    | OAuth2 redirect to Discord or the final destination         |
+| 400    | OAuth2 state did not match the login cookie                 |
+| 401    | Invalid or missing Discord signature                        |

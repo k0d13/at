@@ -4,7 +4,7 @@ import { BotCan, UserCan } from './permissions.ts';
 
 export class Slowmode extends Command {
   name = 'slowmode';
-  description = 'Make people wait between messages in this channel';
+  description = 'Set the slowmode delay for this channel';
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.ManageChannels;
   override middlewares = [
@@ -13,7 +13,7 @@ export class Slowmode extends Command {
   ];
   override options = {
     seconds: new IntegerOption({
-      description: 'How long to wait, or 0 to turn it off',
+      description: 'Seconds between messages (0 to disable slowmode)',
       required: true,
       minValue: 0,
       maxValue: 21_600,
@@ -25,6 +25,10 @@ export class Slowmode extends Command {
       { rateLimitPerUser: seconds },
       `${interaction.user.username} used /slowmode`,
     );
-    await interaction.reply(seconds ? `Slowmode is now ${seconds} seconds` : 'Slowmode is now off');
+    await interaction.reply(
+      seconds
+        ? `Slowmode set to ${seconds} second${seconds === 1 ? '' : 's'}.`
+        : 'Slowmode disabled.',
+    );
   }
 }

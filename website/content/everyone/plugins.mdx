@@ -1,11 +1,11 @@
 ---
 title: Plugins
-description: Change how a whole app works
+description: Extend the app with hooks for interactions, events, registration and background work
 metaTitle: 'Extend a Discord bot framework'
 metaDescription: 'Write a plugin that wraps everything an @everyone app does, and changes how its commands are registered with Discord.'
 ---
 
-A `Plugin` does what a middleware cannot, for a whole app. `prepare` runs [around everything](#around-everything) the app does. `describe` runs around how the app is registered. A plugin can also [do things by itself](#doing-things-by-itself).
+An app `Plugin` can wrap handlers, change command registration or run background work. The `prepare` hook runs before each handler and calls `next()` to continue.
 
 ```ts
 import { App, Plugin } from 'ateveryone';
@@ -21,28 +21,25 @@ class Logger extends Plugin {
 const app = new App({ client, commands: [Tag], plugins: [new Logger()] });
 ```
 
-The first is the outermost, so it runs before the others and finishes after them.
+Plugins wrap one another in registration order. The first plugin enters `prepare` first and resumes after `await next()` last.
 
-The client has a list of plugins too, but of another kind. Those say [where events come from](/someone/custom-plugins), such as `Gateway`, and extend the `Plugin` from `atsomeone`.
+## Middleware and plugins
 
-A middleware is enough for most things. Use a plugin when it has to:
+- Use [middleware](/everyone/middlewares) for command and action checks such as permissions.
+- Use an app plugin from `ateveryone` to handle autocomplete, events and tasks as well. You can also initialise shared context before middleware, change command registration or start a timer.
+- Use a [client plugin](/someone/custom-plugins) from `atsomeone` to receive Discord events, as `Gateway` does.
 
-- run for autocomplete, events or tasks too
-- set something up before middlewares run, such as an `AsyncLocalStorage`
-- change what Discord is sent when registering
-- do something that nobody asked for, such as at a set time
+## Handler hooks [#around-everything]
 
-## Around everything
+The first argument to `prepare` identifies what triggered the work. It contains exactly one cause.
 
-`prepare` is told what made something run, which is always exactly one of these:
+| Cause         | When                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `interaction` | Command, action or autocomplete request. Command and action middleware runs inside `prepare`. |
+| `event`       | A registered [event handler](/everyone/events) runs.                                          |
+| `task`        | A [task](/everyone/tasks) is due. Importing `@ateveryone/schedule` adds this cause.           |
 
-| Cause         | When                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------- |
-| `interaction` | Someone used a command or action, or is typing an option. Middlewares run inside of this          |
-| `event`       | One of the app's [events](/everyone/events) came                                                  |
-| `task`        | A [task](/everyone/tasks) was due. TypeScript knows of it once `@ateveryone/schedule` is imported |
-
-Use it for anything the whole bot needs, such as sending errors somewhere you will see them:
+A `try` block around `await next()` catches errors from downstream plugins and handlers.
 
 ```ts
 class Reports extends Plugin {
@@ -57,11 +54,11 @@ class Reports extends Plugin {
 }
 ```
 
-Throw the error again, or it looks like nothing went wrong.
+Rethrow the error after reporting it. Otherwise, the scheduler can treat a failed reminder as successful and skip retries.
 
-## Changing what is registered
+## Registration hooks
 
-`next` makes everything Discord would be sent: `commands`, and `linkedRole` if there is [one](/everyone/linked-roles). Change it and pass it on:
+The `describe` hook can modify the commands and optional [linked role](/everyone/linked-roles) returned by `await next()`. The `Beta` plugin prefixes each command name with `beta-`.
 
 ```ts
 class Beta extends Plugin {
@@ -75,15 +72,15 @@ class Beta extends Plugin {
 }
 ```
 
-## Doing things by itself
+## Background work
 
-An app passes on its own [three ways in](/everyone/app#running-it), so a plugin can have a connection or a timer of its own:
+On a long-running host, `connect` starts background work and `destroy` stops it. On serverless hosts, [`app.tick`](/everyone/app#running-it) calls the plugin's `tick` method.
 
 ```ts
 class Stats extends Plugin {
   #timer: NodeJS.Timeout | undefined;
 
-  // On a host that stays on
+  // Long-running process
   override async connect(context: Plugin.Context) {
     this.#timer ??= setInterval(() => this.#post(context).catch(console.error), 60_000);
   }
@@ -93,7 +90,7 @@ class Stats extends Plugin {
     this.#timer = undefined;
   }
 
-  // On one that does not, which calls it every minute instead
+  // Serverless timer
   override async tick(context: Plugin.TickContext) {
     await this.#post(context);
   }
@@ -101,13 +98,13 @@ class Stats extends Plugin {
   async #post({ client, run }: Plugin.Context) {
     await run({ stats: this }, async () => {
       const application = await client.fetchApplication();
-      // Send it somewhere
+      // Report application statistics
     });
   }
 }
 ```
 
-`run` puts it inside the `prepare` of every plugin, so that they cover it too. Its cause can be one of your own, which TypeScript has to be told about:
+`context.run` wraps background work in every plugin's `prepare` hook. Extending `Plugin.Causes` makes the custom `stats` cause available to TypeScript.
 
 ```ts
 declare module 'ateveryone' {
@@ -119,4 +116,4 @@ declare module 'ateveryone' {
 }
 ```
 
-`connect` can be called again while it is still going, so check for that. If the plugin sends buttons or anything else to use, list them in its `actions`, as for a command.
+The app may call `connect` more than once. The `??=` check prevents duplicate timers. Register any buttons, menus or views the plugin sends in its `actions` array.

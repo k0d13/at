@@ -13,20 +13,25 @@ export class RerollGiveaway extends MessageCommand {
     const giveaway = getGiveaway(message.id);
     if (!giveaway?.winners) {
       await interaction.reply({
-        content: giveaway ? 'It has not ended yet' : 'That is not a giveaway',
+        content: giveaway
+          ? 'Wait for the giveaway to end before rerolling.'
+          : "This message isn't a giveaway.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
     if (giveaway.entrantCount <= giveaway.winners.length) {
-      await interaction.reply({ content: 'Nobody else entered', flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: 'There are no other entrants to draw from.',
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
     const winners = pickWinners(giveaway);
     await interaction.reply({
-      content: `Picked again! Congratulations ${winners.map((winner) => `<@${winner}>`).join(', ')}, you won **${giveaway.prize}**!`,
+      content: `Reroll complete! ${winners.map((winner) => `<@${winner}>`).join(', ')} won **${giveaway.prize}**!`,
       allowedMentions: { users: winners },
     });
     await Card.update(message, { giveaway: message.id });

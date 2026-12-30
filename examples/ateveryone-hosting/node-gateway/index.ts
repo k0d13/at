@@ -14,7 +14,7 @@ const store = new SqlStore((sql, ...values) => database.prepare(sql.join('?')).a
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
   plugins: [
-    // The store is for carrying on from the last event after a restart
+    // Persist the gateway session so the bot can resume after a restart
     new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers, store }),
   ],
 });
@@ -27,5 +27,5 @@ const app = new App({
   plugins: [new Schedule({ tasks: [DailyQuestion, Remind], store })],
 });
 
-// Both the gateway and the schedule
+// Start both the gateway and the scheduler
 await app.connect();

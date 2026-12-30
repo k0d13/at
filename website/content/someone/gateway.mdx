@@ -1,11 +1,11 @@
 ---
 title: Gateway
-description: Get every event, over a connection that stays open
+description: Live Discord events over a persistent WebSocket
 metaTitle: 'Discord gateway, intents and sharding'
 metaDescription: 'Connect a TypeScript bot to the Discord gateway for messages, members and every other event, with intents, presence, resuming and sharding.'
 ---
 
-Most events, such as messages and new members, only come over the gateway. This is a WebSocket, so something has to be always on.
+The `Gateway` plugin maintains a WebSocket connection to Discord for events such as messages, member changes and voice updates. It requires a long-running process or a [Durable Object](/someone/durable-objects).
 
 ```sh
 pnpm add atsomeone @atsomeone/gateway discord-api-types
@@ -18,9 +18,12 @@ import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+  plugins: [
+    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+  ],
 });
 
+client.on(Gateway.Events.Error, console.error);
 client.on(Gateway.Events.MessageCreate, (message) => {
   console.log(`${message.author.displayName}: ${message.content}`);
 });
@@ -28,7 +31,7 @@ client.on(Gateway.Events.MessageCreate, (message) => {
 await client.connect();
 ```
 
-`connect()` resolves once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
+`client.connect()` resolves when the bot is ready. It rejects if Discord refuses the connection, for example because the token is invalid.
 
 <WithEveryone title="Commands and events in one app, with @everyone">
 
@@ -38,9 +41,9 @@ await client.connect();
 
 ## Intents
 
-Discord only sends what you ask for in `intents`. `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the [developer portal](https://discord.com/developers/applications).
+Intents select the event categories Discord sends. `GuildMembers`, `GuildPresences` and `MessageContent` also require access in the [developer portal](https://discord.com/developers/applications). Receiving a message event and reading its text are separate permissions.
 
-Join several with `|`, and only ask for what you use:
+Combine the intents your bot needs with the bitwise OR operator (`|`).
 
 ```ts
 new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers });
@@ -48,7 +51,7 @@ new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers
 
 ## Status
 
-`presence` is how the bot shows up in member lists, and `client.user.setPresence` changes it whenever you like:
+The `presence` option sets the bot's initial status and activity in member lists. `client.user.setPresence` replaces the current presence.
 
 ```ts
 const client = new Client({
@@ -63,20 +66,20 @@ const client = new Client({
 
 client.user.setPresence({
   status: PresenceUpdateStatus.Idle,
-  // Only the state is shown for this type, though Discord wants a name
+  // Discord requires a name but displays only the custom state
   activity: { type: ActivityType.Custom, name: 'Custom', state: 'Having a nap' },
 });
 ```
 
-It replaces all of what was there, so `client.user.setPresence({})` goes back to being online with nothing under the name. Do not change it too often, as Discord disconnects bots that send too much.
+`client.user.setPresence({})` resets the bot to online with no activity. Frequent updates can exceed Discord's rate limits and cause a disconnect.
 
 ## Errors
 
-Add `client.on(Gateway.Events.Error, console.error)` to log errors from listeners. Without it, a listener that throws stops the process.
+The gateway emits `Gateway.Events.Error` when a listener throws. Register an error listener such as `client.on(Gateway.Events.Error, console.error)` to prevent unhandled errors from stopping the process.
 
 ## Restarting
 
-To carry on after a restart and get the events that were missed, give it a `store` that outlasts the process, such as this for Redis:
+A persistent `store` saves the gateway session so the client can resume after a short interruption. This adapter stores the session in Redis.
 
 ```ts
 const store: Gateway.Store = {
@@ -88,32 +91,32 @@ const store: Gateway.Store = {
 new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
 ```
 
-Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again.
+Discord keeps a session available for only a few minutes. After a crash, the last 30 seconds of events can replay, so handlers may receive duplicates.
 
-What it had [cached](/someone/caching) of each server is saved as well, but for messages. If the store is lost, or you change `cache` or `intents`, the bot starts over and misses the events in between.
+The store also preserves the [guild cache](/someone/caching), except for messages. Losing the store or changing `cache` or `intents` starts a fresh session. Events from the gap are then unavailable.
 
-Each server is saved as one value. If your store limits how big those can be, set a limit for `members`.
+Each guild occupies one stored value. Limit `members` if your backend restricts value size.
 
-## Big bots
+## Sharding
 
-Bots in more than 2,500 servers need several connections, called shards. It opens them by itself, as many as Discord suggests.
+A shard is a gateway connection responsible for a subset of servers. Large bots require multiple shards. By default the plugin opens the number Discord recommends.
 
-When one process is no longer enough, `shards` splits them between several:
+The `shards` option distributes those connections across processes.
 
 ```ts
 new Gateway({
   intents: GatewayIntentBits.Guilds,
-  shards: { count: 4, ids: [0, 1] }, // And [2, 3] in the other process
+  shards: { count: 4, ids: [0, 1] }, // The other process runs shards 2 and 3
 });
 ```
 
-`count` is how many there are in all, and has to be the same everywhere. Every id from 0 up to it has to run in exactly one process.
+All processes use the same total `count`. Each ID from `0` to `count - 1` must belong to exactly one process.
 
-- **Start them one after another**, each once `connect()` is done in the last. Discord limits how many shards can log in at once, and processes cannot see each other's.
-- Each process only gets events for its own servers, and only caches those. Direct messages all go to shard 0.
-- `client.user.setPresence` only changes the shards it is called on, and [voice channels](/someone/voice) can only be joined from the process that has their server.
-- They can all share a `store`, as each shard and server is saved on its own. To change `count`, stop them all first.
+- Start each process after the previous process's `connect()` resolves. Discord limits concurrent shard logins across processes.
+- Each process receives events and caches data for its own servers. Shard 0 receives all direct messages.
+- Presence updates affect only local shards. [Voice connections](/someone/voice) must run in the process that owns the server.
+- Shards can share a store. Stop all processes before changing `count`.
 
-## With no server
+## Serverless hosting
 
 The same plugin runs in a [Durable Object](/someone/durable-objects), or beside a serverless bot as a [relay](/someone/relay).

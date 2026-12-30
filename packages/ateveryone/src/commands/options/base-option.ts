@@ -6,7 +6,7 @@ import type {
 } from 'discord-api-types/v10';
 
 export namespace BaseOption {
-  /** The types of option a command can take. */
+  /** Supported slash command option types. */
   export type Type = keyof CommandOptions.Types;
 
   type Suggestable =
@@ -19,35 +19,34 @@ export namespace BaseOption {
     { type: Kind; autocomplete?: false }
   >;
 
-  /** What an option is made with. */
+  /** Configuration shared by command options. */
   export type Data<Kind extends Type, IsRequired extends boolean> = Payload.Body<
     Omit<Raw<Kind>, 'type' | 'name' | 'required' | 'autocomplete' | 'choices'>
   > & {
-    // What Discord calls it, if that differs from its key
+    // Override the option key when the registered name differs
     name?: string;
     required?: IsRequired;
   } & (Kind extends Suggestable ? Autocomplete<Kind> : {});
 
-  /** Something to pick. Just a string or number when what is shown is also the value. */
+  /** A predefined choice. A string or number can supply both its label and value. */
   export type Choice<Input extends string | number> =
     | Input
     | Payload.Body<APIApplicationCommandOptionChoice<Input>>;
-  // An option can have this or choices, not both
+  // Discord makes autocomplete and fixed choices mutually exclusive
   type Autocomplete<Kind extends Suggestable> =
     | { autocomplete?: undefined; choices?: readonly Choice<CommandOptions.Types[Kind]>[] }
     | { autocomplete: Suggest<CommandOptions.Types[Kind]>; choices?: undefined };
 
   /**
-   * Suggests choices as someone types. Only the first 25 are shown.
-   *
-   * Middlewares do not run around this, as nothing can be said to someone still typing.
+   * Suggests values as the user types. Discord displays up to 25 suggestions. Autocomplete bypasses
+   * middleware, so filter private results here.
    */
   export type Suggest<Input extends string | number> = (
     interaction: AutocompleteInteraction,
     typed: string,
   ) => readonly Choice<Input>[] | Promise<readonly Choice<Input>[]>;
 
-  /** What a command is given for an option. */
+  /** Value passed to the handler for this option. */
   export type Value<Self> =
     Self extends BaseOption<infer Kind, infer IsRequired>
       ? IsRequired extends true
@@ -56,17 +55,17 @@ export namespace BaseOption {
       : never;
 }
 
-/** Something that can be filled in when using a slash command. */
+/** Base class for slash command options. */
 export abstract class BaseOption<
   Kind extends BaseOption.Type = BaseOption.Type,
   IsRequired extends boolean = boolean,
 > {
   abstract readonly type: Kind;
 
-  /** What Discord calls it. Its key in `options` when `undefined`. */
+  /** Name displayed in Discord. Defaults to the property key in `options`. */
   readonly name: string | undefined;
 
-  /** `false` unless given. */
+  /** Whether the option is required. Defaults to `false`. */
   readonly required: IsRequired;
   readonly '~data': BaseOption.Data<Kind, IsRequired> & {
     autocomplete?: BaseOption.Suggest<any> | undefined;
@@ -93,7 +92,7 @@ export abstract class BaseOption<
 
   async '~autocomplete'(interaction: AutocompleteInteraction, typed: string) {
     const choices = (await this['~data'].autocomplete?.(interaction, typed)) ?? [];
-    // Discord turns away more than this
+    // Discord accepts at most 25 autocomplete results
     await interaction.respond(choices.slice(0, 25).map((choice) => this.#writeChoice(choice)));
   }
 

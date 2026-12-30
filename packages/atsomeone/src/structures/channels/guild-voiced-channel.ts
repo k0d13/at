@@ -3,18 +3,18 @@ import { Mixin } from '#/utils/mixin.js';
 import { GuildChildChannel } from './guild-child-channel.js';
 import { TextChannel } from './text-channel.js';
 
-/** Any channel that can be joined, whether or not the kind is known. These have messages too. */
+/** A voice-capable channel with text chat, including channels whose specific type is unknown. */
 export class GuildVoicedChannel<
   Type extends ChannelType.GuildVoice | ChannelType.GuildStageVoice | undefined =
     | ChannelType.GuildVoice
     | ChannelType.GuildStageVoice,
 > extends Mixin(GuildChildChannel, TextChannel)<Type> {
-  /** In bits per second. */
+  /** Audio bitrate in bits per second. */
   get bitrate() {
     return this['~data'].bitrate;
   }
 
-  /** 0 is no limit. */
+  /** Maximum number of users. Zero means unlimited. */
   get userLimit() {
     return this['~data'].user_limit;
   }

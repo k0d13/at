@@ -4,13 +4,13 @@ import { PartialWebhook } from '../webhook.js';
 import type { Channel } from './channel.js';
 import { GuildTextChannel } from './guild-text-channel.js';
 
-/** An announcement channel, whose messages other channels can follow. */
+/** Announcement channel whose published messages can be followed by other channels. */
 export class GuildAnnouncementChannel extends GuildTextChannel<ChannelType.GuildAnnouncement> {
   /**
-   * Send what this publishes to another channel too, through a webhook.
+   * Creates a webhook that forwards published announcements to the destination channel.
    *
-   * @param reason Shown in the audit log
-   * @returns The webhook made in the other channel
+   * @param reason Reason recorded in the audit log.
+   * @returns The webhook created in the destination channel.
    */
   async follow(into: Channel.Resolvable, reason?: string) {
     const target = Base['~resolveId'](into);

@@ -5,26 +5,26 @@ import { GuildChildChannel } from './guild-child-channel.js';
 import type { ThreadChannel } from './thread-channel.js';
 
 export namespace GuildThreadedChannel {
-  /** Which archived threads to get. */
+  /** Filters and pagination for archived threads. */
   export interface ArchivedThreadsOptions {
-    /** Get private threads instead of public ones */
+    /** Fetch private threads instead of public threads. */
     private?: boolean;
-    /** Only threads archived before this */
+    /** Only threads archived before this date. */
     before?: Date;
-    /** The most to get, up to 100 */
+    /** Maximum number of threads to return, up to 100. */
     limit?: number;
   }
 
-  /** Which of the archived threads the client is in to get. */
+  /** Pagination for archived private threads the bot has joined. */
   export interface JoinedThreadsOptions {
-    /** Only threads with an id before this */
+    /** Only threads with IDs before this ID. */
     before?: Snowflake;
-    /** The most to get, up to 100 */
+    /** Maximum number of threads to return, up to 100. */
     limit?: number;
   }
 }
 
-/** Any channel that can have threads in it. */
+/** A channel that supports threads. */
 export abstract class GuildThreadedChannel<
   Type extends ChannelType = ChannelType,
 > extends GuildChildChannel<Type> {
@@ -32,11 +32,7 @@ export abstract class GuildThreadedChannel<
     return this['~data'].topic ?? undefined;
   }
 
-  /**
-   * Fetch archived threads, by id, from the last archived.
-   *
-   * Discord gives at most 100 at a time.
-   */
+  /** Fetches up to 100 archived threads keyed by ID, most recently archived first. */
   async fetchArchivedThreads({
     private: isPrivate,
     before,
@@ -56,9 +52,8 @@ export abstract class GuildThreadedChannel<
   }
 
   /**
-   * Fetch the private archived threads the client is in, by id, from the newest.
-   *
-   * Unlike the rest of the private ones, this does not need permission to manage threads.
+   * Fetches archived private threads the bot has joined, keyed by ID, newest first. Does not
+   * require Manage Threads.
    */
   async fetchJoinedArchivedThreads(options: GuildThreadedChannel.JoinedThreadsOptions = {}) {
     const { threads } = await this.client.api.channels //

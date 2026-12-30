@@ -3,9 +3,9 @@ import type { Client } from '#/client/client.js';
 import { Message } from '../message.js';
 import { CommandInteraction } from './command-interaction.js';
 
-/** A command being used by right clicking a message. */
+/** Invocation of a message context menu command. */
 export class MessageCommandInteraction extends CommandInteraction<APIMessageApplicationCommandInteraction> {
-  /** The message it was used on. */
+  /** Message targeted by the command. */
   readonly targetMessage: Message;
 
   constructor(client: Client, data: APIMessageApplicationCommandInteraction) {

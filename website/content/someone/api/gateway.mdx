@@ -18,67 +18,67 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 <TypeTable
   type={{
     intents: {
-      description: 'Which events Discord should send.',
+      description: 'Bit field selecting the event categories Discord sends.',
       type: 'GatewayIntentBits | 0',
       required: true,
     },
     store: {
-      description:
-        'Somewhere that outlasts the process, to carry on from after a restart, cache included.',
+      description: 'Persistent storage for session data and the guild cache, excluding messages.',
       type: 'Gateway.Store',
     },
     presence: {
-      description: 'How the bot shows up in member lists, until setPresence changes it.',
+      description: 'Initial bot status and activity in member lists.',
       type: 'Gateway.Presence',
     },
     shards: {
-      description: 'Which shards to run, all that Discord suggests unless given.',
+      description:
+        'Shards assigned to this process. Defaults to all shards recommended by Discord.',
       type: 'Gateway.Shards',
     },
   }}
 />
 
-| Member                              | What it is                                                                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `Gateway.Events`                    | Every event, and `Error` for listeners that throw. Those for a change end with [how it was](/someone/caching#what-changed) |
-| `connect()`                         | Connects, and resolves once ready. Does nothing if it already is                                                           |
-| `destroy()`                         | Disconnects. With a `store`, connecting later carries on from here                                                         |
-| `client.user.setPresence(presence)` | Changes how the bot shows up in member lists                                                                               |
+| Member                              | Description                                                                                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Gateway.Events`                    | Gateway event names, including `Error` for listener failures. Update events can include the [previous value](/someone/caching#what-changed). |
+| `connect()`                         | Resolves when ready. Has no effect if already connected.                                                                                     |
+| `destroy()`                         | Disconnects the gateway. A persistent store allows a later connection to attempt a resume.                                                   |
+| `client.user.setPresence(presence)` | Replaces the bot's status and activity                                                                                                       |
 
 ### `Gateway.Presence`
 
-Can have a `status`, which is online unless given, and an `activity` with a `type`, `name`, `state` and `url`.
+`status` defaults to online. The optional `activity` describes the activity's `type`, `name`, `state` and `url`.
 
 ### `Gateway.Shards`
 
-`count` is how many shards the bot has in all, and `ids` are the ones to run in this process, counting from 0.
+`count` is the total number of shards across all processes. `ids` lists the zero-based shard IDs assigned to this process.
 
 ### `Gateway.Store`
 
-`get(key)`, `put(key, value)` and `delete(key)`, with or without promises. The storage of a Durable Object is one already, and so is any [store for tasks](/everyone/tasks#a-store).
+A store implements `get(key)`, `put(key, value)` and `delete(key)`. Methods can return promises. Durable Object storage and [task stores](/everyone/tasks#a-store) implement this interface.
 
 ## `Voice`
 
-Goes on the same client as a `Gateway` with the `GuildVoiceStates` intent. Takes no options, and needs `@discordjs/voice`. See [voice](/someone/voice).
+[`Voice`](/someone/voice) takes no options. It requires `@discordjs/voice` and a `Gateway` on the same client with the `GuildVoiceStates` intent.
 
-| Member                   | What it is                                                                                                                                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `channel.join(options?)` | On voice and stage channels. Joins or moves there, and gives a `VoiceConnection` once ready. Can be `muted`, and is `deafened` unless told not to be |
-| `guild.voiceConnection`  | The connection in a server, if there is one                                                                                                          |
+| Member                   | Description                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `channel.join(options?)` | Joins or moves to a voice or stage channel. Resolves to a ready `VoiceConnection`. Options include `muted` and `deafened` (true by default). |
+| `guild.voiceConnection`  | Current voice connection for the server, if any                                                                                              |
 
 ## `Relay`
 
-Goes on the same client as a `Gateway`, and needs `relaySecret` in its `env`.
+`Relay` requires `Gateway` on the same client and a shared secret in `env.relaySecret`.
 
 <TypeTable
   type={{
     url: {
-      description: 'Where the bot with RelayedEvents is.',
+      description: 'HTTP endpoint running RelayedEvents.',
       type: 'string | URL',
       required: true,
     },
     events: {
-      description: 'Only these are sent, as each one is a request.',
+      description: 'Gateway event names to forward. Each event generates one HTTP request.',
       type: 'string[]',
       required: true,
     },
@@ -87,9 +87,9 @@ Goes on the same client as a `Gateway`, and needs `relaySecret` in its `env`.
 
 ## `RelayedEvents`
 
-Needs the same `relaySecret`. It can take a `path`, to only get requests from there in an [app](/everyone/hosting#paths).
+The receiver must use the same `env.relaySecret` as the sender. The optional `path` restricts it to a [specific endpoint](/everyone/hosting#paths).
 
-| Member                     | What it is                                              |
-| -------------------------- | ------------------------------------------------------- |
-| `RelayedEvents.Events`     | The gateway's events, but for `Error`                   |
-| `handle(request, context)` | Answers a relay with 204, or 401 if the secret is wrong |
+| Member                     | Description                                                              |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `RelayedEvents.Events`     | Gateway events except `Error`                                            |
+| `handle(request, context)` | Returns HTTP 204 for an accepted event or HTTP 401 for an invalid secret |

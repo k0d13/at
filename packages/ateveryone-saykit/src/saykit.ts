@@ -3,20 +3,18 @@ import { Locale } from 'discord-api-types/v10';
 import type { Catalogue, Scope } from 'saykit';
 
 export namespace SayKit {
-  /** What `SayKit` translates with. */
+  /** Translation catalogue and locale scope for the SayKit plugin. */
   export interface Options {
-    /** Its first locale is the one commands are named in, and events and tasks use */
+    /** The first locale supplies command names and the default language for events and tasks. */
     catalogue: Catalogue;
-    /**
-     * With an `AsyncLocalStorage`, or people using the bot at once would get each other's language
-     */
+    /** Use `AsyncLocalStorage` to isolate the locale of each concurrent interaction. */
     scope: Scope;
   }
 }
 
 /**
- * Registers commands and linked roles in every language, and answers in that of whoever used them.
- * Nobody uses events and tasks, so those are in the first locale.
+ * Registers localised commands and linked role requirements. Replies use the caller's Discord
+ * locale. Events and tasks use the catalogue's first locale.
  *
  * @example
  * ```ts
@@ -36,12 +34,12 @@ export class SayKit extends Plugin {
   readonly #catalogue: Catalogue;
   readonly #scope: Scope;
 
-  /** Also makes the first locale of `catalogue` the current one of `scope`. */
+  /** Sets the scope's current locale to the first locale in the catalogue. */
   constructor({ catalogue, scope }: SayKit.Options) {
     super();
     this.#catalogue = catalogue;
     this.#scope = scope;
-    // The app makes its commands after this, and has to know them by the names Discord does
+    // Build commands in the default locale so their names match the ones registered with Discord
     scope.use(catalogue.locale(catalogue.locales[0]));
   }
 
@@ -61,12 +59,12 @@ export class SayKit extends Plugin {
 
   override async prepare({ interaction }: Plugin.Cause, next: () => Promise<void>) {
     const [first] = this.#catalogue.locales;
-    // Always said, as a task set by someone could still be in their language
+    // Set the locale even for tasks, which can inherit the interaction's language
     const locale = interaction ? this.#catalogue.match(interaction.locale) : first;
     await this.#scope.run(await this.#catalogue.load(locale), next);
   }
 
-  // Both are the same app, so everything in one is in the same place in the other
+  // Both trees describe the same app, so translated entries match by position
   #localise(body: any, translated: any, locale: Locale) {
     if (Array.isArray(body)) {
       body.forEach((child, index) => this.#localise(child, translated[index], locale));

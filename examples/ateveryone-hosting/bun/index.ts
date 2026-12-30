@@ -1,6 +1,6 @@
 import { app } from './app.ts';
 
-// This is only to start the schedule
+// The HTTP server handles requests. Connect to start the scheduler
 await app.connect();
 
 export default { fetch: (request: Request) => app.handle(request) };

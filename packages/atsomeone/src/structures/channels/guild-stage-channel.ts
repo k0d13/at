@@ -9,15 +9,15 @@ export class GuildStageChannel extends GuildVoicedChannel<ChannelType.GuildStage
     return this['~data'].topic ?? undefined;
   }
 
-  /** Fetch the stage, which there only is while the channel is live. */
+  /** Fetches the stage instance for a live stage channel. */
   async fetchStage() {
     return new StageInstance(this.client, await this.client.api.stageInstances.get(this.id));
   }
 
   /**
-   * Go live, by starting a stage here.
+   * Starts a live stage in this channel.
    *
-   * @param reason Shown in the audit log
+   * @param reason Reason recorded in the audit log.
    */
   async startStage(options: StageInstance.Options, reason?: string) {
     const body = Payload.write<Omit<RESTPostAPIStageInstanceJSONBody, 'channel_id'>>(options);

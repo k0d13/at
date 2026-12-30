@@ -4,9 +4,9 @@
 
 # @ateveryone/schedule
 
-> Tasks for [@everyone](../ateveryone), on a schedule or once at a set time.
+> Recurring and one-time tasks for [@everyone](../ateveryone).
 
-A task is a class, like a command. It can run every morning, or when someone asked to be reminded. With a `store`, reminders survive a restart.
+Use a cron expression for a daily post or `Task.at` for a reminder at a specific time. A persistent store keeps pending reminders across restarts.
 
 ## Install
 
@@ -16,10 +16,13 @@ pnpm add @ateveryone/schedule ateveryone atsomeone
 
 ## Usage
 
+The `Schedule` plugin registers both task classes on the app. `DailyQuestion` posts at 09:00 UTC. `Remind` receives a user ID and message when a command schedules a reminder.
+
 ```ts
 import { DatabaseSync } from 'node:sqlite';
 import { Schedule, SqlStore, Task } from '@ateveryone/schedule';
 import { App } from 'ateveryone';
+import { TextChannel } from 'atsomeone';
 
 class DailyQuestion extends Task {
   id = 'daily-question';
@@ -52,15 +55,23 @@ const app = new App({
 await app.connect();
 ```
 
-Then from anywhere, such as a command:
+## One-time tasks
+
+The optional ID identifies a pending run within the task. Reusing it replaces the time and state. A command can also cancel the run by ID.
 
 ```ts
-await Remind.at(tomorrow, { user: interaction.user.id, text }, { id: 'tea' });
-await Remind.cancel('tea');
+const id = `tea-${interaction.user.id}`;
+await Remind.at(tomorrow, { user: interaction.user.id, text }, { id });
+
+// In the cancellation handler
+await Remind.cancel(id);
 ```
 
-- `app.connect()` runs tasks on time. On a host that does not stay on, have it call `app.tick()` every minute instead.
-- `SqlStore` is for SQLite and Postgres, and makes its own table. The same one can be the `store` of [`Gateway`](../atsomeone-gateway).
+## Scheduling and storage
+
+- On a long-running host, `app.connect()` starts the scheduler. Without a store, pending runs live in memory.
+- On a serverless host, a timer calls `app.tick(context)` every minute. A persistent store is required.
+- `SqlStore` creates its own table in SQLite or PostgreSQL. The same bot's [gateway](../atsomeone-gateway) can share the store.
 
 ## Documentation
 

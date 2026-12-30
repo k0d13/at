@@ -10,11 +10,11 @@ import { BaseSnowflake } from './base-snowflake.js';
 import type { Guild, PartialGuild } from './guild.js';
 
 export namespace PartialRole {
-  /** What Discord sends of a partial role. */
+  /** Discord payload for a partial role. */
   export type Data = Pick<APIRole, 'id'> & Partial<APIRole>;
 }
 
-/** A role with only some of its data, which may be no more than its id. */
+/** A role with limited data, sometimes only an ID. */
 export class PartialRole<
   Data extends PartialRole.Data = PartialRole.Data,
 > extends BaseSnowflake<Data> {
@@ -51,13 +51,13 @@ export class PartialRole<
     return this['~data'].icon;
   }
 
-  /** Get the URL of its icon, if it has one. */
+  /** Returns the role's icon URL, if available. */
   iconUrl(options?: BaseImageURLOptions) {
     const hash = this['~data'].icon;
     return hash ? this.client.rest.cdn.roleIcon(this.id, hash, options) : undefined;
   }
 
-  /** What it has if its icon is a standard emoji. */
+  /** Unicode emoji used as the role icon, if any. */
   get unicodeEmoji(): Data['unicode_emoji'] {
     return this['~data'].unicode_emoji;
   }
@@ -77,17 +77,17 @@ export class PartialRole<
     return this instanceof Role;
   }
 
-  /** Fetch the whole role, fetching the guild first if it is partial. */
+  /** Fetches the full role. Fetches the guild first if it is partial. */
   async fetch(): Promise<Role> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
     return guild.roles['~add'](await this.client.api.guilds.getRole(guild.id, this.id));
   }
 
   /**
-   * Change the role.
+   * Updates the role.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new role object. The original is unchanged.
    */
   async edit(options: Role.Options, reason?: string) {
     const data = await this.client.api.guilds //
@@ -95,23 +95,23 @@ export class PartialRole<
     return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
-  /** Delete the role. */
+  /** Deletes the role. */
   async delete(reason?: string) {
     await this.client.api.guilds.deleteRole(this.guild.id, this.id, { reason });
   }
 }
 
 export namespace Role {
-  /** A role, or its id. */
+  /** Role or role ID. */
   export type Resolvable = Snowflake | PartialRole;
 
-  /** What a role can be given when creating or changing it. */
+  /** Options for creating or editing a role. */
   export type Options = Payload.Body<Omit<RESTPatchAPIGuildRoleJSONBody, 'permissions'>> & {
     permissions?: BitField.Resolvable<bigint>;
   };
 }
 
-/** A role in a guild. */
+/** A guild role. */
 export class Role extends PartialRole<APIRole> {
   declare readonly guild: Guild;
 

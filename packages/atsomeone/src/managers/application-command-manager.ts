@@ -13,12 +13,12 @@ import type { Application } from '#/structures/application.js';
 import { Base } from '#/structures/base.js';
 import { Payload } from '#/utils/payload.js';
 
-/** The application's commands, either the global ones or those of one guild. Never cached. */
+/** Manages global commands or commands for one guild. Commands are never cached. */
 export class ApplicationCommandManager {
   readonly client: Client;
   readonly #application: Application;
 
-  /** Undefined for global commands. */
+  /** Guild ID for guild-specific commands, or `undefined` for global commands. */
   readonly guildId: Snowflake | undefined;
 
   constructor(application: Application, guildId?: Snowflake) {
@@ -27,9 +27,9 @@ export class ApplicationCommandManager {
     this.guildId = guildId;
   }
 
-  /** Fetch a command. */
+  /** Fetches a command by ID. */
   fetch(resolvable: ApplicationCommand.Resolvable): Promise<ApplicationCommand>;
-  /** Fetch every command. */
+  /** Fetches all commands in this scope. */
   fetch(): Promise<Collection<Snowflake, ApplicationCommand>>;
   async fetch(resolvable?: ApplicationCommand.Resolvable) {
     const { guildId } = this;
@@ -44,7 +44,7 @@ export class ApplicationCommandManager {
       return new ApplicationCommand(this.client, data, this);
     }
 
-    // Discord leaves out localizations unless asked
+    // Discord omits localisations unless explicitly requested
     const query = { with_localizations: true };
     const commands = guildId
       ? await applicationCommands.getGuildCommands(id, guildId, query)
@@ -54,15 +54,13 @@ export class ApplicationCommandManager {
   }
 
   /**
-   * Fetch who can use each command, and where, by command id.
+   * Fetches guild-specific permission overrides keyed by command ID. The application ID supplies
+   * defaults for commands without their own override.
    *
-   * Only has what the guild's admins have changed. What is under the application's own id is for
-   * every command without its own.
-   *
-   * @throws If these are the global commands, as permissions are per guild
+   * @throws If the manager targets global commands.
    */
   async fetchPermissions() {
-    if (!this.guildId) throw new Error('Command permissions can only be fetched for a guild');
+    if (!this.guildId) throw new Error('Fetching command permissions requires a guild ID');
 
     const commands = await this.client.api.applicationCommands //
       .getGuildCommandsPermissions(this.#application.id, this.guildId);
@@ -70,9 +68,8 @@ export class ApplicationCommandManager {
   }
 
   /**
-   * Create a command.
-   *
-   * Replaces a command of the same name and type, and leaves the rest alone.
+   * Creates a command or replaces the command with the same name and type. Other commands remain
+   * unchanged.
    */
   async create(options: ApplicationCommand.Options) {
     const { guildId } = this;
@@ -88,9 +85,8 @@ export class ApplicationCommandManager {
   }
 
   /**
-   * Replace every command, so any not given are deleted.
-   *
-   * The global Entry Point command of an app with Activities is kept if none is given.
+   * Replaces all commands in this scope. Omitted commands are deleted, except for an existing
+   * global Entry Point command for Activities.
    */
   async set(options: readonly ApplicationCommand.Options[]) {
     const { guildId } = this;
@@ -110,7 +106,7 @@ export class ApplicationCommandManager {
     return this.#collect(await applicationCommands.bulkOverwriteGlobalCommands(id, body));
   }
 
-  /** Change a command. */
+  /** Updates a registered command. */
   async edit(resolvable: ApplicationCommand.Resolvable, options: ApplicationCommand.EditOptions) {
     const { guildId } = this;
     const { id } = this.#application;
@@ -125,7 +121,7 @@ export class ApplicationCommandManager {
     return new ApplicationCommand(this.client, data, this);
   }
 
-  /** Delete a command. */
+  /** Deletes a registered command. */
   async delete(resolvable: ApplicationCommand.Resolvable) {
     const { guildId } = this;
     const { id } = this.#application;
@@ -136,8 +132,8 @@ export class ApplicationCommandManager {
     else await applicationCommands.deleteGlobalCommand(id, commandId);
   }
 
-  // The Entry Point command of an app with Activities, which Discord only lets be deleted by itself.
-  // So if it is not being replaced, it has to be sent back as it is
+  // Discord requires a separate delete request for an Activity's entry point. Preserve it during
+  // bulk registration unless the app supplies a replacement
   async #findEntryPoint(replacing: readonly RESTPostAPIApplicationCommandsJSONBody[]) {
     const type = ApplicationCommandType.PrimaryEntryPoint;
     if (replacing.some((command) => command.type === type)) return undefined;

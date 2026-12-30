@@ -1,42 +1,43 @@
 # A giveaway bot
 
-Use `/giveaway` with a prize and a duration, and people can press **Enter** until it ends. The message counts who entered, then shows who won, and the bot pings them. Start with [draw.ts](./src/draw.ts).
+`/giveaway` opens a timed draw. The message shows the current entry count and announces the winners when the [draw task](./src/draw.ts) runs.
 
-| Use                                     | For                                 |
-| --------------------------------------- | ----------------------------------- |
-| `/giveaway`                             | Starting one, with up to 20 winners |
-| **Enter**                               | Entering, or leaving again          |
-| **Apps > End giveaway** on a message    | Picking the winners now             |
-| **Apps > Reroll giveaway** on a message | Picking other winners               |
+| Use                        | For                                            |
+| -------------------------- | ---------------------------------------------- |
+| `/giveaway`                | Set a prize, duration and up to 20 winners     |
+| **Enter**                  | Join the draw or withdraw an existing entry    |
+| **Apps > End giveaway**    | Draw winners immediately from the message menu |
+| **Apps > Reroll giveaway** | Pick new winners from the message menu         |
 
-Only people who can manage the server see the commands, until you change that in the server's settings under **Integrations**.
+Commands are visible by default to members with **Manage Server**. Server admins can change visibility under **Integrations**.
 
 ## Run from the repository root
 
-[Set up the examples](../README.md#setting-up) first, if you have not yet. The bot has to be able to view the channel and send messages in it.
+See the [shared setup](../README.md#setting-up) for credentials and build commands. The bot needs **View Channel** and **Send Messages** in the giveaway channel.
 
 ```sh
 pnpm -C examples/ateveryone-giveaways start
 ```
 
-It tells Discord about its commands as it starts. If the application has an Interactions Endpoint URL from another example, clear it in the developer portal, or this one gets no commands.
+The bot registers its commands at startup. Leave **Interactions Endpoint URL** empty so Discord delivers interactions over the gateway.
 
-Then try `/giveaway` for `30s`, and press the button.
+A `30s` duration works well for a test draw.
 
-## Where to look
+## Source guide
 
-| Concern                                     | Where                                       |
-| ------------------------------------------- | ------------------------------------------- |
-| Ending each one on time                     | `src/draw.ts`                               |
-| What a giveaway looks like, and updating it | `src/card.ts`                               |
-| Keeping them in a database                  | `src/giveaways.ts`                          |
-| Keeping when each one ends                  | `src/index.ts`                              |
-| Commands used by right clicking a message   | `src/end-giveaway.ts`, `reroll-giveaway.ts` |
+| Feature                        | Implementation                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Scheduled draw                 | [`src/draw.ts`](./src/draw.ts)                                                                       |
+| Message layout and entry count | [`src/card.ts`](./src/card.ts)                                                                       |
+| Entries and withdrawals        | [`src/enter.ts`](./src/enter.ts)                                                                     |
+| Giveaway records               | [`src/giveaways.ts`](./src/giveaways.ts)                                                             |
+| Scheduler and storage          | [`src/index.ts`](./src/index.ts)                                                                     |
+| Message commands               | [`src/end-giveaway.ts`](./src/end-giveaway.ts), [`src/reroll-giveaway.ts`](./src/reroll-giveaway.ts) |
 
-## How it ends on time
+## Scheduling and recovery
 
-Starting a giveaway gives the `Draw` task a time, with `Draw.at`. The `Schedule` in `src/index.ts` keeps it in its `store`, and runs the task when it comes.
+Each new giveaway calls `Draw.at` with its closing time. The `Schedule` plugin saves that time and runs `Draw` when the giveaway ends.
 
-Both the times and the giveaways are in `giveaways.db`, a [SQLite](https://nodejs.org/api/sqlite.html) file that Node can use by itself. Nothing is lost when the bot stops, and a giveaway that should have ended by then ends when it starts again.
+The scheduler and giveaway records share `giveaways.db`, a [SQLite](https://nodejs.org/api/sqlite.html) file managed by Node. After a restart, the scheduler runs any overdue draws.
 
-Further reading: [views](https://at.js.org/everyone/views) and [tasks](https://at.js.org/everyone/tasks).
+Related guides · [views](https://at.js.org/everyone/views) and [tasks](https://at.js.org/everyone/tasks).

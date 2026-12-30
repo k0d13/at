@@ -1,11 +1,15 @@
 ---
 title: Linked roles
-description: Let servers give a role to people who have done something with your app
+description: Let servers award roles based on activity in your app
 metaTitle: 'Discord linked roles as a class'
-metaDescription: 'Add Discord linked roles to a TypeScript bot with one class: what servers can ask for, logging in with OAuth2, and keeping people up to date.'
+metaDescription: 'Define Discord linked role requirements in TypeScript, link accounts with OAuth2 and update user data.'
 ---
 
-A server's admins can make a role that people only get if they log in with your app and meet what is asked. A `LinkedRole` says what they can ask for:
+A `LinkedRole` defines the activity your app can report to Discord. Server admins choose the requirements and thresholds for a role. For example, a **Baker** role might require at least ten cookies.
+
+## Requirements
+
+Each app supports one linked role with up to five requirements.
 
 ```ts title="src/baker.ts"
 import { BooleanRequirement, DateRequirement, IntegerRequirement, LinkedRole } from 'ateveryone';
@@ -23,19 +27,17 @@ export class Baker extends LinkedRole {
 }
 ```
 
-An app can have one, with up to 5 requirements. The admins pick which to use, and the number for each.
-
-| Requirement          | Met when someone's value is | Others, as its `type`                                       |
-| -------------------- | --------------------------- | ----------------------------------------------------------- |
-| `IntegerRequirement` | At least the number picked  | `IntegerLessThanOrEqual`, `IntegerEqual`, `IntegerNotEqual` |
-| `DateRequirement`    | At least that many days ago | `DatetimeGreaterThanOrEqual`, for at most that many         |
-| `BooleanRequirement` | True                        | `BooleanNotEqual`, for false                                |
+| Requirement          | Default condition                         | Other comparison types                                      |
+| -------------------- | ----------------------------------------- | ----------------------------------------------------------- |
+| `IntegerRequirement` | At least the configured threshold         | `IntegerLessThanOrEqual`, `IntegerEqual`, `IntegerNotEqual` |
+| `DateRequirement`    | At least the specified number of days ago | `DatetimeGreaterThanOrEqual`, for at most that many days    |
+| `BooleanRequirement` | True                                      | `BooleanNotEqual`, for false                                |
 
 The types are from `ApplicationRoleConnectionMetadataType`.
 
-## Set it up
+## Registration and account linking
 
-Give it to the app, along with the [`OAuth2`](/someone/oauth2) plugin for people to log in with:
+The app's `linkedRole` field identifies the class to register. Account linking requires the [OAuth2 plugin](/someone/oauth2) with the `RoleConnectionsWrite` scope.
 
 ```ts title="src/app.ts"
 export const app = new App({
@@ -55,16 +57,16 @@ export const app = new App({
 });
 ```
 
-Then, in the developer portal, put the app's address in two places:
+The same sign-in URL belongs in both developer portal settings.
 
 - **OAuth2 > Redirects**
 - **General Information > Linked Roles Verification URL**
 
-[`ateveryone deploy`](/everyone/command-registration) registers what can be asked for, along with your commands.
+[`ateveryone deploy`](/everyone/command-registration) registers the requirements alongside the app's commands.
 
-## When someone links
+## User values
 
-They log in, and the app gets an event. Say what they have with `set`, which takes a value for each requirement:
+The `OAuth2.Events.Authorize` listener receives the user and their authorisation. `Baker.set` reports the user's current values to Discord. Saving the authorisation securely allows later updates.
 
 ```ts
 class Link extends Event<OAuth2> {
@@ -81,11 +83,11 @@ class Link extends Event<OAuth2> {
 }
 ```
 
-The last is what they are called on your platform. `undefined` is for something they have no value for.
+The optional third argument is the user's name on your platform. Pass `undefined` for any requirement with no value.
 
-## When something changes
+## Updating a connection
 
-Discord only knows what you last said, so say it again. This takes the user's own tokens, not the bot's, which is why they are kept above:
+Discord evaluates the last values it received. When a value changes, `Baker.set` sends the new values using the user's saved authorisation. An expired authorisation requires a refresh.
 
 ```ts
 const authorization = new Authorization(client, await db.get(user.id));

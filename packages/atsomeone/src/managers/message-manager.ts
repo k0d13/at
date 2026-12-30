@@ -3,7 +3,10 @@ import type { Client } from '#/client/client.js';
 import { Message, PartialMessage } from '#/structures/message.js';
 import { BaseManager } from './base-manager.js';
 
-/** The messages the client has seen. To fetch one, use the channel it is in. */
+/**
+ * Messages cached across channels. Use the channel's `fetchMessage` method to retrieve a message by
+ * ID.
+ */
 export class MessageManager extends BaseManager<Message> {
   constructor(client: Client) {
     super(client, client['~limits'].messages);
@@ -16,12 +19,12 @@ export class MessageManager extends BaseManager<Message> {
     return new Message(this.client, data);
   }
 
-  // The cached one, or else a partial of what is known
+  // Prefer the cached message and fall back to a partial message
   '~get'(data: PartialMessage.Data): Message | PartialMessage {
     return this.cache.get(data.id) ?? new PartialMessage(this.client, data);
   }
 
-  // They go with their channel, without an event of their own
+  // Discord deletes a channel's messages without individual deletion events
   '~removeIn'(channelId: Snowflake) {
     for (const message of this.cache.values())
       if (message.channelId === channelId) this['~remove'](message.id);

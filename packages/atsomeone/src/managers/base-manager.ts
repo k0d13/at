@@ -3,21 +3,21 @@ import type { Client } from '#/client/client.js';
 import type { Base } from '#/structures/base.js';
 
 export namespace BaseManager {
-  /** How to get one by its id. */
+  /** Options for fetching a resource by ID. */
   export interface FetchOptions {
-    /** Ask Discord even if it is cached, which also brings the cache up to date */
+    /** Bypasses the cache and refreshes the entry with data from Discord. */
     force?: boolean;
   }
 }
 
-/** Gets one kind of structure, and keeps those the cache has room for. */
+/** Fetches resources of one type and maintains their optional cache. */
 export abstract class BaseManager<
   Complete extends Base<Data>,
   Data extends object = Complete['~data'],
 > {
   readonly client: Client;
   readonly #cache = new Collection<string, Complete>();
-  // Ids by when Discord last sent them. Apart from the cache, so its order never changes mid-loop
+  // Track recency separately so refreshing an entry cannot reorder the cache during iteration
   readonly #recent = new Set<string>();
   readonly #limit: number;
 
@@ -27,9 +27,8 @@ export abstract class BaseManager<
   }
 
   /**
-   * Empty unless the client's `cache` option gives a limit.
-   *
-   * Past the limit, the one Discord sent longest ago is dropped.
+   * Cached resources. Empty unless a cache limit is configured. At capacity, the cache evicts the
+   * entry least recently received from Discord.
    */
   get cache(): ReadonlyCollection<string, Complete> {
     return this.#cache;
@@ -56,13 +55,13 @@ export abstract class BaseManager<
     return structure;
   }
 
-  // How it is now, and how it was if that is cached
+  // Snapshot the cached value before applying the update
   '~update'(data: Data): [now: Complete, old?: Complete] {
     const old = this.#cache.get(this['~idOf'](data))?.['~copy']();
     return [this['~add'](data), old];
   }
 
-  // For what the client itself changed. The cache waits for the event, or that would have no old one
+  // Return client edits separately so the next gateway event still has the previous cached value
   '~make'(data: Data): Complete {
     const cached = this.#cache.get(this['~idOf'](data));
     return cached?.['~copy']()['~patch'](data) ?? this['~create'](data);

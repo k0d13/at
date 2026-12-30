@@ -2,7 +2,7 @@ import type { ModalInteraction, User } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A menu of users in a modal, giving the users picked. */
+/** Returns the users selected in the modal. */
 export class UserSelectField extends BaseField<ComponentType.UserSelect> {
   readonly type = ComponentType.UserSelect;
 

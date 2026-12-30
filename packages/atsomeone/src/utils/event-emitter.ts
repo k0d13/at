@@ -1,17 +1,20 @@
 export namespace EventEmitter {
-  /** The arguments of each event, by name. */
+  /** Listener arguments keyed by event name. */
   export type Events = Record<string, unknown[]>;
 
-  /** Called with the arguments of an event, and awaited if it returns a promise. */
+  /** Receives the event arguments. The emitter awaits any promise the listener returns. */
   export type Listener<Args extends unknown[]> = (...args: Args) => unknown;
 }
 
-/** Calls listeners for events, and waits for them to finish. */
+/** Dispatches events and waits for all listeners to finish. */
 export class EventEmitter<Events extends EventEmitter.Events> {
-  // Each listener against whether it is removed after its first call
+  // Each value indicates whether the listener runs only once
   readonly #listeners = new Map<string, Map<EventEmitter.Listener<any>, boolean>>();
 
-  /** Call a listener on every one of an event. Adding it again does not call it twice. */
+  /**
+   * Registers a listener for every occurrence of the event. Registering the same listener twice has
+   * no effect.
+   */
   on<Name extends keyof Events & string>(
     event: Name,
     listener: EventEmitter.Listener<Events[Name]>,
@@ -19,7 +22,7 @@ export class EventEmitter<Events extends EventEmitter.Events> {
     this.#add(event, listener, false);
   }
 
-  /** Call a listener on the next one of an event only. */
+  /** Registers a listener for the next occurrence of the event only. */
   once<Name extends keyof Events & string>(
     event: Name,
     listener: EventEmitter.Listener<Events[Name]>,
@@ -27,7 +30,7 @@ export class EventEmitter<Events extends EventEmitter.Events> {
     this.#add(event, listener, true);
   }
 
-  /** Remove a listener. */
+  /** Removes a listener from the event. */
   off<Name extends keyof Events & string>(
     event: Name,
     listener: EventEmitter.Listener<Events[Name]>,
@@ -35,15 +38,15 @@ export class EventEmitter<Events extends EventEmitter.Events> {
     this.#listeners.get(event)?.delete(listener);
   }
 
-  /** Count the listeners of an event. */
+  /** Returns the number of listeners registered for the event. */
   listenerCount(event: keyof Events & string) {
     return this.#listeners.get(event)?.size ?? 0;
   }
 
   /**
-   * Call every listener of an event, and wait for all of them.
+   * Calls all listeners for the event and waits for them to finish.
    *
-   * @throws If a listener threw, or an `AggregateError` if several did
+   * @throws The listener error if one fails, or an `AggregateError` if several fail.
    */
   async emit<Name extends keyof Events & string>(
     event: Name,
@@ -52,7 +55,7 @@ export class EventEmitter<Events extends EventEmitter.Events> {
     const listeners = this.#listeners.get(event);
     if (!listeners) return;
 
-    // Copied, so a listener added during the event waits for the next one
+    // Snapshot listeners so additions during dispatch wait for the next event
     const calls = [...listeners].map(async ([listener, once]) => {
       if (once) listeners.delete(listener);
       await listener(...args);
@@ -62,7 +65,8 @@ export class EventEmitter<Events extends EventEmitter.Events> {
     const errors = results
       .filter((result) => result.status === 'rejected')
       .map((result) => result.reason);
-    if (errors.length > 1) throw new AggregateError(errors, `Several ${event} listeners threw`);
+    if (errors.length > 1)
+      throw new AggregateError(errors, `${errors.length} listeners failed for event "${event}"`);
     if (errors.length) throw errors[0];
   }
 

@@ -3,7 +3,7 @@ import { Relay } from '@atsomeone/gateway/relay';
 import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 
-/** Runs somewhere that is always on, and passes events to the serverless bot in worker.ts. */
+/** Forwards gateway events from a persistent process to the serverless bot in worker.ts. */
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
   plugins: [

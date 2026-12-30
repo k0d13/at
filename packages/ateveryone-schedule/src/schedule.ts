@@ -6,73 +6,74 @@ import type { Task } from './task.js';
 declare module 'ateveryone' {
   namespace Plugin {
     interface Causes {
-      /** This task was due. Added by the `Schedule` plugin */
+      /** Task that triggered this run, supplied by the `Schedule` plugin. */
       task: Task;
     }
   }
 }
 
 export namespace Schedule {
-  /** Something a store keeps, as `take` gives it. */
+  /** Key and value of an entry claimed by `take`. */
   export interface Entry {
     key: string;
     value: unknown;
   }
 
   /**
-   * Somewhere that outlasts the process, to keep when tasks are due.
+   * Storage for scheduled runs and their state.
    *
-   * It can keep other things too, so one can be shared with `Gateway`. Those have no `due`, so
-   * `take` and `next` leave them out. Every value is safe to turn into JSON.
+   * Values are JSON-serialisable. Entries without a due time can hold other data, such as gateway
+   * sessions. Exclude those entries from `take` and `next`.
    */
   export interface Store {
-    /** Give the value of this key, or `undefined` if there is none */
+    /** Returns the stored value or `undefined` if the key is absent. */
     get(key: string): unknown;
     /**
-     * Keep a value, in place of any with the same key.
-     *
-     * When given `from`, only if there is one that is due then. It has to check that and write at
-     * once, or a time that was just moved or cancelled could come back.
+     * Inserts or replaces an entry. When `from` is supplied, update only an existing entry whose
+     * due time matches `from`. Check and write atomically to avoid restoring a cancelled or
+     * rescheduled run.
      */
     put(key: string, value: unknown, due?: number, from?: number): unknown;
-    /** Forget a value, but only if it is due then when given a time */
+    /** Deletes the entry. If `due` is supplied, the stored due time must match. */
     delete(key: string, due?: number): unknown;
     /**
-     * Give those due by `now`, and make them due at `until` instead.
-     *
-     * It has to do both at once, so that nobody else is given the same ones. They are deleted or
-     * moved once dealt with, so any still there at `until` were cut off.
+     * Claims entries due by `now` and moves their due times to `until` in one atomic operation.
+     * This prevents concurrent claims. Entries left unfinished become eligible again at `until`.
      */
     take(now: number, until: number): readonly Entry[] | Promise<readonly Entry[]>;
-    /** When the first is due, in milliseconds since 1970, or `undefined` if there are none */
+    /**
+     * Earliest due time in milliseconds since the Unix epoch, or `undefined` if nothing is
+     * scheduled.
+     */
     next(): number | undefined | Promise<number | undefined>;
   }
 
-  // What is kept for a time from `at`
+  // State stored for a one-time run scheduled with Task.at
   export interface Kept {
     state: Record<string, unknown>;
-    /** How many times it has thrown */
+    /** Number of failed attempts. */
     failures: number;
   }
 
-  /** What `Schedule` runs. */
+  /** Configuration for recurring and one-time tasks. */
   export interface Options {
-    /** Every task, for both those with a `schedule` and those given a time */
+    /** Task classes registered with this scheduler. */
     tasks: readonly Task.Type[];
     /**
-     * Where to keep when they are due, or how to reach it if that differs by request.
+     * Store or factory that resolves a store for the current request.
      *
-     * Hosts that call `app.tick` need one. With `app.connect` it is kept in memory without one, so
-     * a restart forgets the times tasks were given.
+     * Required for `app.tick()`. With `app.connect()`, the default store is in memory and loses
+     * pending runs on restart.
      */
     store?: Store | (() => Store);
   }
 }
 
 /**
- * Runs tasks when they are due, on a schedule or at a time they are given.
+ * Runs recurring tasks and one-time jobs when they become due.
  *
- * `app.connect` keeps time by itself. On a host that does not stay on, call `app.tick` every minute.
+ * A long-running process starts the scheduler with `app.connect()`. Serverless hosts typically call
+ * `app.tick()` once a minute.
  *
  * @example
  * ```ts
@@ -84,28 +85,28 @@ export namespace Schedule {
  * ```
  */
 export class Schedule extends Plugin {
-  // By task class, for one to be given a time from anywhere
+  // Task.at and Task.cancel look up the scheduler by task class
   static readonly #all = new WeakMap<Function, Schedule>();
-  // How long a run can take before it is seen as cut off, and tried again
+  // After this interval, another worker can reclaim an unfinished run
   static readonly #patience = 5 * 60_000;
-  // How long to wait before each new try of one that threw, after which it is given up on
+  // Retry delays for failed runs. Once exhausted, the scheduler drops the run
   static readonly #waits = [1, 5, 30, 120].map((minutes) => minutes * 60_000);
-  // Other processes can add to the store too, so look now and then
+  // Poll for runs added by other processes
   static readonly #longestSleep = 60_000;
 
-  // By id. These are only to know about each, as they have no client to run with
+  // These instances hold task metadata only. Each run gets a fresh instance with a client
   readonly #tasks = new Map<string, { type: Task.Type; task: Task }>();
   readonly #findStore: () => Schedule.Store | undefined;
   readonly #memory = new MemoryStore();
   #isBooked = false;
-  // What to run tasks with, while this keeps time itself
+  // A connected app provides the execution context and lets the scheduler manage its own timer
   #context: Plugin.Context | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #wakesAt: number | undefined;
 
   override readonly actions;
 
-  /** @throws If two tasks have the same id, or one is not made right */
+  /** @throws If task IDs collide or a task definition is invalid. */
   constructor({ tasks, store }: Schedule.Options) {
     super();
     this.#findStore = typeof store === 'function' ? store : () => store;
@@ -116,10 +117,13 @@ export class Schedule extends Plugin {
     this.actions = [...this.#tasks.values()].flatMap(({ task }) => task.actions);
   }
 
-  // The last one made, as a host can make a bot again in the same process, such as a Durable Object
+  // Use the latest registration because hosts can recreate a bot in the same process
   static '~of'(type: Function) {
     const schedule = this.#all.get(type);
-    if (!schedule) throw new Error(`Add ${type.name} to the tasks of a Schedule`);
+    if (!schedule)
+      throw new Error(
+        `Task "${type.name}" is not registered. Add it to the tasks list in Schedule`,
+      );
     return schedule;
   }
 
@@ -145,7 +149,7 @@ export class Schedule extends Plugin {
   async '~put'(type: Function, when: Date, state: Record<string, unknown>, id?: string) {
     const task = this.#find(type);
     const due = when.getTime();
-    if (Number.isNaN(due)) throw new RangeError(`Task ${task.id} was given an invalid date`);
+    if (Number.isNaN(due)) throw new RangeError(`Task "${task.id}" requires a valid run date`);
 
     const key = this.#keyOf(task, id ?? crypto.randomUUID());
     const kept: Schedule.Kept = { state: this.#read(task, state), failures: 0 };
@@ -160,20 +164,24 @@ export class Schedule extends Plugin {
   get #store() {
     const store = this.#findStore();
     if (store) return store;
-    // Nothing would be left of it by the next time a host runs this
+    // Without a connected app, an in-memory store would disappear between invocations
     if (!this.#context)
-      throw new Error('Give the Schedule a store, or connect the app before using its tasks');
+      throw new Error(
+        'Task storage is unavailable. Configure a store on Schedule or connect the app first',
+      );
     return this.#memory;
   }
 
   #add(type: Task.Type) {
     const task = new type();
     const { id, schedule, state } = task;
-    if (id.includes(':')) throw new Error(`Task ${id} cannot have a : in its id`);
-    if (this.#tasks.has(id)) throw new Error(`There are two tasks with the id ${id}`);
+    if (id.includes(':')) throw new Error(`Task ID "${id}" cannot contain a colon`);
+    if (this.#tasks.has(id)) throw new Error(`Duplicate task ID "${id}"`);
     if (schedule && Object.keys(state).length)
-      throw new Error(`Task ${id} has a schedule, so nothing would give it state`);
-    // Throws if it cannot be read, which is better now than when it is due
+      throw new Error(
+        `Recurring task "${id}" cannot declare state because scheduled runs receive no arguments`,
+      );
+    // Validate the cron expression at registration so invalid schedules fail early
     if (schedule) this.#nextOf(schedule);
     this.#tasks.set(id, { type, task });
   }
@@ -182,16 +190,17 @@ export class Schedule extends Plugin {
     return [...this.#tasks.values()].find((entry) => entry.type === type)!.task;
   }
 
-  // Shared with whatever else is in the store. Only the time for a schedule has no name
+  // Namespace task keys in the shared store. Only recurring runs omit the name
   #keyOf(task: Task, name?: string) {
     return ['task', task.id, ...(name === undefined ? [] : [name])].join(':');
   }
 
-  // Only what the task asks for, as it could have been kept before that changed
+  // Ignore fields stored before the task's state schema changed
   #read({ id, state: types }: Task, state: Record<string, unknown>) {
     return Object.fromEntries(
       Object.entries(types).map(([key, type]) => {
-        if (state[key] === undefined) throw new Error(`Task ${id} was not given its ${key}`);
+        if (state[key] === undefined)
+          throw new Error(`Task "${id}" is missing the required state field "${key}"`);
         return [key, type(state[key])];
       }),
     );
@@ -206,7 +215,7 @@ export class Schedule extends Plugin {
     if (due !== undefined) await store.put(this.#keyOf(task), { schedule }, due);
   }
 
-  // Leaves any that are there, as one whose time passed while nothing ran is still to be done
+  // Preserve existing deadlines so overdue runs survive a restart
   async #bookAll(store: Schedule.Store) {
     if (this.#isBooked) return;
 
@@ -218,7 +227,7 @@ export class Schedule extends Plugin {
     this.#isBooked = true;
   }
 
-  // Gives them while they are still running
+  // Return the pending promises so the caller decides whether to wait for completion
   async #startDue(context: Plugin.Context) {
     const store = this.#store;
     await this.#bookAll(store);
@@ -239,10 +248,10 @@ export class Schedule extends Plugin {
     const { type, task } = this.#tasks.get(id!) ?? {};
 
     if (name === undefined) {
-      // Neither is there if it was taken out of the code since
+      // Discard stale entries if the task or its recurring schedule was removed
       if (!type || !task?.schedule) return void (await store.delete(key, until));
 
-      // Before it runs, as that can take longer than until the next time
+      // Book the next run first because this one may outlast the interval
       await this.#book(store, task, task.schedule);
       await this.#runTask(context, type, () => ({}));
       return;
@@ -251,16 +260,16 @@ export class Schedule extends Plugin {
     const { state, failures } = value as Schedule.Kept;
     let wait: number | undefined;
     try {
-      if (!type || !task) throw new Error(`There is no task for ${key}`);
+      if (!type || !task) throw new Error(`No task is registered for stored run "${key}"`);
       await this.#runTask(context, type, () => {
         const read = this.#read(task, state);
-        // Trying again could only help from here on
+        // Retry only after decoding succeeds. Retrying invalid state cannot fix it
         wait = Schedule.#waits[failures];
         return read;
       });
       wait = undefined;
     } finally {
-      // Neither does anything if it was given another time or cancelled while it ran
+      // The deadline check protects runs rescheduled or cancelled during execution
       if (wait === undefined) {
         await store.delete(key, until);
       } else {
@@ -272,7 +281,7 @@ export class Schedule extends Plugin {
     }
   }
 
-  // The state is read inside, so that plugins see it if that throws
+  // Decode state inside the plugin chain so plugins can handle decoding errors
   async #runTask(
     { client, run }: Plugin.Context,
     type: Task.Type,
@@ -284,9 +293,9 @@ export class Schedule extends Plugin {
     });
   }
 
-  // The soonest that anything asks for wins
+  // Keep the earliest requested wake-up
   #wakeBy(time: number) {
-    // Without a context, a host keeps time instead
+    // Without a connected app, the host controls scheduling
     if (!this.#context || (this.#wakesAt !== undefined && this.#wakesAt <= time)) return;
 
     this.#wakesAt = time;
@@ -301,11 +310,11 @@ export class Schedule extends Plugin {
     this.#wakesAt = undefined;
     this.#wakeBy(Date.now() + Schedule.#longestSleep);
     try {
-      // Not waited for, as others can be due before these are done
+      // Let other tasks start on time even if these runs are still pending
       for (const run of await this.#startDue(context)) run.catch(console.error);
       this.#wakeBy((await this.#store.next()) ?? Infinity);
     } catch (error) {
-      // Nobody is there to catch it, and it tries again soon
+      // Timer callbacks have no caller to catch errors. The next poll retries
       console.error(error);
     }
   }

@@ -11,27 +11,27 @@ import { BaseInteraction } from './base-interaction.js';
 import type { Interaction } from './interaction.js';
 
 export namespace RepliableInteraction {
-  /** A first reply, or just its content. */
+  /** Initial reply payload or plain text content. */
   export type ReplyOptions = Message.With<Omit<CreateInteractionResponseOptions, 'with_response'>>;
 
-  /** A message after the first reply, or just its content. */
+  /** Follow-up message payload or plain text content. */
   export type FollowUpOptions = Message.With<CreateInteractionFollowUpResponseOptions>;
 
-  /** What to change about a reply, or just its new content. */
+  /** Reply edits or replacement text content. */
   export type EditOptions = Message.With<EditInteractionResponseOptions>;
 
-  /** How to defer a reply. */
+  /** Options for deferring the initial response. */
   export interface DeferOptions {
-    /** Such as `Ephemeral`, for only the user to see the reply */
+    /** Reply flags. `MessageFlags.Ephemeral` limits visibility to the caller. */
     flags?: BitField.Resolvable<MessageFlags>;
   }
 }
 
-/** An interaction that can be replied to. */
+/** An interaction that accepts a message as its initial response. */
 export abstract class RepliableInteraction<
   Data extends Interaction.Data = Interaction.Data,
 > extends BaseInteraction<Data> {
-  /** Reply with a message, as the first response. */
+  /** Sends the initial response and returns the resulting message. */
   async reply(options: RepliableInteraction.ReplyOptions) {
     const result = await this['~respond'](() =>
       this.client.api.interactions //
@@ -47,7 +47,10 @@ export abstract class RepliableInteraction<
     });
   }
 
-  /** Show a loading state now, and send the reply later with `editReply`. */
+  /**
+   * Acknowledges the interaction with a loading indicator. Use `editReply` to supply the result
+   * later. Set ephemeral visibility when deferring.
+   */
   async deferReply({ flags = [] }: RepliableInteraction.DeferOptions = {}) {
     await this['~respond'](() =>
       this.client.api.interactions //
@@ -55,26 +58,26 @@ export abstract class RepliableInteraction<
     );
   }
 
-  /** Fetch the first reply. */
+  /** Fetches the original interaction reply. */
   async fetchReply() {
     const data = await this.client.api.interactions //
       .getOriginalReply(this.applicationId, this.token);
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
   }
 
-  /** Edit the first reply, or the follow up with this id. */
+  /** Edits the original reply or, when `id` is supplied, the specified follow-up message. */
   async editReply(options: RepliableInteraction.EditOptions, id?: Snowflake) {
     const data = await this.client.api.interactions //
       .editReply(this.applicationId, this.token, Message['~body'](options), id);
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
   }
 
-  /** Delete the first reply, or the follow up with this id. */
+  /** Deletes the original reply or, when `id` is supplied, the specified follow-up message. */
   async deleteReply(id?: Snowflake) {
     await this.client.api.interactions.deleteReply(this.applicationId, this.token, id);
   }
 
-  /** Send another message after the first response. */
+  /** Sends a follow-up message after the initial response. */
   async followUp(options: RepliableInteraction.FollowUpOptions) {
     const data = await this.client.api.interactions //
       .followUp(this.applicationId, this.token, Message['~body'](options));

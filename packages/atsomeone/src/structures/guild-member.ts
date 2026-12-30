@@ -17,15 +17,11 @@ import type { PartialRole, Role } from './role.js';
 import { PartialUser, User } from './user.js';
 
 export namespace PartialGuildMember {
-  /**
-   * What Discord sends of a partial member.
-   *
-   * Discord often leaves the user out, but always says whose member it is elsewhere.
-   */
+  /** Partial member payload with the user ID included, even when Discord provides it separately. */
   export type Data = Partial<Omit<APIGuildMember, 'user'>> & { user: PartialUser.Data };
 }
 
-/** A member of a guild with only some of their data. */
+/** Guild membership with incomplete profile or role data. */
 export class PartialGuildMember<
   Data extends PartialGuildMember.Data = PartialGuildMember.Data,
 > extends Base<Data> {
@@ -55,7 +51,7 @@ export class PartialGuildMember<
     return this['~data'].avatar;
   }
 
-  /** Get the URL of their avatar for this guild, if they have one. */
+  /** Returns the member's guild-specific avatar URL, if available. */
   avatarUrl(options?: ImageURLOptions) {
     const hash = this['~data'].avatar;
     return hash
@@ -63,7 +59,7 @@ export class PartialGuildMember<
       : undefined;
   }
 
-  /** Get the URL of the avatar people see, falling back to that of the user. */
+  /** Returns the displayed avatar URL, falling back to the user's account avatar. */
   displayAvatarUrl(options?: ImageURLOptions): string | undefined {
     return this.avatarUrl(options) ?? this.user.displayAvatarUrl(options);
   }
@@ -71,7 +67,7 @@ export class PartialGuildMember<
     return this['~data'].banner;
   }
 
-  /** Get the URL of their banner for this guild, if they have one. */
+  /** Returns the member's guild-specific banner URL, if available. */
   bannerUrl(options?: ImageURLOptions) {
     const hash = this['~data'].banner;
     return hash
@@ -79,7 +75,7 @@ export class PartialGuildMember<
       : undefined;
   }
 
-  /** Undefined unless they are timed out now. */
+  /** End time of the current timeout, or `undefined` if the member is free to participate. */
   get timedOutUntil() {
     const until = this['~data'].communication_disabled_until;
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
@@ -99,7 +95,7 @@ export class PartialGuildMember<
     return since ? new Date(since) : undefined;
   }
 
-  /** Has yet to pass the guild's membership screening. */
+  /** Whether the member still needs to pass the guild's membership screening. */
   get pending(): Data['pending'] {
     return this['~data'].pending;
   }
@@ -108,22 +104,22 @@ export class PartialGuildMember<
     return this instanceof GuildMember;
   }
 
-  /** Fetch the whole member, fetching the guild first if it is partial. */
+  /** Fetches the complete member, resolving a partial guild first if necessary. */
   async fetch(): Promise<GuildMember> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
     return guild.members['~add'](await this.client.api.guilds.getMember(guild.id, this.id));
   }
 
   /**
-   * Fetch what the member can do in a channel, or in the guild as a whole.
+   * Calculates effective permissions in the guild or a specific channel. Fetches only missing data.
    *
-   * Only what is not known already is fetched. A thread goes by the channel it is in, but takes
-   * `SendMessagesInThreads` to talk in, and a private one has to be joined too.
+   * Threads inherit channel overrides from their parent. Posting requires `SendMessagesInThreads`.
+   * Private threads also require membership.
    *
-   * @throws If the channel is not in the member's guild
+   * @throws If the channel belongs to another guild.
    */
   async fetchPermissions(channel?: Channel.Resolvable) {
-    // Before anything else, so that not even an owner passes for a channel in another guild
+    // Check guild membership before the owner shortcut to reject channels from other guilds
     const overwrites = channel === undefined ? undefined : await this['~fetchOverwrites'](channel);
 
     const { guild, roleIds, timedOutUntil } = await this['~withRoles']();
@@ -143,16 +139,18 @@ export class PartialGuildMember<
   }
 
   /**
-   * Check whether the member is above another, or above a role, as they have to be to change it.
+   * Checks whether this member outranks a role or another member. Fetches only missing data.
    *
-   * The owner is above everyone. Nobody is above themselves, or someone with the same highest role.
-   * Only what is not known already is fetched.
+   * The guild owner outranks all other members. A member cannot outrank themselves. Otherwise, the
+   * member's highest role must be strictly higher than the target's.
    *
-   * @throws If the other is not in the member's guild
+   * @throws If the target belongs to another guild.
    */
   async outranks(target: PartialGuildMember | PartialRole) {
     if (target.guild.id !== this.guild.id)
-      throw new Error(`${target.id} is not in the guild of member ${this.id}`);
+      throw new Error(
+        `Cannot compare member ${this.id} with target ${target.id} because they belong to different guilds`,
+      );
 
     const { guild, roleIds } = await this['~withRoles']();
     const isMember = target instanceof PartialGuildMember;
@@ -162,15 +160,14 @@ export class PartialGuildMember<
     const theirs = isMember ? (target.roleIds ?? (await target.fetch()).roleIds) : [target.id];
     const roles = await guild['~fetchRoles']([guild.id, ...roleIds, ...theirs]);
 
-    // Of two roles in the same position, the older is higher. @everyone is left out, as it is the
-    // lowest and everyone has it
+    // Older roles win ties. Skip @everyone because every member has it and it always ranks last
     const [highest] = [...roles.values()]
       .filter(({ id }) => id !== guild.id && (roleIds.includes(id) || theirs.includes(id)))
       .sort((a, b) => b.position - a.position || Number(BigInt(a.id) - BigInt(b.id)));
     return highest !== undefined && !theirs.includes(highest.id);
   }
 
-  // Discord can leave out the roles, and the guild has to be whole to know who owns it
+  // Discord can omit member roles. Identifying the owner also requires a full guild
   async '~withRoles'(): Promise<{
     guild: Guild;
     roleIds: readonly Snowflake[];
@@ -189,12 +186,13 @@ export class PartialGuildMember<
       typeof resolvable === 'string' ? channels['~get']({ id: resolvable }) : resolvable;
     const channel = await known['~fetchPermitting']();
     if (channel.guildId !== this.guild.id)
-      throw new Error(`Channel ${channel.id} is not in the guild of member ${this.id}`);
+      throw new Error(`Member ${this.id} and channel ${channel.id} belong to different guilds`);
 
     return channel['~data'].permission_overwrites!;
   }
 
-  // Those for everyone, then for all of their roles together, then for only them
+  // Apply overwrites in order, starting with @everyone, then all matching roles together, then the
+  // member
   '~overwrite'(
     base: PermissionsBitField,
     overwrites: readonly APIOverwrite[],
@@ -208,17 +206,17 @@ export class PartialGuildMember<
         .add(applied.map(({ allow }) => BigInt(allow)));
     }
 
-    // Nothing else can be done in a channel that they cannot see
+    // Without ViewChannel, no channel permissions are effective
     return permissions.has(PermissionFlagsBits.ViewChannel)
       ? permissions
       : new PermissionsBitField();
   }
 
   /**
-   * Change the member.
+   * Updates the member.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new member object. The original is unchanged.
    */
   async edit(options: GuildMember.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
@@ -226,45 +224,45 @@ export class PartialGuildMember<
     return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
-  /** Time the member out until up to 28 days away, or end one early with null. */
+  /** Sets a timeout ending within 28 days. Pass `null` to end it early. */
   async timeout(until: Date | null, reason?: string) {
     return this.edit({ communicationDisabledUntil: until?.toISOString() ?? null }, reason);
   }
 
-  /** Give the member a role. */
+  /** Assigns a role to the member. */
   async addRole(role: Role.Resolvable, reason?: string) {
     const id = Base['~resolveId'](role);
     await this.client.api.guilds //
       .addRoleToMember(this.guild.id, this.id, id, { reason });
   }
 
-  /** Take a role from the member. */
+  /** Removes a role from the member. */
   async removeRole(role: Role.Resolvable, reason?: string) {
     const id = Base['~resolveId'](role);
     await this.client.api.guilds //
       .removeRoleFromMember(this.guild.id, this.id, id, { reason });
   }
 
-  /** Remove the member from the guild. */
+  /** Kicks the member from the guild. */
   async kick(reason?: string) {
     await this.client.api.guilds.removeMember(this.guild.id, this.id, { reason });
   }
 
-  /** Ban the member from the guild. */
+  /** Bans the member from the guild. */
   async ban(options?: Guild.BanOptions, reason?: string) {
     await this.guild.ban(this.id, options, reason);
   }
 }
 
 export namespace GuildMember {
-  /** A member, or their user's id. */
+  /** Guild member or the member's user ID. */
   export type Resolvable = Snowflake | PartialGuildMember;
 
-  /** What can be changed about a member. */
+  /** Editable guild member properties. */
   export type EditOptions = Payload.Write<RESTPatchAPIGuildMemberJSONBody>;
 }
 
-/** A user as a member of a guild. */
+/** A user's membership in one guild. */
 export class GuildMember extends PartialGuildMember<APIGuildMember> {
   declare readonly guild: Guild;
   declare readonly user: User;
@@ -278,8 +276,8 @@ export class GuildMember extends PartialGuildMember<APIGuildMember> {
     if (data.user) this.user['~patch'](data.user);
     return super['~patch'](data);
   }
-  // Patching the member also patches their user, so both are copied. The data that came with the
-  // member is used, as an event in another guild could have changed the user already
+  // Copy both objects because member patches also update the user. Use the member's original user
+  // data because another guild may already have updated the cached user
   override '~copy'() {
     return Object.assign(super['~copy'](), { user: new User(this.client, this['~data'].user) });
   }

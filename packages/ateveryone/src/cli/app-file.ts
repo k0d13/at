@@ -3,20 +3,20 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { App } from '#/app/app.js';
 
-/** A file that exports an app by that name, which may be made for Workers. */
+/** Module with a named `app` export, including Cloudflare Worker entry points. */
 export class AppFile extends null {
-  // Undefined if it exports no app
+  // Returns undefined when the module exports no app
   static async load(path: string) {
     this.#standInForWorkers();
     const { app }: { app?: App } = await import(pathToFileURL(resolve(path)).href);
 
-    // Not instanceof, as the app can come from another copy of ateveryone
+    // An app from a second copy of ateveryone would fail an instanceof check
     if (!app?.describe || !app.fetchApplication) return;
     return app;
   }
 
-  // These only exist inside Workers, so an app that imports one would not load. Nothing in it is
-  // run here, so it only needs the names to be there, and env for the token
+  // Stub Workers-only imports so the CLI can load the app outside Workers. It only needs the
+  // exported names and the token in env
   static #standInForWorkers() {
     const classes = [
       'DurableObject',

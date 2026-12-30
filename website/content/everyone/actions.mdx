@@ -5,7 +5,9 @@ metaTitle: 'Discord buttons and select menus'
 metaDescription: 'Write Discord buttons and select menus as TypeScript classes. Each keeps typed state in its custom id instead of a database.'
 ---
 
-An action is something a command sends that someone can use: a button, a select menu or a [modal](/everyone/modals).
+An action handles a follow-up interaction, such as clicking a button, choosing from a menu or submitting a [modal](/everyone/modals). In the [quickstart](/everyone/quickstart), `/hug` sends a message and `HugBack` handles the click.
+
+## Buttons
 
 ```ts
 class HugBack extends Button {
@@ -22,7 +24,7 @@ class HugBack extends Button {
 }
 ```
 
-Send one with `with`, in an action row:
+`HugBack.with` creates a button with the sender's ID in its state. The command registers the handler with `override actions = [HugBack]`.
 
 ```ts
 const button = HugBack.with({ from: interaction.user.id });
@@ -33,23 +35,25 @@ await interaction.reply({
 ```
 
 <Callout type="warn">
-  List what a command sends in its `actions`, or it will not be answered. Actions have `actions`
-  too, such as for a button that opens a modal.
+  The app uses `actions` to route clicks. If you omit `HugBack`, the button appears but the bot
+  won't respond. If a button opens a modal, list the modal in the button's `actions` too.
 </Callout>
 
 For buttons that only change what a message shows, such as tabs, use a [view](/everyone/views).
 
 ## State
 
-The state of a button, select menu or modal is kept in its custom id, so nothing has to be stored between a message and a click. It is packed to fit more, but it is not secret.
+When someone clicks **Hug back**, `run` receives two different user IDs. `from` comes from the original command, and `interaction.user.id` belongs to the person who clicked.
 
-Each key is `String` or `Number`. There is room for about 160 letters or 17 Discord ids, and less in alphabets other than the Latin one. `with` throws if it is too much. For anything bigger, keep it in a database and put its id in the state.
+Discord sends the button's custom ID with the click. @everyone encodes the state in that ID, so the bot can recover it after a restart. Anyone can read the state. Keep secrets out of it.
 
-Changing what an action's state has breaks the ones already sent.
+Declare each field as `String` or `Number`. Discord limits the entire custom ID to 100 characters. Packing typically fits about 160 Latin letters or 17 Discord IDs, depending on the action ID and text. `with` throws if the result is too long. For larger records, store just a database ID.
 
-## Changing one
+Changing the state fields can break buttons, menus and modals you've already sent.
 
-To change only one, pass options as the second argument of `with`:
+## Button overrides
+
+The second argument to `with` overrides the defaults for this button only.
 
 ```ts
 HugBack.with({ from }, { label: `Hug ${name} back`, style: ButtonStyle.Success });
@@ -57,7 +61,7 @@ HugBack.with({ from }, { label: `Hug ${name} back`, style: ButtonStyle.Success }
 
 ## Select menus
 
-Select menus are given what was picked, so a `UserSelect` gets users:
+A select menu passes the selected values as the second argument to `run` and any saved state as the third. This `UserSelect` lets someone choose up to five players.
 
 ```ts
 class PickPlayers extends UserSelect {
@@ -70,17 +74,17 @@ class PickPlayers extends UserSelect {
 }
 ```
 
-| Class               | What `run` gets a list of   |
-| ------------------- | --------------------------- |
-| `StringSelect`      | The values of its `choices` |
-| `UserSelect`        | Users                       |
-| `RoleSelect`        | Roles                       |
-| `ChannelSelect`     | Channels                    |
-| `MentionableSelect` | Users and roles             |
+| Class               | Selected values       |
+| ------------------- | --------------------- |
+| `StringSelect`      | Values from `choices` |
+| `UserSelect`        | Users                 |
+| `RoleSelect`        | Roles                 |
+| `ChannelSelect`     | Channels              |
+| `MentionableSelect` | Users and roles       |
 
-## In a builder
+## Discord builders [#in-a-builder]
 
-Actions can also go inside builders from `@discordjs/builders`. Import `ateveryone/builders` once, anywhere in your bot, for TypeScript to let action rows take them:
+Action rows from `@discordjs/builders` accept actions directly. A single import of `ateveryone/builders` adds the TypeScript declarations for this integration.
 
 ```ts
 import 'ateveryone/builders';
@@ -91,4 +95,4 @@ const card = new ContainerBuilder()
 await interaction.reply({ components: [card], flags: MessageFlags.IsComponentsV2 });
 ```
 
-To change one with a builder, wrap it, such as `new ButtonBuilder(HugBack.with({ from })).setLabel('Hug them back')`. A [modal](/everyone/modals) can be wrapped in a `ModalBuilder` the same way.
+A builder can also customise an existing action, as in `new ButtonBuilder(HugBack.with({ from })).setLabel('Hug them back')`. `ModalBuilder` supports the same pattern for [modals](/everyone/modals).

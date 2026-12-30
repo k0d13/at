@@ -17,20 +17,20 @@ import type { RepliableInteraction } from './repliable-interaction.js';
 import { SlashCommandInteraction } from './slash-command-interaction.js';
 import { UserCommandInteraction } from './user-command-interaction.js';
 
-/** Any kind of interaction, which checking the type narrows down. */
+/** Union of interaction classes. Check the interaction type to narrow the result. */
 export type Interaction = Interaction.Types[keyof Interaction.Types];
 
 export namespace Interaction {
-  /** Any interaction Discord sends, apart from a ping. */
+  /** Discord interaction payload excluding endpoint verification pings. */
   export type Data = Exclude<APIInteraction, APIPingInteraction>;
 
-  /** Any kind of command being used. */
+  /** Slash or context menu command interaction. */
   export type Command =
     | SlashCommandInteraction
     | UserCommandInteraction
     | MessageCommandInteraction;
 
-  /** The class for each type of interaction. */
+  /** Maps each interaction type to its class. */
   export interface Types {
     [InteractionType.ApplicationCommand]: Command;
     [InteractionType.ApplicationCommandAutocomplete]: AutocompleteInteraction;
@@ -38,16 +38,16 @@ export namespace Interaction {
     [InteractionType.ModalSubmit]: ModalInteraction;
   }
 
-  /** The class for some of Discord's data, or each class if it could be several. */
+  /** Interaction class or union of classes matching the supplied payload. */
   export type Of<Raw extends Data> = Types[Raw['type']];
 
-  /** Not autocomplete, which can only be sent choices. */
+  /** Interaction types that support replies. Autocomplete accepts only choices. */
   export type Repliable = Extract<Interaction, RepliableInteraction>;
 
   /**
-   * Make the class for an interaction as Discord sent it.
+   * Creates the interaction class matching a Discord payload.
    *
-   * @throws If it, or its command, is of a type `atsomeone` does not know, as there is no way to answer it
+   * @throws If the interaction or command type is unsupported.
    */
   export function create<Raw extends Data>(client: Client, data: Raw): Of<Raw>;
   export function create(client: Client, data: Data): Interaction {
@@ -60,13 +60,13 @@ export namespace Interaction {
         return new ComponentInteraction(client, data);
       case InteractionType.ModalSubmit:
         return new ModalInteraction(client, data);
-      // A type from after this was written, which there is no way to answer
+      // Unknown interaction types have no supported response
       default:
         throw new Error(`Unknown interaction type ${(data as Data).type}`);
     }
   }
 
-  // The type is a level too deep for TypeScript to narrow the interaction by it
+  // TypeScript cannot narrow the outer interaction using the nested command type
   function createCommand(client: Client, data: APIApplicationCommandInteraction): Command {
     switch (data.data.type) {
       case ApplicationCommandType.ChatInput:
@@ -82,7 +82,7 @@ export namespace Interaction {
           data as APIMessageApplicationCommandInteraction,
         );
       default:
-        throw new Error(`Unknown command type ${data.data.type}`);
+        throw new Error(`Unknown application command type ${data.data.type}`);
     }
   }
 }

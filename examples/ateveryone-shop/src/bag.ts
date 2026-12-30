@@ -6,9 +6,9 @@ import { getBag } from './store.ts';
 
 export class Bag extends Command {
   name = 'bag';
-  description = 'See what you or someone else has';
+  description = "Check your coins and bakery items or view another user's bag";
   override options = {
-    who: new UserOption({ description: 'Whose bag, or yours if you leave it out' }),
+    who: new UserOption({ description: 'Whose bag to open (defaults to yours)' }),
   };
 
   async run(
@@ -26,13 +26,15 @@ export class Bag extends Command {
           .addTextDisplayComponents((text) =>
             text.setContent(
               owned.map(({ emoji, name }) => `${emoji} ${bag.items[name]} × ${name}`).join('\n') ||
-                'Nothing from the bakery yet',
+                'No bakery items yet.',
             ),
           )
           .addSeparatorComponents((separator) => separator)
-          .addTextDisplayComponents((text) => text.setContent(`🪙 ${bag.coins} coins`)),
+          .addTextDisplayComponents((text) =>
+            text.setContent(`🪙 ${bag.coins} coin${bag.coins === 1 ? '' : 's'}`),
+          ),
       ],
-      // Looking in someone's bag should not notify them
+      // Viewing another user's bag shouldn't ping them
       allowedMentions: { parse: [] },
     });
   }

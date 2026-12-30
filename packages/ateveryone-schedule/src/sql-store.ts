@@ -1,15 +1,18 @@
 import type { Schedule } from './schedule.js';
 
 export namespace SqlStore {
-  /** Runs a query, and gives its rows. The values go where the gaps between `sql` are. */
+  /**
+   * Executes a tagged SQL query and returns its rows. Each value binds between two adjacent SQL
+   * fragments.
+   */
   export type Query = (sql: TemplateStringsArray, ...values: any[]) => unknown;
 }
 
 /**
- * Keeps things in a SQLite or Postgres database, in a table named `at_store` that it makes itself.
+ * Stores scheduled runs in SQLite or PostgreSQL. Creates the `at_store` table on first use.
  *
- * It takes a tag for SQL, as many Postgres packages have. For others, join the parts with whatever
- * the database has for a value.
+ * Accepts a tagged SQL function. For drivers with positional placeholders, join the SQL fragments
+ * with the driver's placeholder and bind the values separately.
  *
  * @example
  * ```ts
@@ -59,18 +62,18 @@ export class SqlStore implements Schedule.Store {
 
   async next() {
     const [row] = await this.#run`SELECT min(due) AS due FROM at_store`;
-    // Some give a number this big as a string
+    // Some SQL drivers return large timestamps as strings
     return row?.due == null ? undefined : Number(row.due);
   }
 
   async #run(sql: TemplateStringsArray, ...values: (string | number | null)[]) {
     const query = this.#query;
-    // Async, as some throw before they give a promise
+    // An async wrapper turns synchronous driver errors into rejected promises
     const run = async () => [...((await query(sql, ...values)) as Iterable<Record<string, any>>)];
     try {
       return await run();
     } catch {
-      // Most likely there is no table yet. If it was anything else, trying again says what
+      // The table may be missing on first use. The retry surfaces other errors
       await query`CREATE TABLE IF NOT EXISTS at_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, due BIGINT)`;
       return run();
     }

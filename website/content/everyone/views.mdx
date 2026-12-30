@@ -1,96 +1,80 @@
 ---
 title: Views
-description: A message made from its state, with buttons that change it
+description: Interactive messages with tabs, filters or pagination
 metaTitle: 'Discord messages with tabs, filters and lists'
-metaDescription: 'Make Discord messages with tabs, filters and long lists as TypeScript classes. Buttons say what the state is next, and keep working after a restart.'
+metaDescription: 'Build interactive Discord messages with ateveryone. Use typed state to switch tabs, paginate results and refresh a message after a restart.'
 ---
 
-A `View` is a message made from its state. Its buttons say what the state is next, and pressing one renders it again:
+A `View` is an [action](/everyone/actions) that renders a Discord message from state. Each view button carries the state for the next render. A click calls `render` with that state and updates the same message.
+
+## State and rendering
+
+In a tabbed shop, `tab` identifies the current selection. The first argument to `Shop.with` sets the destination tab. The second controls the button's appearance.
 
 ```ts
+import { View } from 'ateveryone';
+import { ComponentType } from 'discord-api-types/v10';
+
 class Shop extends View {
   id = 'shop';
   override state = { tab: String };
 
-  async render({ tab }: View.State<Shop>) {
-    const items = await stock.list(tab);
+  render({ tab }: View.State<Shop>): View.Rendered {
+    const items = tab === 'Cakes' ? 'Lemon cake, carrot cake' : 'Rye, sourdough';
     return {
-      flags: MessageFlags.IsComponentsV2,
+      content: `**${tab}**\n${items}`,
       components: [
-        new ContainerBuilder()
-          .addTextDisplayComponents((text) => text.setContent(`### ${tab}\n${items.join('\n')}`))
-          .addActionRowComponents<ButtonBuilder>((row) =>
-            row.addComponents(
-              Shop.with({ tab: 'Cakes' }, { label: 'Cakes', disabled: tab === 'Cakes' }),
-              Shop.with({ tab: 'Breads' }, { label: 'Breads', disabled: tab === 'Breads' }),
-            ),
-          ),
+        {
+          type: ComponentType.ActionRow,
+          components: [
+            Shop.with({ tab: 'Cakes' }, { label: 'Cakes', disabled: tab === 'Cakes' }),
+            Shop.with({ tab: 'Breads' }, { label: 'Breads', disabled: tab === 'Breads' }),
+          ],
+        },
       ],
     };
   }
 }
 ```
 
-It is an [action](/everyone/actions), so list it in the `actions` of what sends it. Answer with it and the state to start with:
+`View.State<Shop>` infers the field types from `state`. The values are encoded in each button's [custom ID](/everyone/actions#state), so the tab survives a restart. State is public and space is limited. For larger records, store an ID and fetch the data in `render`.
+
+## Sending a view
+
+A command that sends `Shop` declares `override actions = [Shop]` so the app can route button clicks. `send` takes the initial state.
 
 ```ts
-class OpenShop extends Command {
-  name = 'shop';
-  description = 'See what is baked today';
-  override actions = [Shop];
-
-  async run(interaction: Command.Interaction<OpenShop>) {
-    await Shop.send(interaction, { tab: 'Cakes' });
-  }
-}
+await Shop.send(interaction, { tab: 'Cakes' });
 ```
 
-The state is kept [in the buttons](/everyone/actions#state), so nothing is stored. They work for as long as the message is there, even after the bot restarts. There is room for about 160 letters, and anyone can read it.
+`send` replies to the interaction or edits an existing reply. If rendering could take longer than three seconds, call `await interaction.deferReply()` first.
 
-The [builders](/everyone/actions#in-a-builder) are from `@discordjs/builders`, and need `import 'ateveryone/builders'` once. Plain objects work too, if you say that `render` gives a `Promise<View.Rendered>`.
+## Pagination
 
-## What `render` gives
-
-It gives a message, as `reply` takes. With components v2 everything is in `components`, so always give `flags: MessageFlags.IsComponentsV2`, and no `content` or `embeds`.
-
-Without that flag, give the same parts each time, as anything left out, such as `content`, stays as it was before.
-
-## A long list
-
-Keep where you are in the state, and give a button to either side:
+A leaderboard can declare `state = { guild: String, from: Number }`, where `from` is the row offset. Each button preserves the server ID and changes the offset by one page.
 
 ```ts
-class Leaderboard extends View {
-  id = 'leaderboard';
-  override state = { guild: String, from: Number };
+const { total } = await scores.list(guild, { skip: from, take: 10 });
 
-  async render({ guild, from }: View.State<Leaderboard>) {
-    const { names, total } = await scores.list(guild, { skip: from, take: 10 });
-    return {
-      flags: MessageFlags.IsComponentsV2,
-      components: [
-        new ContainerBuilder()
-          .addTextDisplayComponents((text) =>
-            text.setContent(`### Top bakers\n${names.join('\n')}`),
-          )
-          .addActionRowComponents<ButtonBuilder>((row) =>
-            row.addComponents(
-              Leaderboard.with({ guild, from: from - 10 }, { label: 'Back', disabled: from === 0 }),
-              Leaderboard.with(
-                { guild, from: from + 10 },
-                { label: 'Next', disabled: from + 10 >= total },
-              ),
-            ),
-          ),
-      ],
-    };
-  }
-}
+const back = Leaderboard.with(
+  { guild, from: from - 10 },
+  {
+    label: 'Back',
+    disabled: from === 0,
+  },
+);
+const next = Leaderboard.with(
+  { guild, from: from + 10 },
+  {
+    label: 'Next',
+    disabled: from + 10 >= total,
+  },
+);
 ```
 
-## Doing something else
+## Buttons, menus and modals
 
-A button from a view only changes what it shows. For one that does something, such as buying, use a [`Button`](/everyone/actions), and show the view again with `update`:
+A view button only changes what the message displays. For a purchase, a separate `Button` handles the transaction and calls `Shop.update` to refresh the original message.
 
 ```ts
 class Buy extends Button {
@@ -105,58 +89,47 @@ class Buy extends Button {
 }
 ```
 
-Menus and [modals](/everyone/modals) can do the same, such as a menu to filter by. List them in the `actions` of the view, and put them in its `components` with their own `with`. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) has all of these together.
+The view lists `Buy` in its `actions` and includes `Buy.with({ tab })` in its components. Select menus and [modals](/everyone/modals) can also call `update`. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) combines all three.
 
-## Without anyone pressing
+## Visibility and access
 
-`send` also takes a channel or a user, and `update` takes a message. So an [event](/everyone/events) or [task](/everyone/tasks) can send a view, and change it later when there is something new to show:
+Anyone who sees a view can change it for everyone. For a private view, set `MessageFlags.Ephemeral` on the reply, including when deferring.
+
+For a public view with restricted controls, `render` can take a second argument of type `View.Interaction<Shop>`. For instance, a view with the owner's ID in `state.by` can reject other users before rendering.
 
 ```ts
-class OpenBakery extends Task {
-  id = 'open-bakery';
-  override schedule = '0 9 * * *';
-  override actions = [Shop];
-
-  async run() {
-    const channel = await this.client.channels.fetch(channelId);
-    if (channel instanceof TextChannel) await Shop.send(channel, { tab: 'Cakes' });
-  }
+if (interaction.user.id !== by) {
+  await interaction.reply({
+    content: 'Run `/shop` to open your own shop.',
+    flags: MessageFlags.Ephemeral,
+  });
+  return;
 }
 ```
 
-`send` gives the message. To update it after a restart, keep its id and that of its channel, and make a `PartialMessage` from them:
+Returning `undefined` leaves the original message unchanged.
+
+## Updates outside interactions
+
+If `render` only takes state, [events](/everyone/events) and [tasks](/everyone/tasks) can send the view to a channel or user and update it later. If `render` requires an interaction, TypeScript restricts both methods to interactions.
+
+```ts
+const message = await Shop.send(channel, { tab: 'Cakes' });
+if (message) await Shop.update(message, { tab: 'Breads' });
+```
+
+`update` also accepts a `PartialMessage` reconstructed from saved IDs after a restart.
 
 ```ts
 const message = new PartialMessage(client, { id, channel_id: channelId });
 await Shop.update(message, { tab: 'Cakes' });
 ```
 
-Update as often as things change. A message has one update at a time, and a newer one replaces any still waiting, so a hundred at once are only an edit or two. The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) counts who entered this way.
+The client processes one edit per message at a time. If several updates arrive during an edit, only the latest pending update runs next. The [giveaway bot](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) uses this to refresh its entry count.
 
-If `render` needs the interaction, ask for it second. The view can then only be sent to or updated from one, which TypeScript checks:
+## Message format
 
-```ts
-async render({ tab }: View.State<Shop>, interaction: View.Interaction<Shop>) {
-```
+`render` can return the same message fields as `reply`, synchronously (`View.Rendered`) or asynchronously (`Promise<View.Rendered>`).
 
-## Taking a while
-
-Answer within three seconds, or defer first. `send` then edits what is there:
-
-```ts
-await interaction.deferReply();
-await Shop.send(interaction, { tab: 'Cakes' });
-```
-
-For only the user to see it, add `MessageFlags.Ephemeral` to the flags, and to `deferReply` if you use it.
-
-## Who can press them
-
-Anyone who sees the message can, unless you say otherwise. Keep who it is for in the state, ask for the interaction, and return nothing once you have answered anyone else:
-
-```ts
-if (interaction.user.id !== by) {
-  await interaction.reply({ content: 'Use `/shop` for your own', flags: MessageFlags.Ephemeral });
-  return;
-}
-```
+- **Standard messages** retain previous content and embeds if omitted on an edit. The view clears omitted components.
+- **Components V2** requires `MessageFlags.IsComponentsV2` and puts all text in `components`. Omit `content` and `embeds`. For [Discord builders](/everyone/actions#in-a-builder), import `ateveryone/builders` once.

@@ -5,7 +5,7 @@ import type { User } from '#/structures/user.js';
 import { VoiceState } from '#/structures/voice-state.js';
 import { BaseManager } from './base-manager.js';
 
-/** The voice states of a guild. */
+/** Manages the guild's voice states. */
 export class VoiceStateManager extends BaseManager<VoiceState> {
   readonly #guild: Guild;
 
@@ -21,7 +21,10 @@ export class VoiceStateManager extends BaseManager<VoiceState> {
     return new VoiceState(this.client, data);
   }
 
-  /** Get a user's voice state from the cache, or fetch it. There is no way to ask for all of them. */
+  /**
+   * Returns a user's cached voice state or fetches it from Discord. Discord only supports fetching
+   * individual voice states.
+   */
   async fetch(user: User.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const id = Base['~resolveId'](user);
     const cached = force ? undefined : this.cache.get(id);
@@ -31,7 +34,7 @@ export class VoiceStateManager extends BaseManager<VoiceState> {
     return this['~add']({ ...data, guild_id: this.#guild.id });
   }
 
-  /** Get the client's own voice state from the cache, or fetch it. */
+  /** Returns the bot's cached voice state or fetches it from Discord. */
   async fetchMe({ force }: BaseManager.FetchOptions = {}) {
     const cached = force ? undefined : this.cache.get(this.client.user.id);
     if (cached) return cached;

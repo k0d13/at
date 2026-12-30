@@ -8,7 +8,7 @@ import { DailyQuestion } from '../bot/daily-question.ts';
 import { Remind, RemindMe } from '../bot/remind.ts';
 import { Welcome } from '../bot/welcome.ts';
 
-/** The whole bot, in one object that never sleeps. */
+/** Hosts the gateway connection and scheduler in a single Durable Object. */
 export class Bot extends DurableObject {
   readonly #store = new SqlStore((sql, ...values) =>
     this.ctx.storage.sql.exec(sql.join('?'), ...values).toArray(),
@@ -20,7 +20,7 @@ export class Bot extends DurableObject {
       plugins: [
         new Gateway({
           intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
-          // Carries on from the last event after a restart
+          // Persist the gateway session so the bot can resume after a restart
           store: this.#store,
         }),
       ],
@@ -31,9 +31,9 @@ export class Bot extends DurableObject {
   });
 
   async start() {
-    // Both the gateway and the schedule
+    // Start both the gateway and the scheduler
     await this.#app.connect();
-    // An object that nothing calls is shut down after a minute or two, so this keeps it going
+    // Keep the Durable Object active so it can maintain the gateway connection
     await this.ctx.storage.setAlarm(Date.now() + 30_000);
   }
 

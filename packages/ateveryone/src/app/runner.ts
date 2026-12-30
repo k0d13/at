@@ -5,7 +5,7 @@ import type { Middleware } from '../middlewares/middleware.js';
 import type { Plugin } from './plugin.js';
 import type { Registry } from './registry.js';
 
-/** Runs everything an app does, whatever the cause, through every plugin. */
+/** Runs handlers through the app's plugin hooks. */
 export class Runner {
   readonly #registry: Registry;
   readonly #plugins: readonly Plugin[];
@@ -27,14 +27,14 @@ export class Runner {
     });
   }
 
-  // Anything not from this app is left for other listeners
+  // Leave unrelated interactions for other listeners
   async runInteraction(interaction: Interaction) {
     if (interaction.isCommand()) {
       const handler = this.#registry.findCommand(interaction);
       if (!handler) return;
 
       const { command, middlewares } = handler;
-      // Found by the kind of interaction, so it is always the one the command takes
+      // Dispatch already matched the interaction type to the command
       const run = () => command['~handle'](interaction as never);
       await this.#runUsed(interaction, command, middlewares, run);
     } else if (interaction.isAutocomplete()) {
@@ -71,7 +71,7 @@ export class Runner {
     middlewares: readonly Middleware.Type[],
     run: () => Promise<void>,
   ) {
-    // A command can repeat one from its app or group, to have what it proves
+    // A command can repeat inherited middleware for type narrowing. Run each class once
     const types = new Set([...this.#middlewares, ...middlewares]);
 
     await this.run({ interaction }, () => {
@@ -81,7 +81,7 @@ export class Runner {
     });
   }
 
-  // Runs something inside of every layer, from the last to the first so that the first is outermost
+  // Wrap from right to left so the first middleware runs outermost
   async #wrap<Layer, Result>(
     layers: readonly Layer[],
     run: () => Promise<Result>,

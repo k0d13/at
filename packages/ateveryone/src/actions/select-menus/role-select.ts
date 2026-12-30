@@ -3,14 +3,14 @@ import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-type
 import { SelectMenu } from './select-menu.js';
 
 export namespace RoleSelect {
-  /** What `run` is given, for a menu to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends RoleSelect> = SelectMenu.Interaction<Self>;
 
-  /** The state `run` is given, for a menu to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends RoleSelect> = SelectMenu.State<Self>;
 }
 
-/** A menu of roles, giving `run` the roles picked. */
+/** Passes the selected roles to `run`. */
 export abstract class RoleSelect extends SelectMenu<
   PartialRole,
   SelectMenu.FilledOptions<SelectMenuDefaultValueType.Role>

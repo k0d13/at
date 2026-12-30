@@ -1,11 +1,11 @@
 ---
 title: Voice
-description: Join voice channels, to play audio or listen
+description: Voice connections, playback and incoming audio
 metaTitle: 'Discord voice channels'
 metaDescription: 'Join Discord voice channels from a TypeScript bot, to play audio or hear people speak, with the gateway and @discordjs/voice.'
 ---
 
-`Voice` goes beside the [gateway](/someone/gateway), and gives voice channels a `join` method. The audio itself is up to [`@discordjs/voice`](https://discordjs.guide/voice), which you install too:
+The `Voice` plugin adds `join()` to voice channels. It works alongside the [gateway](/someone/gateway) and uses [`@discordjs/voice`](https://discordjs.guide/voice) for audio playback and reception.
 
 ```sh
 pnpm add atsomeone @atsomeone/gateway @discordjs/voice discord-api-types
@@ -26,17 +26,17 @@ const client = new Client({
 });
 ```
 
-It needs the `GuildVoiceStates` intent, and somewhere that is always on and can use UDP. That rules out Workers and Durable Objects.
+Voice requires the `GuildVoiceStates` intent and a long-running host with UDP support. Cloudflare Workers and Durable Objects cannot host voice connections.
 
-## Joining
+## Connection lifecycle
 
 ```ts
 const connection = await channel.join();
 ```
 
-`join` resolves once the bot can be heard, and throws if it is not within 20 seconds, such as without permission to connect. In a server where it is already in a channel, it moves.
+`join()` resolves when the connection is ready. It rejects if the bot cannot connect within 20 seconds. Joining a second channel in the same server moves the bot.
 
-`guild.voiceConnection` is the connection again later, if there still is one. To leave, call `destroy()` on it. If someone disconnects the bot, that is done for you.
+`guild.voiceConnection` exposes the current connection, if any. `destroy()` disconnects the bot. If someone disconnects the bot from Discord, the plugin cleans up the connection automatically.
 
 ## Playing audio
 
@@ -44,31 +44,31 @@ const connection = await channel.join();
 import { createAudioPlayer, createAudioResource, StreamType } from '@discordjs/voice';
 
 const player = createAudioPlayer();
-player.on('error', console.error); // Without this, a broken file stops the process
+player.on('error', console.error); // Handle playback errors
 connection.subscribe(player);
 player.play(createAudioResource('song.ogg', { inputType: StreamType.OggOpus }));
 ```
 
-Discord takes Opus, so a file that has it already, in Ogg or WebM, needs nothing else. For any other, such as an MP3, install [FFmpeg](https://ffmpeg.org) and `opusscript`, and leave out `inputType`. Or convert it once:
+Discord uses Opus audio. Ogg or WebM files containing Opus can play directly. Other formats, such as MP3, require [FFmpeg](https://ffmpeg.org) and `opusscript`. Omit `inputType` for automatic conversion, or convert the file ahead of time.
 
 ```sh
 ffmpeg -i song.mp3 -c:a libopus song.ogg
 ```
 
-## Showing what is playing
+## Channel status
 
-A voice channel has a status under its name, which is a good place for the current song:
+The channel status appears under its name and can display the current track.
 
 ```ts
 await channel.setStatus('Never Gonna Give You Up');
-await channel.setStatus(null); // Clear it
+await channel.setStatus(null); // Clear the channel status
 ```
 
-The bot needs the Set Voice Channel Status permission, and to be in the channel, so clear it before leaving.
+Changing the status requires **Set Voice Channel Status** and an active connection to the channel. Clear the status before leaving.
 
 ## Listening
 
-The bot joins deafened, so it is not sent what people say. To hear them, join with `deafened: false`:
+The bot joins deafened by default. `deafened: false` enables incoming audio.
 
 ```ts
 const connection = await channel.join({ deafened: false });
@@ -78,11 +78,11 @@ connection.receiver.speaking.on('start', (userId) => {
 });
 ```
 
-Tell people if you record them.
+Inform participants before recording audio.
 
-## The channel someone is in
+## Member voice states
 
-With a [cache](/someone/caching) of `guilds` and `voiceStates`, the gateway keeps track of it:
+With `guilds` and `voiceStates` [cached](/someone/caching), the gateway tracks each member's current voice channel.
 
 ```ts
 const guild = interaction.guild;
@@ -98,4 +98,4 @@ The [music bot](https://github.com/k0d13/at/tree/main/examples/ateveryone-music)
 
 ## Errors
 
-Connections that fail go to `Gateway.Events.Error`, along with the rest of the [gateway's errors](/someone/gateway#errors).
+Voice connection failures emit [`Gateway.Events.Error`](/someone/gateway#errors).

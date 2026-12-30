@@ -1,6 +1,6 @@
 ---
 title: ateveryone
-description: API reference for the app and what goes in it
+description: App methods, handler types and plugin hooks
 metaTitle: 'ateveryone API reference'
 metaDescription: 'API reference for ateveryone, the Discord bot framework: the app, commands, options, actions, modals, events and middlewares.'
 ---
@@ -11,116 +11,126 @@ import { App, Button, Command } from 'ateveryone';
 
 ## `App`
 
-See [the app](/everyone/app) for its options.
+See [App configuration](/everyone/app#configuration) for constructor options.
 
-| Method                      | What it does                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `handle(request, context?)` | Gives a request to the plugin it is for. Answers 400 if there is none                   |
-| `connect()`                 | Connects the plugins that keep going by themselves, of both the client and app          |
-| `destroy()`                 | Closes what `connect` opened                                                            |
-| `tick(context?)`            | Has the plugins of the app do what is due by now, for hosts that call this every minute |
-| `register(guild?)`          | Replaces the commands Discord has, and the linked role if everywhere                    |
-| `describe()`                | Gives everything Discord is sent to register the app                                    |
-| `fetchApplication()`        | Fetches the application of the bot                                                      |
+| Method                      | Behaviour                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `handle(request, context?)` | Routes an HTTP request to a client plugin. Returns HTTP 400 if none matches.                            |
+| `connect()`                 | Starts long-running client and app plugins, including the gateway and scheduler.                        |
+| `destroy()`                 | Stops plugins started by `connect`.                                                                     |
+| `tick(context?)`            | Asks app plugins to process due work on a serverless timer.                                             |
+| `register(guild?)`          | Replaces commands globally or in one server. Global registration also updates linked role requirements. |
+| `describe()`                | Returns the registration data without sending it to Discord.                                            |
+| `fetchApplication()`        | Fetches the bot's Discord application.                                                                  |
 
-`context` has the `waitUntil` of a serverless host. `handle`, `connect` and `tick` throw if there is nothing for them to use.
+Pass the host's `waitUntil` function in `context`. The app throws if you call `handle`, `connect` or `tick` without a plugin that supports that method.
 
 ## Commands
 
-Every kind has these. All but `name` can be left out:
+Every command type requires `name`. The remaining shared fields are optional.
 
-| Field                      | What it is                                                    |
-| -------------------------- | ------------------------------------------------------------- |
-| `name`                     | What Discord calls it                                         |
-| `middlewares`              | Run around `run`, in order                                    |
-| `actions`                  | The buttons, menus and modals it sends                        |
-| `contexts`                 | Where it can be used                                          |
-| `integrationTypes`         | Whether it is for servers, users or both                      |
-| `defaultMemberPermissions` | What is needed to see it, until a server's admins change that |
-| `nsfw`                     | Whether it is age restricted                                  |
+| Field                      | Description                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `name`                     | Command name displayed in Discord                                            |
+| `middlewares`              | Ordered middleware for the command                                           |
+| `actions`                  | Registered buttons, menus, views and modals                                  |
+| `contexts`                 | Interaction contexts where the command is available                          |
+| `integrationTypes`         | Supported installation types (server, user or both)                          |
+| `defaultMemberPermissions` | Default permissions for command visibility. Server admins can override them. |
+| `nsfw`                     | Age restriction flag                                                         |
 
-| Class            | Also has                                                 |
+| Class            | Class members                                            |
 | ---------------- | -------------------------------------------------------- |
 | `Command`        | `description`, `options` and `run(interaction, options)` |
 | `CommandGroup`   | `description` and `commands`                             |
 | `UserCommand`    | `run(interaction, user)`                                 |
 | `MessageCommand` | `run(interaction, message)`                              |
 
-`Command.Interaction<Self>` and `Command.Options<Self>` give the types for `run`. The other kinds have an `Interaction` too.
+`Command.Interaction<Self>` and `Command.Options<Self>` type the parameters of `run`. Each context menu command class has its own `Interaction<Self>` type.
 
 ## Actions
 
-Every kind has `id`, `state`, `middlewares` and `actions`, and a static `with(state?, options?)` that gives what to send.
+Each action has `id`, `state`, `middlewares` and `actions`. Call the class's static `with` method to create a component or modal with its own state.
 
-- `id` has to differ between actions, and cannot have a `:` in it.
-- `with` throws if the id and packed state come to over 100 characters.
+- Each action needs a unique `id` without a colon.
+- `with` throws if the ID and packed state exceed 100 characters.
 
-| Class                              | Also has                                                                                                                                                                                                      |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                           | `label`, `emoji`, `style` and `run(interaction, state)`                                                                                                                                                       |
-| `StringSelect` and the other menus | `placeholder`, `minValues`, `maxValues` and `run(interaction, values, state)`                                                                                                                                 |
-| `View`                             | `render(state, interaction)`, and static `send(interaction, state?)` and `update(interaction, state?)`. These also take a channel or user, and a message. `with(state, options)` gives a button to that state |
-| `OverflowItem`                     | `label`, `description`, `emoji`, `style` and `run(interaction, state)`                                                                                                                                        |
-| `Modal`                            | `title`, `fields` and `run(interaction, fields, state)`                                                                                                                                                       |
+| Class                              | Class members                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Button`                           | `label`, `emoji`, `style` and `run(interaction, state)`                                            |
+| `StringSelect` and the other menus | `placeholder`, `minValues`, `maxValues` and `run(interaction, values, state)`                      |
+| [`View`](/everyone/views)          | `render(state, interaction?)` returns the message for a given state. See the static methods below. |
+| `OverflowItem`                     | `label`, `description`, `emoji`, `style` and `run(interaction, state)`                             |
+| `Modal`                            | `title`, `fields` and `run(interaction, fields, state)`                                            |
+
+### View methods
+
+| Method                   | Behaviour                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `with(state, options)`   | Creates a button that renders the view with the supplied state when clicked.               |
+| `send(target, state?)`   | Replies to an interaction or edits an existing reply. Also accepts a text channel or user. |
+| `update(target, state?)` | Updates the message that triggered an interaction or edits a supplied message.             |
+
+If `render` requires an interaction, pass an interaction to both `send` and `update`. Both methods return a promise that resolves to the message, or `undefined` if `render` returns nothing.
 
 ## `LinkedRole`
 
-| Member                                         | What it is                                               |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| `platform`                                     | What you are called                                      |
-| `requirements`                                 | What a server can ask for                                |
-| `static set(authorization, values, username?)` | Says what a user has, typed as `LinkedRole.Values<Self>` |
+| Member                                         | Description                                               |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| `platform`                                     | Name of your service in Discord                           |
+| `requirements`                                 | Conditions server admins can use to grant the role        |
+| `static set(authorization, values, username?)` | Updates a user's role data with `LinkedRole.Values<Self>` |
 
-`IntegerRequirement`, `DateRequirement` and `BooleanRequirement` take a `name`, a `description` and how to compare, as `type`.
+`IntegerRequirement`, `DateRequirement` and `BooleanRequirement` accept a `name`, a `description` and a comparison `type`.
 
 ## `Event<Source>`
 
-| Member         | What it is                                               |
-| -------------- | -------------------------------------------------------- |
-| `name`         | The event to listen for. Keep it `readonly`              |
-| `client`       | The client it came from                                  |
-| `run(...args)` | Given what the plugin emits, typed as `Event.Args<Self>` |
+| Member         | Description                                                        |
+| -------------- | ------------------------------------------------------------------ |
+| `name`         | Event name, declared `readonly` for type inference                 |
+| `client`       | Client that emitted the event                                      |
+| `run(...args)` | Receives the plugin's event arguments, typed as `Event.Args<Self>` |
 
 ## `Middleware<Proven>`
 
-`run(interaction, next, target)` calls `next` to carry on. `target` is the command or action that was used.
+Call `next()` in `run(interaction, next, target)` to continue to the next middleware or handler. `target` is the command or action being used.
 
 ### `UserPermissions` and `BotPermissions`
 
-| Member                | What it is                                              |
-| --------------------- | ------------------------------------------------------- |
-| `permissions`         | What is needed in the channel                           |
-| `missing`             | Those that are not there, set before `denied` is called |
-| `denied(interaction)` | What to do without them                                 |
+| Member                | Description                                         |
+| --------------------- | --------------------------------------------------- |
+| `permissions`         | Required channel permissions                        |
+| `missing`             | Missing permissions, populated before `denied` runs |
+| `denied(interaction)` | Handles a failed permission check                   |
 
 ### `Purchases`
 
-| Member                | What it is                           |
-| --------------------- | ------------------------------------ |
-| `products`            | What has to be bought. Any is enough |
-| `denied(interaction)` | What to do without one               |
+| Member                | Description                                           |
+| --------------------- | ----------------------------------------------------- |
+| `products`            | Product IDs that grant access. Any one is sufficient. |
+| `denied(interaction)` | Handles a request without a qualifying purchase       |
 
 ## `Plugin`
 
-| Member                  | What it is for                                                          |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `actions`               | The buttons, menus and modals it sends                                  |
-| `prepare?(cause, next)` | Runs around everything the app does. `cause` has what made it run       |
-| `describe?(next)`       | Runs around how the app is registered                                   |
-| `connect?(context)`     | Starts what keeps going by itself. It can be called again while it does |
-| `destroy?()`            | Stops what `connect` started                                            |
-| `tick?(context)`        | Does what is due by now                                                 |
+| Member                  | Description                                           |
+| ----------------------- | ----------------------------------------------------- |
+| `actions`               | Registered buttons, menus, views and modals           |
+| `prepare?(cause, next)` | Wraps a handler. `cause` identifies its trigger.      |
+| `describe?(next)`       | Modifies the registration data.                       |
+| `connect?(context)`     | Starts background work. May be called multiple times. |
+| `destroy?()`            | Stops background work.                                |
+| `tick?(context)`        | Processes work due at the time of the call.           |
 
-`cause` has exactly one of `interaction`, `event` or, from `@ateveryone/schedule`, `task`. `context` has the `client`, and `run(cause, work)` to run something inside the `prepare` of every plugin. For `tick` it also has the `waitUntil` of the host.
+The default causes are `interaction` and `event`. The scheduler adds `task`. Each call has one cause. Use `context.client` for Discord access and `context.run(cause, work)` to wrap work in all plugins' `prepare` hooks. The tick context also includes `waitUntil`.
 
 ## `ateveryone/builders`
 
-Only types. Import it once for action rows from `@discordjs/builders` to take [actions](/everyone/actions#in-a-builder).
+Import this module once to let TypeScript accept [actions](/everyone/actions#in-a-builder) in `@discordjs/builders` action rows.
 
 ## `toNodeHandler(app)`
 
-From `ateveryone/node`. Makes what Node's `createServer` takes, so an app can answer its requests.
+Import from `ateveryone/node`. Returns a request handler for Node's `createServer`.
 
 ## `toLambdaHandler(app)`
 
-From `ateveryone/lambda`. Makes what AWS Lambda calls for each request, from a function URL or an HTTP API.
+Import from `ateveryone/lambda`. Returns a handler for Lambda function URLs and HTTP APIs.

@@ -7,12 +7,12 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace PartialAutoModerationRule {
-  /** The least that is known of a rule: its id, its guild and what sets it off. */
+  /** Minimum rule data, including its ID, guild and trigger type. */
   export type Data = Pick<APIAutoModerationRule, 'id' | 'guild_id' | 'trigger_type'> &
     Partial<APIAutoModerationRule>;
 }
 
-/** An auto moderation rule with only some of its data, such as one that was set off. */
+/** Partial Auto Moderation rule, such as the rule referenced by an execution event. */
 export class PartialAutoModerationRule<
   Data extends PartialAutoModerationRule.Data = PartialAutoModerationRule.Data,
 > extends BaseSnowflake<Data> {
@@ -24,7 +24,7 @@ export class PartialAutoModerationRule<
     return this['~data'].name;
   }
 
-  /** What sets it off. */
+  /** Trigger type for the rule. */
   get triggerType() {
     return this['~data'].trigger_type;
   }
@@ -37,16 +37,16 @@ export class PartialAutoModerationRule<
     return this instanceof AutoModerationRule;
   }
 
-  /** Fetch the whole rule. */
+  /** Fetches the complete Auto Moderation rule. */
   async fetch(): Promise<AutoModerationRule> {
     return this.guild.fetchAutoModerationRule(this.id);
   }
 
   /**
-   * Change the rule.
+   * Updates the rule.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new rule object. The original is unchanged.
    */
   async edit(
     options: AutoModerationRule.EditOptions,
@@ -58,7 +58,7 @@ export class PartialAutoModerationRule<
     return new AutoModerationRule(this.client, data);
   }
 
-  /** Delete the rule. */
+  /** Deletes the rule. */
   async delete(reason?: string) {
     await this.client.api.guilds //
       .deleteAutoModerationRule(this.guild.id, this.id, { reason });
@@ -66,14 +66,14 @@ export class PartialAutoModerationRule<
 }
 
 export namespace AutoModerationRule {
-  /** What a new rule is made from. */
+  /** Configuration for a new Auto Moderation rule. */
   export type Options = Payload.Body<RESTPostAPIAutoModerationRuleJSONBody>;
 
-  /** What can be changed about a rule. */
+  /** Editable Auto Moderation rule properties. */
   export type EditOptions = Payload.Body<RESTPatchAPIAutoModerationRuleJSONBody>;
 }
 
-/** A rule that Discord moderates a guild with. */
+/** An Auto Moderation rule enforced by Discord in a guild. */
 export class AutoModerationRule extends PartialAutoModerationRule<APIAutoModerationRule> {
   get enabled() {
     return this['~data'].enabled;
@@ -82,12 +82,12 @@ export class AutoModerationRule extends PartialAutoModerationRule<APIAutoModerat
     return this['~data'].event_type;
   }
 
-  /** What it looks for, which depends on the type. */
+  /** Trigger settings specific to the rule's trigger type. */
   get trigger() {
     return Payload.read(this['~data'].trigger_metadata);
   }
 
-  /** What it does when set off. */
+  /** Actions Discord takes when the rule matches. */
   get actions() {
     return Payload.read(this['~data'].actions);
   }
@@ -103,7 +103,7 @@ export class AutoModerationRule extends PartialAutoModerationRule<APIAutoModerat
     return this.client.users['~get']({ id: this['~data'].creator_id });
   }
 
-  /** Fetch the rule again. */
+  /** Fetches the latest rule data. */
   override async fetch() {
     const data = await this.client.api.guilds //
       .getAutoModerationRule(this.guild.id, this.id);

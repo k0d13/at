@@ -1,12 +1,9 @@
 /**
- * Turns the state of an action into as few characters as it can.
+ * Packs action state into 15 bits per character to fit Discord's custom ID limit.
  *
- * Discord counts characters and not bytes, so each one holds 15 bits. Values are one after another,
- * each starting with a byte for what it is:
- *
- * - 0 is the end, as there can be a byte to spare
- * - 1 to 9 is a whole number, in 0 to 8 bytes, which Discord's ids are too
- * - 10 and up is text, in that many bytes over 10
+ * Each value starts with a byte that identifies its encoding. Zero marks the end of the data.
+ * Values 1–9 encode an integer in 0–8 bytes, including Discord IDs. Values of 10 or more encode
+ * text with a byte length equal to the prefix minus 10.
  */
 export class PackedState extends null {
   static '~write'(values: readonly string[]) {
@@ -26,7 +23,7 @@ export class PackedState extends null {
     return bits ? packed + this.#toCharacter(held << (15 - bits)) : packed;
   }
 
-  /** The values, or nothing if this is not packed state. */
+  /** Returns the decoded values or `undefined` for invalid packed state. */
   static '~read'(packed: string) {
     const bytes: number[] = [];
     let held = 0;
@@ -74,7 +71,7 @@ export class PackedState extends null {
     return new TextDecoder('utf-8', { ignoreBOM: true }).decode(Uint8Array.from(bytes));
   }
 
-  // Chinese characters, then Korean ones for the rest, as text keeps both as they are
+  // Encode values as CJK ideographs and Hangul syllables that survive text normalisation
   static #toCharacter(value: number) {
     return String.fromCharCode(value < 0x6c00 ? 0x3400 + value : 0xac00 + value - 0x6c00);
   }

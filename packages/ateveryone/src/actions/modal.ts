@@ -4,28 +4,28 @@ import { BaseAction } from './base-action.js';
 import type { BaseField } from './fields/base-field.js';
 
 export namespace Modal {
-  /** What `run` is given, for a modal to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends Modal> = ModalInteraction & BaseAction.Proof<Self>;
 
-  /** The state `run` is given, for a modal to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends Modal> = BaseAction.State<Self>;
 
-  /** What was filled in, keyed like `fields`. */
+  /** Submitted values keyed by the modal's `fields` declaration. */
   export type Fields<Self extends Modal> = {
     [Key in keyof Self['fields']]: BaseField.Value<Self['fields'][Key]>;
   };
 
-  /** What `with` can change about one showing of a modal. */
+  /** Overrides for a single modal opened with `Modal.with`. */
   export interface Options<Self extends Modal> {
-    /** Title to show instead of that of the class */
+    /** Title for this instance of the modal. */
     title?: string;
-    /** Changes to fields by key, such as a value to start with */
+    /** Field overrides by key, including prefilled values. */
     fields?: { [Key in keyof Self['fields']]?: Partial<Self['fields'][Key]['~data']> };
   }
 }
 
 /**
- * A form to show someone, that runs code when they submit it.
+ * A form that handles submissions with typed fields and state.
  *
  * @example
  * ```ts
@@ -50,13 +50,13 @@ export namespace Modal {
 export abstract class Modal extends BaseAction {
   abstract readonly title: string;
 
-  /** What to ask for, in the order shown. Each key names its value in what `run` is given. */
+  /** Fields in display order. Each key identifies the corresponding submitted value in `run`. */
   abstract readonly fields: Record<string, BaseField>;
 
   /**
-   * This modal to show. The options are for when one differs from the rest.
+   * Creates a modal with the supplied state and optional title and field overrides.
    *
-   * @throws If the custom id would be over 100 characters
+   * @throws If the custom ID exceeds 100 characters.
    */
   static with<Self extends Modal>(
     this: new () => Self,
@@ -74,7 +74,7 @@ export abstract class Modal extends BaseAction {
     });
   }
 
-  /** Answer a submission, with what was filled in and the state it was shown with. */
+  /** Handles a submission with the entered values and the modal's original state. */
   abstract run(
     interaction: ModalInteraction,
     fields: Record<string, unknown>,

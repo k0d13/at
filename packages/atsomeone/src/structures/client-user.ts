@@ -3,7 +3,7 @@ import { Mixin } from '#/utils/mixin.js';
 import { Payload } from '#/utils/payload.js';
 import { PartialUser, User } from './user.js';
 
-/** The client's own user, before more than their id is known. */
+/** Bot account with only its ID available. */
 export class PartialClientUser<
   Data extends PartialUser.Data = PartialUser.Data,
 > extends PartialUser<Data> {
@@ -11,15 +11,15 @@ export class PartialClientUser<
     return this instanceof ClientUser;
   }
 
-  /** Fetch the whole user, which `client.user` is from then on. */
+  /** Fetches the complete bot profile and updates `client.user`. */
   override async fetch(): Promise<ClientUser> {
     return this.client['~setUser'](await this.client.api.users.getCurrent());
   }
 
   /**
-   * Change the user. Images are data URIs, such as `data:image/png;base64,...`.
+   * Updates the bot profile. Supply images as data URIs such as `data:image/png;base64,...`.
    *
-   * @returns A new object, as this one stays as it was
+   * @returns A new user object. The original is unchanged.
    */
   async edit(options: ClientUser.EditOptions): Promise<ClientUser> {
     const body = Payload.write<RESTPatchAPICurrentUserJSONBody>(options);
@@ -28,11 +28,11 @@ export class PartialClientUser<
 }
 
 export namespace ClientUser {
-  /** What to change about the client's own user. */
+  /** Editable bot profile properties. */
   export type EditOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody>;
 }
 
-/** The client's own user, which the gateway keeps up to date. */
+/** Bot account kept current by the gateway. */
 export class ClientUser extends Mixin(PartialClientUser, User)<APIUser> {
   override async fetch() {
     this.client['~setUser'](await this.client.api.users.getCurrent());

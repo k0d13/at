@@ -4,23 +4,23 @@
 
 # @atsomeone/http
 
-> Interactions, webhook events and logging in over HTTP, for [@someone](../atsomeone).
+> HTTP interactions, webhook events and Discord sign-in for [@someone](../atsomeone).
 
-Discord can send a bot its interactions as requests, so it only has to run when someone uses it. This has a plugin for those, and one for webhook events. Both check that a request is signed by Discord, and answer 401 if it is not. A third has people log in with Discord.
+Run a Discord bot on demand without a gateway connection. `client.handle(request, ctx)` routes each request to the matching plugin, so all three can share an endpoint.
 
-Import the one you need:
-
-- `@atsomeone/http/interactions` has `Interactions`, for commands, buttons, select menus and modals.
-- `@atsomeone/http/webhook-events` has `WebhookEvents`, for installs and purchases.
-- `@atsomeone/http/oauth2` has `OAuth2`, for people logging in.
+| Plugin          | Import path                      | Handles                                           |
+| --------------- | -------------------------------- | ------------------------------------------------- |
+| `Interactions`  | `@atsomeone/http/interactions`   | Commands, buttons, menus, modals and autocomplete |
+| `WebhookEvents` | `@atsomeone/http/webhook-events` | App installations and purchases                   |
+| `OAuth2`        | `@atsomeone/http/oauth2`         | Discord sign-in and authorisation                 |
 
 ## Install
 
 ```sh
-pnpm add atsomeone @atsomeone/http
+pnpm add atsomeone @atsomeone/http discord-api-types
 ```
 
-The first two need `publicKey` in the client's `env`, next to `token`. It is on the front page of your application in the [developer portal](https://discord.com/developers/applications).
+`Interactions` and `WebhookEvents` verify requests with `env.publicKey` from **General Information** in the [developer portal](https://discord.com/developers/applications). Invalid signatures receive HTTP 401. `OAuth2` uses `env.clientId` and `env.clientSecret`.
 
 ## Interactions
 
@@ -44,9 +44,9 @@ export default {
 };
 ```
 
-In the developer portal, set its address as the Interactions Endpoint URL. Discord tries it before saving, so it has to be running.
+Discord verifies the **Interactions Endpoint URL** before saving it, so the handler must be running during verification.
 
-It needs a `waitUntil` from wherever it runs, which on Workers is `ctx`. See [where it runs](https://at.js.org/someone/http-interactions) for the others.
+On Cloudflare Workers, each request gets a fresh client. `ctx.waitUntil` keeps background work running after the response. Other hosts supply [their own request context](https://at.js.org/someone/http-interactions#where-it-runs).
 
 ## Webhook events
 
@@ -66,9 +66,9 @@ client.on(WebhookEvents.Events.ApplicationAuthorized, (user, guild) => {
 client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(entitlement.id));
 ```
 
-Answer requests with `client.handle(request, ctx)` here too. In the developer portal, set the address under Webhooks and pick the events you want.
+The **Webhooks** settings in the developer portal control the delivery URL and event subscriptions.
 
-Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
+Discord can redeliver events if a listener throws or takes longer than three seconds. Handlers should tolerate duplicates.
 
 ## Logging in
 
@@ -91,7 +91,7 @@ client.on(OAuth2.Events.Authorize, async (user, authorization) => {
 });
 ```
 
-Answer requests with `client.handle(request, ctx)` for this as well. In the developer portal, add its address under **OAuth2 > Redirects**.
+The sign-in URL also receives the callback from Discord. Register that URL under **OAuth2 > Redirects**. The saved authorisation contains user credentials and requires secure storage.
 
 ## Documentation
 

@@ -20,47 +20,46 @@ import { Env } from './env.js';
 import type { Plugin } from './plugin.js';
 
 export namespace Client {
-  /** The env variables a client with these plugins needs. */
+  /** Environment variables required by the client and its plugins. */
   export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<Plugins>;
 
   /**
-   * The most of each to keep in the cache. Nothing is cached unless asked.
-   *
-   * Roles, members and voice states are kept per guild, on the guild, so they need `guilds` too.
+   * Opt-in cache limits by resource type. Roles, members and voice states are cached per guild and
+   * require `guilds` caching.
    */
   export interface CacheLimits {
-    /** The most guilds to keep */
+    /** Maximum number of cached guilds. */
     guilds?: number;
-    /** The most channels to keep */
+    /** Maximum number of cached channels. */
     channels?: number;
-    /** The most messages to keep, in every channel together */
+    /** Maximum number of cached messages across all channels. */
     messages?: number;
-    /** The most roles to keep in each guild */
+    /** Maximum number of cached roles per guild. */
     roles?: number;
-    /** The most members to keep in each guild */
+    /** Maximum number of cached members per guild. */
     members?: number;
-    /** The most voice states to keep in each guild */
+    /** Maximum number of cached voice states per guild. */
     voiceStates?: number;
-    /** The most users to keep */
+    /** Maximum number of cached users. */
     users?: number;
   }
 
-  /** Which of the client's guilds to fetch. */
+  /** Pagination options for the bot's guilds. */
   export type GuildsOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
 
-  /** What a client is made with. */
+  /** Client configuration. */
   export interface Options<Plugins extends readonly Plugin<any, any>[] = []> {
-    /** The token, and whatever else the plugins need */
+    /** Bot token and any credentials required by installed plugins. */
     env: Env.Variables<EnvOf<Plugins>>;
-    /** Where events come from, and other additions to the client */
+    /** Event sources and other extensions installed on the client. */
     plugins?: Plugins;
-    /** What to keep between events, which is nothing without it */
+    /** Cache limits by resource type. Caching is disabled by default. */
     cache?: CacheLimits;
   }
 }
 
 /**
- * The connection to Discord's REST API, which gets events from its plugins.
+ * Sends authenticated Discord REST requests and receives events through installed plugins.
  *
  * @example
  * ```ts
@@ -82,7 +81,10 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   readonly env: Env<Client.EnvOf<Plugins>>;
   readonly rest: REST;
 
-  /** For what `atsomeone` does not cover. It takes Discord's own names. */
+  /**
+   * Direct Discord API access for endpoints without a dedicated method. Uses Discord's snake_case
+   * field names.
+   */
   readonly api: API;
   readonly guilds: GuildManager;
   readonly channels: ChannelManager;
@@ -94,15 +96,15 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   #user?: ClientUser | PartialClientUser;
 
   /**
-   * @throws If `env.token` is missing, a plugin cannot be set up, or the cache is for something in
-   *   guilds but not for guilds
+   * @throws If `env.token` is missing, plugin setup fails or a per-guild cache is enabled without
+   *   `guilds`.
    */
   constructor(options: Client.Options<Plugins>) {
     super();
     this.env = new Env(options.env);
     this.rest = new REST({
       version: '10',
-      // These are timers, which Workers refuses to start outside a request. #sweep does their job
+      // Workers cannot start timers outside a request. Sweep manually in #sweep
       hashSweepInterval: 0,
       handlerSweepInterval: 0,
       makeRequest: (...request) => {
@@ -120,29 +122,29 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     for (const plugin of this.plugins) plugin.setup(this);
   }
 
-  // These are kept on their guild, so would be lost with it
+  // Roles, members and voice states live on their guild and share its lifetime
   static #check(limits: Client.CacheLimits) {
     const { guilds = 0, roles = 0, members = 0, voiceStates = 0 } = limits;
     if (guilds <= 0 && Math.max(roles, members, voiceStates) > 0)
-      throw new Error('Caching roles, members or voice states needs guilds to be cached too');
+      throw new Error('Caching roles, members or voice states requires guild caching');
 
     return limits;
   }
 
   /**
-   * The client's own user, which is partial until the gateway is ready or it is fetched.
+   * Bot account. Only the ID is available until the gateway is ready or the user is fetched.
    *
-   * @throws If the token is not one, as that is where the id is from
+   * @throws If the bot ID cannot be read from the token.
    */
   get user(): ClientUser | PartialClientUser {
-    // Not made with the client, so that one with a made up token still works
+    // Defer token decoding so clients with placeholder tokens can still be constructed
     this.#user ??= new PartialClientUser(this, {
       id: atob(this.env.get('token', true).split('.', 1)[0]!),
     });
     return this.#user;
   }
 
-  // Patched once it is whole, so that whoever holds it sees the change
+  // Patch the existing user so callers holding a reference see the full data
   '~setUser'(data: APIUser) {
     this.users['~add'](data);
     const user = this.#user?.complete() ? this.#user['~patch'](data) : new ClientUser(this, data);
@@ -151,46 +153,48 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   }
 
   /**
-   * Get the plugin of this class, for anything of its own that is not on the client.
+   * Returns the installed instance of a plugin class. Useful when accessing the client through a
+   * resource whose type omits the plugin list.
    *
-   * The client on a structure can have any plugin, as its type does not say which it was made with.
-   *
-   * @throws If the client has none
+   * @throws If the plugin is missing.
    */
   plugin<Kind extends (Plugins extends readonly [] ? Plugin<any, any> : Plugins[number])>(
     type: new (...args: any[]) => Kind,
   ): Kind {
     const plugin = this.plugins.find((plugin) => plugin instanceof type);
-    if (!plugin) throw new Error(`This client has no ${type.name} plugin`);
+    if (!plugin) throw new Error(`The client has no ${type.name} plugin`);
     return plugin as Kind;
   }
 
   /**
-   * Connect every plugin that keeps a connection open, such as the gateway.
+   * Starts all connection-based plugins, including the gateway.
    *
-   * @throws If there is none, or one cannot connect
+   * @throws If no plugin supports connections or a plugin fails to connect.
    */
   async connect() {
     const plugins = this.plugins.filter((plugin) => plugin.connect);
-    if (!plugins.length) throw new Error('The client has no plugin to connect, such as Gateway');
+    if (!plugins.length)
+      throw new Error(
+        'client.connect() requires a plugin that supports connections, such as Gateway',
+      );
 
     await Promise.all(plugins.map((plugin) => plugin.connect?.()));
   }
 
-  /** Close what `connect` opened. */
+  /** Stops the connections and background work started by `connect`. */
   async destroy() {
     await Promise.all(this.plugins.map((plugin) => plugin.destroy?.()));
   }
 
   /**
-   * Answer a request with the plugin that takes it, such as `Interactions`.
+   * Routes an HTTP request to the first matching plugin.
    *
-   * @returns A 400 response if no plugin takes it, or it has a body that is not a JSON object
-   * @throws If there is no plugin for requests, or the one that takes it throws
+   * @returns The plugin response, or HTTP 400 for an unmatched request or invalid JSON object.
+   * @throws If no HTTP handler is installed or the selected handler throws.
    */
   async handle(request: Request, context: Plugin.RequestContext): Promise<Response> {
     if (!this.plugins.some((plugin) => plugin.handle))
-      throw new Error('The client has no plugin for requests, such as Interactions');
+      throw new Error('client.handle() requires an HTTP plugin, such as Interactions');
 
     const data = request.body
       ? await request
@@ -200,7 +204,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
       : {};
     if (typeof data !== 'object' || !data) return new Response(null, { status: 400 });
 
-    // It checks who sent the request, so nothing here can be trusted yet
+    // Treat the payload as untrusted until the selected plugin authenticates the request
     const plugin = this.plugins.find(
       (plugin) => plugin.handle && (plugin.accepts?.(data, request) ?? true),
     );
@@ -209,58 +213,57 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
     return plugin.handle(request, context);
   }
 
-  /** Fetch the client's application. */
+  /** Fetches the bot's application. */
   async fetchApplication() {
     return new Application(this, await this.api.applications.getCurrent());
   }
 
-  /** Fetch the guilds the client is in, up to 200 at a time, by id. */
+  /** Fetches up to 200 guilds the bot belongs to, keyed by ID. */
   async fetchGuilds(options: Client.GuildsOptions = {}) {
     const guilds = await this.api.users.getGuilds(options);
     return new Collection(guilds.map((data) => [data.id, this.guilds['~get'](data)]));
   }
 
-  /** Fetch an invite by its code, with member counts. */
+  /** Fetches an invite by code, including member counts. */
   async fetchInvite(code: string) {
     return new Invite(this, await this.api.invites.get(code, { with_counts: true }));
   }
 
-  /** Fetch a guild template by its code. */
+  /** Fetches a guild template by code. */
   async fetchTemplate(code: string) {
     return new GuildTemplate(this, await this.api.guilds.getTemplate(code));
   }
 
-  /** Fetch a sticker by its id. */
+  /** Fetches a sticker by ID. */
   async fetchSticker(id: Snowflake) {
     return new Sticker(this, await this.api.stickers.get(id));
   }
 
-  /** Fetch a pack of Discord's own stickers. */
+  /** Fetches a Discord sticker pack. */
   async fetchStickerPack(id: Snowflake) {
     return new StickerPack(this, await this.api.stickers.getStickerPack(id));
   }
 
-  /** Fetch every pack of Discord's own stickers, by id. */
+  /** Fetches all Discord sticker packs, keyed by ID. */
   async fetchStickerPacks() {
     const { sticker_packs: packs } = await this.api.stickers.getStickers();
     return new Collection(packs.map((data) => [data.id, new StickerPack(this, data)]));
   }
 
-  /** Fetch the soundboard sounds everyone has, by id. */
+  /** Fetches default soundboard sounds, keyed by ID. */
   async fetchSoundboardSounds() {
     const sounds = await this.api.soundboardSounds.getSoundboardDefaultSounds();
     return new Collection(sounds.map((data) => [data.sound_id, new SoundboardSound(this, data)]));
   }
 
-  /** Fetch the regions a voice channel can be set to. A guild may have more of its own. */
+  /** Fetches the available voice regions. Individual guilds may have additional regions. */
   async fetchVoiceRegions() {
     return Payload.read(await this.api.voice.getVoiceRegions());
   }
 
   /**
-   * Fetch a webhook.
-   *
-   * With its token this works for any webhook. Without, the client needs permission to manage it.
+   * Fetches a webhook by ID. Without a webhook token, the bot needs permission to manage the
+   * webhook.
    */
   async fetchWebhook(id: Snowflake, token?: string) {
     return new Webhook(this, await this.api.webhooks.get(id, { token }));

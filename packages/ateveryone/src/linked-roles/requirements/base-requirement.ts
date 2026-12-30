@@ -5,24 +5,24 @@ import type {
 } from 'discord-api-types/v10';
 
 export namespace BaseRequirement {
-  /** What a requirement is made with. */
+  /** Configuration for a linked role requirement. */
   export type Data<Kind extends ApplicationRoleConnectionMetadataType> = Payload.Body<
     Omit<APIApplicationRoleConnectionMetadata, 'type' | 'key'>
   > & {
-    /** How what a user has is compared with what a server's admins pick */
+    /** Comparison between the user's value and the server's threshold. */
     type?: Kind;
   };
 
-  /** What a user has for a requirement. */
+  /** User value for a linked role requirement. */
   export type Value<Self> = Self extends BaseRequirement<any, infer Value> ? Value : never;
 }
 
-/** Something that a server's admins can ask of people for a linked role. */
+/** Condition that server admins can apply to a linked role. */
 export abstract class BaseRequirement<
   Kind extends ApplicationRoleConnectionMetadataType = ApplicationRoleConnectionMetadataType,
   Value extends number | boolean | Date = number | boolean | Date,
 > {
-  // Only a type
+  // Carries the value type without adding a runtime field
   declare readonly '~value': Value;
 
   abstract readonly type: Kind;

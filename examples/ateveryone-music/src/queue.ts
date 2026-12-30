@@ -10,21 +10,21 @@ import {
 import { GuildVoiceChannel, type GuildVoicedChannel, type User } from 'atsomeone';
 import { download, type Track } from './audius.ts';
 
-/** What each server is listening to, by its id. */
+/** Active queues keyed by server ID. */
 export const queues = new Map<string, Queue>();
 
-/** A song in a queue, which can be in there twice. */
+/** One queue entry. The same track can appear more than once. */
 export interface Song {
   id: number;
   track: Track;
   addedBy: User;
 }
 
-/** Plays songs one after another. Says `change` when there is something new to show. */
+/** Plays songs in order and emits `change` when the player display needs updating. */
 export class Queue extends EventEmitter<{ change: [] }> {
-  /** Where it plays, and where the widget is. */
+  /** Voice channel shared by the player and its controls. */
   readonly channel: GuildVoicedChannel;
-  /** The first is playing. */
+  /** The first entry is the current track. */
   songs: Song[] = [];
   loop: 'off' | 'song' | 'queue' = 'off';
 
@@ -43,10 +43,10 @@ export class Queue extends EventEmitter<{ change: [] }> {
     this.#player.on('error', console.error);
     this.#player.on(AudioPlayerStatus.Idle, (last) => {
       const song = this.songs.shift();
-      // One that never made a sound is broken, and would loop as fast as it can
+      // A track that failed before playback would otherwise loop indefinitely
       const isBroken = 'resource' in last && last.resource.playbackDuration === 0;
 
-      // Skipping while looping moves a song to the end, even one that had yet to start
+      // Skipping during a loop moves the song to the end, even before playback starts
       if (song && this.loop !== 'off' && (this.#isSkipping || !isBroken)) {
         if (this.loop === 'song' && !this.#isSkipping) this.songs.unshift(song);
         else this.songs.push(song);
@@ -56,7 +56,7 @@ export class Queue extends EventEmitter<{ change: [] }> {
       void this.#play();
     });
 
-    // After the last song, or someone disconnecting the bot
+    // Clean up when the queue ends or the bot disconnects
     connection.on(VoiceConnectionStatus.Destroyed, () => {
       queues.delete(channel.guildId!);
       this.songs = [];
@@ -70,7 +70,7 @@ export class Queue extends EventEmitter<{ change: [] }> {
     return this.#player.state.status === AudioPlayerStatus.Paused;
   }
 
-  /** When the song ends, as text that Discord counts down by itself. */
+  /** Relative end time displayed by Discord, or the paused status. */
   get countdown() {
     if (this.isPaused) return 'Paused';
 
@@ -88,7 +88,7 @@ export class Queue extends EventEmitter<{ change: [] }> {
     else this.emit('change');
   }
 
-  /** Take out a song that is not playing yet. */
+  /** Removes a queued song before playback starts. */
   remove(id: number) {
     this.songs = this.songs.filter((song, index) => index === 0 || song.id !== id);
     this.emit('change');
@@ -137,15 +137,15 @@ export class Queue extends EventEmitter<{ change: [] }> {
       return;
     }
 
-    // Before leaving, as the bot can only change it from inside
+    // Clear the channel status before leaving while the bot can still edit it
     await this.#setStatus(null);
-    // Someone can add a song in the meantime, or disconnect the bot
+    // The queue or connection may have changed during the status update
     const isGone = this.#connection.state.status === VoiceConnectionStatus.Destroyed;
     if (!this.songs.length && !isGone) this.#connection.destroy();
   }
 
   async #setStatus(status: string | null) {
-    // Stages have none. The music goes on without permission to set it
+    // Stage channels have no status. Missing permissions shouldn't interrupt playback
     if (this.channel instanceof GuildVoiceChannel)
       await this.channel.setStatus(status).catch(console.error);
   }

@@ -5,7 +5,7 @@ import { queues } from './queue.ts';
 
 export class Skip extends Command {
   name = 'skip';
-  description = 'Go to the next song';
+  description = 'Skip the current song';
   override contexts = [InteractionContextType.Guild];
   override middlewares = [InVoiceChat];
 
@@ -13,7 +13,10 @@ export class Skip extends Command {
     const queue = queues.get(interaction.guild.id);
     const skipped = queue?.songs[0]?.track;
     if (!queue || !skipped) {
-      await interaction.reply({ content: 'Nothing is playing', flags: MessageFlags.Ephemeral });
+      await interaction.reply({
+        content: 'Nothing is playing right now.',
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
@@ -21,8 +24,8 @@ export class Skip extends Command {
     const next = queue.songs[0]?.track;
     await interaction.reply({
       content: next
-        ? `Skipped **${skipped.title}**, now playing **${next.title}** by ${next.user.name}`
-        : `Skipped **${skipped.title}**, that was the last song`,
+        ? `Skipped **${skipped.title}**. Now playing **${next.title}** by ${next.user.name}.`
+        : `Skipped **${skipped.title}**. The queue is empty.`,
       allowedMentions: { parse: [] },
     });
   }

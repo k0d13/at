@@ -8,62 +8,62 @@ import { BaseAction } from '../base-action.js';
 import type { Choice } from '../choice.js';
 
 export namespace SelectMenu {
-  /** What `run` is given, for a menu to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends SelectMenu> = ComponentInteraction & BaseAction.Proof<Self>;
 
-  /** The state `run` is given, for a menu to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends SelectMenu> = BaseAction.State<Self>;
 
-  /** What `with` can change about one menu. */
+  /** Overrides for one select menu. */
   export interface Options {
-    /** Text shown while nothing is picked */
+    /** Placeholder text displayed before selection. */
     placeholder?: string;
-    /** Fewest that have to be picked */
+    /** Minimum number of selections. */
     minValues?: number;
-    /** Most that can be picked */
+    /** Maximum number of selections. */
     maxValues?: number;
-    /** Show the menu, but stop it from being used */
+    /** Displays the menu without accepting selections. */
     disabled?: boolean;
   }
 
-  /** What `with` can change about one string select. */
+  /** Overrides for a string select menu, including custom choices. */
   export interface StringOptions extends Options {
-    /** Choices to show instead of those of the class */
+    /** Choices for this menu, replacing the class defaults. */
     choices?: readonly Choice.Data[];
   }
 
-  /** What `with` can change about a menu that Discord fills in, apart from which choices it has. */
+  /** Overrides for a menu whose available options Discord supplies. */
   export interface FilledOptions<Type extends SelectMenuDefaultValueType> extends Options {
-    /** What starts off picked */
+    /** Initially selected entries. */
     defaultValues?: readonly APISelectMenuDefaultValue<Type>[];
   }
 }
 
 /**
- * A menu that runs code with what was picked. Extend the class for the kind of menu, such as
- * `StringSelect` or `UserSelect`.
+ * Base class for select menus. Extend a concrete type such as `StringSelect` or `UserSelect` to
+ * handle selections.
  */
 export abstract class SelectMenu<
   Value = unknown,
   Options extends SelectMenu.Options = SelectMenu.Options,
 > extends BaseAction {
-  // Only a type, for with
+  // Carries the option type for `with` without adding a runtime field
   declare readonly '~options': Options;
   abstract readonly type: APISelectMenuComponent['type'];
 
-  /** Shown while nothing is picked, at most 150 characters. */
+  /** Placeholder text shown before selection. Limited to 150 characters. */
   readonly placeholder: string | undefined;
 
-  /** Fewest that have to be picked, from 0 to 25. Discord takes 1 if unset. */
+  /** Minimum number of selections, from 0 to 25. Defaults to 1. */
   readonly minValues: number | undefined;
 
-  /** Most that can be picked, at most 25. Discord takes 1 if unset. */
+  /** Maximum number of selections, up to 25. Defaults to 1. */
   readonly maxValues: number | undefined;
 
   /**
-   * This menu for a message. The options are for when one differs from the rest.
+   * Creates a select menu with state and optional display overrides.
    *
-   * @throws If the custom id would be over 100 characters
+   * @throws If the custom ID exceeds 100 characters.
    */
   static with<Self extends SelectMenu>(
     this: new () => Self,
@@ -74,7 +74,7 @@ export abstract class SelectMenu<
     return menu['~send'](data as Payload.Write<any>);
   }
 
-  /** Answer a pick, with what was picked and the state the menu was sent with. */
+  /** Handles the selected values and the state encoded in the menu. */
   abstract run(
     interaction: ComponentInteraction,
     values: Value[],

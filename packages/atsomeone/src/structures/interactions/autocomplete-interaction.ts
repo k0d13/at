@@ -8,7 +8,7 @@ import { BaseInteraction } from './base-interaction.js';
 import { CommandOptions } from './command-options.js';
 import { Resolved } from './resolved.js';
 
-/** A user typing an option of a command, which can only be answered with choices. */
+/** A command option autocomplete request. Respond with suggested choices. */
 export class AutocompleteInteraction extends BaseInteraction<APIApplicationCommandAutocompleteInteraction> {
   readonly #resolved: Resolved;
 
@@ -28,7 +28,7 @@ export class AutocompleteInteraction extends BaseInteraction<APIApplicationComma
     return new CommandOptions(this['~data'].data.options ?? [], this.#resolved);
   }
 
-  /** Show choices for the option being typed. */
+  /** Sends suggestions for the focused command option. */
   async respond(choices: readonly Payload.Write<APIApplicationCommandOptionChoice>[]) {
     await this['~respond'](() =>
       this.client.api.interactions //

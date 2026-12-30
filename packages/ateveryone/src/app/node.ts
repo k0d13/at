@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { App } from './app.js';
 
 /**
- * Make what a Node server calls for each request, from an app.
+ * Creates a Node.js HTTP request listener for `createServer`.
  *
  * @example
  * ```ts
@@ -19,7 +19,7 @@ export function toNodeHandler(app: Pick<App, 'handle'>) {
       const request = new Request(new URL(url!, `http://${headers.host ?? 'localhost'}`), {
         method,
         headers: headers as Record<string, string>,
-        // Not even an empty one is allowed for GET
+        // GET requests cannot have a body, even an empty one
         body: chunks.length ? new Blob(chunks as BlobPart[]) : null,
       });
 

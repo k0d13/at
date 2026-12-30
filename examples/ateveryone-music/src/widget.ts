@@ -2,16 +2,16 @@ import type { Message } from 'atsomeone';
 import { Player } from './player.ts';
 import type { Queue } from './queue.ts';
 
-/** The widget in each voice channel, by its id. */
+/** Player widgets keyed by voice channel ID. */
 export const widgets = new Map<string, Widget>();
 
-/** Keeps a player as the last message in the chat of a voice channel, until the music ends. */
+/** Keeps the player at the bottom of the voice channel chat during playback. */
 export class Widget {
   readonly #queue: Queue;
   #message: Message | undefined;
   #lastMessageId: string | undefined;
   #timer: NodeJS.Timeout | undefined;
-  // One thing at a time, or it could edit a message it is deleting
+  // Serialise updates so the widget cannot edit a message during deletion
   #work = Promise.resolve();
 
   constructor(queue: Queue) {
@@ -20,7 +20,7 @@ export class Widget {
     queue.on('change', () => this.#do(() => this.#update()));
   }
 
-  /** Move below a new message, at most once every 3 seconds however busy the chat is. */
+  /** Reposts the player below new messages at most once every three seconds. */
   moveBelow(messageId: string) {
     this.#lastMessageId = messageId;
     this.#timer ??= setTimeout(() => {
@@ -43,13 +43,13 @@ export class Widget {
     clearTimeout(this.#timer);
     const message = this.#message;
     this.#message = undefined;
-    // Music can have started again in here since
+    // Another queue may already have started in this channel
     if (widgets.get(this.#queue.channel.id) === this) widgets.delete(this.#queue.channel.id);
     await message?.delete();
   }
 
   async #resend() {
-    // Its own message is a new one too
+    // Avoid reposting when the widget is already the latest message
     const isLast = this.#message?.id === this.#lastMessageId;
     if (isLast || !this.#queue.songs.length) return;
 

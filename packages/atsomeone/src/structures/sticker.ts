@@ -8,11 +8,11 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace PartialSticker {
-  /** The least that is known of a sticker: its id. */
+  /** Minimum sticker data, including the sticker ID. */
   export type Data = Pick<APISticker, 'id'> & Partial<APISticker>;
 }
 
-/** A sticker that Discord may have sent only some of, such as on a message. */
+/** A sticker with partial data, such as a sticker attached to a message. */
 export class PartialSticker<
   Data extends PartialSticker.Data = PartialSticker.Data,
 > extends BaseSnowflake<Data> {
@@ -27,11 +27,7 @@ export class PartialSticker<
     return this['~data'].format_type;
   }
 
-  /**
-   * Get the URL of its image.
-   *
-   * A Lottie sticker has no image, so this is the JSON that describes one.
-   */
+  /** Returns the sticker image URL. For Lottie stickers, the URL points to the animation JSON. */
   imageUrl() {
     if (this.format === StickerFormatType.Lottie)
       return this.client.rest.cdn.sticker(this.id, 'json');
@@ -43,30 +39,30 @@ export class PartialSticker<
     return this instanceof Sticker;
   }
 
-  /** Fetch the whole sticker. */
+  /** Fetches the full sticker. */
   async fetch(): Promise<Sticker> {
     return this.client.fetchSticker(this.id);
   }
 }
 
 export namespace Sticker {
-  /** What to change on a sticker. */
+  /** Changes to an existing sticker. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildStickerJSONBody>;
 
-  /** A new guild sticker. */
+  /** Options for creating a guild sticker. */
   export interface Options {
-    /** 2 to 30 characters */
+    /** Sticker name, 2 to 30 characters. */
     name: string;
-    /** Empty, or 2 to 100 characters */
+    /** Empty or 2 to 100 characters. */
     description: string;
-    /** Suggests the sticker as someone types, at most 200 characters */
+    /** Search terms that trigger sticker suggestions as users type. Maximum 200 characters. */
     tags: string;
-    /** A PNG, APNG, GIF or Lottie JSON file, at most 512 KB */
+    /** PNG, APNG, GIF or Lottie JSON file up to 512 KB. */
     file: RawFile;
   }
 }
 
-/** A sticker with everything Discord sends. */
+/** A sticker with the full data supplied by Discord. */
 export class Sticker extends PartialSticker<APISticker> {
   get type() {
     return this['~data'].type;
@@ -84,7 +80,7 @@ export class Sticker extends PartialSticker<APISticker> {
     return this['~data'].available ?? true;
   }
 
-  /** Undefined for a standard sticker. */
+  /** Guild that owns the sticker, or `undefined` for a standard sticker. */
   get guild() {
     const id = this['~data'].guild_id;
     if (!id) return undefined;
@@ -103,14 +99,15 @@ export class Sticker extends PartialSticker<APISticker> {
   }
 
   /**
-   * Change the sticker.
+   * Updates the sticker.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
-   * @throws If it is a standard sticker
+   * @param reason Reason recorded in the audit log.
+   * @returns A new sticker object. The original is unchanged.
+   *
+   * @throws If the sticker is a standard Discord sticker.
    */
   async edit(options: Sticker.EditOptions, reason?: string) {
-    if (!this.guild) throw new Error('A standard sticker cannot be edited');
+    if (!this.guild) throw new Error('Cannot edit a standard Discord sticker');
 
     const body = Payload.write<RESTPatchAPIGuildStickerJSONBody>(options);
     const data = await this.client.api.guilds //
@@ -119,12 +116,12 @@ export class Sticker extends PartialSticker<APISticker> {
   }
 
   /**
-   * Delete the sticker.
+   * Deletes the sticker.
    *
-   * @throws If it is a standard sticker
+   * @throws If the sticker is a standard Discord sticker.
    */
   async delete(reason?: string) {
-    if (!this.guild) throw new Error('A standard sticker cannot be deleted');
+    if (!this.guild) throw new Error('Cannot delete a standard Discord sticker');
     await this.client.api.guilds.deleteSticker(this.guild.id, this.id, { reason });
   }
 }

@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 export interface Giveaway {
-  /** Also the id of its message. */
+  /** Giveaway ID, shared with the giveaway message. */
   id: string;
   channelId: string;
   hostId: string;
@@ -9,11 +9,11 @@ export interface Giveaway {
   winnerCount: number;
   endsAt: number;
   entrantCount: number;
-  /** Undefined until it has ended. */
+  /** Winning user IDs, or undefined until the draw. */
   winners: string[] | undefined;
 }
 
-// Comes with Node, and is one file, so a restart forgets nothing
+// Node's built-in SQLite stores giveaways and entries across restarts
 export const database = new DatabaseSync(new URL('../giveaways.db', import.meta.url));
 database.exec(`
   CREATE TABLE IF NOT EXISTS giveaways (
@@ -49,7 +49,7 @@ export function getGiveaway(id: string): Giveaway | undefined {
   return row && { ...row, winners: row.winners ? JSON.parse(row.winners) : undefined };
 }
 
-/** Enter someone, or take them out if they had. Says whether they are in now. */
+/** Toggles a user's entry and returns whether they are now in the draw. */
 export function toggleEntrant(id: string, userId: string) {
   const { changes } = database
     .prepare('DELETE FROM entrants WHERE giveawayId = ? AND userId = ?')
@@ -60,7 +60,7 @@ export function toggleEntrant(id: string, userId: string) {
   return true;
 }
 
-/** Pick winners at random, other than those there are, and end it if it was open. */
+/** Closes the giveaway and draws at random, excluding the current winners. */
 export function pickWinners({ id, winnerCount, winners = [] }: Giveaway) {
   const rows = database
     .prepare(

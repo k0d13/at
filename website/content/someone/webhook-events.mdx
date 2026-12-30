@@ -1,20 +1,20 @@
 ---
 title: Webhook events
-description: Hear about installs and purchases over HTTP
+description: Receive installation and purchase events over HTTP
 metaTitle: 'Discord webhook events'
-metaDescription: 'Hear when someone installs your Discord app or buys something, as signed HTTP requests with no gateway connection, and with types for every event.'
+metaDescription: 'Receive signed Discord webhook events for app installations and product purchases in TypeScript.'
 ---
 
-A few events come as requests, with no gateway needed:
+`WebhookEvents` receives selected application events over HTTP. Discord sends them to the URL configured under **Webhooks** in the developer portal.
 
-| Event                     | When                                            |
-| ------------------------- | ----------------------------------------------- |
-| `ApplicationAuthorized`   | Someone adds the bot to a server or to themself |
-| `ApplicationDeauthorized` | Someone removes it from themself                |
-| `EntitlementCreate`       | Someone buys something                          |
-| `EntitlementUpdate`       | A purchase changes                              |
-| `EntitlementDelete`       | A purchase is taken back                        |
-| `QuestUserEnrollment`     | Someone joins a quest                           |
+| Event                     | When                                                  |
+| ------------------------- | ----------------------------------------------------- |
+| `ApplicationAuthorized`   | A user installs the app for their account or a server |
+| `ApplicationDeauthorized` | A user revokes the app's authorisation                |
+| `EntitlementCreate`       | A user or server gains access to a product            |
+| `EntitlementUpdate`       | An entitlement changes                                |
+| `EntitlementDelete`       | An entitlement is removed                             |
+| `QuestUserEnrollment`     | Someone joins a quest                                 |
 
 ```ts
 import { WebhookEvents } from '@atsomeone/http/webhook-events';
@@ -32,9 +32,11 @@ client.on(WebhookEvents.Events.ApplicationAuthorized, (user, guild) => {
 client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(entitlement.id));
 ```
 
-Answer requests with `client.handle(request, ctx)`, the same as for interactions. In the developer portal, set the address under Webhooks and pick the events you want.
+`client.handle(request, ctx)` routes webhook events and [interactions](/someone/http-interactions) on the same endpoint. The developer portal controls which webhook events Discord sends.
 
-Discord repeats an event if a listener throws or takes over three seconds, so expect duplicates.
+## Delivery and retries
+
+The plugin waits for all listeners before responding. Discord can redeliver an event if a listener throws or takes longer than three seconds. A purchase handler should check whether it has already granted the entitlement.
 
 <WithEveryone title="One address for everything with @everyone">
 

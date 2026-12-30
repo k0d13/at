@@ -1,15 +1,15 @@
 ---
 title: Permissions
-description: Say who can use what, and what happens if they cannot
+description: Control command visibility and check access when a command runs
 metaTitle: 'Discord command permissions'
-metaDescription: 'Limit Discord commands to moderators or paying members in TypeScript. Hide them, or refuse people with a message of your own.'
+metaDescription: 'Control Discord command visibility and check user permissions, bot permissions and purchases at runtime.'
 ---
 
-There are two ways to limit a command, and most need both.
+Discord controls command visibility. [Middleware](/everyone/middlewares) checks access when a command runs. Server admins can change the visibility defaults, so a restricted command often needs both.
 
-## Hide it
+## Command visibility [#hide-it]
 
-Discord can keep a command to servers with `contexts`, or hide it from people with `defaultMemberPermissions`. A server's admins can change who sees it, so use a middleware too for a rule they should not change:
+With `contexts` set to `Guild`, `/ban` is only available in servers. `defaultMemberPermissions` makes it visible by default to members with **Ban Members**.
 
 ```ts
 class Ban extends Command {
@@ -20,11 +20,11 @@ class Ban extends Command {
 }
 ```
 
-`integrationTypes` and `nsfw` work the same way. Discord takes these for a whole command, so set them on a group and not on what is in it.
+`contexts`, `defaultMemberPermissions`, `integrationTypes` and `nsfw` apply to the top-level command or group and all its subcommands.
 
-## Refuse it
+## Runtime checks
 
-`UserPermissions` and `BotPermissions` come with @everyone. Extend them with what to do when someone is refused, or the bot lacks something:
+`UserPermissions` checks the caller's channel permissions. `BotPermissions` checks the bot's. Both call `denied` with the interaction when a required permission is missing.
 
 ```ts
 class ModeratorsOnly extends UserPermissions {
@@ -41,13 +41,13 @@ class Ban extends Command {
 }
 ```
 
-- `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher, which is [`member.outranks`](/someone/members#who-is-above-who). The [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation) has a middleware with it.
-- After `UserPermissions`, `guild` and `member` are known to be there, as nobody passes it outside of a server.
-- Actions do not get the middlewares of the command that sent them, so give them their own if not everyone should press them.
+- Both classes check channel permissions. Check role hierarchy separately with [`member.outranks`](/someone/members#who-is-above-who), as in the [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation).
+- `UserPermissions` only passes in a server. After it succeeds, TypeScript knows `guild` and `member` are available.
+- Actions run independently of the command that sent them. Restricted buttons and menus need their own permission checks.
 
-## Sell it
+## Purchase checks [#sell-it]
 
-`Purchases` is the same for things people [buy](/someone/products). Any one of its `products` is enough, bought by the user or for the server. Give people without it a button to buy it, which Discord names and handles by itself:
+`Purchases` grants access if the user or server owns any of the [products](/someone/products) in `products`. The `denied` handler can offer a purchase button.
 
 ```ts
 class PremiumOnly extends Purchases {
@@ -68,7 +68,7 @@ class PremiumOnly extends Purchases {
 }
 ```
 
-For something that is used up, the command does that once it has done its part:
+For consumable products, call `consume` after the command succeeds.
 
 ```ts
 const potion = interaction.entitlements.find(

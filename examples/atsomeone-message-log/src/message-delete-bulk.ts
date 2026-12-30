@@ -14,8 +14,8 @@ export async function onMessageDeleteBulk(
     );
 
   await findLog(channel.client, channel.guildId)?.send({
-    content: `${messages.length} messages were deleted from ${channel} at once`,
-    // Too much for a message, so what is known of them is in a file
+    content: `${messages.length} messages were deleted from ${channel}.`,
+    // Attach cached messages as a file to stay within Discord's message limit
     files: lines.length ? [{ name: 'deleted.txt', data: lines.join('\n') }] : [],
   });
 }

@@ -1,25 +1,21 @@
 ---
 name: atsomeone
-description: Use when talking to Discord with @someone (the `atsomeone`, `@atsomeone/http` or `@atsomeone/gateway` packages), or when code uses Client, Interactions, Gateway, WebhookEvents, OAuth2, Relay or Voice from them. Covers the client, fetching, events and which plugin to use, answering interactions, messages, caching, hosting, and the discord.js habits that do not work here.
+description: Build or debug TypeScript Discord integrations using atsomeone, @atsomeone/http or @atsomeone/gateway. Use for client requests, event listeners, interactions, caching, OAuth2, gateway connections, relays and voice.
 ---
 
 # @someone
 
-A serverless first Discord library for TypeScript, `atsomeone` on npm. It has a client, and a class for everything Discord sends. Events come from plugins, over HTTP or the gateway.
+Use `atsomeone` for Discord API requests and typed resources. Plugins add events over HTTP or a gateway connection. Match the project's existing host and plugin choices.
 
-This is not discord.js, though the names are often close. Do not guess a method from discord.js: look at the types in `node_modules/atsomeone/dist`, or the docs.
+Check `node_modules/atsomeone/dist` and the relevant plugin types before borrowing a discord.js pattern. Keep `atsomeone` and its plugins on the same release when changing dependencies.
 
-- Docs: https://at.js.org/someone, with every page listed in https://at.js.org/llms.txt
-- Every class and its methods: https://at.js.org/someone/api/atsomeone.mdx
-- Bots to copy from: https://github.com/k0d13/at/tree/main/examples
+If the project already routes commands through `ateveryone`, use its command and action classes. Consult the `ateveryone` skill if available. A standalone client can handle interactions directly.
 
-It is early, so anything can change between versions. Every `atsomeone` and `@atsomeone/*` package has to be on the same version.
+[Client docs](https://at.js.org/someone) · [API reference](https://at.js.org/someone/api/atsomeone.mdx) · [Documentation index](https://at.js.org/llms.txt) · [Example bots](https://github.com/k0d13/at/tree/main/examples)
 
-For a bot with more than a few commands, use @everyone (`ateveryone`) on top, where each command and button is a class. If the project has it, write commands that way and read the `ateveryone` skill if it is installed.
+## Client and resources
 
-## The client
-
-By itself it is enough for a script, with no plugins and nothing to connect:
+A script that only makes API requests needs a bot token. It can run without plugins or `client.connect()`.
 
 ```ts
 import { Client } from 'atsomeone';
@@ -31,41 +27,40 @@ const member = await guild.members.fetch(userId);
 await member.addRole(roleId, 'Asked nicely');
 ```
 
-`env` takes what the plugins need, and TypeScript says if one is missing: `token` always, `publicKey` for `Interactions` and `WebhookEvents`, `clientId` and `clientSecret` for `OAuth2`, and `relaySecret` for `Relay` and `RelayedEvents`.
+Supply credentials through `env`. Every client needs `token`. Add `publicKey` for `Interactions` or `WebhookEvents`, `clientId` and `clientSecret` for `OAuth2`, and a shared `relaySecret` for `Relay` and `RelayedEvents`.
 
-| To get                | Use                                                |
-| --------------------- | -------------------------------------------------- |
-| A server              | `client.guilds.fetch(id)`                          |
-| A channel             | `client.channels.fetch(id)`                        |
-| A user                | `client.users.fetch(id)`                           |
-| A member, or everyone | `guild.members.fetch(id)`, `guild.members.fetch()` |
-| The bot as a member   | `guild.members.fetchMe()`                          |
-| A role, or all        | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
-| A message             | `channel.fetchMessage(id)`                         |
-| The bot itself        | `client.user.fetch()`, `client.fetchApplication()` |
+| To get                    | Use                                                |
+| ------------------------- | -------------------------------------------------- |
+| A server                  | `client.guilds.fetch(id)`                          |
+| A channel                 | `client.channels.fetch(id)`                        |
+| A user                    | `client.users.fetch(id)`                           |
+| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()` |
+| The bot as a member       | `guild.members.fetchMe()`                          |
+| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
+| A message                 | `channel.fetchMessage(id)`                         |
+| The bot itself            | `client.user.fetch()`, `client.fetchApplication()` |
 
-## Rules that matter
+### Resource conventions
 
-1. **Nothing is cached unless asked.** `cache` is empty without `cache` limits on the client. Fetching by id, such as `guild.members.fetch(id)`, gives the cached one if there is one, and `{ force: true }` after the id or `member.fetch()` always asks Discord. Do not read `cache` without checking that the client has them.
-2. **Things can be partial.** `interaction.guild` is often a `PartialGuild` with only an id. `complete()` says if it is all there, and `fetch()` gets the rest. Methods that only need an id, such as `guild.ban(user)`, work anyway.
-3. **Everything is camel case**, to read and to send: `customId`, `iconUrl`, `maxLength`. Only `client.api` has Discord's own names, in snake case. Use it for what has no method.
-4. **Enums, not strings.** They are in `discord-api-types/v10`. Join flags with `|`, or give a list.
-5. **Put things in a string to mention them.** `${user}`, `${channel}` and `${role}` are mentions. For a name, use `displayName` or `name`.
-6. **Everything has a `client`**, such as `interaction.client`, so do not pass one around.
-7. **Most changes take a reason last**, for the audit log: `member.kick('Rule 3')`, `channel.edit({ name }, 'Tidying')`.
+- Caching is opt-in. Prefer `fetch(id)` to reading a cache directly. Pass `{ force: true }` or call `member.fetch()` for fresh data.
+- Discord may supply a partial object such as `PartialGuild`. Narrow it with `complete()` or retrieve the full object with `fetch()`. Methods that require only the ID, such as `guild.ban(user)`, work on partial objects.
+- Use camelCase fields such as `customId`, `iconUrl` and `maxLength`. For routes without a dedicated method, `client.api` uses Discord's snake_case fields.
+- Import enums from `discord-api-types/v10`. Combine flags with bitwise OR or pass a list where the type accepts one.
+- Interpolating `${user}`, `${channel}` or `${role}` produces a mention. Use `displayName` or `name` for plain text.
+- Use the resource's own client, such as `interaction.client`. Most moderation and edit methods accept an audit log reason last.
 
 ## Events
 
-| Plugin          | From                             | For                                              | Needs               |
-| --------------- | -------------------------------- | ------------------------------------------------ | ------------------- |
-| `Interactions`  | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP          | Anything serverless |
-| `WebhookEvents` | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP                | Anything serverless |
-| `OAuth2`        | `@atsomeone/http/oauth2`         | People logging in with Discord                   | Anything serverless |
-| `Gateway`       | `@atsomeone/gateway`             | Everything else, such as messages and members    | Something always on |
-| `RelayedEvents` | `@atsomeone/gateway/relay`       | A few gateway events, sent on by a small process | Both                |
-| `Voice`         | `@atsomeone/gateway/voice`       | Joining voice channels, beside `Gateway`         | Something always on |
+| Plugin          | Import path                      | Purpose                               | Host                               |
+| --------------- | -------------------------------- | ------------------------------------- | ---------------------------------- |
+| `Interactions`  | `@atsomeone/http/interactions`   | Commands, components and modals       | HTTP                               |
+| `WebhookEvents` | `@atsomeone/http/webhook-events` | Installations and purchases           | HTTP                               |
+| `OAuth2`        | `@atsomeone/http/oauth2`         | Discord sign-in                       | HTTP                               |
+| `Gateway`       | `@atsomeone/gateway`             | Live message, member and voice events | Persistent WebSocket               |
+| `RelayedEvents` | `@atsomeone/gateway/relay`       | Selected gateway events               | HTTP receiver and persistent relay |
+| `Voice`         | `@atsomeone/gateway/voice`       | Voice connections alongside `Gateway` | Long-running host with UDP         |
 
-A bot with only commands and buttons does not need the gateway. Listen with `client.on` and the names on the plugin, not strings. The names are Discord's, so it is `MessageCreate` and `InteractionCreate`.
+A bot that only handles commands and buttons can use HTTP. Register listeners with `client.on` and the installed plugin's event constants, such as `Interactions.Events.InteractionCreate` or `Gateway.Events.MessageCreate`.
 
 ### Over HTTP
 
@@ -93,10 +88,11 @@ export default {
 };
 ```
 
-- On Cloudflare Workers, make the client inside `fetch` as here. A shared one loses calls. Turn on `nodejs_compat` for `process.env`.
-- `handle` gives a request to the plugin it is for, so several can share an address. It checks the signature, so do not do it yourself. It needs a `waitUntil`, for work after the response: `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or `{ waitUntil: (work) => work.catch(console.error) }` on a server.
-- `handle` throws if no listener answers the interaction.
-- The address goes in the developer portal as the Interactions Endpoint URL, while the bot is running.
+- On Workers, construct the client inside `fetch` to isolate queued calls. Enable `nodejs_compat` for `process.env`.
+- `client.handle` routes requests to the first matching plugin. `Interactions` and `WebhookEvents` verify Discord signatures automatically.
+- Supply a context with `waitUntil` for background work. Use `ctx` on Workers, `{ waitUntil }` from `@vercel/functions` on Vercel, or `{ waitUntil: (work) => work.catch(console.error) }` on a persistent server.
+- The **Interactions Endpoint URL** must be live during verification. `handle` rejects if no listener responds to the interaction.
+- Webhook events may be delivered more than once. Guard against duplicate side effects if a listener fails or takes longer than three seconds.
 
 ### Over the gateway
 
@@ -112,7 +108,7 @@ const client = new Client({
   ],
 });
 
-client.on(Gateway.Events.Error, console.error); // Without this, a listener that throws stops the bot
+client.on(Gateway.Events.Error, console.error); // Handle listener errors
 client.on(Gateway.Events.MessageCreate, async (message) => {
   if (message.author.bot) return;
   if (message.content === 'ping') await message.reply('pong');
@@ -121,25 +117,25 @@ client.on(Gateway.Events.MessageCreate, async (message) => {
 await client.connect();
 ```
 
-- `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the developer portal. Without `MessageContent`, the `content` of most messages is empty.
-- `connect()` resolves once the bot is ready, so put what you would do in a ready event after it.
-- It can also run in a [Durable Object](https://at.js.org/someone/durable-objects.mdx), with no server.
+- Enable privileged intents in the developer portal as well as in code. These include `GuildMembers`, `GuildPresences` and `MessageContent`. Without `MessageContent`, most messages omit their text.
+- `await client.connect()` resolves when the bot is ready. Register an error listener before connecting. Clear the **Interactions Endpoint URL** if the gateway should receive interactions.
+- A [Durable Object](https://at.js.org/someone/durable-objects.mdx) can host a gateway connection. Voice requires a host with UDP support.
 
 ## Interactions
 
-There is one event for all of them, so check which it is:
+Narrow `InteractionCreate` with a type guard before accessing interaction-specific fields.
 
-| Check                | For                                    | Has                             |
-| -------------------- | -------------------------------------- | ------------------------------- |
-| `isCommand()`        | Any command                            | `commandName`, `showModal()`    |
-| `isSlashCommand()`   | Slash commands                         | `options`                       |
-| `isUserCommand()`    | Commands from right clicking a user    | `targetUser`, `targetMember`    |
-| `isMessageCommand()` | Commands from right clicking a message | `targetMessage`                 |
-| `isComponent()`      | Buttons and select menus               | `customId`, `values`, `message` |
-| `isModal()`          | Modals that were submitted             | `customId`, `fields`            |
-| `isAutocomplete()`   | Someone typing an option               | `options.focused`, `respond()`  |
+| Type guard           | Interaction                | Available members               |
+| -------------------- | -------------------------- | ------------------------------- |
+| `isCommand()`        | Any command                | `commandName`, `showModal()`    |
+| `isSlashCommand()`   | Slash commands             | `options`                       |
+| `isUserCommand()`    | User context menu          | `targetUser`, `targetMember`    |
+| `isMessageCommand()` | Message context menu       | `targetMessage`                 |
+| `isComponent()`      | Buttons and select menus   | `customId`, `values`, `message` |
+| `isModal()`          | Modals that were submitted | `customId`, `fields`            |
+| `isAutocomplete()`   | Someone typing an option   | `options.focused`, `respond()`  |
 
-Answer once, within three seconds, with one of `reply`, `deferReply`, `showModal`, `update` or `deferUpdate`. `update` changes the message a button is on. After that, use `editReply`, `deleteReply` and `followUp`, for up to 15 minutes:
+Respond once within three seconds. Use `reply` or `deferReply` for a message, `showModal` to open a form, and `update` or `deferUpdate` to edit the originating message. Autocomplete uses `respond`. After a reply or deferral, `editReply`, `deleteReply` and `followUp` remain available for up to 15 minutes.
 
 ```ts
 await interaction.deferReply({ flags: MessageFlags.Ephemeral }); // Chosen now, not in editReply
@@ -147,12 +143,14 @@ const report = await makeReport();
 await interaction.editReply(report);
 ```
 
-Register commands from a script, not each time a serverless bot runs. `set` replaces every command there is:
+## Command registration
+
+Register commands separately from serverless request handling. `create` adds or replaces one command. `set` replaces the entire command list in the selected scope. Check the application and scope before changing live registrations.
 
 ```ts
 const application = await client.fetchApplication();
-await application.commands.set([{ name: 'hi', description: 'Say hi' }]);
-await application.commandsIn(guildId).set([]); // Those of one server
+await application.commands.create({ name: 'hi', description: 'Say hi' });
+// For a server-specific command, use application.commandsIn(guildId).create(...)
 ```
 
 ## Messages
@@ -180,58 +178,53 @@ const message = await channel.send({
   ],
 });
 await message.react('👋');
-
-const latest = await channel.fetchMessages({ limit: 50 });
-await channel.deleteMessages([...latest.values()], 'Clearing up'); // Under two weeks old
 ```
 
-Builders from `@discordjs/builders` work anywhere in what is sent. Prefer components v2 to embeds. They need `flags: MessageFlags.IsComponentsV2`, and no `content` or `embeds`. Unlike an embed, their text can mention people, so give `allowedMentions` when someone else wrote it.
+For bulk deletion, pass an array of 2–100 messages or IDs to `channel.deleteMessages`. All messages must be less than two weeks old.
 
-Narrow channels by `channel.type === ChannelType.GuildText`, or with `instanceof` for what they can do: a `TextChannel` has messages, a `GuildChannel` has permissions, and a `GuildThreadedChannel` has threads.
+Message payloads accept plain objects and `@discordjs/builders`. With Components V2, set `MessageFlags.IsComponentsV2` and put all text in `components`. Omit `content` and `embeds`. For user-supplied text, restrict `allowedMentions` to prevent unintended mentions.
+
+Narrow a concrete channel with `channel.type === ChannelType.GuildText`. For shared capabilities, use `instanceof TextChannel` for messages, `GuildChannel` for permissions or `GuildThreadedChannel` for threads.
 
 ## Caching
 
-Only with the gateway to keep it up to date, and only for what is used:
+Configure cache limits only for resources the bot uses. Gateway intents determine which changes the client receives.
 
 ```ts
 const client = new Client({
   env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages })],
   cache: { guilds: Infinity, roles: Infinity, messages: 1000 },
 });
 ```
 
-`roles`, `members` and `voiceStates` need `guilds` too, or the client throws. Without the `GuildMembers` intent, cached members go out of date, so do not cache them, or fetch with `{ force: true }` before going by their roles. Deleted messages are only an id, unless `messages` is cached.
+- `roles`, `members` and `voiceStates` are per-guild caches. Each requires `guilds` caching.
+- Without `GuildMembers`, cached roles on members can be stale. Force a fresh fetch before checking permissions or disable member caching.
+- Update listeners receive the current object first and the previous value last, as in `(member, old) => ...`. An uncached previous value is `undefined`. Deleted message content requires a cached message.
+- An edit returns a new object. The original reference stays unchanged, and the cache updates when the gateway event arrives. Use the returned object or fetch fresh data for immediate follow-up checks.
 
-Update events end with how it was, as in `(member, old) =>`. `old` is `undefined` if it was not cached.
+## discord.js equivalents
 
-`edit` gives a new object, and leaves the one it was called on and the cache as they were. The cache changes once the event comes, so do not read it, or `member.roleIds`, right after a change.
+| discord.js pattern                                    | @someone equivalent                                                           |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins` for gateway delivery                  |
+| `client.login(token)`                                 | `env: { token }` and `client.connect()` for connection-based plugins          |
+| `isChatInputCommand()`, `isButton()`                  | `isSlashCommand()`, `isComponent()`                                           |
+| `options.getString('name')`                           | `options.get('name', ApplicationCommandOptionType.String)`                    |
+| `fields.getTextInputValue('name')`                    | `fields.get('name')`                                                          |
+| `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                               |
+| `guild.members.cache.get(id)`                         | `await guild.members.fetch(id)`                                               |
+| `(oldMember, newMember) =>`                           | `(member, old) =>`                                                            |
+| `member.roles.add(role)`                              | `member.addRole(role)`                                                        |
+| `member.permissions`, `member.permissionsIn(channel)` | `await member.fetchPermissions()` or `await member.fetchPermissions(channel)` |
+| `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                                         |
+| `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                                        |
+| `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`                       |
+| `guild.channels.create(...)`                          | `guild.createChannel(...)`                                                    |
+| `channel.bulkDelete(n)`                               | `channel.fetchMessages`, then `channel.deleteMessages`                        |
+| `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                                   |
+| Collectors                                            | A listener that matches the `customId`, or @everyone                          |
 
-## Not discord.js
+## Related guides
 
-| Habit                                                 | Here                                                            |
-| ----------------------------------------------------- | --------------------------------------------------------------- |
-| `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins`, if it is needed at all |
-| `client.login(token)`                                 | `env: { token }`, then `client.connect()`                       |
-| `isChatInputCommand()`, `isButton()`                  | `isSlashCommand()`, `isComponent()`                             |
-| `options.getString('name')`                           | `options.get('name', ApplicationCommandOptionType.String)`      |
-| `fields.getTextInputValue('name')`                    | `fields.get('name')`                                            |
-| `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                 |
-| `guild.members.cache.get(id)`                         | `await guild.members.fetch(id)`                                 |
-| `(oldMember, newMember) =>`                           | `(member, old) =>`                                              |
-| `member.roles.add(role)`                              | `member.addRole(role)`                                          |
-| `member.permissions`, `member.permissionsIn(channel)` | `await member.fetchPermissions()`, with a channel or without    |
-| `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                           |
-| `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                          |
-| `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`         |
-| `guild.channels.create(...)`                          | `guild.createChannel(...)`                                      |
-| `channel.bulkDelete(n)`                               | `channel.fetchMessages`, then `channel.deleteMessages`          |
-| `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                     |
-| Collectors                                            | A listener that matches the `customId`, or @everyone            |
-
-## More
-
-- [A relay](https://at.js.org/someone/relay.mdx), for a serverless bot that hears a few gateway events
-- [Voice](https://at.js.org/someone/voice.mdx), which needs a server with UDP
-- [OAuth2](https://at.js.org/someone/oauth2.mdx), to have people log in
-- [Writing a plugin](https://at.js.org/someone/custom-plugins.mdx)
+[Gateway relay](https://at.js.org/someone/relay.mdx) · [Voice](https://at.js.org/someone/voice.mdx) · [OAuth2](https://at.js.org/someone/oauth2.mdx) · [Custom plugins](https://at.js.org/someone/custom-plugins.mdx)

@@ -19,36 +19,36 @@ import { BaseAction } from './base-action.js';
 import type { Button } from './button.js';
 
 export namespace View {
-  /** What `render` is given second, for a view to say with its own class. */
+  /** Interaction passed as the second argument to `render`, including middleware guarantees. */
   export type Interaction<Self extends View> = RepliableInteraction & BaseAction.Proof<Self>;
 
-  /** The state `render` is given, for a view to say with its own class. */
+  /** State passed to `render`, inferred from the view's `state` declaration. */
   export type State<Self extends View> = BaseAction.State<Self>;
 
-  /** What `render` gives, which is a message. */
+  /** Message options returned by `render`. */
   export type Rendered = Exclude<RepliableInteraction.ReplyOptions, string>;
 
-  /** Somewhere to send a view with no interaction: a channel, or a user's direct messages. */
+  /** A text channel or user that can receive a view outside an interaction. */
   export type Place = TextChannel | PartialUser;
 
-  /** A view that can do without an interaction, as its `render` does not ask for one. */
+  /** A view whose `render` method needs only state. */
   export type Standalone = View & { render(state: any): unknown };
 
-  /** An update of a message, which a newer one can replace until it starts. */
+  /** Pending message edit that can be replaced until execution starts. */
   export interface Update {
-    /** What to do once it is its turn, gone after that */
+    /** Latest queued edit. Cleared when the edit starts. */
     edit: (() => Promise<Message | undefined>) | undefined;
-    /** Everyone it is for waits for this */
+    /** Shared result for callers waiting on this edit. */
     done: Promise<Message | undefined>;
   }
 }
 
 /**
- * A message made from its state.
+ * A Discord message rendered from state.
  *
- * Its buttons say what the state is next, and pressing one renders it again. The state is kept in the
- * buttons, so nothing is stored and they never run out. For a button that does something else, use a
- * `Button`.
+ * Each view button carries the state for the next render. A click renders that state on the same
+ * message, even after a restart. For side effects such as a purchase, use a separate `Button`
+ * handler and refresh the view with `update`.
  *
  * @example
  * ```ts
@@ -75,23 +75,23 @@ export namespace View {
  */
 export abstract class View extends BaseAction {
   static #made = 0;
-  // By client, as Workers has one for each request, and those cannot wait on each other
+  // Scope queues to the client because Workers requests cannot await each other's work
   static readonly #updates = new WeakMap<Client, Map<string, View.Update>>();
 
   /**
-   * A button that shows the view with this state.
+   * Creates a button that renders this view with the supplied state when clicked.
    *
-   * @throws If the custom id would be over 100 characters
+   * @throws If the custom ID exceeds 100 characters.
    */
-  // `Pick` and not View, or the type of `render` would depend on itself
+  // Pick avoids making the type of `render` depend on itself
   static with<Self extends Pick<BaseAction, 'state'>>(
     this: new () => Self,
     state: BaseAction.State<Self>,
     options: Button.Options,
   ): BaseAction.Sent<APIButtonComponentWithCustomId> {
     const view = new this() as unknown as View;
-    // Discord wants every id in a message to differ, even for two buttons with the same state.
-    // No message has room for 256 buttons, and it still fits in a byte
+    // Discord requires unique custom IDs even for buttons with identical state. A message fits
+    // fewer than 256 buttons, so one byte is enough
     View.#made = (View.#made + 1) % 256;
 
     return view['~send']<APIButtonComponentWithCustomId>({
@@ -103,9 +103,9 @@ export abstract class View extends BaseAction {
   }
 
   /**
-   * Reply with the view, or edit the reply if there is one, such as after `deferReply`.
+   * Replies with the view or edits an existing reply, including a deferred reply.
    *
-   * @returns The message, or nothing if `render` gave none
+   * @returns The message, or `undefined` if `render` returns nothing.
    */
   static async send<Self extends View>(
     this: new () => Self,
@@ -113,11 +113,10 @@ export abstract class View extends BaseAction {
     ...[state]: BaseAction.With<Self, never>
   ): Promise<Message | undefined>;
   /**
-   * Send the view to a channel or user, such as from an event or task.
+   * Sends the view to a text channel or user. Requires a `render` method that works without an
+   * interaction.
    *
-   * Only for a view whose `render` can do without an interaction.
-   *
-   * @returns The message, or nothing if `render` gave none
+   * @returns The message, or `undefined` if `render` returns nothing.
    */
   static async send<Self extends View.Standalone>(
     this: new () => Self,
@@ -138,9 +137,9 @@ export abstract class View extends BaseAction {
   }
 
   /**
-   * Show the view on the message this came from, such as after a pick from a menu.
+   * Updates the message that triggered the interaction with the newly rendered view.
    *
-   * @returns The message, or nothing if `render` gave none
+   * @returns The message, or `undefined` if `render` returns nothing.
    */
   static async update<Self extends View>(
     this: new () => Self,
@@ -148,14 +147,13 @@ export abstract class View extends BaseAction {
     ...[state]: BaseAction.With<Self, never>
   ): Promise<Message | undefined>;
   /**
-   * Show the view on a message the bot sent before, such as when what it shows has changed.
+   * Refreshes a message previously sent by the bot. Requires a view that renders without an
+   * interaction.
    *
-   * One at a time for each message, and a newer one replaces any still waiting. So it can be called as
-   * often as things change, and the last always shows what is true by then.
+   * The client processes one edit per message at a time. A newer update replaces any edit still
+   * waiting to start.
    *
-   * Only for a view whose `render` can do without an interaction.
-   *
-   * @returns The message, or nothing if `render` gave none
+   * @returns The message, or `undefined` if `render` returns nothing.
    */
   static async update<Self extends View.Standalone>(
     this: new () => Self,
@@ -172,10 +170,10 @@ export abstract class View extends BaseAction {
   }
 
   /**
-   * Make the message for this state.
+   * Builds the message for the supplied state.
    *
-   * Leave `interaction` out if it is not needed, so that the view can be sent without one. To turn
-   * someone away, answer them and return nothing.
+   * Omit the interaction parameter to support sends and updates outside interactions. To deny
+   * access, reply to the caller and return nothing so the original message stays unchanged.
    */
   abstract render(
     state: Record<string, unknown>,
@@ -184,7 +182,7 @@ export abstract class View extends BaseAction {
 
   async '~handle'(interaction: ComponentInteraction) {
     const state = this['~state'](interaction.customId, 1);
-    // Made again, as its text can be translated for whoever uses it
+    // Recreate the view so its text uses the current user's locale
     const view = new (this.constructor as new () => this)();
     await view['~update'](interaction, state);
   }
@@ -195,7 +193,7 @@ export abstract class View extends BaseAction {
     );
   }
 
-  // Rendered once it is its turn, or an old one could arrive last and stay
+  // Render inside the queue so a slower, older render cannot overwrite a newer one
   async '~edit'(message: PartialMessage, state: Record<string, unknown>) {
     const updates = View.#updates.get(message.client) ?? new Map<string, View.Update>();
     View.#updates.set(message.client, updates);
@@ -242,13 +240,13 @@ export abstract class View extends BaseAction {
     state: Record<string, unknown>,
     interaction?: RepliableInteraction,
   ): Promise<View.Rendered | undefined> {
-    // Without one, only a view that does not ask for it can get here
+    // Only views that can render without an interaction reach this call with `undefined`
     const rendered = await this.render(state, interaction!);
-    // Given even if empty, or an edit would leave the old buttons there
+    // Send an empty list to clear old buttons on edits
     return rendered && { ...rendered, components: rendered.components ?? [] };
   }
 
-  // These are only for a new message, which keeps them
+  // Ephemeral and SuppressNotifications apply only when creating a message
   #forEdit(message: View.Rendered) {
     if (message.flags === undefined) return message;
 

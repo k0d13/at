@@ -1,7 +1,7 @@
 import { Task } from '@ateveryone/schedule';
 import { TextChannel } from 'atsomeone';
 
-/** Again and again, on a schedule. */
+/** Posts a question every day at 09:00 UTC. */
 export class DailyQuestion extends Task {
   id = 'daily-question';
   override schedule = '0 9 * * *';

@@ -13,14 +13,14 @@ export class EndGiveaway extends MessageCommand {
     const giveaway = getGiveaway(id);
     if (!giveaway || giveaway.winners) {
       await interaction.reply({
-        content: giveaway ? 'It has already ended' : 'That is not a giveaway',
+        content: giveaway ? 'This giveaway has already ended.' : "This message isn't a giveaway.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    // Moves the time it had to now
+    // Reschedule the existing draw to run immediately
     await Draw.at(new Date(), { giveaway: id }, { id });
-    await interaction.reply({ content: 'Ending it now', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: 'Ending the giveaway now.', flags: MessageFlags.Ephemeral });
   }
 }

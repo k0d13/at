@@ -27,9 +27,9 @@ export class TicketForm extends Modal {
   override state = { staff: String };
   override actions = [CloseTicket];
   fields = {
-    subject: new TextField({ label: say`What is it about?`, maxLength: 80 }),
+    subject: new TextField({ label: say`Subject`, maxLength: 80 }),
     details: new TextField({
-      label: say`What happened?`,
+      label: say`How can we help?`,
       style: TextInputStyle.Paragraph,
       maxLength: 2000,
     }),
@@ -46,7 +46,7 @@ export class TicketForm extends Modal {
 
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const thread = await channel.startThread({
-      // So that staff can tell whose is whose from the list, in at most 100 letters
+      // Include the username so staff can identify tickets within Discord's 100-character limit
       name: `${user.username}: ${subject}`.slice(0, 100),
       type: ChannelType.PrivateThread,
       invitable: false,
@@ -57,7 +57,7 @@ export class TicketForm extends Modal {
       components: [
         {
           type: ComponentType.TextDisplay,
-          content: say`Thanks ${user}, someone from ${role} will be with you soon`,
+          content: say`Thanks, ${user}! I've notified ${role}.`,
         },
         {
           type: ComponentType.Container,
@@ -68,17 +68,17 @@ export class TicketForm extends Modal {
         },
         { type: ComponentType.ActionRow, components: [CloseTicket.with()] },
       ],
-      // Mentioning the staff adds them. Nobody else, whatever the details say
+      // Only the staff role should receive a notification, even if the ticket includes mentions
       allowedMentions: { users: [user.id], roles: [staff] },
     });
 
-    await interaction.editReply(say`Your ticket is ${thread}`);
+    await interaction.editReply(say`Your private ticket is ready in ${thread}.`);
   }
 }
 
 export class CloseTicket extends Button {
   id = 'close-ticket';
-  label = say`Close`;
+  label = say`Close ticket`;
   override style = ButtonStyle.Danger;
 
   async run(interaction: Button.Interaction<CloseTicket>) {
@@ -88,12 +88,12 @@ export class CloseTicket extends Button {
     const [, ticket] = message.components ?? [];
     await interaction.update({
       components: [
-        { type: ComponentType.TextDisplay, content: say`Closed by ${user}` },
+        { type: ComponentType.TextDisplay, content: say`Ticket closed by ${user}.` },
         ...(ticket ? [ticket] : []),
       ],
       allowedMentions: { parse: [] },
     });
-    // Last, as a message would open it again
+    // Archive last because sending a message would reopen the thread
     await channel.edit({ archived: true, locked: true });
   }
 }

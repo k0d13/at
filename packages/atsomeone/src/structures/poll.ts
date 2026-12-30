@@ -6,11 +6,11 @@ import { PartialEmoji } from './emoji.js';
 import type { PartialMessage } from './message.js';
 
 export namespace Poll {
-  /** Which of an answer's voters to get. */
+  /** Pagination options for voters on a poll answer. */
   export type VotersOptions = RESTGetAPIPollAnswerVotersQuery;
 }
 
-/** A poll on a message. */
+/** A poll attached to a message. */
 export class Poll extends Base<APIPoll> {
   readonly message: PartialMessage;
 
@@ -19,7 +19,7 @@ export class Poll extends Base<APIPoll> {
     this.message = message;
   }
 
-  /** The id of the message it is on. */
+  /** ID of the message containing the poll. */
   get id() {
     return this.message.id;
   }
@@ -31,7 +31,7 @@ export class Poll extends Base<APIPoll> {
     return this['~data'].question.text ?? '';
   }
 
-  /** Each answer with its votes, which are only a close count until the poll is finalised. */
+  /** Answers and vote counts. Counts are approximate until Discord finalises the results. */
   get answers() {
     const counts = this['~data'].results?.answer_counts ?? [];
     return this['~data'].answers.map(({ answer_id: id, poll_media: { text, emoji } }) => {
@@ -58,18 +58,14 @@ export class Poll extends Base<APIPoll> {
     return expiry ? new Date(expiry) : undefined;
   }
 
-  /** Fetch the latest results, by fetching the message. */
+  /** Fetches the latest poll results by fetching the message. */
   async fetch() {
     const { poll } = await this.message.fetch();
     if (poll) this['~patch'](poll['~data']);
     return this;
   }
 
-  /**
-   * Fetch who voted for an answer, by user id.
-   *
-   * Discord gives 25 unless `limit` says otherwise, and at most 100 at a time.
-   */
+  /** Fetches voters for an answer, keyed by user ID. Defaults to 25 voters per page, up to 100. */
   async fetchVoters(answerId: number, options: Poll.VotersOptions = {}) {
     const { users } = await this.client.api.poll //
       .getAnswerVoters(this.message.channelId, this.message.id, answerId, options);
@@ -77,9 +73,9 @@ export class Poll extends Base<APIPoll> {
   }
 
   /**
-   * End the poll now. Only for the client's own polls.
+   * Ends a poll created by the client.
    *
-   * @returns The message the poll is on
+   * @returns The message containing the poll.
    */
   async end() {
     const data = await this.client.api.poll //

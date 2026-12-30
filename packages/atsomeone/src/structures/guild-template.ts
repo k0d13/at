@@ -7,14 +7,14 @@ import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
 
 export namespace GuildTemplate {
-  /** What a new template is made from. */
+  /** Guild template creation options. */
   export type Options = Payload.Body<RESTPostAPIGuildTemplatesJSONBody>;
 
-  /** What can be changed about a template. */
+  /** Editable template properties. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildTemplateJSONBody>;
 }
 
-/** A copy of a guild's settings, roles and channels, which others can make a guild from. */
+/** A snapshot of guild settings, roles and channels that can be used to create another guild. */
 export class GuildTemplate extends Base<APITemplate> {
   get id() {
     return this.code;
@@ -36,17 +36,17 @@ export class GuildTemplate extends Base<APITemplate> {
     return this['~data'].description ?? undefined;
   }
 
-  /** How many guilds have been made from it. */
+  /** Number of guilds created from this template. */
   get uses() {
     return this['~data'].usage_count;
   }
 
-  /** Whether the guild has changed since the template was last synced. */
+  /** Whether the guild has changed since the last template sync. */
   get outdated() {
     return this['~data'].is_dirty ?? false;
   }
 
-  /** The guild as it was when the template was last synced. */
+  /** Guild snapshot captured at the last sync. */
   get snapshot() {
     return Payload.read(this['~data'].serialized_source_guild);
   }
@@ -65,7 +65,7 @@ export class GuildTemplate extends Base<APITemplate> {
     return this.client.users['~get'](this['~data'].creator);
   }
 
-  /** Fetch the template again. */
+  /** Fetches the latest template data. */
   async fetch() {
     const data = await this.client.api.guilds.getTemplate(this.code);
     this['~patch'](data);
@@ -73,9 +73,9 @@ export class GuildTemplate extends Base<APITemplate> {
   }
 
   /**
-   * Change the name or description.
+   * Updates the template's name or description.
    *
-   * @returns A new object, as this one stays as it was
+   * @returns A new template object. The original is unchanged.
    */
   async edit(options: GuildTemplate.EditOptions) {
     const body = Payload.write<RESTPatchAPIGuildTemplateJSONBody>(options);
@@ -85,16 +85,16 @@ export class GuildTemplate extends Base<APITemplate> {
   }
 
   /**
-   * Update the template to how the guild is now.
+   * Synchronises the template with the guild's current configuration.
    *
-   * @returns A new object, as this one stays as it was
+   * @returns A new template object. The original is unchanged.
    */
   async sync() {
     const data = await this.client.api.guilds.syncTemplate(this.guild.id, this.code);
     return this['~copy']()['~patch'](data);
   }
 
-  /** Delete the template. */
+  /** Deletes the template. */
   async delete() {
     await this.client.api.guilds.deleteTemplate(this.guild.id, this.code);
   }

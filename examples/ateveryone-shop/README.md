@@ -1,54 +1,52 @@
-# A bakery to buy from
+# A bakery in one message
 
-A shop that fits in one message, with coins to earn and friends to treat. The shop is a [view](https://at.js.org/everyone/views), so start with `Counter` in [shop.ts](./src/shop.ts).
+Earn coins, browse two shelves and send treats to friends. The `Counter` [view](https://at.js.org/everyone/views) in [shop.ts](./src/shop.ts) keeps the whole shop in a single Discord message.
 
-| Use      | For                                                             |
-| -------- | --------------------------------------------------------------- |
-| `/shop`  | Buying from two shelves, and selling things back for about half |
-| `/daily` | 25 coins, once a day                                            |
-| `/bag`   | Seeing what you or someone else has                             |
-| `/give`  | Giving someone a treat, or some coins                           |
+| Use      | For                                               |
+| -------- | ------------------------------------------------- |
+| `/shop`  | Browse, buy and resell items for about half price |
+| `/daily` | Claim 25 coins once a day                         |
+| `/bag`   | View your inventory or another user's             |
+| `/give`  | Send treats or coins to another user              |
 
-Everyone starts with 50 coins. What the bakery sells is in [items.ts](./src/items.ts).
+Everyone starts with 50 coins. [items.ts](./src/items.ts) defines the catalogue and prices.
 
 ## Run from the repository root
 
-[Set up the examples](../README.md#setting-up) first, if you have not yet.
+See the [shared setup](../README.md#setting-up) for credentials and build commands.
 
 ```sh
-pnpm -C examples/ateveryone-shop register   # tell Discord about the commands
-pnpm -C examples/ateveryone-shop start      # makes a database on your machine, and prints a temporary public address
+pnpm -C examples/ateveryone-shop register
+pnpm -C examples/ateveryone-shop start
 ```
 
-In the developer portal, set that address as the Interactions Endpoint URL. It is a new one each time you start.
+Wrangler prints a new tunnel URL on each start. Set it as the **Interactions Endpoint URL** in the developer portal while the bot is running.
 
-## Where to look
+## Source guide
 
-| Concern                                     | Where                                   |
-| ------------------------------------------- | --------------------------------------- |
-| What the shop looks like                    | `render`, on `Counter` in `src/shop.ts` |
-| Tabs that only change what it shows         | `Counter.with`, in `render`             |
-| A menu that changes what it shows           | `PickItem`                              |
-| Buttons that do something                   | `Buy` and `Sell`                        |
-| Only being able to use something once a day | `src/cooldown.ts`                       |
-| Keeping coins and what people have          | `src/store.ts` and `schema.sql`         |
+| Feature                | Implementation                                     |
+| ---------------------- | -------------------------------------------------- |
+| Shop layout            | `Counter.render` in [`src/shop.ts`](./src/shop.ts) |
+| Shelf tabs             | `Counter.with`                                     |
+| Item selection         | `PickItem`                                         |
+| Purchases and sales    | `Buy` and `Sell`                                   |
+| Daily claim limit      | [`src/cooldown.ts`](./src/cooldown.ts)             |
+| Balances and inventory | [`src/store.ts`](./src/store.ts) and `schema.sql`  |
 
-## What is kept where
+## View state and storage
 
-The item being looked at is only in the message, in the custom ids of its buttons.
+The buttons carry the selected item in their custom IDs. D1 stores balances and inventory. After a purchase, `Buy` calls `Counter.update` to refresh the message from the database.
 
-Coins have to last, so they are in a D1 database. `Buy` changes them, then calls `Counter.update`, which renders the shop again with what is left.
+## Transactions
 
-## Buying in one transaction
+`changeBags` applies both sides of a purchase or transfer in one transaction. If any balance or item count would become negative, the entire transaction fails.
 
-Buying takes coins and gives an item, and `/give` takes from one person and gives to another. `changeBags` makes all of those changes in one transaction. If anyone would end up with less than zero, none of them happen.
+## Remote database
 
-## Deploying it
-
-The database on Cloudflare starts without tables, so make them once after you deploy, from this folder:
+The local start script creates the schema automatically. For a new Cloudflare D1 database, run the schema command once from `examples/ateveryone-shop`.
 
 ```sh
 pnpm exec wrangler d1 execute STORE --remote --file schema.sql
 ```
 
-Further reading: [views](https://at.js.org/everyone/views), [actions](https://at.js.org/everyone/actions) and [cooldowns](https://at.js.org/everyone/cooldowns).
+Related guides · [views](https://at.js.org/everyone/views), [actions](https://at.js.org/everyone/actions) and [cooldowns](https://at.js.org/everyone/cooldowns).

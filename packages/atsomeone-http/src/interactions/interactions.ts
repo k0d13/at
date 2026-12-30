@@ -8,14 +8,12 @@ import {
 import { HttpPlugin } from '#/http-plugin.js';
 
 export namespace Interactions {
-  /** What listeners get for the event this adds to a client. */
+  /** Listener arguments for `InteractionCreate`. */
   export type Events = { [GatewayDispatchEvents.InteractionCreate]: [interaction: Interaction] };
 }
 
 /**
- * Receives interactions over HTTP.
- *
- * A listener has to respond, or handling the request throws.
+ * Receives Discord interactions over HTTP. Request handling fails if no listener responds.
  *
  * @example
  * ```ts
@@ -32,7 +30,7 @@ export namespace Interactions {
  * ```
  */
 export class Interactions extends HttpPlugin<Interactions.Events> {
-  /** The event this adds to a client, for `client.on`. It is the same one as the gateway's. */
+  /** Exposes the same `InteractionCreate` event as the gateway. */
   static readonly Events = {
     InteractionCreate: GatewayDispatchEvents.InteractionCreate,
   } as const;
@@ -56,9 +54,10 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
     context.waitUntil(listeners);
 
     await Promise.race([interaction['~responded'], listeners]);
-    if (!interaction.responded) throw new Error('No listener responded to the interaction');
+    if (!interaction.responded)
+      throw new Error(`No listener sent an initial response to interaction ${interaction.id}`);
 
-    // The response went to the API instead, which is what this status tells Discord
+    // HTTP 202 tells Discord the initial response went through the API
     return new Response(null, { status: 202 });
   }
 }

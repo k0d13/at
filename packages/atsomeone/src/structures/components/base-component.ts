@@ -3,11 +3,7 @@ import type { Client } from '#/client/client.js';
 import { PartialEmoji } from '../emoji.js';
 import type { Component } from './component.js';
 
-/**
- * What every component has.
- *
- * Also what a type of component that `atsomeone` does not know yet is given as.
- */
+/** Shared component properties and fallback representation for unrecognised component types. */
 export class BaseComponent<Data extends Component.Data = Component.Data> {
   readonly client: Client;
   readonly '~data': Data;
@@ -17,7 +13,7 @@ export class BaseComponent<Data extends Component.Data = Component.Data> {
     this['~data'] = data;
   }
 
-  // As Discord sent it, so it can be sent again
+  // Preserve the original payload so the component can be sent again
   toJSON() {
     return this['~data'];
   }
@@ -26,7 +22,7 @@ export class BaseComponent<Data extends Component.Data = Component.Data> {
     return this['~data'].type;
   }
 
-  /** Its place in the message, unlike the custom id of ones that can be used. */
+  /** Numeric component ID within the message. Interactions use a separate custom ID. */
   get id() {
     return this['~data'].id;
   }

@@ -7,9 +7,9 @@ import type { VoiceState } from '#/structures/voice-state.js';
 import { BaseManager } from './base-manager.js';
 
 export namespace GuildManager {
-  /** Everything cached of one guild, as Discord sent it. */
+  /** Raw Discord data cached for one guild. */
   export interface Saved {
-    /** Undefined if only its channels are cached */
+    /** Guild data, or `undefined` when only the guild's channels are cached. */
     guild: Guild.Data | undefined;
     roles: APIRole[];
     members: APIGuildMember[];
@@ -18,7 +18,7 @@ export namespace GuildManager {
   }
 }
 
-/** The guilds the client can reach. */
+/** Guilds accessible to the client. */
 export class GuildManager extends BaseManager<Guild> {
   constructor(client: Client) {
     super(client, client['~limits'].guilds);
@@ -31,7 +31,7 @@ export class GuildManager extends BaseManager<Guild> {
     return new Guild(this.client, data);
   }
 
-  // Channels and messages are kept on the client, so do not go with their guild by themselves
+  // Clear channels and messages explicitly because the client caches them separately
   override '~remove'(id: string) {
     for (const channelId of this.client.channels['~idsIn'](id))
       this.client.channels['~remove'](channelId);
@@ -40,12 +40,12 @@ export class GuildManager extends BaseManager<Guild> {
     return super['~remove'](id);
   }
 
-  // Those with anything cached, even if that is only channels
+  // Include guilds represented only by cached channels
   '~knownIds'() {
     return new Set([...this.cache.keys(), ...this.client.channels['~guildIds']()]);
   }
 
-  // Copied, so that it stays as it was at this moment while it is written somewhere
+  // Copy the snapshot so later cache updates cannot affect an in-progress save
   '~save'(id: Snowflake): GuildManager.Saved {
     const { channels } = this.client;
     const guild = this.cache.get(id);
@@ -69,12 +69,12 @@ export class GuildManager extends BaseManager<Guild> {
     for (const channel of channels) this.client.channels['~add'](channel);
   }
 
-  // The cached one, or else a partial of what is known
+  // Prefer the cached guild and fall back to a partial guild
   '~get'(data: PartialGuild.Data): Guild | PartialGuild {
     return this.cache.get(data.id) ?? new PartialGuild(this.client, data);
   }
 
-  /** Get a guild from the cache, or fetch it. */
+  /** Returns a cached guild or fetches it from Discord. */
   async fetch(resolvable: Guild.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const id = Base['~resolveId'](resolvable);
     const cached = force ? undefined : this.cache.get(id);
@@ -82,9 +82,8 @@ export class GuildManager extends BaseManager<Guild> {
   }
 
   /**
-   * Fetch what anyone can see of a guild, with member counts.
-   *
-   * This works for guilds the client is in, and any that can be found in Discovery.
+   * Fetches a public guild preview with member counts. Available for guilds the bot belongs to and
+   * guilds listed in Discovery.
    */
   async fetchPreview(resolvable: Guild.Resolvable) {
     const data = await this.client.api.guilds.getPreview(Base['~resolveId'](resolvable));

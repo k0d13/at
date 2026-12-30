@@ -1,17 +1,17 @@
 type Class<Instance extends object = object> = abstract new (...args: any[]) => Instance;
 
-// The classes made by mixing in each class, for instanceof
+// Track mixed classes for instanceof checks
 const mixes = new WeakMap<Class, Class[]>();
 
-// Extends the first class, and gives it what the second has too. Only the first is constructed, so
-// the second can have getters and methods, but no fields or constructor of its own
+// Extend the first class and copy methods and accessors from the second. Only the first constructor
+// runs, so the second class cannot rely on instance fields or constructor logic
 export function Mixin<First extends Class, Second extends object>(
   first: First,
   second: Class<Second>,
 ) {
   abstract class Mixed extends first {}
 
-  // The second and what it extends, up to where the two meet
+  // Stop at the first shared ancestor to avoid copying inherited members twice
   const added: Class[] = [];
   let current: Class = second;
   while (current !== first && !Object.prototype.isPrototypeOf.call(current, first)) {
@@ -27,7 +27,7 @@ export function Mixin<First extends Class, Second extends object>(
     Object.defineProperty(source, Symbol.hasInstance, { value: hasInstance, configurable: true });
   }
 
-  // The first keeps its type parameters
+  // Preserve the first class's generic parameters
   return Mixed as unknown as First & Class<Second>;
 }
 

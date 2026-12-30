@@ -1,4 +1,4 @@
-// For action rows to take actions
+// Let Discord.js action rows accept framework actions
 import 'ateveryone/builders';
 import {
   type ButtonBuilder,
@@ -12,7 +12,7 @@ import { changeBags, getBag } from './store.ts';
 
 export class Shop extends Command {
   name = 'shop';
-  description = 'Buy something from the bakery';
+  description = 'Buy and sell bread and cakes at the bakery';
   override actions = [Counter];
 
   async run(interaction: Command.Interaction<Shop>) {
@@ -31,7 +31,7 @@ export class Counter extends View {
     const onShelf = items.filter((item) => item.shelf === shelf);
 
     return {
-      // Only they can see it, so nobody else can press anything
+      // Only the shopper can see and use this ephemeral message
       flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
       components: [
         new ContainerBuilder()
@@ -41,9 +41,9 @@ export class Counter extends View {
                 `### ${shelf}`,
                 ...onShelf.map(({ emoji, name, price }) => {
                   const owned = bag.items[name];
-                  return `${emoji} ${name}, ${price} coins${owned ? ` (you have ${owned})` : ''}`;
+                  return `${emoji} ${name} · ${price} coins${owned ? ` (you have ${owned})` : ''}`;
                 }),
-                `-# You have ${bag.coins} coins`,
+                `-# Balance · 🪙 ${bag.coins}`,
               ].join('\n'),
             ),
           )
@@ -73,10 +73,13 @@ export class Counter extends View {
           )
           .addActionRowComponents<ButtonBuilder>((row) =>
             row.addComponents(
-              Buy.with({ picked }, { label: `Buy for ${price}`, disabled: bag.coins < price }),
+              Buy.with(
+                { picked },
+                { label: `Buy for ${price} coins`, disabled: bag.coins < price },
+              ),
               Sell.with(
                 { picked },
-                { label: `Sell for ${sellPrice}`, disabled: !bag.items[picked] },
+                { label: `Sell for ${sellPrice} coins`, disabled: !bag.items[picked] },
               ),
             ),
           ),
@@ -103,7 +106,7 @@ export class Buy extends Button {
   async run(interaction: Button.Interaction<Buy>, { picked }: Button.State<Buy>) {
     const { price } = items.find(({ name }) => name === picked)!;
 
-    // Changes nothing if they spent their coins somewhere else, and the shop then shows what is left
+    // If the balance changed, the purchase can fail. Refresh the shop with the current balance
     await changeBags(
       { userId: interaction.user.id, item: 'coins', by: -price },
       { userId: interaction.user.id, item: picked, by: 1 },

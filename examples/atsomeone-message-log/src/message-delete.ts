@@ -3,7 +3,7 @@ import { ComponentType, MessageFlags } from 'discord-api-types/v10';
 import { findLog } from './find-log.ts';
 
 export async function onMessageDelete(message: Message | PartialMessage) {
-  // Only an id is known of one from before the bot started
+  // Only the ID may be available for messages sent before startup
   if (!message.complete() || message.author.bot) return;
 
   const files = message.attachments.map(({ filename }) => filename).join(', ');
@@ -24,11 +24,11 @@ export async function onMessageDelete(message: Message | PartialMessage) {
             components: [
               {
                 type: ComponentType.TextDisplay,
-                content: `A message from **${message.author.username}** was deleted in ${message.channel}`,
+                content: `A message from **${message.author.username}** was deleted in ${message.channel}.`,
               },
               {
                 type: ComponentType.TextDisplay,
-                // A message has room for 4000 letters in all, which one from Nitro can fill
+                // Leave room for metadata within Discord's 4,000-character limit
                 content: message.content.slice(0, 3000) || 'No text',
               },
               { type: ComponentType.TextDisplay, content: `-# ${details.slice(0, 500)}` },
@@ -41,7 +41,7 @@ export async function onMessageDelete(message: Message | PartialMessage) {
         ],
       },
     ],
-    // Or logging a mention would mention them again
+    // Don't notify users again when logging mentions
     allowedMentions: { parse: [] },
   });
 }

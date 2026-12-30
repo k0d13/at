@@ -1,11 +1,11 @@
 ---
 title: Introduction
-description: 'What @someone is, and when to use it'
+description: 'A TypeScript client for the Discord API'
 metaTitle: '@someone, a Discord API framework for TypeScript'
-metaDescription: '@someone (atsomeone on npm) is a typed Discord client for TypeScript. Take events over HTTP, webhooks or the gateway, serverless or on a server of your own.'
+metaDescription: '@someone (atsomeone on npm) is a TypeScript client for the Discord API with HTTP, gateway and relay plugins.'
 ---
 
-@someone talks to Discord. It has a client, and a class for everything Discord sends. You listen for an event, then use the methods on what you get:
+@someone is a TypeScript library for Discord bots and scripts. The client sends requests to Discord and receives events through plugins. Event listeners get objects with methods for common operations, such as replying to a message.
 
 ```ts
 client.on(Interactions.Events.InteractionCreate, async (interaction) => {
@@ -19,29 +19,30 @@ It runs on this same client, and makes each command, button and event a class. Y
 
 </WithEveryone>
 
-- `client.on` is the same for events over HTTP, the gateway or a relay, so you can change how a bot is hosted and keep its listeners.
-- Discord can send commands and button clicks as requests, so a bot only has to run when someone uses it.
-- Caching starts when you [turn it on](/someone/caching), and you pick what is kept.
+- `client.on` works with HTTP, gateway and relay events. Listeners can stay the same when you switch between sources that emit the same event.
+- HTTP interactions let a serverless bot run on demand.
+- [Caching](/someone/caching) is opt-in, with separate limits for each resource type.
 
 <Callout type="warn">
-  It is early. It covers a lot of Discord, but only some of each part, and anything can change.
+  The library is in early development. Some Discord features have partial support and APIs may
+  change.
 </Callout>
 
 ## Packages
 
-| Package              | What it has                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `atsomeone`          | The client, and everything Discord sends                                                                    |
-| `@atsomeone/http`    | [Interactions](/someone/http-interactions) and [webhook events](/someone/webhook-events), as requests       |
-| `@atsomeone/gateway` | [The gateway](/someone/gateway), [voice](/someone/voice), and a [relay](/someone/relay) to a serverless bot |
+| Package              | Provides                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `atsomeone`          | The client and Discord resource classes                                                                             |
+| `@atsomeone/http`    | [Interactions](/someone/http-interactions), [webhook events](/someone/webhook-events) and [OAuth2](/someone/oauth2) |
+| `@atsomeone/gateway` | [The gateway](/someone/gateway), [voice](/someone/voice), and a [relay](/someone/relay) to a serverless bot         |
 
-In code it is `atsomeone`, as npm keeps `@` for scopes. You also need `discord-api-types`, for enums such as `ChannelType`, and an ES module project.
+The npm package name is `atsomeone`. Use an ES module project and install `discord-api-types` for enums such as `ChannelType`.
 
 ## When to use it
 
-@someone leaves how to organise a bot to you. That suits scripts, small bots and frameworks of your own.
+@someone suits scripts, bots with a few listeners and custom frameworks. You choose how to organise handlers and route commands.
 
-## Where to next?
+## Related guides
 
 <Cards>
   <Card
@@ -49,16 +50,16 @@ In code it is `atsomeone`, as npm keeps `@` for scopes. You also need `discord-a
     href="/someone/quickstart"
     description="Make a bot that answers a command."
   />
-  <Card title="Client" href="/someone/client" description="Fetch things, and change them." />
+  <Card title="Client" href="/someone/client" description="Fetch and update Discord resources." />
   <Card
     title="Events"
     href="/someone/events"
-    description="Pick where they come from, and listen."
+    description="Event sources, listeners and error handling."
   />
   <Card
     title="Examples"
     href="/someone/examples"
-    description="Bots to run, one for each way to host."
+    description="Working bots for Workers and Node."
   />
   <Card
     title="More with @everyone"

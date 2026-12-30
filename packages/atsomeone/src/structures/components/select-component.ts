@@ -1,7 +1,7 @@
 import type { APISelectMenuComponent } from 'discord-api-types/v10';
 import { BaseComponent } from './base-component.js';
 
-/** What every select menu has. */
+/** Properties shared by all select menus. */
 export abstract class SelectComponent<
   Data extends APISelectMenuComponent = APISelectMenuComponent,
 > extends BaseComponent<Data> {

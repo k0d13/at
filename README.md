@@ -4,37 +4,40 @@
 
 # @someone and @everyone
 
-> Two Discord frameworks for TypeScript, serverless first, built on the discord.js core packages.
+> Build a Discord bot in TypeScript. Handle events directly with @someone, or give each command, button and event its own class with @everyone.
 
-- **@someone** talks to Discord. It has the client, and a class for everything Discord sends.
-- **@everyone** is for what your bot does. Each command and button is a class, with middlewares around it, such as for who can use it.
-
-@everyone runs on an @someone client, and @someone works just as well without it. Neither keeps anything between events unless you ask, which suits serverless hosts.
-
-In code they are `atsomeone` and `ateveryone`, as npm keeps `@` for scopes.
+Both packages build on the discord.js core libraries. They run on Cloudflare Workers, Vercel, Bun, Deno and Node. Caching is opt-in, so a bot can handle HTTP interactions on demand.
 
 > [!WARNING]
-> Both are early. Each covers a lot of Discord, but only some of each part, and anything can change.
+> Both projects are in early development. Some Discord features have partial support and APIs may change.
+
+## Which one to use
+
+[@someone](https://at.js.org/someone) is the Discord client. [@everyone](https://at.js.org/everyone) adds command routing, typed state and middleware on top of that same client.
+
+|                    | @someone                                                    | @everyone                                                     |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------------------- |
+| Best fit           | Scripts, small bots and custom frameworks                   | Bots with commands, forms and interactive messages            |
+| Entry point        | `Client`                                                    | `App` with an @someone client                                 |
+| Events             | `client.on` listeners                                       | Event classes                                                 |
+| Commands           | Register definitions through the client                     | Register classes with `ateveryone deploy`                     |
+| Buttons and modals | Match custom IDs in a listener                              | Route clicks and submissions to classes with typed state      |
+| Getting started    | [@someone quickstart](https://at.js.org/someone/quickstart) | [@everyone quickstart](https://at.js.org/everyone/quickstart) |
+
+The npm names are `atsomeone` and `ateveryone`.
 
 ## Highlights
 
-- The same `client.on` for events over HTTP, the gateway or a relay
-- Runs on Cloudflare Workers, Vercel, Bun, Deno and Node
-- A gateway that can run in a Durable Object instead of on a server
-- Voice channels, to play audio or listen
-- Options, state and modal fields typed from the class they are on
-- Buttons that carry their own state, without a database
-- Nothing cached unless you ask
-
-The documentation is at [at.js.org](https://at.js.org):
-
-- **@someone:** [introduction](https://at.js.org/someone), [quickstart](https://at.js.org/someone/quickstart)
-- **@everyone:** [introduction](https://at.js.org/everyone), [quickstart](https://at.js.org/everyone/quickstart)
-- [Examples](./examples) of both
+- Switch between [HTTP, gateway and relay events](https://at.js.org/someone/events) without rewriting listeners for shared events.
+- Run the gateway on a server or in a [Cloudflare Durable Object](https://at.js.org/someone/durable-objects).
+- Play or receive [voice audio](https://at.js.org/someone/voice) on hosts with UDP support.
+- Infer command options, action state and modal fields from TypeScript classes.
+- Build [views](https://at.js.org/everyone/views) with buttons that keep working after a restart. Each button carries its own state.
+- Schedule [recurring posts and one-time reminders](https://at.js.org/everyone/tasks).
 
 ## Run an example
 
-Fill in `examples/.env` [as described here](./examples#setting-up), then from the root:
+The [example bots](./examples) share a test application and [environment file](./examples#setting-up). The giveaway bot registers its commands at startup, replacing the application's global commands. It uses the gateway, so the test application's **Interactions Endpoint URL** must be empty.
 
 ```sh
 pnpm install
@@ -42,25 +45,30 @@ pnpm build
 pnpm -C examples/ateveryone-giveaways start
 ```
 
-Use `/giveaway` in your server for `30s`, press **Enter**, and wait to win.
+`/giveaway` opens a draw. A duration of `30s` is enough to test the **Enter** button and see the winner announcement.
 
 ## Make a bot
 
-This one has a `/hug` command, and runs on Cloudflare Workers. Start with an application from the [developer portal](https://discord.com/developers/applications), in a server you can test in.
+The [@everyone quickstart](https://at.js.org/everyone/quickstart) covers the Discord application, local testing and deployment. This Cloudflare Worker implements `/hug` and a **Hug back** button.
+
+<details>
+<summary>Full example with TypeScript and Wrangler</summary>
 
 ```sh
 pnpm add ateveryone atsomeone @atsomeone/http discord-api-types
 pnpm add -D wrangler
 ```
 
-Put its token and public key in `.env`:
+The bot token and public key come from the [Discord developer portal](https://discord.com/developers/applications). Keep `.env` out of version control.
 
 ```sh title=".env"
 DISCORD_TOKEN=
 DISCORD_PUBLIC_KEY=
 ```
 
-A command is a class. List the buttons it sends in `actions`, so that they are answered.
+### Command and button
+
+`Hug` registers `HugBack` in `actions`. The button carries the sender's ID so the click handler can mention both users.
 
 ```ts title="src/hug.ts"
 import { Button, Command, UserOption } from 'ateveryone';
@@ -95,7 +103,7 @@ export class HugBack extends Button {
 }
 ```
 
-The app puts it together:
+### App entry point
 
 ```ts title="src/app.ts"
 import { Interactions } from '@atsomeone/http/interactions';
@@ -118,7 +126,7 @@ export default {
 };
 ```
 
-Cloudflare runs the default export. Point Wrangler at the file:
+### Worker configuration
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -130,41 +138,35 @@ Cloudflare runs the default export. Point Wrangler at the file:
 }
 ```
 
-Tell Discord about the command, then start the bot:
+### Registration and local testing
+
+The first command replaces the application's global command list. The second starts a local Worker and prints a public tunnel URL.
 
 ```sh
 pnpm ateveryone deploy src/app.ts
 pnpm wrangler dev --tunnel --env-file .env
 ```
 
-This prints a temporary public address. In the developer portal, set it as the Interactions Endpoint URL, then try `/hug`.
+Discord verifies the **Interactions Endpoint URL** while the bot is running. Use the tunnel URL for local testing.
 
-To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
+</details>
 
-## Which one to use
-
-|                 | @someone                                | @everyone                                  |
-| --------------- | --------------------------------------- | ------------------------------------------ |
-| You write       | Listeners, with `client.on`             | A class for each command, button and event |
-| You start with  | `new Client()`                          | `new App()`, given a client                |
-| Commands        | Built and registered by you             | Registered with `ateveryone deploy`        |
-| Buttons, modals | Matched by custom id, in your own code  | Matched for you, with typed state          |
-| Good for        | Small bots, scripts, your own framework | Bots with more than a few commands         |
+See [Hosting](https://at.js.org/everyone/hosting) for other runtimes.
 
 ## Packages
 
 | Package                                                  | Description                                                             |
 | -------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [`atsomeone`](./packages/atsomeone)                      | The client, structures, managers and plugin support                     |
-| [`@atsomeone/http`](./packages/atsomeone-http)           | Receives interactions and webhook events over HTTP                      |
+| [`@atsomeone/http`](./packages/atsomeone-http)           | HTTP interactions, webhook events and OAuth2 sign-in                    |
 | [`@atsomeone/gateway`](./packages/atsomeone-gateway)     | Receives events over a WebSocket, relays them, and joins voice channels |
-| [`ateveryone`](./packages/ateveryone)                    | The app, commands and actions, and the command line                     |
+| [`ateveryone`](./packages/ateveryone)                    | App, commands, actions, middleware and registration CLI                 |
 | [`@ateveryone/saykit`](./packages/ateveryone-saykit)     | Translates commands and actions with SayKit                             |
 | [`@ateveryone/schedule`](./packages/ateveryone-schedule) | Runs tasks on a schedule, or once at a set time                         |
 
 ## Agent skills
 
-Coding agents tend to write discord.js code instead. Each framework has a [skill](https://skills.sh) that shows them how to use it. You can read them in [`skills`](./skills):
+The [@someone](./skills/atsomeone/SKILL.md) and [@everyone](./skills/ateveryone/SKILL.md) skills help coding agents use the right APIs for your bot. Both are available through the [skills CLI](https://skills.sh).
 
 ```sh
 npx skills add k0d13/at
@@ -182,11 +184,11 @@ pnpm lint       # oxlint
 pnpm format     # oxfmt
 ```
 
-Build first: packages import each other through `dist`.
+Build the workspace before running checks or examples. Packages import one another through `dist`.
 
-Members that start with `~` are for the packages here to use between themselves. They are public to TypeScript, and sort last in autocomplete, but can change at any time.
+Members prefixed with `~` are internal APIs shared between packages. TypeScript exposes them publicly, but they can change without notice.
 
-The repo uses [Turborepo](https://turbo.build/) to run tasks. The logos are in [`assets`](./assets), and [the documentation site](https://at.js.org) is in [`website`](./website):
+[Turborepo](https://turbo.build/) runs workspace tasks. The repository includes [logos](./assets) and the [documentation site](./website).
 
 ```sh
 pnpm --filter website dev
@@ -194,10 +196,6 @@ pnpm --filter website dev
 
 ## Releasing
 
-Every package has the same version, and [Changesets](https://github.com/changesets/changesets) manages it:
+All packages share one version managed by [Changesets](https://github.com/changesets/changesets). For user-facing changes, run `pnpm changeset` and commit the generated file.
 
-1. For a change that users should know about, run `pnpm changeset` and commit the file it makes.
-2. Once it is on `main`, a pull request called **Pending Releases** opens, or is updated. A `beta` of what is waiting is published too.
-3. Merge that to publish to npm, with a tag and a GitHub release.
-
-To try a pull request before then, give it the `preview` label.
+On `main`, the release workflow updates the **Pending Releases** pull request and publishes a `beta`. Merging that pull request publishes to npm and creates a tag and GitHub release. The `preview` label enables preview builds for individual pull requests.

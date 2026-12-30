@@ -1,11 +1,13 @@
 ---
 title: Modals
-description: Ask for more than fits in an option
+description: Forms, typed fields and submission handling
 metaTitle: 'Discord modals and forms'
 metaDescription: 'Ask for text, choices, files and more with Discord modals in TypeScript, as classes with typed fields and state.'
 ---
 
-A modal is a form. It opens from a command or a button, and is an [action](/everyone/actions) like the rest, so list it in `actions`.
+A modal is a form opened by a command or button. The sender registers the modal in its [`actions`](/everyone/actions).
+
+## Submitted values and saved state
 
 ```ts
 class Rename extends Button {
@@ -15,7 +17,7 @@ class Rename extends Button {
   override actions = [RenameModal];
 
   async run(interaction: Button.Interaction<Rename>, { tag }: Button.State<Rename>) {
-    // The second part is for anything that differs this time
+    // Keep the original tag in state and prefill the editable field
     await interaction.showModal(RenameModal.with({ tag }, { fields: { name: { value: tag } } }));
   }
 }
@@ -36,31 +38,31 @@ class RenameModal extends Modal {
 }
 ```
 
-`run` gets the fields first, then the state.
+`run` receives the interaction, submitted fields and original state, in that order. Here `name` is the user's edit and `tag` is the original name.
 
-## Fields
+## Field types
 
-| Class                    | What `run` gets                       |
-| ------------------------ | ------------------------------------- |
-| `TextField`              | `string`                              |
-| `StringSelectField`      | The values picked, from its `choices` |
-| `UserSelectField`        | Users                                 |
-| `RoleSelectField`        | Roles                                 |
-| `ChannelSelectField`     | Channels                              |
-| `MentionableSelectField` | Users and roles                       |
-| `FileField`              | The attachments uploaded              |
-| `CheckboxField`          | `boolean`                             |
-| `CheckboxGroupField`     | The values ticked, from its `choices` |
-| `RadioField`             | The value picked, from its `choices`  |
-| `ColorField`             | A number, as `accentColor` takes      |
+| Class                    | Value in `run`                         |
+| ------------------------ | -------------------------------------- |
+| `TextField`              | `string`                               |
+| `StringSelectField`      | The values picked, from its `choices`  |
+| `UserSelectField`        | Users                                  |
+| `RoleSelectField`        | Roles                                  |
+| `ChannelSelectField`     | Channels                               |
+| `MentionableSelectField` | Users and roles                        |
+| `FileField`              | The attachments uploaded               |
+| `CheckboxField`          | `boolean`                              |
+| `CheckboxGroupField`     | The values ticked, from its `choices`  |
+| `RadioField`             | The value picked, from its `choices`   |
+| `ColorField`             | A number compatible with `accentColor` |
 
-Unlike options, fields have to be filled in unless `required` is `false`. For a bigger text box, set `style` to `TextInputStyle.Paragraph`.
+Fields are required by default. Set `required: false` to make a field optional. For a multiline text box, use `style: TextInputStyle.Paragraph`.
 
-Discord has colour pickers in preview, so your bot may not be able to use that one yet.
+Colour pickers are in preview and may be unavailable to some bots.
 
-## Checking what was sent
+## Validation
 
-There is no way to keep a modal open, so reply with what was wrong:
+Discord closes the modal on submission. If validation fails, explain the problem in a private reply. For example, check a colour field entered as text before saving it.
 
 ```ts
 if (!/^#?[\da-f]{6}$/i.test(hex)) {

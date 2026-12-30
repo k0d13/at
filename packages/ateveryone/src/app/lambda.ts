@@ -1,6 +1,6 @@
 import type { App } from './app.js';
 
-/** The parts of what a function URL or an HTTP API gives a function that are used. */
+/** Lambda request fields used by the function URL and HTTP API adapters. */
 export interface LambdaRequest {
   rawPath: string;
   rawQueryString: string;
@@ -12,10 +12,8 @@ export interface LambdaRequest {
 }
 
 /**
- * Make what AWS Lambda calls for each request, from an app.
- *
- * It is for a function URL or an HTTP API. Lambda stops once it has a response, so that is only
- * given once everything is done.
+ * Creates an AWS Lambda handler for function URLs and HTTP APIs. The handler waits for background
+ * work to finish before returning the response.
  *
  * @example
  * ```ts
@@ -33,7 +31,7 @@ export function toLambdaHandler(app: Pick<App, 'handle'>) {
     const request = new Request(url, {
       method: event.requestContext.http.method,
       headers,
-      // Not even an empty one is allowed for GET
+      // GET requests cannot have a body, even an empty one
       body: body ? Buffer.from(body, isBase64Encoded ? 'base64' : 'utf8') : null,
     });
 
@@ -42,7 +40,7 @@ export function toLambdaHandler(app: Pick<App, 'handle'>) {
       waitUntil: (promise) => void work.push(promise.catch(console.error)),
     });
     const text = await response.text();
-    // Work can add more work, which this gets to as well
+    // Drain the queue until pending work stops adding more work
     for (const promise of work) await promise;
 
     const cookies = response.headers.getSetCookie();

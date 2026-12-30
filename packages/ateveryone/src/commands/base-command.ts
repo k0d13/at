@@ -9,42 +9,39 @@ import type { BaseAction } from '#/actions/base-action.js';
 import type { Middleware } from '#/middlewares/middleware.js';
 
 export namespace BaseCommand {
-  /** What an interaction is known to have after the middlewares of a command. */
+  /** Interaction properties guaranteed by the command's middleware. */
   export type Proof<Self extends BaseCommand> = Middleware.Proof<Self['middlewares'][number]>;
 }
 
 /**
- * What every kind of command and command group has.
- *
- * One is made for the whole app, so nothing about a single run should be kept on it.
+ * Shared configuration for commands and command groups. The app reuses instances, so keep
+ * invocation data local to `run`.
  */
 export abstract class BaseCommand {
   abstract readonly type: ApplicationCommandType;
   abstract readonly name: string;
 
   /**
-   * Permissions needed to see the command, until a server's admins change that.
+   * Default permissions for command visibility. Server admins can override them. Use middleware for
+   * runtime enforcement.
    *
-   * For a rule they cannot change, use a middleware. Discord takes this, `contexts`,
-   * `integrationTypes` and `nsfw` for a whole command, so they do nothing on one in a group.
+   * Set this field, `contexts`, `integrationTypes` and `nsfw` on the top-level command or group.
    */
   readonly defaultMemberPermissions: BitField.Resolvable<bigint> | undefined;
 
-  /** Where it can be used. Discord only takes this for global commands. */
+  /** Contexts where this global command is available. */
   readonly contexts: readonly InteractionContextType[] | undefined;
 
-  /**
-   * Which installs of the app have it: to servers, to users or both. Only for global commands.
-   */
+  /** Installation types supported by this global command, including user and server installs. */
   readonly integrationTypes: readonly ApplicationIntegrationType[] | undefined;
 
-  /** Whether it is age restricted. */
+  /** Whether Discord restricts this command by age. */
   readonly nsfw: boolean | undefined;
 
-  /** Run around `run`, in order, after those of the app and of any groups. */
+  /** Middleware for this command, in order after app and group middleware. */
   readonly middlewares: readonly Middleware.Type[] = [];
 
-  /** The buttons, menus and modals this sends, so that they are answered. */
+  /** Action classes for the buttons, menus, views and modals this command sends. */
   readonly actions: readonly BaseAction.Type[] = [];
 
   get '~settings'() {
@@ -61,6 +58,6 @@ export abstract class BaseCommand {
     };
   }
 
-  /** Get what Discord is sent to register it. */
+  /** Returns the command definition for Discord registration. */
   abstract toJSON(): RESTPostAPIApplicationCommandsJSONBody;
 }

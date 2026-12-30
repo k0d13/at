@@ -11,15 +11,15 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace PartialScheduledEvent {
-  /** The least that is known of an event: its id and its guild. */
+  /** Minimum event data, including the event ID and guild ID. */
   export type Data = Pick<ScheduledEvent.Data, 'id' | 'guild_id'> & Partial<ScheduledEvent.Data>;
 }
 
-/** A scheduled event that Discord may have sent only some of. */
+/** A scheduled event with partial data. */
 export class PartialScheduledEvent<
   Data extends PartialScheduledEvent.Data = PartialScheduledEvent.Data,
 > extends BaseSnowflake<Data> {
-  // Shows as a card for the event when sent
+  // Discord embeds this URL as an event card
   override toString() {
     return this.url;
   }
@@ -40,15 +40,14 @@ export class PartialScheduledEvent<
     return this instanceof ScheduledEvent;
   }
 
-  /** Fetch the whole event. */
+  /** Fetches the full scheduled event. */
   async fetch(): Promise<ScheduledEvent> {
     return this.guild.fetchScheduledEvent(this.id);
   }
 
   /**
-   * Fetch the users interested in the event, by user id.
-   *
-   * Discord gives at most 100 at a time.
+   * Fetches users interested in the event, keyed by user ID. Discord returns up to 100 users per
+   * page.
    */
   async fetchUsers(options: ScheduledEvent.UsersOptions = {}) {
     const interested = await this.client.api.guilds //
@@ -57,10 +56,10 @@ export class PartialScheduledEvent<
   }
 
   /**
-   * Change the event.
+   * Updates the scheduled event.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new scheduled event object. The original is unchanged.
    */
   async edit(options: ScheduledEvent.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildScheduledEventJSONBody>(options);
@@ -69,7 +68,7 @@ export class PartialScheduledEvent<
     return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
-  /** Delete the event. */
+  /** Deletes the scheduled event. */
   async delete(reason?: string) {
     await this.client.api.guilds //
       .deleteScheduledEvent(this.guild.id, this.id, { reason });
@@ -77,20 +76,20 @@ export class PartialScheduledEvent<
 }
 
 export namespace ScheduledEvent {
-  /** Discord's scheduled event. */
+  /** Discord payload for a scheduled event. */
   export type Data = APIGuildScheduledEventBase<GuildScheduledEventEntityType>;
 
-  /** A new scheduled event. */
+  /** Options for creating a scheduled event. */
   export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody>;
 
-  /** Which of the interested users to get. */
+  /** Pagination options for users interested in the event. */
   export type UsersOptions = Omit<RESTGetAPIGuildScheduledEventUsersQuery, 'with_member'>;
 
-  /** What to change on a scheduled event. */
+  /** Changes to an existing scheduled event. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildScheduledEventJSONBody>;
 }
 
-/** A scheduled event with everything Discord sends. */
+/** A scheduled event with the full data supplied by Discord. */
 export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   get description() {
     return this['~data'].description ?? undefined;
@@ -106,9 +105,9 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   }
 
   /**
-   * Get the URL of the cover image.
+   * Returns the event's cover image URL.
    *
-   * @returns Undefined if it has none
+   * @returns `undefined` if the event has no cover image.
    */
   imageUrl(options?: BaseImageURLOptions) {
     const hash = this['~data'].image;
@@ -131,7 +130,7 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
     return Payload.read(this['~data'].recurrence_rule);
   }
 
-  /** Where it is, if it is somewhere else rather than in a channel. */
+  /** Location of an event held outside a Discord channel. */
   get location() {
     return this['~data'].entity_metadata?.location;
   }

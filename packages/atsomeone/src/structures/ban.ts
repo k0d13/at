@@ -5,11 +5,11 @@ import type { PartialGuild } from './guild.js';
 import type { User } from './user.js';
 
 export namespace PartialBan {
-  /** What Discord sends of a partial ban. */
+  /** Partial ban payload from Discord. */
   export type Data = Pick<APIBan, 'user'> & Partial<APIBan>;
 }
 
-/** A ban with only some of its data. */
+/** A guild ban with incomplete details. */
 export class PartialBan<Data extends PartialBan.Data = PartialBan.Data> extends Base<Data> {
   readonly guild: PartialGuild;
   readonly user: User;
@@ -35,15 +35,15 @@ export class PartialBan<Data extends PartialBan.Data = PartialBan.Data> extends 
     return this instanceof Ban;
   }
 
-  /** Fetch the whole ban. */
+  /** Fetches the complete ban record. */
   async fetch(): Promise<Ban> {
     return this.guild.fetchBan(this.id);
   }
 
   /**
-   * Delete the ban, so they can join again.
+   * Lifts the ban so the user can rejoin the guild.
    *
-   * @param reason Shown in the audit log
+   * @param reason Reason recorded in the audit log.
    */
   async delete(reason?: string) {
     await this.guild.unban(this.id, reason);

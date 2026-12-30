@@ -3,7 +3,7 @@ import { type Guild, GuildVoicedChannel, type RepliableInteraction } from 'atsom
 import { MessageFlags } from 'discord-api-types/v10';
 import { queues } from './queue.ts';
 
-/** Only for the chat of the voice channel someone is in, and only if the bot is not in another. */
+/** Requires the user to join this voice channel and the bot to be free or playing here. */
 export class InVoiceChat extends Middleware<{ guild: Guild; channel: GuildVoicedChannel }> {
   async run(interaction: RepliableInteraction, next: Middleware.Next) {
     const { guild, channel, user } = interaction;
@@ -12,9 +12,10 @@ export class InVoiceChat extends Middleware<{ guild: Guild; channel: GuildVoiced
 
     let problem: string | undefined;
     if (!(channel instanceof GuildVoicedChannel))
-      problem = 'Use this in the chat of a voice channel';
-    else if (state?.channel?.id !== channel.id) problem = `Join ${channel} first`;
-    else if (playingIn && playingIn.id !== channel.id) problem = `I am playing in ${playingIn}`;
+      problem = 'Join a voice channel and use its text chat.';
+    else if (state?.channel?.id !== channel.id) problem = `Join ${channel} first.`;
+    else if (playingIn && playingIn.id !== channel.id)
+      problem = `I'm already playing in ${playingIn}.`;
     if (!problem) return next();
 
     await interaction.reply({ content: problem, flags: MessageFlags.Ephemeral });

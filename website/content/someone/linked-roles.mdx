@@ -1,11 +1,11 @@
 ---
 title: Linked roles
-description: Tell Discord what people have done, for servers to give roles by
+description: Role requirements and user data for Discord linked roles
 metaTitle: 'Discord linked roles'
-metaDescription: 'Set up Discord linked roles in TypeScript. Say what servers can ask for, have people log in, and update what they have done in your app or game.'
+metaDescription: 'Define Discord linked role requirements, authorise users with OAuth2 and update role connection data in TypeScript.'
 ---
 
-A server's admins can make a role that people only get if they log in with your app and meet what is asked. You say what can be asked for, and then what each person has.
+Linked roles let server admins grant roles based on activity in your app. The app defines the available requirements and reports each user's values. Admins choose which requirements apply and set the thresholds.
 
 <WithEveryone title="Linked roles are one class with @everyone">
 
@@ -13,9 +13,9 @@ List what can be asked for, and [`LinkedRole`](/everyone/linked-roles) checks th
 
 </WithEveryone>
 
-## What can be asked for
+## Requirement definitions
 
-Set this once, from a script, and again whenever it changes. It replaces what was there, and there can be up to 5:
+`application.setRoleConnectionMetadata` replaces the application's list of requirements. It accepts up to five definitions. Registration is only necessary when the definitions change.
 
 ```ts
 import { ApplicationRoleConnectionMetadataType } from 'discord-api-types/v10';
@@ -31,18 +31,18 @@ await application.setRoleConnectionMetadata([
 ]);
 ```
 
-The `type` is how someone's value is compared with the one the admins pick. `application.fetchRoleConnectionMetadata()` gets what is set now.
+`type` determines how Discord compares the user's value with the server's threshold. With `IntegerGreaterThanOrEqual`, a user with 12 cookies qualifies for a threshold of 10. `application.fetchRoleConnectionMetadata()` returns the current definitions.
 
-## Set up logging in
+## Account linking
 
-People log in with the [`OAuth2`](/someone/oauth2) plugin, which has to ask for `OAuth2Scopes.RoleConnectionsWrite`. In the developer portal, put the address you handle it at in two places:
+The [OAuth2 plugin](/someone/oauth2) needs the `OAuth2Scopes.RoleConnectionsWrite` scope. The same sign-in URL belongs in both developer portal settings.
 
 - **OAuth2 > Redirects**
 - **General Information > Linked Roles Verification URL**
 
-## When someone links
+## User values
 
-They log in, and you get an event. Say what they have, with a value for each `key`:
+After authorisation, `setRoleConnection` sends the user's values to Discord. Each `metadata` key must match a registered requirement.
 
 ```ts
 client.on(OAuth2.Events.Authorize, async (user, authorization) => {
@@ -55,10 +55,10 @@ client.on(OAuth2.Events.Authorize, async (user, authorization) => {
 });
 ```
 
-A value can be a number, a boolean, a `Date` or a string. The platform is your app or site, and the username is what they are called there.
+Values can be numbers, booleans, dates or strings. `platformName` identifies your service and `platformUsername` identifies the user on that service.
 
-## When something changes
+## Updates and removal
 
-Discord only knows what you last said, so say it again. This takes the user's own tokens, not the bot's, which is why they are kept above. See [acting for them later](/someone/oauth2#acting-for-them-later) for how to use them again.
+Discord evaluates the last values it received. When a value changes, call `setRoleConnection` again using the user's [saved authorisation](/someone/oauth2#acting-for-them-later).
 
-`authorization.fetchRoleConnection()` gets what you last said, and `deleteRoleConnection()` has Discord forget it.
+`authorization.fetchRoleConnection()` returns the current connection. `authorization.deleteRoleConnection()` removes it.

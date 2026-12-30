@@ -1,17 +1,20 @@
 ---
 title: Command registration
-description: Tell Discord about your commands, with ateveryone deploy
+description: Global and server-specific command registration with ateveryone deploy
 metaTitle: 'Register Discord slash commands'
 metaDescription: 'Register Discord slash commands from your TypeScript classes with ateveryone deploy, for one server or everywhere, and see what changed.'
 ---
 
-Discord has to be told about commands before anyone can use them, and again whenever a name, description or option changes. A change to what a command does needs nothing.
+Discord uses the registered command list to display names, descriptions and options. Adding, removing or changing a command definition requires registration. Changes confined to `run` only require a code deployment.
+
+The CLI replaces the command list in the selected scope, removing any commands missing from the app. `--dry-run` previews these changes.
 
 ```sh
+pnpm ateveryone deploy src/app.ts --dry-run
 pnpm ateveryone deploy src/app.ts
 ```
 
-This replaces every command already there, so ones you deleted go too. If the app has a [linked role](/everyone/linked-roles), it does the same for what that can ask for.
+By default, the CLI registers commands globally and updates any [linked role](/everyone/linked-roles) requirements. Use `--guild` to target a test server.
 
 ## Options
 
@@ -19,58 +22,58 @@ This replaces every command already there, so ones you deleted go too. If the ap
 ateveryone deploy [file]
 ```
 
-`file` exports the app by that name, as in `export const app = new App(…)`, and is `src/app.ts` if left out.
+The CLI loads `src/app.ts` by default. The file must have a named `app` export, such as `export const app = new App(…)`.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 <TypeTable
   type={{
     '--guild, -g': {
-      description: 'Only register commands, in the server with this id, such as for testing.',
+      description: 'Replace commands only in the specified server.',
       type: 'string',
     },
     '--env-file, -e': {
-      description: 'Where to read environment variables from.',
+      description: 'Load environment variables from this file.',
       type: 'string',
       default: '.env',
     },
     '--dry-run, -d': {
-      description: 'Show what would change, without changing it.',
+      description: 'Preview changes without applying them.',
       type: 'boolean',
       default: 'false',
     },
   }}
 />
 
-## What it prints
+## CLI output
 
-It lists every command, with `+` for new ones, `~` for ones that changed and `-` for ones that go:
+The CLI marks additions with `+`, edits with `~` and removals with `-`. Unchanged commands have no marker.
 
 ```
-Biscuit, in every server
+Biscuit (global)
   + /hug
   ~ /cookie
     /bake
   - /old
-Registered 3 commands
+Registered 3 commands.
 ```
 
-## What it can load
+## Supported files
 
-It needs Node 22.18 or later, and reads TypeScript as it is, if your imports say `.ts` and it needs no compiling. For anything else, such as [translations](/everyone/translations), build first and give it the built file.
+The CLI requires Node.js 22.18 or later. It loads TypeScript directly when imports use `.ts` extensions and the code needs no transformation. Projects with [translations](/everyone/translations) or another build step use the compiled entry point.
 
-## One server or all of them
+## Global and server commands
 
-Commands for one server are separate from the ones for all, so with both, people there see each twice. To clear those of a test server, set them to nothing:
+Discord stores global and server-specific commands separately. If you register both, users may see duplicates. To remove **all server-specific commands** from a test server, replace its list with an empty array.
 
 ```ts
 const application = await client.fetchApplication();
 await application.commandsIn(guildId).set([]);
 ```
 
-## From code
+## Programmatic registration
 
-A bot on a server can do it as it starts:
+A long-running bot can register commands at startup.
 
 ```ts title="src/index.ts"
 const app = new App({ client, commands: [Hug] });
@@ -78,9 +81,11 @@ await app.register();
 await app.connect();
 ```
 
-`ateveryone deploy` runs the file it is given, so do not give it one like this, or that starts the bot too. Put the app in a file of its own to use both. There is also:
+The CLI executes the file it loads. Keep `app.connect()` in a separate entry point so running the CLI doesn't also start your bot.
+
+`register(guildId)` targets one server. `describe()` returns the registration data without sending it to Discord.
 
 ```ts
 await app.register(guildId); // In one server
-await app.describe(); // What Discord would be sent
+await app.describe(); // Preview registration data
 ```

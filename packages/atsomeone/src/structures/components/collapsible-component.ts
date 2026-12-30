@@ -3,20 +3,20 @@ import { BaseComponent } from './base-component.js';
 import { Component } from './component.js';
 
 export namespace CollapsibleComponent {
-  /** One part of a collapsible, which can be opened and closed. */
+  /** An expandable item in a collapsible component. */
   export interface Item {
-    /** The heading of the item */
+    /** Item heading. */
     label: string;
-    /** Text below the label */
+    /** Secondary text below the heading. */
     description: string | undefined;
-    /** Whether it is open when the message is first shown */
+    /** Whether the item is expanded initially. */
     expanded: boolean;
-    /** What is inside the item */
+    /** Components displayed inside the expanded item. */
     components: Component.Of<APIComponentInCollapsibleItem>[];
   }
 }
 
-/** A list of items that can be opened and closed. */
+/** A list of independently expandable items. */
 export class CollapsibleComponent extends BaseComponent<APICollapsibleComponent> {
   get items(): CollapsibleComponent.Item[] {
     return this['~data'].items.map(({ label, description, expanded, components }) => ({

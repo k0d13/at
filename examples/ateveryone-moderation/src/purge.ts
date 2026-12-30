@@ -4,7 +4,7 @@ import { BotCan, UserCan } from './permissions.ts';
 
 export class Purge extends Command {
   name = 'purge';
-  description = 'Delete the last messages in this channel';
+  description = 'Delete recent unpinned messages in this channel';
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.ManageMessages;
   override middlewares = [
@@ -17,12 +17,14 @@ export class Purge extends Command {
   ];
   override options = {
     amount: new IntegerOption({
-      description: 'How many to delete',
+      description: 'Maximum number of messages to delete (1–100)',
       required: true,
       minValue: 1,
       maxValue: 100,
     }),
-    from: new UserOption({ description: 'Only from this person, in the last 100 messages' }),
+    from: new UserOption({
+      description: "Only delete this user's messages from the last 100 in this channel",
+    }),
   };
 
   async run(interaction: Command.Interaction<Purge>, { amount, from }: Command.Options<Purge>) {
@@ -31,7 +33,7 @@ export class Purge extends Command {
 
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const messages = await channel.fetchMessages({ limit: 100 });
-    // Discord only deletes many at once if they are newer than two weeks, so leave a minute spare
+    // Leave a minute of margin before Discord's two-week bulk deletion limit
     const oldest = Date.now() - 14 * 86_400_000 + 60_000;
     const found = [...messages.values()]
       .filter(({ author, createdAt, pinned }) => {
@@ -39,14 +41,14 @@ export class Purge extends Command {
       })
       .slice(0, amount);
 
-    // It also takes no fewer than two
+    // Bulk deletion requires at least two messages
     if (found.length === 1) await found[0]!.delete();
     else if (found.length) await channel.deleteMessages(found, `${user.username} used /purge`);
 
     await interaction.editReply(
       found.length
-        ? `Deleted ${found.length} ${found.length === 1 ? 'message' : 'messages'}`
-        : 'There is nothing to delete that is newer than two weeks and not pinned',
+        ? `Deleted ${found.length} ${found.length === 1 ? 'message' : 'messages'}.`
+        : 'No matching messages in the last 100. Pinned messages and those over two weeks old are skipped.',
     );
   }
 }

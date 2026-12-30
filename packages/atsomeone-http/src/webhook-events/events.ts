@@ -7,18 +7,18 @@ import {
 
 export const Events = {
   ...ApplicationWebhookEventType,
-  // The gateway has these too, so a listener is the same for either
+  // Use the same listener arguments for events shared with the gateway
   EntitlementCreate: GatewayDispatchEvents.EntitlementCreate,
   EntitlementUpdate: GatewayDispatchEvents.EntitlementUpdate,
   EntitlementDelete: GatewayDispatchEvents.EntitlementDelete,
 } as const;
 
-// What Discord sends with each event
+// Raw Discord payloads by event name
 export type RawEvents = {
   [Body in APIWebhookEventBody as Body['type']]: Body['data'];
 };
 
-// Each returns the arguments listeners get, the same as the gateway for events that both send
+// Build listener arguments using the same conventions as the gateway
 export const handlers = {
   [Events.ApplicationAuthorized](
     client,

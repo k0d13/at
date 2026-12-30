@@ -4,7 +4,7 @@ import { BotCan, UserCan } from './permissions.ts';
 
 export class Unban extends Command {
   name = 'unban';
-  description = 'Let someone back in';
+  description = 'Lift a ban so the user can rejoin the server';
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.BanMembers;
   override middlewares = [
@@ -13,10 +13,10 @@ export class Unban extends Command {
   ];
   override options = {
     who: new StringOption({
-      description: 'Who to unban',
+      description: 'Banned user',
       required: true,
       autocomplete: async ({ guild, memberPermissions }, typed) => {
-        // Middlewares are not run while someone types, and bans are not for everyone to see
+        // Autocomplete runs before middleware. Check permissions before revealing bans
         if (!guild || !memberPermissions?.has(PermissionFlagsBits.BanMembers)) return [];
 
         const bans = await guild.fetchBans();
@@ -28,17 +28,17 @@ export class Unban extends Command {
   };
 
   async run(interaction: Command.Interaction<Unban>, { who }: Command.Options<Unban>) {
-    // Autocomplete only suggests, so anything can be sent
+    // Users can submit values outside the autocomplete results
     const ban = await interaction.guild.fetchBan(who).catch(() => undefined);
     if (!ban) {
       await interaction.reply({
-        content: 'Pick someone from the list',
+        content: 'Select a banned user from the list.',
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
     await interaction.guild.unban(ban.user, `${interaction.user.username} used /unban`);
-    await interaction.reply(`Unbanned **${ban.user.username}**`);
+    await interaction.reply(`Unbanned **${ban.user.username}**.`);
   }
 }

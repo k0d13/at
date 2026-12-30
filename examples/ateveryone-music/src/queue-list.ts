@@ -1,4 +1,4 @@
-// For action rows to take actions
+// Let Discord.js action rows accept framework actions
 import 'ateveryone/builders';
 import {
   ActionRowBuilder,
@@ -12,7 +12,7 @@ import { queues } from './queue.ts';
 
 export class ShowQueue extends Command {
   name = 'queue';
-  description = 'See what is next, and take songs out';
+  description = 'View the queue or remove a song';
   override contexts = [InteractionContextType.Guild];
   override middlewares = [InVoiceChat];
   override actions = [QueueList];
@@ -30,12 +30,12 @@ export class QueueList extends View {
   async render(state: View.State<QueueList>, interaction: View.Interaction<QueueList>) {
     const [playing, ...next] = queues.get(interaction.guild!.id)?.songs ?? [];
     const flags = MessageFlags.Ephemeral;
-    if (!playing) return { content: 'Nothing is playing', components: [], flags };
+    if (!playing) return { content: 'Nothing is playing right now.', components: [], flags };
 
-    const now = `Playing **${playing.track.title}** by ${playing.track.user.name}`;
+    const now = `Now playing **${playing.track.title}** by ${playing.track.user.name}`;
     if (!next.length) return { content: now, components: [], flags };
 
-    // Songs play and are taken out, so the page can be gone
+    // Removing or playing songs can reduce the page count
     const pages = Math.ceil(next.length / 10);
     const page = Math.min(state.page, pages - 1);
     const shown = next.slice(page * 10, page * 10 + 10);
@@ -52,7 +52,7 @@ export class QueueList extends View {
       ),
     );
     const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      QueueList.with({ page: page - 1 }, { label: 'Back', disabled: page === 0 }),
+      QueueList.with({ page: page - 1 }, { label: 'Previous', disabled: page === 0 }),
       QueueList.with({ page: page + 1 }, { label: 'Next', disabled: page + 1 === pages }),
     );
 
@@ -60,7 +60,7 @@ export class QueueList extends View {
       `${page * 10 + index + 1}. ${track.title} by ${track.user.name}`.slice(0, 150),
     );
     return {
-      content: [now, ...list, `-# ${next.length} in the queue`].join('\n'),
+      content: [now, ...list, `-# ${next.length} queued`].join('\n'),
       components: pages > 1 ? [menu, buttons] : [menu],
       flags,
     };
@@ -69,10 +69,10 @@ export class QueueList extends View {
 
 export class RemoveSong extends StringSelect {
   id = 'remove-song';
-  override placeholder = 'Take a song out';
+  override placeholder = 'Remove a song';
   override state = { page: Number };
   override middlewares = [InVoiceChat];
-  // Those of the queue are given when it is sent
+  // Populate the choices from the current queue when rendering the menu
   choices = [];
 
   async run(

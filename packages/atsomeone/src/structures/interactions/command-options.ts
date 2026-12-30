@@ -11,7 +11,7 @@ import type { User } from '../user.js';
 import type { Resolved } from './resolved.js';
 
 export namespace CommandOptions {
-  /** What each type of option gives. */
+  /** Maps slash command option types to their resolved values. */
   export interface Types {
     [ApplicationCommandOptionType.String]: string;
     [ApplicationCommandOptionType.Integer]: number;
@@ -25,7 +25,7 @@ export namespace CommandOptions {
   }
 }
 
-/** The options of a slash command, taken from inside its subcommand if it has one. */
+/** Slash command options scoped to the selected subcommand, if any. */
 export class CommandOptions {
   readonly group: string | undefined;
   readonly subcommand: string | undefined;
@@ -49,15 +49,15 @@ export class CommandOptions {
     this.#resolved = resolved;
   }
 
-  /** The option being typed, when autocompleting. */
+  /** Option currently being edited during autocomplete. */
   get focused() {
     return this['~data'].find((option) => 'focused' in option && option.focused);
   }
 
   /**
-   * Get an option by name.
+   * Returns a required option by name.
    *
-   * @throws If it was not given, or is of another type
+   * @throws If the option is absent or has a different type.
    */
   get<Type extends keyof CommandOptions.Types>(
     name: string,
@@ -65,9 +65,9 @@ export class CommandOptions {
     required: true,
   ): CommandOptions.Types[Type];
   /**
-   * Get an option by name. Undefined if it was not given.
+   * Returns an option by name, or `undefined` if omitted.
    *
-   * @throws If it is of another type
+   * @throws If the option has a different type.
    */
   get<Type extends keyof CommandOptions.Types>(
     name: string,
@@ -78,7 +78,7 @@ export class CommandOptions {
   get(name: string, type: keyof CommandOptions.Types, required = false) {
     const option = this['~data'].find((option) => option.name === name);
     if (!option) {
-      if (required) throw new Error(`Missing command option: ${name}`);
+      if (required) throw new Error(`Missing required command option "${name}"`);
 
       return undefined;
     }
@@ -86,7 +86,7 @@ export class CommandOptions {
     if (option.type !== type) {
       const actual = ApplicationCommandOptionType[option.type];
       throw new TypeError(
-        `Command option ${name} is of type ${actual}, not ${ApplicationCommandOptionType[type]}`,
+        `Command option "${name}" has type ${actual}. Expected ${ApplicationCommandOptionType[type]}`,
       );
     }
 
@@ -107,9 +107,8 @@ export class CommandOptions {
   }
 
   /**
-   * Get the member picked for a user option.
-   *
-   * Undefined if the option was not given or Discord sent no member, such as outside a guild.
+   * Returns the guild member for a user option, or `undefined` if the option or member data is
+   * absent.
    */
   member(name: string) {
     const option = this['~data'].find((option) => option.name === name);

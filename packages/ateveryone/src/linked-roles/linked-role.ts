@@ -3,10 +3,10 @@ import type { APIApplicationRoleConnectionMetadata } from 'discord-api-types/v10
 import type { BaseRequirement } from './requirements/base-requirement.js';
 
 export namespace LinkedRole {
-  /** What `linkedRole` of an app takes: a linked role class. */
+  /** Class accepted by the app's `linkedRole` option. */
   export type Type = new () => LinkedRole;
 
-  /** What a user has for each requirement, keyed like `requirements`. `undefined` for nothing. */
+  /** User values keyed by `requirements`. Use `undefined` for missing values. */
   export type Values<Self extends LinkedRole> = {
     [Key in keyof Self['requirements']]:
       | BaseRequirement.Value<Self['requirements'][Key]>
@@ -15,10 +15,9 @@ export namespace LinkedRole {
 }
 
 /**
- * What servers can ask of people before they get a role, checked by Discord.
- *
- * An app can have one, with up to 5 requirements. People log in for it with the `OAuth2` plugin of
- * `@atsomeone/http`.
+ * Defines up to five requirements for the app's linked role. Users link accounts through the
+ * `OAuth2` plugin from `@atsomeone/http`. Discord evaluates the values against each server's
+ * thresholds.
  *
  * @example
  * ```ts
@@ -33,33 +32,32 @@ export namespace LinkedRole {
  * ```
  */
 export abstract class LinkedRole {
-  /** What you are called, shown on the profile of anyone who links. */
+  /** Service name displayed on linked user profiles. */
   abstract readonly platform: string;
 
   /**
-   * What can be asked for. Discord is given each key in snake case.
-   *
-   * Renaming a key loses what everyone has for it, until it is set again.
+   * Requirements registered with Discord using snake_case keys. Renaming a key invalidates existing
+   * user values until the app submits them again.
    */
   abstract readonly requirements: Record<string, BaseRequirement>;
 
-  /** Get what Discord is sent to register it. */
+  /** Returns the linked role metadata for Discord registration. */
   toJSON(): APIApplicationRoleConnectionMetadata[] {
     return Object.entries(this.requirements).map(([key, requirement]) =>
       Payload.write<APIApplicationRoleConnectionMetadata>(requirement['~write'](this.#key(key))),
     );
   }
 
-  // Discord takes no capitals in these
+  // Discord requires lowercase metadata keys
   #key(key: string) {
     return key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
   }
 
   /**
-   * Say what a user has, which decides the roles they can have.
+   * Updates the user's role connection so Discord can evaluate their eligibility.
    *
-   * @param authorization From the user, with the `role_connections.write` scope
-   * @param username What the user is called on your platform
+   * @param authorization User authorisation with the `role_connections.write` scope.
+   * @param username User's name on the linked service.
    */
   static async set<Self extends LinkedRole>(
     this: new () => Self,

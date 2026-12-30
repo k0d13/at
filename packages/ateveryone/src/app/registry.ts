@@ -17,12 +17,12 @@ export namespace Registry {
   export type Runnable = Command | UserCommand | MessageCommand;
   export interface Handler {
     command: Runnable;
-    // With those of the groups it is in
+    // Includes middleware inherited from parent groups
     middlewares: readonly Middleware.Type[];
   }
 }
 
-/** Every command and action an app has, to find the one that was used. */
+/** Looks up registered commands and actions for incoming interactions. */
 export class Registry {
   readonly #commands = new Map<string, Registry.Handler>();
   readonly #actions = new Map<string, BaseAction>();
@@ -46,12 +46,12 @@ export class Registry {
     return action instanceof Modal === interaction.isModal() ? action : undefined;
   }
 
-  // Adding one again does nothing, as more than one thing can send it
+  // Several handlers can send the same action, so registration is idempotent
   addActions(types: readonly BaseAction.Type[]) {
     for (const type of types) this.#addAction(new type());
   }
 
-  // Each is kept by its type and full name, such as "1 tag roles add"
+  // Index commands by type and full path, for example "1 tag roles add"
   #addCommand(
     command: Registry.Runnable | CommandGroup,
     path: readonly string[] = [String(command.type)],
@@ -63,24 +63,26 @@ export class Registry {
 
     if (command instanceof CommandGroup) {
       if (name.length > 3)
-        throw new Error(`Command group ${command.name} is too deep, as groups only go one deep`);
+        throw new Error(
+          `Command group "${name.slice(1).join(' ')}" exceeds the limit of one nested group`,
+        );
       for (const type of command.commands) this.#addCommand(new type(), name, middlewares);
       return;
     }
 
     const key = name.join(' ');
-    if (this.#commands.has(key)) throw new Error(`There are two commands named ${command.name}`);
+    if (this.#commands.has(key)) throw new Error(`Duplicate command "${name.slice(1).join(' ')}"`);
 
     this.#commands.set(key, { command, middlewares });
   }
 
   #addAction(action: BaseAction) {
-    if (action.id.includes(':')) throw new Error(`Action ${action.id} cannot have a : in its id`);
+    if (action.id.includes(':')) throw new Error(`Action ID "${action.id}" cannot contain a colon`);
 
     const existing = this.#actions.get(action.id);
     if (existing) {
       if (existing.constructor === action.constructor) return;
-      throw new Error(`There are two actions with the id ${action.id}`);
+      throw new Error(`Duplicate action ID "${action.id}"`);
     }
 
     this.#actions.set(action.id, action);

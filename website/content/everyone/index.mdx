@@ -1,11 +1,11 @@
 ---
 title: Introduction
-description: 'What @everyone is, and when to use it'
+description: 'A TypeScript framework for Discord bots'
 metaTitle: '@everyone, a Discord bot framework for TypeScript'
 metaDescription: '@everyone (ateveryone on npm) is a class-based Discord bot framework for TypeScript. Commands, buttons, modals and events are classes, typed throughout.'
 ---
 
-@everyone is for what your bot does. Each command, button and event is a class, and the app finds the right one to run:
+@everyone is a TypeScript framework for Discord bots. You define a class for each command, button or event. When someone runs `/hi`, the app finds the command named `hi` and calls its `run` method.
 
 ```ts
 class Hi extends Command {
@@ -18,32 +18,35 @@ class Hi extends Command {
 }
 ```
 
-- Options, state and modal fields are typed from the class you write them on.
+- TypeScript infers option values, action state and modal fields from your class definitions.
 - Buttons carry [their own state](/everyone/actions#state), without a database.
-- `ateveryone deploy` tells Discord about everything in your app.
+- `ateveryone deploy` registers your commands and linked role requirements with Discord.
 - It runs on Cloudflare Workers, Vercel, Bun, Deno and Node, over HTTP or the gateway.
 
 <Callout type="warn">
-  It is early. It covers a lot of Discord, but only some of each part, and anything can change.
+  The framework is still in early development. Some Discord features have partial support and APIs
+  may change.
 </Callout>
 
 ## Packages
 
-| Package                | What it has                                             |
+| Package                | Provides                                                |
 | ---------------------- | ------------------------------------------------------- |
-| `ateveryone`           | The app, commands and everything around them, and a CLI |
+| `ateveryone`           | App, command and action classes, event handlers and CLI |
 | `@ateveryone/saykit`   | [Translations](/everyone/translations), with SayKit     |
 | `@ateveryone/schedule` | [Tasks](/everyone/tasks) at set times                   |
 
-In code it is `ateveryone`, as npm keeps `@` for scopes. You also need `discord-api-types`, for enums such as `ButtonStyle`, and an ES module project.
+Install and import `ateveryone` in an ES module project. You’ll also need `discord-api-types` for enums such as `ButtonStyle`.
 
-## The client underneath
+## The @someone client
 
-An app runs on a client from [@someone](/someone). That is what `interaction`, `guild` and `channel` come from, so its docs have what you can do with them, such as [messages](/someone/messages) and [members](/someone/members). `atsomeone` is installed beside `ateveryone`, with a plugin for where events come from.
+The [@someone client](/someone) connects your bot to Discord. Its plugins receive events over HTTP or the gateway. Its classes provide the methods you call on `interaction`, `guild` and `channel`. For example, see how to [send messages](/someone/messages) or [manage members](/someone/members).
 
-For a script, or a bot with one or two commands, @someone by itself may be all you need.
+The [quickstart](/everyone/quickstart) installs both packages and configures the HTTP plugin.
 
-## Where to next?
+Scripts and small bots can also use @someone directly.
+
+## Related guides
 
 <Cards>
   <Card
@@ -64,6 +67,6 @@ For a script, or a bot with one or two commands, @someone by itself may be all y
   <Card
     title="Examples"
     href="/everyone/examples"
-    description="A bot to run for each big feature."
+    description="Explore working bots for shops, giveaways and more."
   />
 </Cards>

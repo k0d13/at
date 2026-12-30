@@ -8,9 +8,9 @@ import type { BaseChannel } from './base-channel.js';
 import type { Channel } from './channel.js';
 import { TextChannel } from './text-channel.js';
 
-/** A thread, including a post in a forum. */
+/** A thread, including a forum post. */
 export class ThreadChannel extends TextChannel<ThreadChannelType> {
-  /** How many seconds a user has to wait between messages. */
+  /** Slowmode interval in seconds between messages from the same user. */
   get slowmode() {
     return this['~data'].rate_limit_per_user;
   }
@@ -21,7 +21,7 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     return this['~data'].owner_id;
   }
 
-  /** Which of its forum's tags it has. */
+  /** Tags applied to this forum post. */
   get appliedTagIds() {
     return this['~data'].applied_tags;
   }
@@ -41,7 +41,7 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     return super['~fetchPermitting']();
   }
 
-  /** Fetch who is in the thread, by user id. */
+  /** Fetches thread members keyed by user ID. */
   async fetchMembers(): Promise<Collection<Snowflake, ThreadMember>> {
     const members = (await this.client.api.threads.getAllMembers(this.id)) as ThreadMember.Data[];
     return new Collection(
@@ -49,22 +49,22 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     );
   }
 
-  /** Add the client to the thread. */
+  /** Joins the thread as the bot. */
   async join() {
     await this.client.api.threads.join(this.id);
   }
 
-  /** Remove the client from the thread. */
+  /** Removes the bot from the thread. */
   async leave() {
     await this.client.api.threads.leave(this.id);
   }
 
-  /** Add a user to the thread. */
+  /** Adds a user to the thread. */
   async addMember(user: User.Resolvable) {
     await this.client.api.threads.addMember(this.id, Base['~resolveId'](user));
   }
 
-  /** Remove a user from the thread. */
+  /** Removes a user from the thread. */
   async removeMember(user: User.Resolvable) {
     await this.client.api.threads.removeMember(this.id, Base['~resolveId'](user));
   }

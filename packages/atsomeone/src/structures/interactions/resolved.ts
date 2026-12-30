@@ -6,7 +6,7 @@ import type { Guild, PartialGuild } from '../guild.js';
 import { PartialRole, type Role } from '../role.js';
 import type { User } from '../user.js';
 
-/** What Discord sent along with an interaction for the ids in it, so nothing has to be fetched. */
+/** Resources Discord included with the interaction, available by ID without another request. */
 export class Resolved {
   readonly client: Client;
   readonly '~data': APIInteractionDataResolved;
@@ -15,7 +15,7 @@ export class Resolved {
   readonly #members = new Map<Snowflake, GuildMember | PartialGuildMember>();
   readonly #roles = new Map<Snowflake, Role | PartialRole>();
 
-  // Cached here and not when they are read, as by then there could be something newer
+  // Cache resolved data on receipt. A later read could overwrite a newer event
   constructor(client: Client, data: APIInteractionDataResolved = {}, guild?: Guild | PartialGuild) {
     this.client = client;
     this['~data'] = data;
@@ -46,29 +46,29 @@ export class Resolved {
     }
   }
 
-  /** Get a user. Undefined if Discord did not send them. */
+  /** Returns the resolved user or `undefined` if absent. */
   user(id: Snowflake) {
     return this.#users.get(id);
   }
 
-  /** Get a member. Undefined outside a guild, or if Discord did not send them. */
+  /** Returns the resolved member or `undefined` outside a guild or when member data is absent. */
   member(id: Snowflake) {
     return this.#members.get(id);
   }
 
-  /** Get a role. Undefined outside a guild, or if Discord did not send it. */
+  /** Returns the resolved role or `undefined` outside a guild or when role data is absent. */
   role(id: Snowflake) {
     return this.#roles.get(id);
   }
 
-  /** Get a channel. Undefined if Discord did not send it. */
+  /** Returns the resolved channel or `undefined` if absent. */
   channel(id: Snowflake) {
     const data = this['~data'].channels?.[id];
     if (!data) return undefined;
     return this.client.channels['~get']({ ...data, guild_id: this.#guild?.id });
   }
 
-  /** Get an attachment. Undefined if Discord did not send it. */
+  /** Returns the resolved attachment or `undefined` if absent. */
   attachment(id: Snowflake) {
     return Payload.read(this['~data'].attachments?.[id]);
   }

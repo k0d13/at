@@ -1,19 +1,23 @@
 ---
 title: Cooldowns
-description: A middleware to copy, for how often something can be used
+description: Limit how often a user can run a command or click a button
 metaTitle: 'Discord command cooldowns'
-metaDescription: 'Add cooldowns to Discord commands and buttons with a short TypeScript middleware to copy, in memory or somewhere shared.'
+metaDescription: 'Limit how often Discord commands and buttons can run with TypeScript middleware and in-memory or shared storage.'
 ---
 
-A cooldown is a short middleware. Copy this one and change what you like:
+A cooldown limits how often a command or action can run. The middleware stores the next allowed time and replies privately with the remaining wait if the user tries again too soon.
+
+## Per-user cooldowns
+
+The [middleware](/everyone/middlewares) keys each cooldown by user ID and command name or action ID.
 
 ```ts title="src/cooldown.ts"
 import { Middleware } from 'ateveryone';
 import type { RepliableInteraction } from 'atsomeone';
 import { MessageFlags } from 'discord-api-types/v10';
 
-// When each ends. Enough to try it here, but once deployed, a worker needs a store outside its own
-// memory, such as Redis
+// Local to this process. Use a shared store for multiple instances
+
 const ends = new Map<string, number>();
 
 export abstract class Cooldown extends Middleware {
@@ -44,7 +48,9 @@ export abstract class Cooldown extends Middleware {
 }
 ```
 
-Give it a number of seconds where you use it:
+## Duration and scope
+
+`Cooldown.with(30)` limits each user to one invocation every 30 seconds.
 
 ```ts
 class Cookie extends Command {
@@ -54,16 +60,17 @@ class Cookie extends Command {
 }
 ```
 
-- List it after any middleware that can refuse someone, or a refused use starts the cooldown.
-- Each command and action has its own, for each user. For one shared by a whole server, use `interaction.guild?.id` in the key.
+- Permission checks run before the cooldown if they appear earlier in `middlewares`. This prevents denied requests from starting the timer.
+- To share a cooldown across a server, use the guild ID in place of the user ID. Fall back to the user ID for direct messages.
 
-## Keeping them somewhere shared
+## Shared storage
 
-A `Map` is enough on one server that is always on. Serverless hosts run many copies and stop them at any time, so use a store with keys that expire, such as Redis:
+A `Map` resets on restart and only covers one process. For multiple instances or serverless functions, use a shared store. In Redis, `NX` creates the key only if it's absent and `EX` expires it after the specified number of seconds.
 
 ```ts
+const { seconds } = this;
 const isNew = await redis.set(key, Date.now() + seconds * 1000, { NX: true, EX: seconds });
 if (isNew) return next();
 ```
 
-The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) has a `/daily` with this, kept in a D1 database.
+If the key already exists, its value gives the end time for the private reply. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) uses D1 to enforce a daily limit on `/daily`.

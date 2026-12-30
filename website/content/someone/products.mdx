@@ -1,23 +1,29 @@
 ---
 title: Products
-description: Products, and who has bought them
+description: Products, entitlements and purchase events
 metaTitle: 'Sell products and subscriptions on Discord'
-metaDescription: 'Fetch the products of your Discord app, see who has bought them with entitlements, and test a premium subscription without paying.'
+metaDescription: 'Discord products, test entitlements and access checks for purchases and subscriptions in TypeScript.'
 ---
+
+A product describes what the app offers. An entitlement records a user's or server's access to a product. Test entitlements simulate access without a purchase.
 
 ```ts
 const application = await client.fetchApplication();
 const products = await application.fetchProducts();
 const bought = await application.fetchEntitlements({ user, excludeEnded: true });
 
-// As if they had bought it, to try things out without paying
+// Create a test entitlement and remove it after testing
 const test = await application.createTestEntitlement(products.first()!, user);
 await test.delete();
 ```
 
-To hear about purchases as they happen, use [webhook events](/someone/webhook-events) or the gateway. Both have `EntitlementCreate`, `EntitlementUpdate` and `EntitlementDelete`.
+## Purchase events
 
-What someone has bought also comes with every interaction, as `interaction.entitlements`. Look at `active` on each, which is false for ones that ended or were used up.
+Both [webhook events](/someone/webhook-events) and the [gateway](/someone/gateway) emit `EntitlementCreate`, `EntitlementUpdate` and `EntitlementDelete`.
+
+## Checking access
+
+`interaction.entitlements` contains the entitlements associated with the interaction. Check the product ID and `active` before granting access. Expired or consumed entitlements have `active: false`.
 
 <WithEveryone title="Sell a command with @everyone">
 

@@ -22,7 +22,7 @@ const client = new Client({
     }),
     new Voice(),
   ],
-  // Kept to know which channel someone is in
+  // Cache voice states to check which channel each user has joined
   cache: { guilds: Infinity, voiceStates: Infinity },
 });
 client.on(Gateway.Events.Error, console.error);
@@ -34,4 +34,4 @@ const app = new App({
 });
 await app.register();
 await app.connect();
-console.log('Ready, join a voice channel and try /play in its chat');
+console.log('Ready. Join a voice channel and use /play in its chat.');

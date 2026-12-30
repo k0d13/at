@@ -8,31 +8,27 @@ import {
 import { Choice } from '../choice.js';
 
 export namespace BaseField {
-  /** The types of component a modal field can be. */
+  /** Component types supported by modal fields. */
   export type Type = APIComponentInLabel['type'];
 
   type Raw<Kind extends Type> = Extract<APIComponentInLabel, { type: Kind }>;
 
-  /** What a field is made with. */
+  /** Configuration shared by modal fields. */
   export type Data<Kind extends Type> = Payload.Body<
     Omit<Raw<Kind>, 'type' | 'id' | 'custom_id' | 'label' | 'style' | 'options' | 'disabled'>
   > & { label: string; description?: string };
 
-  /** What a field with choices is made with. */
+  /** Configuration for a field with predefined choices. */
   export type ChoiceData<Kind extends Type> = Data<Kind> & { choices: readonly Choice.Data[] };
 
-  /** What a text field is made with. */
+  /** Text input configuration. */
   export type TextData = Data<ComponentType.TextInput> & { style?: TextInputStyle };
 
-  /** What a modal is given for a field. */
+  /** Submitted value inferred from a modal field. */
   export type Value<Self extends BaseField> = ReturnType<Self['~read']>;
 }
 
-/**
- * Something a modal asks for.
- *
- * Unlike the options of a command, Discord requires these to be filled in unless told otherwise.
- */
+/** Base class for modal inputs. Fields are required by default. */
 export abstract class BaseField<
   Kind extends BaseField.Type = BaseField.Type,
   Data extends BaseField.Data<any> = BaseField.Data<Kind>,

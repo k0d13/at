@@ -1,22 +1,42 @@
 ---
 title: Tasks
-description: Run something on a schedule, or once at a time you pick
+description: Recurring and one-time jobs with @ateveryone/schedule
 metaTitle: 'Reminders and scheduled tasks for Discord bots'
-metaDescription: 'Run Discord bot tasks in TypeScript on a cron schedule, or once at a time such as for reminders, giveaways and temporary bans. On a server or serverless.'
+metaDescription: 'Run recurring Discord bot tasks with cron or schedule a single reminder. Configure storage, cancellation and retries on servers and serverless hosts.'
 ---
 
-A `Task` is something to run at a time. With a `schedule` it runs again and again, and with `at` it runs once, whenever you say. They come from a package of their own:
+A `Task` runs independently of Discord interactions. The `Schedule` plugin calls `run` on a [recurring schedule](#recurring-tasks) or at a [specific time](#one-time-tasks) set with `at`.
 
 ```sh
 pnpm add @ateveryone/schedule
 ```
 
-## Again and again
+## Scheduler
 
-`schedule` is a [cron expression](https://crontab.guru). There is no interaction to take a client from, so use `this.client` in `run`:
+The plugin registers task classes by their unique `id`. Task IDs cannot contain a colon. The [host](/everyone/hosting) determines how the scheduler checks for due work.
 
 ```ts
-import { Schedule, Task } from '@ateveryone/schedule';
+import { Schedule } from '@ateveryone/schedule';
+
+const app = new App({
+  client,
+  commands: [],
+  plugins: [new Schedule({ tasks: [DailyQuestion, Remind], store })],
+});
+```
+
+- **Long-running process** — `app.connect()` starts the scheduler, including for bots that serve HTTP requests. Without a [store](#a-store), pending runs live in memory and disappear on restart.
+- **Serverless function** — a timer calls `app.tick(context)` every minute. A persistent store is required. Tasks run on the next tick, up to a minute late.
+
+Each run gets a fresh task instance. The Discord client is available as `this.client` inside `run`.
+
+## Recurring tasks
+
+`schedule` takes a five-field [cron expression](https://crontab.guru) in UTC. The shortest interval is one minute. Recurring tasks can't declare state.
+
+```ts
+import { Task } from '@ateveryone/schedule';
+import { TextChannel } from 'atsomeone';
 
 class DailyQuestion extends Task {
   id = 'daily-question';
@@ -27,27 +47,19 @@ class DailyQuestion extends Task {
     if (channel instanceof TextChannel) await channel.send('What are you reading?');
   }
 }
-
-const app = new App({
-  client,
-  commands: [Hug],
-  plugins: [new Schedule({ tasks: [DailyQuestion], store })],
-});
 ```
 
-| Schedule       | When it runs                  |
-| -------------- | ----------------------------- |
-| `* * * * *`    | Every minute, the most it can |
-| `*/15 * * * *` | Every 15 minutes              |
-| `0 9 * * *`    | Every day at 9:00             |
-| `0 9 * * MON`  | Every Monday at 9:00          |
-| `0 0 1 * *`    | The first day of every month  |
+| Schedule       | When it runs                        |
+| -------------- | ----------------------------------- |
+| `* * * * *`    | Every minute                        |
+| `*/15 * * * *` | Every 15 minutes                    |
+| `0 9 * * *`    | Every day at 9:00                   |
+| `0 9 * * MON`  | Every Monday at 9:00                |
+| `0 0 1 * *`    | Midnight on the first of each month |
 
-Times are in UTC everywhere, and do not move when the clocks change.
+## One-time tasks
 
-## Once
-
-For a reminder, say what the task needs in `state`, as for a [button](/everyone/actions#state):
+`Task.at(date, state)` schedules a single run. Its promise resolves as soon as the scheduler saves the date and state. When the date arrives, `run` receives that state.
 
 ```ts
 class Remind extends Task {
@@ -61,45 +73,32 @@ class Remind extends Task {
 }
 ```
 
-Add it to the `tasks` too, then give it a time from anywhere:
-
 ```ts
 const tomorrow = new Date(Date.now() + 86_400_000);
-await Remind.at(tomorrow, { user: interaction.user.id, text });
+const reminder = { user: interaction.user.id, text: 'Water the plants' };
+await Remind.at(tomorrow, reminder);
 ```
 
-A task can also give itself its next time, by using `at` in `run`.
+`Task.State<Remind>` infers the fields from `state`. A task can call `at` inside `run` to schedule its next execution.
 
-## Moving or cancelling one
+### Rescheduling and cancellation
 
-Give a time an `id` to move or cancel it later. Ids are separate for each task, so you can use the id of whoever or whatever it is for:
+Each call to `at` creates a separate run by default. An optional ID identifies a pending run within a task. Reusing the ID replaces its time and state.
 
 ```ts
-await Unban.at(friday, { guild: guild.id, user: who.id }, { id: who.id });
-
-// The same id moves it
-await Unban.at(sunday, { guild: guild.id, user: who.id }, { id: who.id });
-
-await Unban.cancel(who.id);
+const id = `plants-${interaction.user.id}`;
+await Remind.at(tomorrow, reminder, { id });
+await Remind.at(nextWeek, reminder, { id }); // Reschedule
+await Remind.cancel(id); // No effect if the run has already finished
 ```
 
-## Keeping time
+## Persistent storage [#a-store]
 
-Your host only has to do one of these, whatever your schedules are:
+A store keeps due times and one-time task state. Processes running the same bot can share a store to coordinate which process claims each run. The bot's [Gateway](/someone/gateway#restarting) can share it too. Different bots need separate stores.
 
-- **A host that stays on:** `app.connect()` runs each task on time. Over HTTP, call it as well as making a server.
-- **One that does not:** have it call `app.tick()` every minute. That runs whatever is due, so tasks can be up to a minute late.
+`SqlStore` from `@ateveryone/schedule` creates its own `at_store` table. For other backends, implement [`Schedule.Store`](/everyone/api/schedule#schedulestore). On Cloudflare, a [Durable Object](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting/cloudflare-alarm) can store tasks and wake up when the next one is due.
 
-[Hosting](/everyone/hosting) has how to do that on each.
-
-<Callout>
-  Without either, tasks never run, and you get no error. `at` only keeps the time, for one of these
-  to find.
-</Callout>
-
-## A store
-
-The store keeps when everything is due. `SqlStore` is one for SQLite and Postgres, and makes its own table. Give it a tag for SQL, as many Postgres packages have:
+### PostgreSQL
 
 ```ts
 import postgres from 'postgres';
@@ -107,7 +106,9 @@ import postgres from 'postgres';
 const store = new SqlStore(postgres(process.env.DATABASE_URL));
 ```
 
-For others, join the SQL with a `?` for each value. This is the SQLite in Node, Bun and Deno, which is a file and needs nothing installed:
+### SQLite
+
+The SQLite and D1 adapters use `?` placeholders for bound values.
 
 ```ts
 import { DatabaseSync } from 'node:sqlite';
@@ -116,7 +117,7 @@ const database = new DatabaseSync('bot.db');
 const store = new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values));
 ```
 
-And this is D1, on Cloudflare:
+### Cloudflare D1
 
 ```ts
 const store = new SqlStore(async (sql, ...values) => {
@@ -127,21 +128,12 @@ const store = new SqlStore(async (sql, ...values) => {
 });
 ```
 
-With `app.connect()` you can leave the store out. Times are then only in memory, so a restart forgets reminders, and misses any schedule that comes while the bot is off.
+## Missed runs and retries
 
-For anything else, such as Redis, write the [five methods](/everyone/api/schedule#schedulestore) of a `Schedule.Store`.
+| Situation                        | Behaviour                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Downtime with a persistent store | Overdue one-time tasks run on recovery. Multiple missed occurrences of a recurring task count as one run. |
+| A recurring task throws          | The scheduler waits for its next scheduled run.                                                           |
+| A one-time task throws           | The scheduler retries up to four times, waiting 1, 5, 30 and 120 minutes between attempts.                |
 
-`Gateway` takes the same store, to [carry on after a restart](/someone/gateway#restarting).
-
-Processes that share a store, such as for shards, run each time once between them. Two different bots each need a store of their own.
-
-## If something goes wrong
-
-- **The bot was off:** whatever came due runs once it is back. A schedule that came several times runs once.
-- **`run` throws:** the error is logged. A time from `at` is tried again after 1 minute, then 5, 30 and 120 more, and given up on after that. A schedule waits for its next time. To send errors somewhere else too, use a [plugin](/everyone/plugins#around-everything).
-
-Each try starts `run` from the beginning, so check for anything that must not happen twice. For something that would never work, such as messaging someone who blocked the bot, catch the error and it is not tried again.
-
-## In a Durable Object
-
-On Cloudflare, a [Durable Object](https://developers.cloudflare.com/durable-objects) can be the store, and wake up just as something is due. The [hosting example](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting/cloudflare-alarm) has one to copy.
+Retries restart `run` from the beginning, so guard against duplicate side effects. Handling a permanent failure and returning normally stops retries. A [plugin](/everyone/plugins#around-everything) can report errors across all tasks.

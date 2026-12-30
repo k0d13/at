@@ -3,7 +3,7 @@ import { PartialMessage } from 'atsomeone';
 import { Card } from './card.ts';
 import { getGiveaway, pickWinners } from './giveaways.ts';
 
-/** Ends a giveaway, by picking the winners and telling everyone. */
+/** Draws the winners, updates the giveaway card and notifies the winners. */
 export class Draw extends Task {
   id = 'draw';
   override state = { giveaway: String };
@@ -12,17 +12,17 @@ export class Draw extends Task {
     const giveaway = getGiveaway(id);
     if (!giveaway) return;
 
-    // There are some already if this was tried before, and Discord could not be reached
+    // A previous attempt may have saved the winners before Discord became unreachable
     const winners = giveaway.winners ?? pickWinners(giveaway);
     const message = new PartialMessage(this.client, { id, channel_id: giveaway.channelId });
     await Card.update(message, { giveaway: id });
     if (!winners.length) return;
 
-    // Editing the card pings nobody
+    // Editing the card alone won't notify the winners
     await message.reply({
-      content: `Congratulations ${winners.map((winner) => `<@${winner}>`).join(', ')}, you won **${giveaway.prize}**!`,
+      content: `Congratulations, ${winners.map((winner) => `<@${winner}>`).join(', ')}! You won **${giveaway.prize}**!`,
       allowedMentions: { users: winners },
-      // Discord only sends one with this, if the task runs twice at about the same time
+      // Reuse the nonce so Discord can deduplicate retries close together
       nonce: id,
       enforceNonce: true,
     });

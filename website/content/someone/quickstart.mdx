@@ -1,11 +1,13 @@
 ---
 title: Quickstart
-description: Make a bot that answers a command, on Cloudflare Workers
+description: Build a slash command on Cloudflare Workers
 metaTitle: 'Make a serverless Discord bot in TypeScript'
 metaDescription: 'Make a Discord bot with a slash command in TypeScript, run it on your machine, then deploy it to Cloudflare Workers with no server to look after.'
 ---
 
-You will make a bot with a `/hug` command. It runs on your machine to start with, and can be deployed as it is.
+Build a `/hug` command that mentions the caller and a user they choose. You'll run the bot locally with Wrangler, then deploy the same code to Cloudflare Workers.
+
+Start with an ES module project, a `src` directory, pnpm and a Node.js version that can run TypeScript directly.
 
 <WithEveryone title="There is an easier way, with @everyone">
 
@@ -17,11 +19,11 @@ You will make a bot with a `/hug` command. It runs on your machine to start with
 
 <Step>
 
-### Make an application
+### Create a Discord application
 
-Make an application in the [developer portal](https://discord.com/developers/applications), and invite it to a server you can test in, with the `bot` and `applications.commands` scopes.
+Create an application in the [developer portal](https://discord.com/developers/applications). Invite it to a test server with the `bot` and `applications.commands` scopes.
 
-Put its token and public key in `.env`, and keep that out of git:
+Copy the token from **Bot** and the public key from **General Information** into `.env`. Add `.env` to `.gitignore`.
 
 ```sh title=".env"
 DISCORD_TOKEN=
@@ -45,7 +47,7 @@ pnpm add -D wrangler
 
 ### Listen for the command
 
-`Interactions` gets commands from Discord as requests, and gives them to your listener:
+The Worker creates a client for each request. The `Interactions` plugin verifies the request and emits `InteractionCreate`. The listener reads the `who` option and replies with both mentions.
 
 ```ts title="src/index.ts"
 import { Interactions } from '@atsomeone/http/interactions';
@@ -71,7 +73,7 @@ export default {
 };
 ```
 
-Tell Wrangler about it:
+Point Wrangler at the Worker's entry point and enable `nodejs_compat` for `process.env`.
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -89,7 +91,12 @@ Tell Wrangler about it:
 
 ### Register the command
 
-Discord has to be told about a command before anyone can use it. This only needs a client, with no plugins:
+Registration tells Discord which options to display for `/hug`. This script only sends a request, so the client needs no plugins.
+
+<Callout type="warn">
+  `commands.set` replaces the application's entire global command list. For an existing bot, use
+  `commands.create` with a single command object to preserve other commands.
+</Callout>
 
 ```ts title="src/register.ts"
 import { Client } from 'atsomeone';
@@ -118,19 +125,19 @@ await application.commands.set([
 node --env-file=.env src/register.ts
 ```
 
-With @everyone, a command is one class, and [`ateveryone deploy`](/everyone/command-registration) tells Discord about it from that.
+Run the registration script again when you change the command's name, description or options.
 
 </Step>
 
 <Step>
 
-### Start it
+### Test locally
 
 ```sh
 pnpm wrangler dev --tunnel --env-file .env
 ```
 
-This prints a temporary public address. In the developer portal, set it as the **Interactions Endpoint URL**. Discord tries it before saving, so the bot has to be running. Then use `/hug` in your server.
+Copy the temporary public URL into **Interactions Endpoint URL** in the developer portal. Keep Wrangler running while Discord verifies the URL. In your test server, run `/hug` and choose a user. The reply should mention you both.
 
 </Step>
 
@@ -138,7 +145,7 @@ This prints a temporary public address. In the developer portal, set it as the *
 
 ## Deploying
 
-Give the worker its secrets, and deploy it. Then set its address in the developer portal, in place of the temporary one.
+Set the Worker's secrets and deploy it. Replace the temporary endpoint in the developer portal with the deployed Worker's URL.
 
 ```sh
 pnpm wrangler secret put DISCORD_TOKEN
@@ -148,7 +155,7 @@ pnpm wrangler deploy
 
 ## With a coding agent
 
-Coding agents tend to write discord.js code instead. Each framework has a [skill](https://skills.sh) that shows them how to use it. You can [read them](https://github.com/k0d13/at/tree/main/skills) first:
+The [project skills](https://github.com/k0d13/at/tree/main/skills) teach coding agents how to use @someone and @everyone. Install them with the [skills CLI](https://skills.sh).
 
 ```sh
 npx skills add k0d13/at

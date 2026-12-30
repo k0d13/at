@@ -14,24 +14,23 @@ import { BaseSnowflake } from './base-snowflake.js';
 import { Message } from './message.js';
 
 export namespace PartialWebhook {
-  /** What Discord sends of a partial webhook. */
+  /** Discord payload for a partial webhook. */
   export type Data = Pick<APIWebhook, 'id'> & Partial<APIWebhook>;
 }
 
 /**
- * A webhook with only some of its data.
- *
- * Its id and token are enough to send with, even in a guild the client is not in.
+ * A webhook with partial data. The ID and token are enough to send messages, even if the client has
+ * not joined the guild.
  */
 export class PartialWebhook<
   Data extends PartialWebhook.Data = PartialWebhook.Data,
 > extends BaseSnowflake<Data> {
-  /** Only on webhooks this client can send with. */
+  /** Token used to send messages, if available to the client. */
   get token(): Data['token'] {
     return this['~data'].token;
   }
 
-  /** Undefined without a token. */
+  /** Webhook URL, or `undefined` if the token is unavailable. */
   get url() {
     return this.token && `https://discord.com/api/webhooks/${this.id}/${this.token}`;
   }
@@ -42,7 +41,7 @@ export class PartialWebhook<
     return this['~data'].avatar;
   }
 
-  /** Get the URL of its default avatar, if it has one. */
+  /** Returns the webhook's default avatar URL, if set. */
   avatarUrl(options?: ImageURLOptions) {
     const hash = this['~data'].avatar;
     return hash ? this.client.rest.cdn.avatar(this.id, hash, options) : undefined;
@@ -68,18 +67,16 @@ export class PartialWebhook<
     return this instanceof Webhook;
   }
 
-  /** Fetch the whole webhook. */
+  /** Fetches the full webhook. */
   async fetch(): Promise<Webhook> {
     return this.client.fetchWebhook(this.id, this.token);
   }
 
   /**
-   * Change the webhook.
+   * Updates the webhook. Moving a webhook to another channel requires the client's permissions.
    *
-   * The token cannot move it to another channel, so that takes the client's permissions.
-   *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new webhook object. The original is unchanged.
    */
   async edit(options: Webhook.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIWebhookJSONBody>(options);
@@ -88,17 +85,15 @@ export class PartialWebhook<
     return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
-  /** Delete the webhook. */
+  /** Deletes the webhook. */
   async delete(reason?: string) {
     await this.client.api.webhooks.delete(this.id, { token: this.token, reason });
   }
 
   /**
-   * Send a message through the webhook.
+   * Sends a message through the webhook. Only the webhook can edit the message.
    *
-   * Its messages can only be changed through it.
-   *
-   * @throws If it has no token
+   * @throws If the webhook has no token.
    */
   async send(options: Webhook.MessageOptions) {
     const data = await this.client.api.webhooks.execute(this.id, this['~requireToken'](), {
@@ -110,9 +105,9 @@ export class PartialWebhook<
   }
 
   /**
-   * Fetch a message it sent. One in a thread is only found by giving the thread.
+   * Fetches a message sent by this webhook. Messages in threads require the thread ID.
    *
-   * @throws If it has no token
+   * @throws If the webhook has no token.
    */
   async fetchMessage(id: Snowflake, threadId?: Snowflake) {
     const data = await this.client.api.webhooks //
@@ -121,9 +116,9 @@ export class PartialWebhook<
   }
 
   /**
-   * Change a message it sent.
+   * Edits a message sent by this webhook.
    *
-   * @throws If it has no token
+   * @throws If the webhook has no token.
    */
   async editMessage(id: Snowflake, options: Webhook.EditMessageOptions) {
     const data = await this.client.api.webhooks //
@@ -132,9 +127,9 @@ export class PartialWebhook<
   }
 
   /**
-   * Delete a message it sent. One in a thread is only found by giving the thread.
+   * Deletes a message sent by this webhook. Messages in threads require the thread ID.
    *
-   * @throws If it has no token
+   * @throws If the webhook has no token.
    */
   async deleteMessage(id: Snowflake, threadId?: Snowflake) {
     await this.client.api.webhooks //
@@ -142,32 +137,32 @@ export class PartialWebhook<
   }
 
   '~requireToken'() {
-    if (!this.token) throw new Error('This webhook has no token to send with');
+    if (!this.token) throw new Error(`Webhook ${this.id} requires a token for message operations`);
     return this.token;
   }
 }
 
 export namespace Webhook {
-  /** What a new webhook is made from. */
+  /** Options for creating a webhook. */
   export type Options = Payload.Body<RESTPostAPIChannelWebhookJSONBody>;
 
-  /** What can be changed about a webhook. */
+  /** Changes to an existing webhook. */
   export type EditOptions = Payload.Body<RESTPatchAPIWebhookJSONBody>;
 
-  /** A message to send through a webhook. */
+  /** Options for sending a webhook message. */
   export type MessageOptions = Message.With<Omit<CreateWebhookMessageOptions, 'wait'>>;
 
-  /** What to change about a message a webhook sent. */
+  /** Changes to an existing webhook message. */
   export type EditMessageOptions = Message.With<EditWebhookMessageOptions>;
 }
 
-/** A webhook, which posts messages to a channel. */
+/** A webhook that posts messages to a channel. */
 export class Webhook extends PartialWebhook<APIWebhook> {
   get type() {
     return this['~data'].type;
   }
 
-  /** Undefined when the webhook was fetched with its token. */
+  /** User who created the webhook, or `undefined` when fetched with the webhook token. */
   get creator() {
     const { user } = this['~data'];
     return user && this.client.users['~get'](user);

@@ -19,7 +19,7 @@ export class MenuActionItemComponent extends BaseComponent<APIMenuActionItemComp
     return this['~data'].disabled ?? false;
   }
 
-  /** One of `customId` and `url` is set, depending on the style. */
+  /** The item style determines whether it has a `customId` or a `url`. */
   get customId() {
     return 'custom_id' in this['~data'] ? this['~data'].custom_id : undefined;
   }

@@ -6,14 +6,14 @@ import type { Guild } from '#/structures/guild.js';
 import { BaseManager } from './base-manager.js';
 
 export namespace GuildMemberManager {
-  /** How many members to get. */
+  /** Member fetch limits. */
   export interface FetchOptions {
-    /** At most this many */
+    /** Maximum number of members to return. */
     limit?: number;
   }
 }
 
-/** The members of a guild. */
+/** Manages the guild's members. */
 export class GuildMemberManager extends BaseManager<GuildMember> {
   readonly #guild: Guild;
 
@@ -30,15 +30,14 @@ export class GuildMemberManager extends BaseManager<GuildMember> {
   }
 
   /**
-   * Get a member from the cache, or fetch them.
-   *
-   * Without the `GuildMembers` intent, one from the cache can be out of date, so use `force`.
+   * Returns a cached member or fetches one from Discord. Without the `GuildMembers` intent, use
+   * `force` to avoid stale roles or permissions.
    */
   fetch(
     resolvable: GuildMember.Resolvable,
     options?: BaseManager.FetchOptions,
   ): Promise<GuildMember>;
-  /** Fetch many members. Without a `limit`, that is every one, in pages of 1000. */
+  /** Fetches guild members in batches of 1,000. Omit `limit` to fetch all members. */
   fetch(options?: GuildMemberManager.FetchOptions): Promise<Collection<Snowflake, GuildMember>>;
   async fetch(
     target: GuildMember.Resolvable | GuildMemberManager.FetchOptions = {},
@@ -53,15 +52,14 @@ export class GuildMemberManager extends BaseManager<GuildMember> {
     return this.#fetchMany(target);
   }
 
-  /** Get the client's own member from the cache, or fetch it. */
+  /** Returns the bot's cached guild membership or fetches it from Discord. */
   async fetchMe(options?: BaseManager.FetchOptions) {
     return this.fetch(this.client.user.id, options);
   }
 
   /**
-   * Find members by the start of a username or nickname.
-   *
-   * Gets one unless given a `limit`, which can be up to 1000.
+   * Finds members by username or nickname prefix. Defaults to one match and accepts a `limit` of up
+   * to 1,000.
    */
   async search(query: string, { limit }: GuildMemberManager.FetchOptions = {}) {
     const members = await this.client.api.guilds //
@@ -73,7 +71,7 @@ export class GuildMemberManager extends BaseManager<GuildMember> {
     const members = new Collection<Snowflake, GuildMember>();
 
     while (members.size < limit) {
-      // Discord gives no more than this at once
+      // Discord returns at most 1,000 members per request
       const size = Math.min(limit - members.size, 1000);
       const page = await this.client.api.guilds.getMembers(this.#guild.id, {
         limit: size,

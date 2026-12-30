@@ -4,7 +4,7 @@ import { Base } from '#/structures/base.js';
 import { PartialUser, User } from '#/structures/user.js';
 import { BaseManager } from './base-manager.js';
 
-/** The users the client can reach. */
+/** Users accessible to the client. */
 export class UserManager extends BaseManager<User> {
   constructor(client: Client) {
     super(client, client['~limits'].users);
@@ -17,7 +17,7 @@ export class UserManager extends BaseManager<User> {
     return new User(this.client, data);
   }
 
-  // The cached one, or else one with what is known. Never caches it, as the data can be old
+  // Prefer the cached user. The fallback data may be stale, so leave it out of the cache
   '~get'(data: APIUser): User;
   '~get'(data: PartialUser.Data): User | PartialUser;
   '~get'(data: APIUser | PartialUser.Data) {
@@ -29,9 +29,8 @@ export class UserManager extends BaseManager<User> {
   }
 
   /**
-   * Get a user from the cache, or fetch them.
-   *
-   * Discord only sends banners and accent colours with ones you fetch, so use `force` for those.
+   * Returns a cached user or fetches one from Discord. Use `force` for banners and accent colours,
+   * which may be absent from cached users.
    */
   async fetch(resolvable: User.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const id = Base['~resolveId'](resolvable);

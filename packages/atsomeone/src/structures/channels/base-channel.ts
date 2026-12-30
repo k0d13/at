@@ -7,9 +7,8 @@ import type { Guild, PartialGuild } from '../guild.js';
 import type { Channel } from './channel.js';
 
 /**
- * What every kind of channel has, and all there is when only an id is known.
- *
- * One Discord sent only some of, such as with an interaction, is not complete.
+ * Shared channel properties, including channels known only by ID. Channels supplied with
+ * interactions may contain partial data.
  */
 export class BaseChannel<
   Type extends ChannelType | undefined = ChannelType | undefined,
@@ -29,7 +28,7 @@ export class BaseChannel<
     return this['~data'].type as Type;
   }
 
-  /** Undefined in a DM. */
+  /** Guild ID, or `undefined` for direct messages. */
   get name() {
     return this['~data'].name ?? undefined;
   }
@@ -48,23 +47,23 @@ export class BaseChannel<
   }
 
   /**
-   * Fetch the channel from Discord.
+   * Fetches the channel from Discord.
    *
-   * @returns A new object if this was not complete or its type has changed
+   * @returns A new object if the channel was partial or its type changed.
    */
   async fetch(): Promise<Channel.Of<Type>> {
     const data = await this.client.api.channels.get(this.id);
-    // Text channels can become announcement channels and back, which takes another class
+    // Converting between text and announcement channels changes the channel class
     const isSame = this.complete() && this.type === data.type;
     const channel = isSame ? this['~patch'](data) : this.client.channels['~add'](data);
     return channel as Channel.Of<Type>;
   }
 
   /**
-   * Change the channel.
+   * Updates the channel.
    *
-   * @param reason Shown in the audit log
-   * @returns A new object, as this one stays as it was
+   * @param reason Reason recorded in the audit log.
+   * @returns A new channel object. The original is unchanged.
    */
   async edit(options: Channel.EditOptions, reason?: string): Promise<Channel.Of<Type>> {
     const data = await this.client.api.channels //
@@ -72,15 +71,15 @@ export class BaseChannel<
     return this.client.channels['~make'](data) as Channel.Of<Type>;
   }
 
-  /** Delete the channel. */
+  /** Deletes the channel. */
   async delete(reason?: string) {
     await this.client.api.channels.delete(this.id, { reason });
   }
 
-  // Whichever channel says what can be done here, which for a thread is the one it is in
+  // Threads inherit permission overwrites from their parent channel
   async '~fetchPermitting'(): Promise<BaseChannel> {
     if (this['~data'].permission_overwrites) return this;
-    if (this.complete()) throw new Error(`Channel ${this.id} is not in a guild`);
+    if (this.complete()) throw new Error(`Channel ${this.id} does not belong to a guild`);
 
     const channel: BaseChannel = await this.fetch();
     return channel['~fetchPermitting']();

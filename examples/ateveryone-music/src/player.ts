@@ -1,4 +1,4 @@
-// For action rows to take actions
+// Let Discord.js action rows accept framework actions
 import 'ateveryone/builders';
 import { type ButtonBuilder, ContainerBuilder } from '@discordjs/builders';
 import { View } from 'ateveryone';
@@ -6,7 +6,7 @@ import { ButtonStyle, MessageFlags } from 'discord-api-types/v10';
 import { Loop, Pause, Shuffle, SkipSong, StopMusic } from './controls.ts';
 import { queues } from './queue.ts';
 
-/** What is playing, with buttons to control it. */
+/** Displays the current track and playback controls. */
 export class Player extends View {
   id = 'player';
   override state = { guild: String };
@@ -15,7 +15,7 @@ export class Player extends View {
   async render({ guild }: View.State<Player>) {
     const queue = queues.get(guild);
     const [song, ...next] = queue?.songs ?? [];
-    // The music can end just before this
+    // Playback may have ended while the update was queued
     if (!queue || !song) return;
 
     const { track, addedBy } = song;
@@ -24,10 +24,10 @@ export class Player extends View {
     const details = [
       `### ${track.title}`,
       `by ${track.user.name} on [Audius](https://audius.co${track.permalink})`,
-      `-# ${queue.countdown}, added by ${addedBy}, ${next.length} more in the queue`,
+      `-# ${queue.countdown} · Added by ${addedBy} · ${next.length} queued`,
     ].join('\n');
 
-    // A section always needs something beside it
+    // Discord requires an accessory on every section
     if (artwork)
       container.addSectionComponents((section) =>
         section
@@ -55,7 +55,7 @@ export class Player extends View {
     return {
       flags: [MessageFlags.IsComponentsV2, MessageFlags.SuppressNotifications],
       components: [container],
-      // Titles are from anyone, and could have @everyone in them
+      // Track titles can contain mentions. Display them without sending notifications
       allowedMentions: { parse: [] },
     };
   }

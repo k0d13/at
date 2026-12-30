@@ -11,17 +11,17 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 
 export namespace ApplicationCommand {
-  /** A command, or its id. */
+  /** Application command or command ID. */
   export type Resolvable = Snowflake | ApplicationCommand;
 
-  /** What a new command is made from. */
+  /** Command definition for registration. */
   export type Options = Payload.Write<RESTPostAPIApplicationCommandsJSONBody>;
 
-  /** What can be changed about a command. */
+  /** Editable command properties. */
   export type EditOptions = Payload.Write<RESTPatchAPIApplicationCommandJSONBody>;
 }
 
-/** A command as it is registered with Discord. */
+/** A command registered with Discord. */
 export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   readonly #manager: ApplicationCommandManager;
 
@@ -30,7 +30,7 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     this.#manager = manager;
   }
 
-  // Only slash commands can be mentioned, and one with subcommands only by them
+  // Only slash commands support mentions. Commands with subcommands require a subcommand path
   override toString() {
     return `</${this.name}:${this.id}>`;
   }
@@ -42,17 +42,17 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     return this['~data'].name;
   }
 
-  /** Its name in other languages, by locale. */
+  /** Localised command names keyed by locale. */
   get nameLocalizations() {
     return this['~data'].name_localizations ?? {};
   }
 
-  /** Empty for a user or message command. */
+  /** Command description. Empty for user and message context menus. */
   get description() {
     return this['~data'].description;
   }
 
-  /** Its description in other languages, by locale. */
+  /** Localised command descriptions keyed by locale. */
   get descriptionLocalizations() {
     return this['~data'].description_localizations ?? {};
   }
@@ -61,7 +61,7 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     return Payload.read(this['~data'].options ?? []);
   }
 
-  /** Undefined for a global command. */
+  /** Guild ID for a guild command, or `undefined` for a global command. */
   get guildId() {
     return this['~data'].guild_id;
   }
@@ -71,32 +71,34 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
-  /** Where it can be used. Undefined for everywhere, and for a command of one guild. */
+  /**
+   * Available interaction contexts. Undefined for guild commands and unrestricted global commands.
+   */
   get contexts() {
     return this['~data'].contexts ?? undefined;
   }
 
-  /** Whether servers, users or both can install it. Only means something for a global command. */
+  /** Supported installation types for a global command, including guild and user installs. */
   get integrationTypes() {
     return this['~data'].integration_types ?? [];
   }
 
-  /** Whether it is only for adults. */
+  /** Whether the command is age-restricted. */
   get nsfw() {
     return this['~data'].nsfw ?? false;
   }
 
-  /** Fetch the command again. */
+  /** Fetches the current command definition from Discord. */
   async fetch() {
     return this.#manager.fetch(this);
   }
 
-  /** Change the command. */
+  /** Updates the command. */
   async edit(options: ApplicationCommand.EditOptions) {
     return this.#manager.edit(this, options);
   }
 
-  /** Delete the command. */
+  /** Deletes the command. */
   async delete() {
     await this.#manager.delete(this);
   }

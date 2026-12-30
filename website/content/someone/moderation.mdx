@@ -1,6 +1,6 @@
 ---
 title: Moderation
-description: Bans, raids, searching messages, the audit log and auto moderation
+description: Bans, raid controls, message search, audit logs and Auto Moderation
 metaTitle: 'Discord moderation bot tools'
 metaDescription: 'Build a Discord moderation bot in TypeScript: bans, raid protection, message search, the audit log, auto moderation rules and pruning members.'
 ---
@@ -13,9 +13,9 @@ await guild.unban(user);
 const { bannedIds, failedIds } = await guild.banMany(raiders, {}, 'Raid');
 ```
 
-`banMany` takes many at once, and says which could not be banned.
+`banMany` reports successful and failed user IDs separately in `bannedIds` and `failedIds`.
 
-To check that a moderator is above who they picked, use [`outranks`](/someone/members#who-is-above-who).
+[`outranks`](/someone/members#who-is-above-who) checks the moderator's position relative to the target in the role hierarchy.
 
 <WithEveryone title="Keep commands to moderators with @everyone">
 
@@ -23,25 +23,25 @@ A [middleware](/everyone/permissions) checks what someone can do before your com
 
 </WithEveryone>
 
-## Raids
+## Raid controls
 
-Stop invites, and direct messages between members, for up to 24 hours:
+`editIncidentActions` can pause invites and direct messages between members for up to 24 hours.
 
 ```ts
 const until = new Date(Date.now() + 60 * 60 * 1000);
 await guild.editIncidentActions({ invitesDisabledUntil: until, dmsDisabledUntil: until });
 ```
 
-Null turns one back on.
+Setting either field to `null` lifts that restriction early.
 
-## Searching messages
+## Message search
 
 ```ts
 const found = await guild.searchMessages({ content: 'free nitro', authors: [user] });
 if (found) console.log(`${found.total} in all, starting with ${found.messages.first()?.url}`);
 ```
 
-It gives up to 25 at a time, and `offset` skips to the next ones. The result is undefined while Discord is still indexing the server, so try again a little later. The bot needs the `MessageContent` intent turned on in the developer portal.
+`searchMessages` returns up to 25 matches per request. `offset` skips earlier results. A return value of `undefined` means Discord is still indexing the server, so retry later. Search requires `MessageContent` in the developer portal.
 
 ## The audit log
 
@@ -49,11 +49,11 @@ It gives up to 25 at a time, and `offset` skips to the next ones. The result is 
 const log = await guild.fetchAuditLog({ type: AuditLogEvent.MemberBanAdd, limit: 10 });
 ```
 
-Over the gateway, `Gateway.Events.GuildAuditLogEntryCreate` gives each entry as it happens.
+The gateway emits `GuildAuditLogEntryCreate` for new entries.
 
-## Auto moderation
+## Auto Moderation
 
-Discord checks messages by itself, so this works even while the bot is off:
+Discord enforces Auto Moderation rules even when the bot is offline.
 
 ```ts
 await guild.createAutoModerationRule({
@@ -66,7 +66,7 @@ await guild.createAutoModerationRule({
 });
 ```
 
-Over the gateway, `AutoModerationActionExecution` says when someone sets a rule off, once for each of its actions. It needs the `AutoModerationExecution` intent, and the bot to be able to manage the server:
+The gateway emits `AutoModerationActionExecution` once per action triggered by a rule. Receiving these events requires the `AutoModerationExecution` intent and **Manage Server** permission.
 
 ```ts
 client.on(Gateway.Events.AutoModerationActionExecution, async (execution) => {
@@ -78,11 +78,11 @@ client.on(Gateway.Events.AutoModerationActionExecution, async (execution) => {
 });
 ```
 
-## Clearing out members
+## Pruning inactive members
+
+`fetchPruneCount` estimates how many members meet the inactivity threshold. `prune` removes them. By default, only members without assigned roles qualify.
 
 ```ts
 const count = await guild.fetchPruneCount({ days: 30 });
 await guild.prune({ days: 30 }, 'Spring cleaning');
 ```
-
-This kicks people who have not been seen for that long and have no roles.

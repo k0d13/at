@@ -8,33 +8,29 @@ import {
 import { BaseAction } from './base-action.js';
 
 export namespace OverflowItem {
-  /** What `run` is given, for an item to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends OverflowItem> = ComponentInteraction &
     BaseAction.Proof<Self>;
 
-  /** The state `run` is given, for an item to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends OverflowItem> = BaseAction.State<Self>;
 
-  /** What `with` can change about one item. */
+  /** Overrides for one overflow menu item. */
   export interface Options {
-    /** Text of the item */
+    /** Menu item label. */
     label?: string;
-    /** Second line of text under the label */
+    /** Secondary text displayed below the label. */
     description?: string;
-    /** Emoji on the item */
+    /** Emoji displayed beside the label. */
     emoji?: Payload.Body<APIMessageComponentEmoji>;
-    /** Look of the item */
+    /** Visual style of the menu item. */
     style?: MenuActionItemStyle;
-    /** Show the item, but stop it from being picked */
+    /** Displays the item without allowing selection. */
     disabled?: boolean;
   }
 }
 
-/**
- * Something to pick from an overflow menu.
- *
- * Discord has these in preview, so a bot may not be able to send them yet.
- */
+/** An action in an overflow menu. Discord's preview may be unavailable to some bots. */
 export abstract class OverflowItem extends BaseAction {
   abstract readonly label: string;
   readonly description: string | undefined;
@@ -42,9 +38,9 @@ export abstract class OverflowItem extends BaseAction {
   readonly style: MenuActionItemStyle = MenuActionItemStyle.Default;
 
   /**
-   * This item for a menu. The options are for when one differs from the rest.
+   * Creates an overflow menu item with state and optional display overrides.
    *
-   * @throws If the custom id would be over 100 characters
+   * @throws If the custom ID exceeds 100 characters.
    */
   static with<Self extends OverflowItem>(
     this: new () => Self,
@@ -64,7 +60,7 @@ export abstract class OverflowItem extends BaseAction {
     });
   }
 
-  /** Answer the item being picked, with the state it was sent with. */
+  /** Handles selection with the state encoded in the item. */
   abstract run(interaction: ComponentInteraction, state: Record<string, unknown>): unknown;
 
   async '~handle'(interaction: ComponentInteraction) {

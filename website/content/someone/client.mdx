@@ -1,11 +1,11 @@
 ---
 title: Client
-description: Talk to Discord, with or without events
+description: Discord requests, resource objects and credentials
 metaTitle: 'Discord API client for TypeScript'
 metaDescription: 'Fetch servers, channels, members and messages from the Discord API with a typed client that needs only a bot token, and works by itself in a script.'
 ---
 
-The client sends requests to Discord. By itself, it is enough for a script:
+A `Client` sends authenticated requests to Discord. A bot token is enough for scripts that only fetch or update data.
 
 ```ts
 import { Client } from 'atsomeone';
@@ -17,7 +17,7 @@ const guilds = await client.fetchGuilds();
 console.log(`${application.name} is in ${guilds.size} servers`);
 ```
 
-To hear from Discord as well, give it a [plugin](/someone/events).
+[Plugins](/someone/events) add incoming events such as commands and message updates.
 
 <WithEveryone title="Need something to run later? @everyone has tasks">
 
@@ -25,40 +25,40 @@ A [task](/everyone/tasks) is a class that runs every minute, every morning or on
 
 </WithEveryone>
 
-## Fetching
+## Fetching resources
 
-| To get                | Use                                                |
-| --------------------- | -------------------------------------------------- |
-| A server              | `client.guilds.fetch(id)`                          |
-| A channel             | `client.channels.fetch(id)`                        |
-| A user                | `client.users.fetch(id)`                           |
-| A member, or everyone | `guild.members.fetch(id)`, `guild.members.fetch()` |
-| The bot as a member   | `guild.members.fetchMe()`                          |
-| A role, or all        | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
-| A message             | `channel.fetchMessage(id)`                         |
+| To get                    | Use                                                |
+| ------------------------- | -------------------------------------------------- |
+| A server                  | `client.guilds.fetch(id)`                          |
+| A channel                 | `client.channels.fetch(id)`                        |
+| A user                    | `client.users.fetch(id)`                           |
+| One member or all members | `guild.members.fetch(id)`, `guild.members.fetch()` |
+| The bot as a member       | `guild.members.fetchMe()`                          |
+| One role or all roles     | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
+| A message                 | `channel.fetchMessage(id)`                         |
 
-Those with an id only ask Discord for what is not [cached](/someone/caching), and nothing is unless you turn that on. To ask anyway, give them `{ force: true }`, or `fetch` what you have, such as `member.fetch()`.
+Fetches by ID check the [cache](/someone/caching) first if enabled. Pass `{ force: true }` to request fresh data from Discord, or call `fetch()` on an existing object, as in `member.fetch()`.
 
-## Reaching the client
+## Client access
 
-Everything @someone gives you has the `client` it came from, so you do not have to pass one around:
+Discord objects expose their originating client through `.client`.
 
 ```ts
 const channel = await interaction.client.channels.fetch(channelId);
 ```
 
-## Parts of things
+## Partial objects
 
-Discord often sends only some of a thing, such as a server with an id and little else. These have their own classes, such as `PartialGuild`, whose fields may be undefined. `complete()` says whether it is all there, and `fetch()` gets the rest:
+Discord often sends only a subset of a resource's fields. A `PartialGuild`, for instance, may contain little more than the server ID. `complete()` narrows the type to the full resource when available. `fetch()` retrieves it from Discord.
 
 ```ts
 const guild = interaction.guild;
 const full = guild?.complete() ? guild : await guild?.fetch();
 ```
 
-You can still do things with a partial one, such as `guild.ban(user)`, as that only takes an id.
+Methods that need only an ID, such as `guild.ban(user)`, also work on partial objects.
 
-## The bot itself
+## Bot identity
 
 ```ts
 await client.user.edit({ username: 'Biscuit' });
@@ -67,7 +67,7 @@ await guild.editMe({ nick: 'Biscuit the dog' }); // Only in one server
 const guilds = await client.fetchGuilds(); // Up to 200 at a time
 ```
 
-`client.user` always has its `id`, such as to tell whether a message is its own. Until the gateway is ready it is a `PartialClientUser`, and then a whole `ClientUser` that is kept up to date. Without a gateway, `fetch` gets the rest:
+`client.user.id` is always available, including before the gateway connects. Once the gateway is ready, it replaces the initial `PartialClientUser` with a `ClientUser` and keeps it current. Without the gateway, `client.user.fetch()` retrieves the full profile.
 
 ```ts
 if (message.author.id === client.user.id) return;
@@ -75,34 +75,34 @@ if (message.author.id === client.user.id) return;
 const { username } = await client.user.fetch();
 ```
 
-## Images
+## Image URLs
 
-Anything with an image has a method for its URL, which is undefined if there is no image. `displayAvatarUrl` always gives one, as Discord has its own for people without:
+Image methods return `undefined` when the resource has no image. `displayAvatarUrl()` always returns a URL, falling back to Discord's default avatar.
 
 ```ts
 guild.iconUrl({ size: 256 });
 user.displayAvatarUrl({ extension: 'png' });
 ```
 
-## What it does not cover
+## Direct API access
 
-`client.api` is the API from `@discordjs/core`, for routes with no method of their own. It takes and gives Discord's own names, in snake case:
+`client.api` exposes `@discordjs/core` for endpoints without a dedicated method. Its parameters and responses use Discord's snake_case field names.
 
 ```ts
 await client.api.channels.edit(channelId, { rate_limit_per_user: 5 });
 ```
 
-It acts as the bot. To act as a user, have them [log in](/someone/oauth2).
+Requests use the bot's identity. [OAuth2](/someone/oauth2) handles requests on behalf of a user.
 
 ## Environment variables
 
-`env` takes the token, and whatever the client's plugins need. They are kept private, so logging a client does not print them.
+The `env` option holds the bot token and any credentials required by installed plugins. The client keeps these fields private so they stay out of client logs.
 
-| In `env`                   | From                                  | Needed by                       |
-| -------------------------- | ------------------------------------- | ------------------------------- |
-| `token`                    | **Bot** in the developer portal       | Everything                      |
-| `publicKey`                | **General Information** in the portal | `Interactions`, `WebhookEvents` |
-| `clientId`, `clientSecret` | **OAuth2** in the portal              | `OAuth2`                        |
-| `relaySecret`              | You, as anything long and random      | `Relay`, `RelayedEvents`        |
+| In `env`                   | From                                                  | Needed by                       |
+| -------------------------- | ----------------------------------------------------- | ------------------------------- |
+| `token`                    | **Bot** in the developer portal                       | Everything                      |
+| `publicKey`                | **General Information** in the portal                 | `Interactions`, `WebhookEvents` |
+| `clientId`, `clientSecret` | **OAuth2** in the portal                              | `OAuth2`                        |
+| `relaySecret`              | A long random secret shared by both ends of the relay | `Relay`, `RelayedEvents`        |
 
-TypeScript tells you if one is missing. If one is unset when the bot runs, it throws with its name.
+TypeScript checks for required keys. If a value is missing at runtime, the error identifies the key.

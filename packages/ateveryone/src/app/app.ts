@@ -9,26 +9,26 @@ import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 
 export namespace App {
-  /** What `commands` takes: the class of a command or command group. */
+  /** Command or command group class accepted by `commands`. */
   export type CommandType = new () => Registry.Runnable | CommandGroup;
 
-  /** What an app is made of. */
+  /** Application configuration. */
   export interface Options<Events extends readonly Event.Type[]> {
-    /** A client to share, or how to make one. Some hosts need a new one for each request */
+    /** Shared client or factory that creates a client per request. */
     client: ClientFor<Events> | (() => ClientFor<Events>);
-    /** Every command and command group of the app */
+    /** Top-level command and command group classes. */
     commands: readonly CommandType[];
-    /** Events to listen for */
+    /** Event handler classes. */
     events?: Events;
-    /** The first is the outermost, so it runs before the others and finishes after them */
+    /** App plugins in registration order. The first wraps all subsequent plugins. */
     plugins?: readonly Plugin[];
-    /** What servers can ask of people for a linked role */
+    /** Linked role requirements available to server admins. */
     linkedRole?: LinkedRole.Type;
-    /** Run around every command and action, before any of their own */
+    /** Middleware applied before command, group and action middleware. */
     middlewares?: readonly Middleware.Type[];
   }
 
-  /** A client with plugins for interactions and each event. */
+  /** Client with plugins for interactions and the app's registered events. */
   export interface ClientFor<Events extends readonly Event.Type[]> extends Pick<
     Client,
     'plugins' | 'fetchApplication' | 'connect' | 'destroy' | 'handle'
@@ -41,7 +41,7 @@ export namespace App {
 }
 
 /**
- * Runs the commands, actions and events of a bot on an `atsomeone` client.
+ * Routes interactions and events to registered handlers on an `atsomeone` client.
  *
  * @example
  * ```ts
@@ -59,7 +59,7 @@ export namespace App {
  * ```
  */
 export class App<const Events extends readonly Event.Type[] = []> {
-  // A host that gives no context stays on after the response, so only errors need catching
+  // Hosts without a context keep running after the response. Only errors need handling here
   static readonly #staysOn: Plugin.RequestContext = {
     waitUntil: (work) => void work.catch(console.error),
   };
@@ -72,7 +72,7 @@ export class App<const Events extends readonly Event.Type[] = []> {
   readonly #registry: Registry;
   readonly #runner: Runner;
   readonly #attached = new WeakSet<App.ClientFor<Events>>();
-  // Kept so that connecting again does not make another, and to have something to destroy
+  // Reuse the connected client across calls and keep it available for teardown
   #connected: App.ClientFor<Events> | undefined;
 
   constructor({ client, commands, events, plugins, linkedRole, middlewares }: App.Options<Events>) {
@@ -93,12 +93,12 @@ export class App<const Events extends readonly Event.Type[] = []> {
     }
   }
 
-  /** Fetch the application of the bot. */
+  /** Fetches the bot's Discord application. */
   async fetchApplication() {
     return this.#client().fetchApplication();
   }
 
-  /** Get everything Discord is sent to register the app, with what its plugins add. */
+  /** Returns the registration payload, including plugin changes, without sending it to Discord. */
   async describe(): Promise<Plugin.Description> {
     return this.#runner.describe(() => ({
       commands: this.#types.map((type) => new type().toJSON()),
@@ -107,9 +107,8 @@ export class App<const Events extends readonly Event.Type[] = []> {
   }
 
   /**
-   * Replace what the application has registered everywhere, or the commands it has in one guild.
-   *
-   * Discord only takes a linked role everywhere.
+   * Replaces all commands globally or in one guild. Only global registration updates linked role
+   * requirements.
    */
   async register(guild?: Guild.Resolvable) {
     const application = await this.fetchApplication();
@@ -121,24 +120,25 @@ export class App<const Events extends readonly Event.Type[] = []> {
   }
 
   /**
-   * Connect everything that keeps going by itself, such as the gateway, or a schedule.
+   * Starts persistent client and app plugins, including the gateway and scheduler. Repeated calls
+   * are safe.
    *
-   * For a process that stays on. Calling it again is safe, which some hosts need to stay awake.
-   *
-   * @throws If no plugin of the client or app has anything to connect, or one cannot
+   * @throws If no plugin supports connections or a plugin fails to connect.
    */
   async connect() {
     const client = (this.#connected ??= this.#client());
     const plugins = this.#plugins.filter((plugin) => plugin.connect);
     const canConnect = client.plugins.some((plugin) => plugin.connect);
     if (!canConnect && !plugins.length)
-      throw new Error('The app has nothing to connect, such as Gateway or Schedule');
+      throw new Error(
+        'app.connect() requires a plugin that supports connections, such as Gateway or Schedule',
+      );
 
     if (canConnect) await client.connect();
     await Promise.all(plugins.map((plugin) => plugin.connect?.(this.#contextFor(client))));
   }
 
-  /** Close what `connect` opened. */
+  /** Stops the connections and background work started by `connect`. */
   async destroy() {
     const client = this.#connected;
     if (!client) return;
@@ -149,28 +149,26 @@ export class App<const Events extends readonly Event.Type[] = []> {
   }
 
   /**
-   * Answer a request with the plugin that takes it, such as `Interactions`.
+   * Routes an HTTP request to a matching client plugin. Serverless hosts should provide `context`
+   * to keep background work running after the response.
    *
-   * Serverless hosts need `context`, or they cut off work that is not done by the response.
-   *
-   * @returns A 400 response if no plugin takes it, or it has a body that is not a JSON object
-   * @throws If the client has no plugin for requests
+   * @returns The plugin response, or HTTP 400 for an unmatched request or invalid JSON object.
+   * @throws If the client has no HTTP plugin.
    */
   async handle(request: Request, context: Plugin.RequestContext = App.#staysOn): Promise<Response> {
     return this.#client().handle(request, context);
   }
 
   /**
-   * Do what is due by now, for a host that calls this now and then instead of staying on.
+   * Runs due work and waits for app plugins to finish. Serverless hosts typically call this once a
+   * minute. No polling occurs between calls.
    *
-   * It is done once all of that is. Every minute is best, as nothing is done between calls.
-   *
-   * @throws If no plugin of the app has anything to do, or one cannot
+   * @throws If no app plugin supports `tick` or a plugin fails.
    */
   async tick(context: Plugin.RequestContext = App.#staysOn) {
     const plugins = this.#plugins.filter((plugin) => plugin.tick);
     if (!plugins.length)
-      throw new Error('The app has nothing to do at a time, so add a plugin such as Schedule');
+      throw new Error('app.tick() requires a plugin that supports tick(), such as Schedule');
 
     const tickContext: Plugin.TickContext = {
       ...this.#contextFor(this.#client()),
@@ -187,7 +185,7 @@ export class App<const Events extends readonly Event.Type[] = []> {
   }
 
   #attach(client: App.ClientFor<Events>) {
-    // How a client is made can give the same one again, which already has these listeners
+    // A client factory can return a client that already has these listeners
     if (this.#attached.has(client)) return client;
 
     this.#attached.add(client);

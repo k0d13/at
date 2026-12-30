@@ -17,13 +17,15 @@ import type { RepliableInteraction } from './repliable-interaction.js';
 import type { SlashCommandInteraction } from './slash-command-interaction.js';
 import type { UserCommandInteraction } from './user-command-interaction.js';
 
-/** What every kind of interaction has. */
+/** Properties shared by all interaction types. */
 export abstract class BaseInteraction<
   Data extends Interaction.Data = Interaction.Data,
 > extends BaseSnowflake<Data> {
   readonly user: User;
 
-  /** Undefined outside a guild, and partial unless cached. */
+  /**
+   * Guild where the interaction occurred. Partial unless cached and `undefined` outside a guild.
+   */
   readonly guild: Guild | PartialGuild | undefined;
   readonly member: GuildMember | PartialGuildMember | undefined;
   readonly #responded = Promise.withResolvers<void>();
@@ -31,7 +33,7 @@ export abstract class BaseInteraction<
 
   constructor(client: Client, data: Data) {
     super(client, data);
-    // In a guild the user is only on the member, and in a DM there is no member
+    // Guild interactions carry the user on the member. Direct messages carry the user directly
     this.user = client.users['~add']((data.member?.user ?? data.user)!);
     if (!data.guild_id) return;
 
@@ -62,7 +64,7 @@ export abstract class BaseInteraction<
     return this['~data'].context;
   }
 
-  /** Where it was used, so somewhere with messages. */
+  /** Channel where the interaction occurred. */
   get channel() {
     const data = this['~data'].channel;
     if (!data) return undefined;
@@ -74,74 +76,75 @@ export abstract class BaseInteraction<
     return this['~data'].entitlements.map((data) => new Entitlement(this.client, data));
   }
 
-  /** What the client can do in the channel it was used in. */
+  /** Bot permissions in the interaction's channel. */
   get appPermissions() {
     return new PermissionsBitField(BigInt(this['~data'].app_permissions));
   }
 
-  /** Undefined outside a guild. */
+  /** Caller's channel permissions, or `undefined` outside a guild. */
   get memberPermissions() {
     const permissions = this['~data'].member?.permissions;
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
-  /** Check whether this is a slash, user or message command. */
+  /** Narrows the interaction to a slash or context menu command. */
   isCommand(): this is CommandInteraction {
     return this.type === InteractionType.ApplicationCommand;
   }
 
-  /** Check whether this is a slash command. */
+  /** Narrows the interaction to a slash command. */
   isSlashCommand(): this is SlashCommandInteraction {
     return this.isCommand() && this.commandType === ApplicationCommandType.ChatInput;
   }
 
-  /** Check whether this is a command used by right clicking a user. */
+  /** Narrows the interaction to a user context menu command. */
   isUserCommand(): this is UserCommandInteraction {
     return this.isCommand() && this.commandType === ApplicationCommandType.User;
   }
 
-  /** Check whether this is a command used by right clicking a message. */
+  /** Narrows the interaction to a message context menu command. */
   isMessageCommand(): this is MessageCommandInteraction {
     return this.isCommand() && this.commandType === ApplicationCommandType.Message;
   }
 
-  /** Check whether this is a command option being typed. */
+  /** Narrows the interaction to an autocomplete request. */
   isAutocomplete(): this is AutocompleteInteraction {
     return this.type === InteractionType.ApplicationCommandAutocomplete;
   }
 
-  /** Check whether this is from a button, select menu or other component. */
+  /** Narrows the interaction to a button, select menu or other message component. */
   isComponent(): this is ComponentInteraction {
     return this.type === InteractionType.MessageComponent;
   }
 
-  /** Check whether this is a submitted modal. */
+  /** Narrows the interaction to a modal submission. */
   isModal(): this is ModalInteraction {
     return this.type === InteractionType.ModalSubmit;
   }
 
-  /** Check whether this can be replied to, as all but autocomplete can. */
+  /** Whether the interaction supports message replies. Autocomplete only accepts choices. */
   isRepliable(): this is RepliableInteraction {
     return !this.isAutocomplete();
   }
 
-  /** Whether a first response has been sent, or is being sent. */
+  /** Whether the initial response has been sent or is in progress. */
   get responded() {
     return this.#response !== undefined;
   }
 
-  // Resolves once Discord has the first response, for plugins that have to wait for it
+  // Plugins can wait for Discord to accept the initial response
   get '~responded'() {
     return this.#responded.promise;
   }
 
-  // The first response while it is sending, so one nobody awaited is not lost
+  // Track the in-flight response even when the handler does not await it
   get '~response'() {
     return this.#response;
   }
 
   async '~respond'<Result>(send: () => Promise<Result>) {
-    if (this.#response) throw new Error('This interaction has already been responded to');
+    if (this.#response)
+      throw new Error(`Interaction ${this.id} can only receive one initial response`);
 
     const response = send();
     this.#response = response;
@@ -150,7 +153,7 @@ export abstract class BaseInteraction<
       this.#responded.resolve();
       return result;
     } catch (error) {
-      // Discord did not take it, so another can still be sent
+      // Discord rejected the response, so another initial response is still possible
       this.#response = undefined;
       throw error;
     }

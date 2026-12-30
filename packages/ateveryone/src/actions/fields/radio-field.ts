@@ -2,7 +2,7 @@ import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A group of radio buttons in a modal, giving the value of the one picked. */
+/** Returns the value of the selected radio button. */
 export class RadioField<const IsRequired extends boolean = true> extends BaseField<
   ComponentType.RadioGroup,
   BaseField.ChoiceData<ComponentType.RadioGroup> & { required?: IsRequired }

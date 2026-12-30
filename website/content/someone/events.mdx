@@ -1,11 +1,11 @@
 ---
 title: Events
-description: Listen for things, wherever they come from
+description: Event sources, typed listeners and error handling
 metaTitle: 'Listen for Discord events in TypeScript'
-metaDescription: 'Listen for Discord events with the same client.on, whether they come over HTTP, webhooks, the gateway or a relay. See which one your bot needs.'
+metaDescription: 'Discord event sources, typed listeners and error handling for HTTP, gateway and relay plugins in TypeScript.'
 ---
 
-The client gets events from plugins. `client.on` is the same for all of them, so you can change plugin and keep your listeners.
+Plugins determine which events a client receives. `client.on` registers a listener for an event, whether it arrives over HTTP, a gateway connection or a relay.
 
 ```ts
 import { Interactions } from '@atsomeone/http/interactions';
@@ -16,44 +16,37 @@ const client = new Client({
   plugins: [new Interactions()],
 });
 
-client.on(Interactions.Events.InteractionCreate, (interaction) => {
-  console.log(`Used by ${interaction.user}`);
+client.on(Interactions.Events.InteractionCreate, async (interaction) => {
+  if (interaction.isSlashCommand() && interaction.commandName === 'ping') {
+    await interaction.reply('Pong!');
+  }
 });
 ```
 
-A client only has the events of its plugins, so TypeScript stops you listening for one that would never come.
+TypeScript infers the available event names and listener arguments from the client's plugins.
 
-## Which one you need
+## Event sources [#which-one-you-need]
 
-| Plugin                                       | From                             | For                                     |
-| -------------------------------------------- | -------------------------------- | --------------------------------------- |
-| [`Interactions`](/someone/http-interactions) | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
-| [`WebhookEvents`](/someone/webhook-events)   | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
-| [`Gateway`](/someone/gateway)                | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
-| [`RelayedEvents`](/someone/relay)            | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
+| Plugin                                       | From                             | For                                                               |
+| -------------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| [`Interactions`](/someone/http-interactions) | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP                           |
+| [`WebhookEvents`](/someone/webhook-events)   | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP                                 |
+| [`OAuth2`](/someone/oauth2)                  | `@atsomeone/http/oauth2`         | User authorisation after Discord sign-in                          |
+| [`Gateway`](/someone/gateway)                | `@atsomeone/gateway`             | Live events over WebSocket, including messages, members and voice |
+| [`RelayedEvents`](/someone/relay)            | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot                                |
 
-Each has the names of its events, such as `Gateway.Events`. Several can be on one client.
-
-| Your bot needs                | Use                                                                         |
-| ----------------------------- | --------------------------------------------------------------------------- |
-| Commands, buttons and modals  | `Interactions`, on anything serverless                                      |
-| Those, and purchases          | The same, with `WebhookEvents`                                              |
-| Those, and a few other events | The same, with `RelayedEvents`                                              |
-| Messages, members, or a cache | `Gateway`, on a server                                                      |
-| The gateway, but no server    | `Gateway`, in a [Durable Object](/someone/durable-objects), for a small bot |
-
-You can switch later, as your listeners stay the same. A script that only sends things needs none of them.
+A client can combine plugins. Scripts that only make API requests need none. For a live cache or frequent member and message updates, run `Gateway` in a long-lived process or a [Durable Object](/someone/durable-objects).
 
 ## Listening
 
-| Method                        | What it does                  |
-| ----------------------------- | ----------------------------- |
-| `client.on(event, fn)`        | Calls `fn` every time         |
-| `client.once(event, fn)`      | Calls `fn` the next time only |
-| `client.off(event, fn)`       | Stops calling `fn`            |
-| `client.listenerCount(event)` | Says how many are listening   |
+| Method                        | Behaviour                                  |
+| ----------------------------- | ------------------------------------------ |
+| `client.on(event, fn)`        | Calls `fn` every time                      |
+| `client.once(event, fn)`      | Calls `fn` the next time only              |
+| `client.off(event, fn)`       | Stops calling `fn`                         |
+| `client.listenerCount(event)` | Returns the number of registered listeners |
 
-Listeners of one event run at the same time, and the client waits for them all.
+Listeners for the same event run concurrently. The client waits for all of them.
 
 <WithEveryone title="Lots of listeners? Make them classes with @everyone">
 
@@ -61,27 +54,28 @@ Each [event](/everyone/events) can go in a file of its own, and the app listens 
 
 </WithEveryone>
 
-## Starting
+## Connections and HTTP requests
 
-How depends on where the events come from, and not on which plugins there are:
+Connection-based plugins and HTTP plugins can share a client. Each uses a different entry point.
 
-| Method                            | For                                                                     |
-| --------------------------------- | ----------------------------------------------------------------------- |
-| `client.connect()`                | The gateway, or anything else that keeps a connection open              |
-| `client.destroy()`                | Closing that again                                                      |
-| `client.handle(request, context)` | Requests, which go to the plugin they are for, or are answered with 400 |
+| Method                            | For                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `client.connect()`                | Starts the gateway and other connection-based plugins                       |
+| `client.destroy()`                | Closes active connections                                                   |
+| `client.handle(request, context)` | Routes a request to the matching plugin or returns HTTP 400 if none matches |
 
-So one address can be for several plugins, such as `Interactions` and `WebhookEvents` together.
+HTTP plugins such as `Interactions` and `WebhookEvents` can share a single endpoint.
 
-## When a listener throws
+## Listener errors
 
-What happens depends on the plugin:
+The event source determines how listener failures reach your application.
 
-| Plugin          | What happens                                                                         |
-| --------------- | ------------------------------------------------------------------------------------ |
-| `Interactions`  | `handle` rejects if nothing was answered yet, or else `waitUntil` is given the error |
-| `WebhookEvents` | `handle` rejects, and Discord sends the event again                                  |
-| `Gateway`       | `Gateway.Events.Error` is emitted, or the process stops if nothing listens for it    |
-| `RelayedEvents` | `waitUntil` is given the error, and the event is not sent again                      |
+| Plugin          | Error handling                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `Interactions`  | Before a response, `handle` rejects. After a response, the rejected promise goes to `waitUntil`. |
+| `WebhookEvents` | `handle` rejects, and Discord sends the event again                                              |
+| `OAuth2`        | `handle` rejects before the final redirect.                                                      |
+| `Gateway`       | Emits `Gateway.Events.Error`. An unhandled error can stop the process.                           |
+| `RelayedEvents` | Passes the rejected promise to `waitUntil`. The relay does not retry delivery.                   |
 
-To write a plugin of your own, see the [guide](/someone/custom-plugins).
+[Custom plugins](/someone/custom-plugins) can define additional events and listener types.

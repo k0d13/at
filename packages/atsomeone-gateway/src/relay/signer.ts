@@ -1,4 +1,4 @@
-/** Proves a request is from the relay, as only it and the bot have the secret. */
+/** Authenticates relay requests using the shared secret. */
 export class Signer {
   readonly #secret: string;
   #key?: Promise<CryptoKey>;
@@ -26,7 +26,7 @@ export class Signer {
     const signature = headers.get('x-relay-signature');
     if (!timestamp || !signature) return false;
 
-    // So that one somebody got hold of cannot be sent again later
+    // Limit the replay window for signed requests to five minutes
     const age = Math.abs(Date.now() - Number(timestamp));
     if (!(age < 5 * 60 * 1000)) return false;
 

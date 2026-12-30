@@ -1,7 +1,7 @@
 import type { Client } from 'atsomeone';
 import type { APIGatewayBotInfo } from 'discord-api-types/v10';
 
-/** What Discord says about connecting, and its limits on new sessions. */
+/** Gateway connection details and session start limits reported by Discord. */
 export class GatewayInfo {
   readonly #client: Client;
   #info: APIGatewayBotInfo | undefined;
@@ -12,7 +12,7 @@ export class GatewayInfo {
     this.#client = client;
   }
 
-  // Shards share it for a minute, as Discord limits how often it can be asked for
+  // Share gateway info across shards for a minute to limit requests to Discord
   async fetch() {
     if (this.#info && Date.now() < this.#expiresAt) return this.#info;
 
@@ -21,20 +21,20 @@ export class GatewayInfo {
     return this.#info;
   }
 
-  // Waits until a shard can start a new session
+  // Wait for a session start slot for this shard
   async takeTurn(shardId: number) {
     const info = await this.fetch();
     const limit = info.session_start_limit;
 
-    // Discord resets the token of a bot that goes over this
+    // Exceeding the session start limit can trigger a bot token reset
     if (limit.remaining < 1) {
       const minutes = Math.ceil(limit.reset_after / 60_000);
-      throw new Error(`Discord allows no more new sessions for ${minutes} minutes`);
+      throw new Error(`Gateway session start limit reached. Retry in ${minutes} min`);
     }
     limit.remaining--;
 
-    // It also puts shards in groups, and allows one from each every five seconds. This leaves a
-    // little more
+    // Discord allows one session start per concurrency group every five seconds. Leave a small
+    // buffer between starts
     const group = shardId % limit.max_concurrency;
     const turn = Math.max(Date.now(), this.#nextTurns.get(group) ?? 0);
     this.#nextTurns.set(group, turn + 5500);

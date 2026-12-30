@@ -12,7 +12,7 @@ import { OpenTicket } from './ticket.ts';
 
 export class TicketPanel extends Command {
   name = say`ticket-panel`;
-  description = say`Put a button here for people to ask for help`;
+  description = say`Post a panel where members can open private support tickets`;
   override contexts = [InteractionContextType.Guild];
   override defaultMemberPermissions = PermissionFlagsBits.ManageGuild;
   override middlewares = [ManagersOnly, BotCanOpenTickets];
@@ -20,7 +20,7 @@ export class TicketPanel extends Command {
   override options = {
     staff: new RoleOption({
       name: say`staff`,
-      description: say`Who to call to each ticket`,
+      description: say`Role to notify when a ticket opens`,
       required: true,
     }),
   };
@@ -32,22 +32,22 @@ export class TicketPanel extends Command {
     const { appPermissions, channel, guildLocale } = interaction;
     if (!(channel instanceof GuildTextChannel)) {
       await interaction.reply({
-        content: say`Use this in a text channel`,
+        content: say`Post the ticket panel in a text channel.`,
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    // Mentioning them is what adds them to a ticket
+    // Mentioning the staff role adds its members to the private thread
     if (!staff.mentionable && !appPermissions.has(PermissionFlagsBits.MentionEveryone)) {
       await interaction.reply({
-        content: say`I cannot mention ${staff}, so let anyone mention it in its settings first`,
+        content: say`I can't mention ${staff}. Choose a role I can mention or update its settings.`,
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    // Everyone reads the panel, so it is in the language of the server
+    // Use the server locale for the public panel
     const language = catalogue.locale(catalogue.match(guildLocale));
     await scope.run(language, () =>
       channel.send({
@@ -58,7 +58,7 @@ export class TicketPanel extends Command {
             components: [
               {
                 type: ComponentType.TextDisplay,
-                content: say`Need help? Open a ticket to talk to the staff in private`,
+                content: say`Need help? Open a private ticket to talk to the team.`,
               },
               {
                 type: ComponentType.ActionRow,
@@ -69,6 +69,6 @@ export class TicketPanel extends Command {
         ],
       }),
     );
-    await interaction.reply({ content: say`It is ready`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: say`Ticket panel posted.`, flags: MessageFlags.Ephemeral });
   }
 }

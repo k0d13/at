@@ -2,7 +2,7 @@ import { type Schedule, SqlStore } from '@ateveryone/schedule';
 import { DurableObject } from 'cloudflare:workers';
 import { app } from './app.ts';
 
-/** Keeps when each task is due, with an alarm for the first of them. */
+/** Stores task deadlines and sets an alarm for the earliest one. */
 export class Runs extends DurableObject implements Schedule.Store {
   readonly #store = new SqlStore((sql, ...values) =>
     this.ctx.storage.sql.exec(sql.join('?'), ...values).toArray(),

@@ -6,12 +6,12 @@ import {
 import { BaseCommand } from './base-command.js';
 
 export namespace UserCommand {
-  /** What `run` is given, for a command to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends UserCommand> = UserCommandInteraction &
     BaseCommand.Proof<Self>;
 }
 
-/** A command used by right clicking a user. */
+/** A command in a user's context menu. */
 export abstract class UserCommand extends BaseCommand {
   readonly type = ApplicationCommandType.User;
 
@@ -19,7 +19,7 @@ export abstract class UserCommand extends BaseCommand {
     return { type: this.type, name: this.name, ...this['~settings'] };
   }
 
-  /** Answer a use of the command on a user. */
+  /** Handles the command with the selected user. */
   abstract run(interaction: UserCommandInteraction, user: User): unknown;
 
   async '~handle'(interaction: UserCommandInteraction) {

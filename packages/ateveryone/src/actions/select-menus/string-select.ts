@@ -4,18 +4,18 @@ import { Choice } from '../choice.js';
 import { SelectMenu } from './select-menu.js';
 
 export namespace StringSelect {
-  /** What `run` is given, for a menu to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends StringSelect> = SelectMenu.Interaction<Self>;
 
-  /** The state `run` is given, for a menu to say with its own class. */
+  /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends StringSelect> = SelectMenu.State<Self>;
 }
 
-/** A menu of choices of your own, giving `run` the values of those picked. */
+/** Passes the selected choice values to `run`. */
 export abstract class StringSelect extends SelectMenu<string, SelectMenu.StringOptions> {
   readonly type = ComponentType.StringSelect;
 
-  /** What to pick from. A string is both what is shown and the value. */
+  /** Available choices. A string serves as both label and value. */
   abstract readonly choices: readonly Choice.Data[];
 
   '~values'({ values }: ComponentInteraction) {

@@ -2,7 +2,7 @@ import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
-/** A single checkbox in a modal, giving whether it was ticked. */
+/** Returns `true` when the checkbox is selected. */
 export class CheckboxField extends BaseField<ComponentType.Checkbox> {
   readonly type = ComponentType.Checkbox;
 

@@ -2,17 +2,15 @@ import type { Client, Plugin } from 'atsomeone';
 import type { BaseAction } from '#/actions/base-action.js';
 
 export namespace Event {
-  /** What `events` takes: an event class. */
+  /** Event handler class accepted by `events`. */
   export type Type = new (client: any) => Event<any>;
 
-  /** What `run` is given, for an event to say with its own class. */
+  /** Arguments passed to `run`, inferred from the source plugin and event name. */
   export type Args<Self extends Event<any>> = Self['~plugin']['~events'][Self['name']];
 }
 
 /**
- * Runs code when a plugin emits an event. `Source` is that plugin.
- *
- * Unlike commands, one is made for each client.
+ * Handles an event emitted by the `Source` plugin. Each client gets its own handler instance.
  *
  * @example
  * ```ts
@@ -26,22 +24,22 @@ export namespace Event {
  * ```
  */
 export abstract class Event<Source extends Plugin<any, any>> {
-  // Only a type
+  // Carries the plugin type without adding a runtime field
   declare readonly '~plugin': Source;
 
-  /** The client the event came from. */
+  /** Client that emitted the event. */
   readonly client: Client<[Source]>;
 
-  /** The event to listen for. Keep it `readonly`, or `run` cannot be typed. */
+  /** Event name. Declare it `readonly` to preserve argument inference for `run`. */
   abstract readonly name: keyof Source['~events'] & string;
 
-  /** The buttons, menus and views this sends, so that they are answered. */
+  /** Action classes for the buttons, menus and views this handler sends. */
   readonly actions: readonly BaseAction.Type[] = [];
 
   constructor(client: Client<[Source]>) {
     this.client = client;
   }
 
-  /** Handle the event, with what the plugin emits for it. */
+  /** Handles the arguments emitted by the source plugin. */
   abstract run(...args: any[]): unknown;
 }

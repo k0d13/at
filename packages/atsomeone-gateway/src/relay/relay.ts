@@ -4,19 +4,19 @@ import type { RelayedEvents } from './relayed-events.js';
 import { Signer } from './signer.js';
 
 export namespace Relay {
-  /** Where to send events, and which. */
+  /** Relay destination and event selection. */
   export interface Options {
-    /** Where the bot with `RelayedEvents` is */
+    /** HTTP endpoint running the `RelayedEvents` plugin. */
     url: string | URL;
-    /** Only these are sent, as each one is a request */
+    /** Event names to forward. Each event generates one HTTP request. */
     events: readonly (keyof RelayedEvents.Events)[];
   }
 }
 
 /**
- * Goes beside a `Gateway`, and sends what it gets to a bot that cannot keep a connection open.
+ * Forwards selected gateway events to an HTTP endpoint.
  *
- * An event is tried up to four times, then lost. Events can arrive out of order, or twice.
+ * Delivery can fail after four attempts. Events may arrive out of order or more than once.
  *
  * @example
  * ```ts
@@ -41,13 +41,13 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
   }
 
   /**
-   * Start relaying from the client's gateway.
+   * Starts forwarding events from the client's gateway.
    *
-   * @throws If the client has no `Gateway`, or `relaySecret` is missing
+   * @throws If the client lacks `Gateway` or `relaySecret`.
    */
   setup(client: Client<readonly Plugin<{}, 'relaySecret'>[]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
-    if (!gateway) throw new Error('Relay needs the Gateway plugin on the same client');
+    if (!gateway) throw new Error('Relay requires Gateway on the same client');
 
     const signer = new Signer(client.env.get('relaySecret', true));
     const events = new Set<string>(this.#options.events);
@@ -67,15 +67,15 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
         const status = await this.#post(signer, body);
         if (status >= 200 && status < 300) return;
 
-        cause = new Error(`It answered with status ${status}`);
-        // The rest would only be turned away again
+        cause = new Error(`The relay endpoint returned HTTP ${status}`);
+        // Retry HTTP failures only for rate limits and server errors
         if (status < 500 && status !== 429) break;
       } catch (error) {
         cause = error;
       }
     }
 
-    throw new Error(`Could not relay ${event}`, { cause });
+    throw new Error(`Failed to relay event "${event}"`, { cause });
   }
 
   async #post(signer: Signer, body: string) {
@@ -86,7 +86,7 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
       redirect: 'manual',
       signal: AbortSignal.timeout(10_000),
     });
-    // Left unread, it would hold on to the connection
+    // Release the connection even though the response body is unused
     await response.body?.cancel();
     return response.status;
   }

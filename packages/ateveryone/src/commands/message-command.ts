@@ -6,12 +6,12 @@ import {
 import { BaseCommand } from './base-command.js';
 
 export namespace MessageCommand {
-  /** What `run` is given, for a command to say with its own class. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware. */
   export type Interaction<Self extends MessageCommand> = MessageCommandInteraction &
     BaseCommand.Proof<Self>;
 }
 
-/** A command used by right clicking a message. */
+/** A command in a message's context menu. */
 export abstract class MessageCommand extends BaseCommand {
   readonly type = ApplicationCommandType.Message;
 
@@ -19,7 +19,7 @@ export abstract class MessageCommand extends BaseCommand {
     return { type: this.type, name: this.name, ...this['~settings'] };
   }
 
-  /** Answer a use of the command on a message. */
+  /** Handles the command with the selected message. */
   abstract run(interaction: MessageCommandInteraction, message: Message): unknown;
 
   async '~handle'(interaction: MessageCommandInteraction) {

@@ -1,16 +1,16 @@
 ---
 title: Examples
-description: Small bots to run and copy
+description: Example bots for HTTP and gateway events
 metaTitle: 'Discord bot examples in TypeScript'
 metaDescription: 'Example Discord bots to run and copy: a suggestion box on Cloudflare Workers, and a log of deleted messages on the gateway.'
 ---
 
-Each is in the [repository](https://github.com/k0d13/at/tree/main/examples), with a README on how it works.
+The [examples directory](https://github.com/k0d13/at/tree/main/examples) contains runnable bots. Each project has a README covering its design and configuration.
 
-| Example                                                                                         | What it is                                                  | Uses                         | Runs on            |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------- | ------------------ |
-| [`atsomeone-suggestions`](https://github.com/k0d13/at/tree/main/examples/atsomeone-suggestions) | A suggestion box that people vote on and moderators approve | Commands, buttons and modals | Cloudflare Workers |
-| [`atsomeone-message-log`](https://github.com/k0d13/at/tree/main/examples/atsomeone-message-log) | A log of deleted and edited messages, for moderators        | Gateway events and caching   | Node               |
+| Example                                                                                         | Description                                     | Uses                         | Runs on            |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------- | ------------------ |
+| [`atsomeone-suggestions`](https://github.com/k0d13/at/tree/main/examples/atsomeone-suggestions) | Suggestions with voting and moderator approval  | Commands, buttons and modals | Cloudflare Workers |
+| [`atsomeone-message-log`](https://github.com/k0d13/at/tree/main/examples/atsomeone-message-log) | A moderation log of message edits and deletions | Gateway events and caching   | Node               |
 
 <WithEveryone title="There are more examples with @everyone">
 
@@ -18,12 +18,12 @@ Each is in the [repository](https://github.com/k0d13/at/tree/main/examples), wit
 
 </WithEveryone>
 
-## Running one
+## Running the examples
 
-They share one `.env`, which you only fill in once. [Set them up](https://github.com/k0d13/at/tree/main/examples#setting-up), then from the root:
+The examples share a single [`.env` file](https://github.com/k0d13/at/tree/main/examples#setting-up). The command below runs from the repository root.
 
 ```sh
 pnpm -C examples/atsomeone-message-log start
 ```
 
-Those with commands also have `register`, which tells Discord about them.
+For bots with commands, the `register` script registers them with Discord.

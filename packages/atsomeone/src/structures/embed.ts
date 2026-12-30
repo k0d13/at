@@ -3,7 +3,7 @@ import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
 import { ContainerComponent } from './components/container-component.js';
 
-/** An embed on a message. */
+/** An embed attached to a message. */
 export class Embed {
   readonly client: Client;
   readonly '~data': APIEmbed;
@@ -13,12 +13,12 @@ export class Embed {
     this['~data'] = data;
   }
 
-  /** The embed as Discord sent it, so it can be sent again. */
+  /** Original Discord embed payload, suitable for reuse in a message. */
   toJSON() {
     return this['~data'];
   }
 
-  /** Rich if a bot sent it, or else what Discord made it from a link to. */
+  /** Embed type. Bot-created embeds use `rich`. Link previews depend on the linked content. */
   get type() {
     return this['~data'].type ?? EmbedType.Rich;
   }

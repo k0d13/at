@@ -4,7 +4,7 @@ const { STORE: store } = env as { STORE: D1Database };
 
 const startingCoins = 50;
 
-/** How many of each item someone has, and their coins. */
+/** A user's coin balance and item counts. */
 export async function getBag(userId: string) {
   const { results } = await store
     .prepare('SELECT item, count FROM bags WHERE user_id = ?')
@@ -19,19 +19,19 @@ export async function getBag(userId: string) {
 
 export interface Change {
   userId: string;
-  /** The name of an item, or `coins` */
+  /** Bakery item name or `coins`. */
   item: string;
-  /** How many to add, or to take if negative */
+  /** Quantity to add. Negative values remove items. */
   by: number;
 }
 
-/** Make every change, or make none and give false if someone has too few. */
+/** Applies all changes together. Returns false if any balance would fall below zero. */
 export async function changeBags(...changes: Change[]) {
   const add = store.prepare('INSERT OR IGNORE INTO bags (user_id, item, count) VALUES (?, ?, ?)');
   const change = store.prepare('UPDATE bags SET count = count + ? WHERE user_id = ? AND item = ?');
 
   try {
-    // A batch is one transaction, so nobody pays and gets nothing
+    // Apply both changes in one transaction so payment and delivery succeed together
     await store.batch(
       changes.flatMap(({ userId, item, by }) => [
         add.bind(userId, item, item === 'coins' ? startingCoins : 0),
@@ -40,16 +40,16 @@ export async function changeBags(...changes: Change[]) {
     );
     return true;
   } catch (error) {
-    // From the CHECK in schema.sql
+    // The schema rejects negative balances
     if (String(error).includes('CHECK constraint failed')) return false;
     throw error;
   }
 }
 
-/** Start a cooldown, or give when it ends if there already is one. */
+/** Starts a cooldown or returns the expiry time of the active cooldown. */
 export async function startCooldown(key: string, seconds: number) {
   const now = Date.now();
-  // In one step, so that using it twice at once only works once
+  // Claim the cooldown atomically so simultaneous requests cannot both succeed
   const { meta } = await store
     .prepare(
       `INSERT INTO cooldowns (key, ends_at) VALUES (?1, ?2)
