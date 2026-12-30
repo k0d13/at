@@ -17,6 +17,7 @@ export class Registration extends null {
     'value',
     'autocomplete',
     'channel_types',
+    'file_types',
     'min_value',
     'max_value',
     'min_length',
@@ -44,7 +45,7 @@ export class Registration extends null {
     if (key === 'options' || key === 'choices') return item.map((child) => this.#simplify(child));
 
     // Order and duplicates do not affect these values
-    const sorted = [...new Set(item)].sort((a, b) => a - b);
+    const sorted = [...new Set(item)].sort();
     const isEverywhere =
       key === 'contexts' &&
       isDeepStrictEqual(sorted, [
