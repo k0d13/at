@@ -21,14 +21,17 @@ export class RoleManager extends BaseManager<Role, PartialRole> {
     return new Role(this.client, data, this.#guild);
   }
 
-  /** Fetch a role. */
-  fetch(resolvable: Role.Resolvable): Promise<Role>;
+  /** Get a role from the cache, or fetch it. */
+  fetch(resolvable: Role.Resolvable, options?: BaseManager.FetchOptions): Promise<Role>;
   /** Fetch every role. */
   fetch(): Promise<Collection<Snowflake, Role>>;
-  async fetch(resolvable?: Role.Resolvable) {
+  async fetch(resolvable?: Role.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const { guilds } = this.client.api;
-    if (resolvable !== undefined)
-      return this['~add'](await guilds.getRole(this.#guild.id, Base['~resolveId'](resolvable)));
+    if (resolvable !== undefined) {
+      const id = Base['~resolveId'](resolvable);
+      const cached = force ? undefined : this.cache.get(id);
+      return cached ?? this['~add'](await guilds.getRole(this.#guild.id, id));
+    }
 
     const roles = await guilds.getRoles(this.#guild.id);
     return new Collection(roles.map((data) => [data.id, this['~add'](data)]));

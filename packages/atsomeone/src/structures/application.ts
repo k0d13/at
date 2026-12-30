@@ -138,11 +138,14 @@ export class Application extends BaseSnowflake<APIApplication> {
     return Payload.read(await this.client.api.roleConnections.getMetadataRecords(this.id));
   }
 
-  /** Change the application. */
+  /**
+   * Change the application.
+   *
+   * @returns A new object, as this one stays as it was
+   */
   async edit(options: Application.EditOptions) {
     const body = Payload.write<RESTPatchCurrentApplicationJSONBody>(options);
-    this['~patch'](await this.client.api.applications.editCurrent(body));
-    return this;
+    return this['~copy']()['~patch'](await this.client.api.applications.editCurrent(body));
   }
 
   /** Create an emoji that belongs to the application. */

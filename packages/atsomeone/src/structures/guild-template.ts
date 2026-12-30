@@ -72,20 +72,26 @@ export class GuildTemplate extends Base<APITemplate> {
     return this;
   }
 
-  /** Change the name or description. */
+  /**
+   * Change the name or description.
+   *
+   * @returns A new object, as this one stays as it was
+   */
   async edit(options: GuildTemplate.EditOptions) {
     const body = Payload.write<RESTPatchAPIGuildTemplateJSONBody>(options);
     const data = await this.client.api.guilds //
       .editTemplate(this.guild.id, this.code, body);
-    this['~patch'](data);
-    return this;
+    return this['~copy']()['~patch'](data);
   }
 
-  /** Update the template to how the guild is now. */
+  /**
+   * Update the template to how the guild is now.
+   *
+   * @returns A new object, as this one stays as it was
+   */
   async sync() {
     const data = await this.client.api.guilds.syncTemplate(this.guild.id, this.code);
-    this['~patch'](data);
-    return this;
+    return this['~copy']()['~patch'](data);
   }
 
   /** Delete the template. */

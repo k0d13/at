@@ -75,6 +75,11 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
     return channel;
   }
 
+  override '~make'(data: Channel.Data) {
+    const isSame = this.cache.get(data.id)?.type === data.type;
+    return isSame ? super['~make'](data) : this['~create'](data);
+  }
+
   override '~remove'(id: Snowflake) {
     const channel = super['~remove'](id);
     if (!channel?.guildId) return channel;
@@ -83,6 +88,11 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
     ids?.delete(id);
     if (!ids?.size) this.#byGuild.delete(channel.guildId);
     return channel;
+  }
+
+  // The guilds with any cached, which can be without the guild itself
+  '~guildIds'() {
+    return this.#byGuild.keys();
   }
 
   // The ids of those cached, which can be removed while looping
@@ -115,8 +125,10 @@ export class ChannelManager extends BaseManager<Channel, BaseChannel> {
     return cached ?? new GuildVoicedChannel<undefined>(this.client, data, false);
   }
 
-  /** Fetch a channel. */
-  async fetch(resolvable: Channel.Resolvable) {
-    return this['~add'](await this.client.api.channels.get(Base['~resolveId'](resolvable)));
+  /** Get a channel from the cache, or fetch it. */
+  async fetch(resolvable: Channel.Resolvable, { force }: BaseManager.FetchOptions = {}) {
+    const id = Base['~resolveId'](resolvable);
+    const cached = force ? undefined : this.cache.get(id);
+    return cached ?? this['~add'](await this.client.api.channels.get(id));
   }
 }

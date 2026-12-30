@@ -55,11 +55,11 @@ export class Onboarding extends Base<APIGuildOnboarding> {
    * Change the onboarding.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: Onboarding.EditOptions, reason?: string) {
     const body = Payload.write<RESTPutAPIGuildOnboardingJSONBody>(options);
     const data = await this.client.api.guilds.editOnboarding(this.id, body, { reason });
-    this['~patch'](data);
-    return this;
+    return this['~copy']()['~patch'](data);
   }
 }

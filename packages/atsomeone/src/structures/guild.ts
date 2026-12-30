@@ -153,7 +153,7 @@ export class PartialGuild<
 
   /** Fetch the whole guild. */
   async fetch(): Promise<Guild> {
-    return this.client.guilds.fetch(this.id);
+    return this.client.guilds['~add'](await this.client.api.guilds.get(this.id));
   }
 
   /** Fetch a user's ban. */
@@ -387,12 +387,12 @@ export class PartialGuild<
    * Change the guild's settings.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: Guild.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .edit(this.id, Payload.write(options), { reason });
-    this['~patch'](data as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
   /**
@@ -407,7 +407,7 @@ export class PartialGuild<
     const body = Payload.write<RESTPatchAPICurrentGuildMemberJSONBody>(options);
     const data = await this.client.api.users //
       .editCurrentGuildMember(this.id, body, { reason });
-    if (this.complete()) return this.members['~add'](data);
+    if (this.complete()) return this.members['~make'](data);
     return new PartialGuildMember(this.client, data, this);
   }
 
@@ -439,6 +439,8 @@ export class PartialGuild<
    * Stop invites or direct messages between members for up to 24 hours, such as in a raid.
    *
    * Discord does not say what happens to one that is left out, so give both to be sure.
+   *
+   * @returns A new object, as this one stays as it was
    */
   async editIncidentActions({
     invitesDisabledUntil,
@@ -448,14 +450,12 @@ export class PartialGuild<
       invites_disabled_until: invitesDisabledUntil && invitesDisabledUntil.toISOString(),
       dms_disabled_until: dmsDisabledUntil && dmsDisabledUntil.toISOString(),
     });
-    this['~patch']({ incidents_data: data } as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch']({ incidents_data: data } as Partial<Data>);
   }
 
   /** Leave the guild. */
   async leave() {
     await this.client.api.users.leaveGuild(this.id);
-    this.client.guilds['~remove'](this.id);
   }
 
   /** Create a channel, which is a text channel unless given a `type`. */
@@ -486,8 +486,7 @@ export class PartialGuild<
       position,
     }));
 
-    const roles = await this.client.api.guilds.setRolePositions(this.id, body, { reason });
-    if (this.complete()) this.roles['~replace'](roles);
+    await this.client.api.guilds.setRolePositions(this.id, body, { reason });
   }
 
   /** Create a role. */
@@ -553,7 +552,6 @@ export class PartialGuild<
     const id = Base['~resolveId'](user);
     await this.client.api.guilds //
       .banUser(this.id, id, Payload.write<RESTPutAPIGuildBanJSONBody>(options), { reason });
-    if (this.complete()) this.members['~remove'](id);
   }
 
   /**
@@ -572,8 +570,6 @@ export class PartialGuild<
     };
 
     const result = await this.client.api.guilds.bulkBanUsers(this.id, body, { reason });
-    if (this.complete()) for (const id of result.banned_users) this.members['~remove'](id);
-
     return { bannedIds: result.banned_users, failedIds: result.failed_users };
   }
 

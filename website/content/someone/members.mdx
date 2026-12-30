@@ -82,7 +82,7 @@ if (await me.outranks(role)) await target.addRole(role);
 
 The owner is above everyone, and nobody is above themselves or someone with the same highest role.
 
-Both of these only ask Discord for what they do not know. With `guilds`, `roles` and `channels` in the [cache](/someone/caching) and the gateway to keep them up to date, that is nothing at all.
+Both of these only ask Discord for what they do not know. With `guilds`, `roles` and `channels` in the [cache](/someone/caching) and the gateway to keep them up to date, that is nothing at all. If you cache `members` too, have the `GuildMembers` intent, or fetch them with `{ force: true }` first, as their roles can be out of date.
 
 ## Sending someone away
 

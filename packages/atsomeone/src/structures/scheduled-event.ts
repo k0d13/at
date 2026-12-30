@@ -60,13 +60,13 @@ export class PartialScheduledEvent<
    * Change the event.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: ScheduledEvent.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildScheduledEventJSONBody>(options);
     const data = await this.client.api.guilds //
       .editScheduledEvent(this.guild.id, this.id, body, { reason });
-    this['~patch'](data as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
   /** Delete the event. */

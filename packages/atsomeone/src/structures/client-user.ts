@@ -19,11 +19,11 @@ export class PartialClientUser<
   /**
    * Change the user. Images are data URIs, such as `data:image/png;base64,...`.
    *
-   * @returns The whole user, which `client.user` is from then on
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: ClientUser.EditOptions): Promise<ClientUser> {
     const body = Payload.write<RESTPatchAPICurrentUserJSONBody>(options);
-    return this.client['~setUser'](await this.client.api.users.edit(body));
+    return new ClientUser(this.client, await this.client.api.users.edit(body));
   }
 }
 

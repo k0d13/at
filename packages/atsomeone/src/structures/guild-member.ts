@@ -14,7 +14,7 @@ import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { Guild, PartialGuild } from './guild.js';
 import type { PartialRole, Role } from './role.js';
-import { PartialUser, type User } from './user.js';
+import { PartialUser, User } from './user.js';
 
 export namespace PartialGuildMember {
   /**
@@ -111,7 +111,7 @@ export class PartialGuildMember<
   /** Fetch the whole member, fetching the guild first if it is partial. */
   async fetch(): Promise<GuildMember> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
-    return guild.members.fetch(this.id);
+    return guild.members['~add'](await this.client.api.guilds.getMember(guild.id, this.id));
   }
 
   /**
@@ -124,7 +124,7 @@ export class PartialGuildMember<
    */
   async fetchPermissions(channel?: Channel.Resolvable) {
     // Before anything else, so that not even an owner passes for a channel in another guild
-    const overwrites = channel === undefined ? undefined : await this.#fetchOverwrites(channel);
+    const overwrites = channel === undefined ? undefined : await this['~fetchOverwrites'](channel);
 
     const { guild, roleIds, timedOutUntil } = await this['~withRoles']();
     const everything = new PermissionsBitField(Object.values(PermissionFlagsBits));
@@ -135,7 +135,7 @@ export class PartialGuildMember<
     let permissions = new PermissionsBitField(ids.map((id) => roles.get(id)?.permissions ?? 0n));
     if (permissions.has(PermissionFlagsBits.Administrator)) return everything;
 
-    if (overwrites) permissions = this.#overwrite(permissions, overwrites, ids);
+    if (overwrites) permissions = this['~overwrite'](permissions, overwrites, ids);
     if (!timedOutUntil) return permissions;
 
     const { ViewChannel, ReadMessageHistory } = PermissionFlagsBits;
@@ -183,7 +183,7 @@ export class PartialGuildMember<
     return { guild, roleIds, timedOutUntil };
   }
 
-  async #fetchOverwrites(resolvable: Channel.Resolvable) {
+  async '~fetchOverwrites'(resolvable: Channel.Resolvable) {
     const { channels } = this.client;
     const known =
       typeof resolvable === 'string' ? channels['~get']({ id: resolvable }) : resolvable;
@@ -195,7 +195,7 @@ export class PartialGuildMember<
   }
 
   // Those for everyone, then for all of their roles together, then for only them
-  #overwrite(
+  '~overwrite'(
     base: PermissionsBitField,
     overwrites: readonly APIOverwrite[],
     [everyone, ...roleIds]: Snowflake[],
@@ -218,12 +218,12 @@ export class PartialGuildMember<
    * Change the member.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: GuildMember.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .editMember(this.guild.id, this.id, Payload.write(options), { reason });
-    this['~patch'](data as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
   /** Time the member out until up to 28 days away, or end one early with null. */
@@ -236,8 +236,6 @@ export class PartialGuildMember<
     const id = Base['~resolveId'](role);
     await this.client.api.guilds //
       .addRoleToMember(this.guild.id, this.id, id, { reason });
-    const { roles } = this['~data'];
-    if (roles && !roles.includes(id)) this['~patch']({ roles: [...roles, id] } as Partial<Data>);
   }
 
   /** Take a role from the member. */
@@ -245,14 +243,11 @@ export class PartialGuildMember<
     const id = Base['~resolveId'](role);
     await this.client.api.guilds //
       .removeRoleFromMember(this.guild.id, this.id, id, { reason });
-    const roles = this['~data'].roles?.filter((role) => role !== id);
-    if (roles) this['~patch']({ roles } as Partial<Data>);
   }
 
   /** Remove the member from the guild. */
   async kick(reason?: string) {
     await this.client.api.guilds.removeMember(this.guild.id, this.id, { reason });
-    if (this.guild.complete()) this.guild.members['~remove'](this.id);
   }
 
   /** Ban the member from the guild. */
@@ -282,6 +277,11 @@ export class GuildMember extends PartialGuildMember<APIGuildMember> {
   override '~patch'(data: Partial<APIGuildMember>) {
     if (data.user) this.user['~patch'](data.user);
     return super['~patch'](data);
+  }
+  // Theirs is patched along with the member, so has to be copied with it. From what came with the
+  // member, as another guild could have said already that the user changed
+  override '~copy'() {
+    return Object.assign(super['~copy'](), { user: new User(this.client, this['~data'].user) });
   }
 
   override get displayName() {

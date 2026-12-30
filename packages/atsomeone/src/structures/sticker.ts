@@ -106,6 +106,7 @@ export class Sticker extends PartialSticker<APISticker> {
    * Change the sticker.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    * @throws If it is a standard sticker
    */
   async edit(options: Sticker.EditOptions, reason?: string) {
@@ -114,8 +115,7 @@ export class Sticker extends PartialSticker<APISticker> {
     const body = Payload.write<RESTPatchAPIGuildStickerJSONBody>(options);
     const data = await this.client.api.guilds //
       .editSticker(this.guild.id, this.id, body, { reason });
-    this['~patch'](data);
-    return this;
+    return this['~copy']()['~patch'](data);
   }
 
   /**

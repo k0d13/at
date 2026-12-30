@@ -23,7 +23,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
       required: true,
     },
     store: {
-      description: 'Somewhere that outlasts the process, to carry on from after a restart.',
+      description:
+        'Somewhere that outlasts the process, to carry on from after a restart, cache included.',
       type: 'Gateway.Store',
     },
     presence: {
@@ -37,12 +38,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
   }}
 />
 
-| Member                              | What it is                                                         |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `Gateway.Events`                    | Every event, and `Error` for listeners that throw                  |
-| `connect()`                         | Connects, and is done once ready. Does nothing if it already is    |
-| `destroy()`                         | Disconnects. With a `store`, connecting later carries on from here |
-| `client.user.setPresence(presence)` | Changes how the bot shows up in member lists                       |
+| Member                              | What it is                                                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Gateway.Events`                    | Every event, and `Error` for listeners that throw. Those for a change end with [how it was](/someone/caching#what-changed) |
+| `connect()`                         | Connects, and is done once ready. Does nothing if it already is                                                            |
+| `destroy()`                         | Disconnects. With a `store`, connecting later carries on from here                                                         |
+| `client.user.setPresence(presence)` | Changes how the bot shows up in member lists                                                                               |
 
 ### `Gateway.Presence`
 

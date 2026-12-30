@@ -4,7 +4,7 @@ import type { CommandGroup } from '../commands/command-group.js';
 import type { Event } from '../events/event.js';
 import type { LinkedRole } from '../linked-roles/linked-role.js';
 import type { Middleware } from '../middlewares/middleware.js';
-import type { Plugin } from '../plugins/plugin.js';
+import type { Plugin } from './plugin.js';
 import { Registry } from './registry.js';
 import { Runner } from './runner.js';
 

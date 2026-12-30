@@ -88,7 +88,11 @@ const store: Gateway.Store = {
 new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
 ```
 
-Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again. With a `cache` of anything but messages it starts over instead, to fill it, so events in between are lost.
+Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again.
+
+What it had [cached](/someone/caching) of each server is saved as well, but for messages. It starts over if that is lost, or if you change `cache` or `intents`, so events in between are too.
+
+Each server is saved on its own, with everything cached of it. Some stores limit how big one value can be, which a server with a great many members could go over, so set a limit for `members` there.
 
 `await client.destroy()` disconnects. With a `store`, connecting again later still carries on from there.
 
@@ -110,7 +114,7 @@ new Gateway({
 - **Start them one after another**, each once `connect()` is done in the last. Discord limits how many shards can log in at once, and processes cannot see each other's.
 - Each process only gets events for its own servers, and only caches those. Direct messages all go to shard 0.
 - `client.user.setPresence` only changes the shards it is called on, and [voice channels](/someone/voice) can only be joined from the process that has their server.
-- They can all share a `store`, as each shard is saved on its own. To change `count`, stop them all first.
+- They can all share a `store`, as each shard and server is saved on its own. To change `count`, stop them all first.
 
 ## Voice
 

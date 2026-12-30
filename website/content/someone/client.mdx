@@ -37,7 +37,7 @@ A [task](/everyone/tasks) is a class that runs every minute, every morning or on
 | A role, or all        | `guild.roles.fetch(id)`, `guild.roles.fetch()`     |
 | A message             | `channel.fetchMessage(id)`                         |
 
-`fetch` always asks Discord. For what is already known, look in `cache`, which is empty unless you [turn it on](/someone/caching).
+Those with an id only ask Discord for what is not [cached](/someone/caching), and nothing is unless you turn that on. To ask anyway, give them `{ force: true }`, or `fetch` what you have, such as `member.fetch()`.
 
 ## Reaching the client
 

@@ -1,7 +1,7 @@
 import type { Interaction } from 'atsomeone';
 import { Command } from '../commands/command.js';
 import type { Middleware } from '../middlewares/middleware.js';
-import type { Plugin } from '../plugins/plugin.js';
+import type { Plugin } from './plugin.js';
 import type { Registry } from './registry.js';
 
 /** Runs what was used, through every plugin and its middlewares. */

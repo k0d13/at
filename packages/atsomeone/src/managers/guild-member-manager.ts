@@ -29,22 +29,33 @@ export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMem
     return new GuildMember(this.client, data, this.#guild);
   }
 
-  /** Fetch a member. */
-  fetch(resolvable: GuildMember.Resolvable): Promise<GuildMember>;
+  /**
+   * Get a member from the cache, or fetch them.
+   *
+   * Without the `GuildMembers` intent, one from the cache can be out of date, so use `force`.
+   */
+  fetch(
+    resolvable: GuildMember.Resolvable,
+    options?: BaseManager.FetchOptions,
+  ): Promise<GuildMember>;
   /** Fetch many members. Without a `limit`, that is every one, in pages of 1000. */
   fetch(options?: GuildMemberManager.FetchOptions): Promise<Collection<Snowflake, GuildMember>>;
-  async fetch(target: GuildMember.Resolvable | GuildMemberManager.FetchOptions = {}) {
+  async fetch(
+    target: GuildMember.Resolvable | GuildMemberManager.FetchOptions = {},
+    { force }: BaseManager.FetchOptions = {},
+  ) {
     if (typeof target === 'string' || target instanceof PartialGuildMember) {
       const id = Base['~resolveId'](target);
-      return this['~add'](await this.client.api.guilds.getMember(this.#guild.id, id));
+      const cached = force ? undefined : this.cache.get(id);
+      return cached ?? this['~add'](await this.client.api.guilds.getMember(this.#guild.id, id));
     }
 
     return this.#fetchMany(target);
   }
 
-  /** Fetch the client's own member. */
-  async fetchMe() {
-    return this.fetch(this.client.user.id);
+  /** Get the client's own member from the cache, or fetch it. */
+  async fetchMe(options?: BaseManager.FetchOptions) {
+    return this.fetch(this.client.user.id, options);
   }
 
   /**

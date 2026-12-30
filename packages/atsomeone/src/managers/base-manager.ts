@@ -2,6 +2,14 @@ import { Collection, type ReadonlyCollection } from '@discordjs/collection';
 import type { Client } from '#/client/client.js';
 import type { Base } from '#/structures/base.js';
 
+export namespace BaseManager {
+  /** How to get one by its id. */
+  export interface FetchOptions {
+    /** Ask Discord even if it is cached, which also brings the cache up to date */
+    force?: boolean;
+  }
+}
+
 /** Gets one kind of structure, and keeps those the cache has room for. */
 export abstract class BaseManager<
   Complete extends Incomplete & Base<Data>,
@@ -47,6 +55,18 @@ export abstract class BaseManager<
     }
 
     return structure;
+  }
+
+  // How it is now, and how it was if that is cached
+  '~update'(data: Data): [now: Complete, old?: Complete] {
+    const old = this.#cache.get(this['~idOf'](data))?.['~copy']();
+    return [this['~add'](data), old];
+  }
+
+  // For what the client itself changed. The cache waits for the event, or that would have no old one
+  '~make'(data: Data): Complete {
+    const cached = this.#cache.get(this['~idOf'](data));
+    return cached?.['~copy']()['~patch'](data) ?? this['~create'](data);
   }
 
   '~remove'(id: string) {

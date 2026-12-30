@@ -51,12 +51,12 @@ export class StageInstance extends BaseSnowflake<APIStageInstance> {
    * Change the stage.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: StageInstance.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIStageInstanceJSONBody>(options);
     const data = await this.client.api.stageInstances.edit(this.channel.id, body, { reason });
-    this['~patch'](data);
-    return this;
+    return this['~copy']()['~patch'](data);
   }
 
   /** End the stage, which leaves the channel as it is. */

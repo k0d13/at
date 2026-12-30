@@ -93,7 +93,7 @@ export class PartialUser<
 
   /** Fetch the whole user. */
   async fetch(): Promise<User> {
-    return this.client.users.fetch(this.id);
+    return this.client.users['~add'](await this.client.api.users.get(this.id));
   }
 
   /** Get the direct message channel with them, creating it if there is none. */

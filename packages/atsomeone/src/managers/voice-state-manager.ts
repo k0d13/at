@@ -21,15 +21,21 @@ export class VoiceStateManager extends BaseManager<VoiceState, VoiceState> {
     return new VoiceState(this.client, data);
   }
 
-  /** Fetch a user's voice state, which has no way to ask for all of them. */
-  async fetch(user: User.Resolvable) {
+  /** Get a user's voice state from the cache, or fetch it. There is no way to ask for all of them. */
+  async fetch(user: User.Resolvable, { force }: BaseManager.FetchOptions = {}) {
     const id = Base['~resolveId'](user);
+    const cached = force ? undefined : this.cache.get(id);
+    if (cached) return cached;
+
     const data = await this.client.api.voice.getUserVoiceState(this.#guild.id, id);
     return this['~add']({ ...data, guild_id: this.#guild.id });
   }
 
-  /** Fetch the client's own voice state. */
-  async fetchMe() {
+  /** Get the client's own voice state from the cache, or fetch it. */
+  async fetchMe({ force }: BaseManager.FetchOptions = {}) {
+    const cached = force ? undefined : this.cache.get(this.client.user.id);
+    if (cached) return cached;
+
     const data = await this.client.api.voice.getVoiceState(this.#guild.id);
     return this['~add']({ ...data, guild_id: this.#guild.id });
   }

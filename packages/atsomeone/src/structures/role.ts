@@ -80,25 +80,24 @@ export class PartialRole<
   /** Fetch the whole role, fetching the guild first if it is partial. */
   async fetch(): Promise<Role> {
     const guild = this.guild.complete() ? this.guild : await this.guild.fetch();
-    return guild.roles.fetch(this.id);
+    return guild.roles['~add'](await this.client.api.guilds.getRole(guild.id, this.id));
   }
 
   /**
    * Change the role.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: Role.Options, reason?: string) {
     const data = await this.client.api.guilds //
       .editRole(this.guild.id, this.id, Role['~body'](options), { reason });
-    this['~patch'](data as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
   /** Delete the role. */
   async delete(reason?: string) {
     await this.client.api.guilds.deleteRole(this.guild.id, this.id, { reason });
-    if (this.guild.complete()) this.guild.roles['~remove'](this.id);
   }
 }
 

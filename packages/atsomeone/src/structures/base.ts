@@ -14,6 +14,11 @@ export abstract class Base<Data extends object> {
     Object.assign(this['~data'], data);
     return this;
   }
+  // Apart from the original, so that patching one leaves the other as it was
+  '~copy'(): this {
+    const copy = Object.create(Object.getPrototypeOf(this));
+    return Object.assign(copy, this, { '~data': { ...this['~data'] } });
+  }
 
   abstract get id(): string;
   valueOf() {

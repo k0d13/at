@@ -15,11 +15,55 @@ const client = new Client({
 });
 ```
 
-Roles, members and `voiceStates` are kept per guild, on the guild, so they need `guilds` too. The gateway keeps them all up to date, as far as its intents allow: without `GuildMembers`, member changes go unseen. With no gateway, a cache only changes when you fetch.
+Roles, members and `voiceStates` are kept per guild, on the guild, so the client throws if you ask for them without `guilds`.
 
-Events only have how something is now, as the cache is up to date by the time they come. For how it was before, `Gateway.Events.GuildAuditLogEntryCreate` has the old and new values from Discord, for what is in the [audit log](/someone/moderation#the-audit-log).
+With a [`store`](/someone/gateway#restarting), the gateway saves all of this but messages, so it is still there after a restart.
 
-What was deleted comes from the cache, if it was there. Roles the bot deletes itself, and members it kicks or bans, are already gone from it, so those are only an id.
+## Getting something
+
+Fetching by id gives what is cached, and only asks Discord if it is not there. To ask anyway, use `force`, or call `fetch` on what you have:
+
+```ts
+const member = await guild.members.fetch(userId); // From the cache, if it can
+await guild.members.fetch(userId, { force: true }); // Always from Discord
+await member.fetch(); // This too
+```
+
+The gateway keeps the cache up to date, as far as its intents allow. Without `GuildMembers`, nothing says that a member lost a role, so use `force` before you go by their roles or permissions, or do not cache `members`. With no gateway, nothing is updated until you ask Discord like this.
+
+## What changed
+
+Events for a change end with how it was before, if that was cached:
+
+```ts
+const client = new Client({
+  env: { token: process.env.DISCORD_TOKEN },
+  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers })],
+  cache: { guilds: Infinity, members: Infinity },
+});
+
+client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
+  if (!old || old.displayName === member.displayName) return;
+  console.log(`${old.displayName} is now ${member.displayName}`);
+});
+```
+
+This is there for servers, channels, threads, roles, members, messages, emojis, stickers, voice states and the bot's own user. `VoiceStateUpdate` is for joining, moving and leaving, so compare `old?.channel?.id` with `state.channel?.id` to tell which.
+
+For who changed it, and for what was not cached, `Gateway.Events.GuildAuditLogEntryCreate` has the old and new values of what is in the [audit log](/someone/moderation#the-audit-log).
+
+What was deleted comes from the cache too, if it was there. Otherwise, it is only an id.
+
+## What the bot changes
+
+Editing gives you a new object, and leaves the one you have as it was:
+
+```ts
+const renamed = await role.edit({ name: 'Regulars' });
+console.log(`${role.name} is now ${renamed.name}`);
+```
+
+The cache changes once Discord sends the event, a moment later, which is how that has the old one too. So right after `member.addRole(role)`, `member.roleIds` is still without it.
 
 ## Messages
 

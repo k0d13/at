@@ -63,14 +63,14 @@ export class PartialSoundboardSound<
    * Change the sound.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    * @throws If it has no guild, as a standard sound does not
    */
   async edit(options: SoundboardSound.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildSoundboardSoundJSONBody>(options);
     const data = await this.client.api.guilds //
       .editSoundboardSound(this['~requireGuild']().id, this.id, body, { reason });
-    this['~patch'](data as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
   /**

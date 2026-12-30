@@ -46,7 +46,7 @@ export class PartialAutoModerationRule<
    * Change the rule.
    *
    * @param reason Shown in the audit log
-   * @returns A new object if this was not complete
+   * @returns A new object, as this one stays as it was
    */
   async edit(
     options: AutoModerationRule.EditOptions,
@@ -55,7 +55,7 @@ export class PartialAutoModerationRule<
     const body = Payload.write<RESTPatchAPIAutoModerationRuleJSONBody>(options);
     const data = await this.client.api.guilds //
       .editAutoModerationRule(this.guild.id, this.id, body, { reason });
-    return this.complete() ? this['~patch'](data) : new AutoModerationRule(this.client, data);
+    return new AutoModerationRule(this.client, data);
   }
 
   /** Delete the rule. */

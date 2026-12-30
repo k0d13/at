@@ -205,11 +205,15 @@ export class PartialMessage<
     return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }
 
-  /** Edit the message, returning it as a new object. */
+  /**
+   * Edit the message.
+   *
+   * @returns A new object, as this one stays as it was
+   */
   async edit(options: Message.EditOptions): Promise<Message> {
     const data = await this.client.api.channels //
       .editMessage(this.channelId, this.id, Message['~body'](options));
-    return this.client.messages['~add']({ ...data, guild_id: this.guildId });
+    return this.client.messages['~make']({ ...data, guild_id: this.guildId });
   }
 
   /** Delete the message. */
@@ -313,6 +317,10 @@ export class Message extends PartialMessage<Message.Data> {
     // Only what comes from the gateway says which guild
     return super['~patch']({ ...data, guild_id: data.guild_id ?? this.guildId });
   }
+  // Patched along with the message, so has to be copied with it
+  override '~copy'() {
+    return Object.assign(super['~copy'](), { author: this.author['~copy']() });
+  }
 
   override toString() {
     return this.content;
@@ -328,13 +336,6 @@ export class Message extends PartialMessage<Message.Data> {
   override async fetch() {
     const data = await this.client.api.channels //
       .getMessage(this.channelId, this.id);
-    this['~patch'](data);
-    return this;
-  }
-
-  override async edit(options: Message.EditOptions) {
-    const data = await this.client.api.channels //
-      .editMessage(this.channelId, this.id, Message['~body'](options));
     this['~patch'](data);
     return this;
   }

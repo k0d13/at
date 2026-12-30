@@ -7,6 +7,7 @@ import {
   Routes,
   type Snowflake,
 } from 'discord-api-types/v10';
+import type { BaseManager } from '#/managers/base-manager.js';
 import { Base } from '../base.js';
 import { Message } from '../message.js';
 import { BaseChannel } from './base-channel.js';
@@ -37,8 +38,11 @@ export class TextChannel<
     return pinned ? new Date(pinned) : undefined;
   }
 
-  /** Fetch one message from here. */
-  async fetchMessage(id: Snowflake) {
+  /** Get one message of this channel from the cache, or fetch it. */
+  async fetchMessage(id: Snowflake, { force }: BaseManager.FetchOptions = {}): Promise<Message> {
+    const cached = force ? undefined : this.client.messages.cache.get(id);
+    if (cached?.channelId === this.id) return cached;
+
     const data = await this.client.api.channels.getMessage(this.id, id);
     return this.client.messages['~add']({ ...data, guild_id: this.guildId });
   }

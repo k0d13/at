@@ -52,11 +52,11 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
    * Change the welcome screen.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: WelcomeScreen.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildWelcomeScreenJSONBody>(options);
     const data = await this.client.api.guilds.editWelcomeScreen(this.guild.id, body, { reason });
-    this['~patch'](data);
-    return this;
+    return this['~copy']()['~patch'](data);
   }
 }

@@ -140,6 +140,7 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
    * An application's emojis have no roles or audit log.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: Emoji.EditOptions, reason?: string) {
     const { api } = this.client;
@@ -148,8 +149,7 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
       this.owner instanceof Application
         ? await api.applications.editEmoji(this.owner.id, this.id, body)
         : await api.guilds.editEmoji(this.owner.id, this.id, body, { reason });
-    this['~patch'](data as Emoji.Data);
-    return this;
+    return this['~copy']()['~patch'](data as Emoji.Data);
   }
 
   /** Delete the emoji. */

@@ -22,8 +22,14 @@ export class UserManager extends BaseManager<User, PartialUser> {
     return this.cache.get(data.id) ?? new PartialUser(this.client, data);
   }
 
-  /** Fetch a user. */
-  async fetch(resolvable: User.Resolvable) {
-    return this['~add'](await this.client.api.users.get(Base['~resolveId'](resolvable)));
+  /**
+   * Get a user from the cache, or fetch them.
+   *
+   * Discord only sends banners and accent colours with ones you fetch, so use `force` for those.
+   */
+  async fetch(resolvable: User.Resolvable, { force }: BaseManager.FetchOptions = {}) {
+    const id = Base['~resolveId'](resolvable);
+    const cached = force ? undefined : this.cache.get(id);
+    return cached ?? this['~add'](await this.client.api.users.get(id));
   }
 }

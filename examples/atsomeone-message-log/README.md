@@ -14,20 +14,18 @@ Once it says it is ready, make a text channel called `message-log` that only mod
 
 ## Where to look
 
-| Concern                            | Where                                               |
-| ---------------------------------- | --------------------------------------------------- |
-| Picking which events Discord sends | `intents`, in `src/index.ts`                        |
-| Keeping messages and channels      | `cache`, in `src/index.ts`                          |
-| Listeners that throw               | `Gateway.Events.Error`, in `src/index.ts`           |
-| What a deleted message was         | `src/message-delete.ts`                             |
-| Many deleted at once, in a file    | `src/message-delete-bulk.ts`                        |
-| What a message said before an edit | `src/message-create.ts` and `src/message-update.ts` |
+| Concern                            | Where                                     |
+| ---------------------------------- | ----------------------------------------- |
+| Picking which events Discord sends | `intents`, in `src/index.ts`              |
+| Keeping messages and channels      | `cache`, in `src/index.ts`                |
+| Listeners that throw               | `Gateway.Events.Error`, in `src/index.ts` |
+| What a deleted message was         | `src/message-delete.ts`                   |
+| Many deleted at once, in a file    | `src/message-delete-bulk.ts`              |
+| What a message said before an edit | `old`, in `src/message-update.ts`         |
 
 ## Why a message can be missing
 
-Discord only says which message was deleted, not what was in it. So the bot remembers the latest 10,000 it has seen since it started, and for any other there is nothing to log. That is what `message.complete()` checks.
-
-For an edit, Discord only sends what it says now, and the cache takes that on too. So [message-create.ts](./src/message-create.ts) keeps the text by itself, to have both.
+Discord only says which message was deleted, not what was in it. For an edit, it only sends what it says now. So the bot remembers the latest 10,000 it has seen since it started, and for any other there is nothing to log. That is what `message.complete()` checks, and why `old` can be undefined.
 
 Discord does not say who deleted a message either. A moderator who deletes one of someone else's is in the audit log of the server.
 

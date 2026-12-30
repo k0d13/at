@@ -23,12 +23,12 @@ export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice
    * Set the status shown under the channel's name, up to 500 characters, or clear it with null.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async setStatus(status: string | null, reason?: string) {
     const body: RESTPutAPIChannelVoiceStatusJSONBody = { status };
     await this.client.rest.put(Routes.channelVoiceStatus(this.id), { body, reason });
-    this['~patch']({ status });
-    return this;
+    return this['~copy']()['~patch']({ status });
   }
 
   /**

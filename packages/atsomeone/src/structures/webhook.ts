@@ -79,14 +79,14 @@ export class PartialWebhook<
    * The token cannot move it to another channel, so that takes the client's permissions.
    *
    * @param reason Shown in the audit log
+   * @returns A new object, as this one stays as it was
    */
   async edit(options: Webhook.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIWebhookJSONBody>(options);
     // The token cannot move it to another channel, which takes the client's permissions
     const token = body.channel_id ? undefined : this.token;
     const data = await this.client.api.webhooks.edit(this.id, body, { token, reason });
-    this['~patch'](data as Partial<Data>);
-    return this;
+    return this['~copy']()['~patch'](data as Partial<Data>);
   }
 
   /** Delete the webhook. */
@@ -102,7 +102,7 @@ export class PartialWebhook<
    * @throws If it has no token
    */
   async send(options: Webhook.MessageOptions) {
-    const data = await this.client.api.webhooks.execute(this.id, this.#requireToken(), {
+    const data = await this.client.api.webhooks.execute(this.id, this['~requireToken'](), {
       ...Message['~body']<CreateWebhookMessageOptions>(options),
       wait: true,
     });
@@ -117,7 +117,7 @@ export class PartialWebhook<
    */
   async fetchMessage(id: Snowflake, threadId?: Snowflake) {
     const data = await this.client.api.webhooks //
-      .getMessage(this.id, this.#requireToken(), id, { thread_id: threadId });
+      .getMessage(this.id, this['~requireToken'](), id, { thread_id: threadId });
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id ?? undefined });
   }
 
@@ -128,7 +128,7 @@ export class PartialWebhook<
    */
   async editMessage(id: Snowflake, options: Webhook.EditMessageOptions) {
     const data = await this.client.api.webhooks //
-      .editMessage(this.id, this.#requireToken(), id, Message['~body'](options));
+      .editMessage(this.id, this['~requireToken'](), id, Message['~body'](options));
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id ?? undefined });
   }
 
@@ -139,10 +139,10 @@ export class PartialWebhook<
    */
   async deleteMessage(id: Snowflake, threadId?: Snowflake) {
     await this.client.api.webhooks //
-      .deleteMessage(this.id, this.#requireToken(), id, { thread_id: threadId });
+      .deleteMessage(this.id, this['~requireToken'](), id, { thread_id: threadId });
   }
 
-  #requireToken() {
+  '~requireToken'() {
     if (!this.token) throw new Error('This webhook has no token to send with');
     return this.token;
   }

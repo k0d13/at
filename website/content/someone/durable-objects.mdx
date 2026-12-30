@@ -40,7 +40,7 @@ export default {
 
 A cron trigger, such as every five minutes, starts it after you deploy and again if it ever stops. The [Wrangler config](#wrangler-config) for it all is below.
 
-- Cloudflare restarts objects now and then, and when you deploy, which is why it needs the `store`.
+- Cloudflare restarts objects now and then, and when you deploy, which is why it needs the `store`. That holds up to 2 MB for each server, so set a limit for `members` if you [cache](/someone/caching) them.
 - It is always on, which uses about 10,800 GB-s a day. The free plan has 13,000, so one bot fits if nothing else in your account uses much.
 - It cannot join [voice channels](/someone/voice), as Workers have no UDP.
 - An object has 128 MB of memory, so a bot in a lot of servers is better off on one of your own.

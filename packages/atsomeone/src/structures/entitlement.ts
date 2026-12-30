@@ -67,11 +67,14 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
       .deleteTestEntitlement(this.applicationId, this.id);
   }
 
-  /** Mark a consumable as used up. */
+  /**
+   * Mark a consumable as used up.
+   *
+   * @returns A new object, as this one stays as it was
+   */
   async consume() {
     await this.client.api.monetization //
       .consumeEntitlement(this.applicationId, this.id);
-    this['~patch']({ consumed: true });
-    return this;
+    return this['~copy']()['~patch']({ consumed: true });
   }
 }

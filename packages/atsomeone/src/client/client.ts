@@ -93,7 +93,10 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   #requests = 0;
   #user?: ClientUser | PartialClientUser;
 
-  /** @throws If `env.token` is missing, or a plugin cannot be set up. */
+  /**
+   * @throws If `env.token` is missing, a plugin cannot be set up, or the cache is for something in
+   *   guilds but not for guilds
+   */
   constructor(options: Client.Options<Plugins>) {
     super();
     this.env = new Env(options.env);
@@ -108,13 +111,22 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
       },
     }).setToken(this.env.get('token', true));
     this.api = new API(this.rest);
-    this['~limits'] = options.cache ?? {};
+    this['~limits'] = Client.#check(options.cache ?? {});
     this.guilds = new GuildManager(this);
     this.channels = new ChannelManager(this);
     this.messages = new MessageManager(this);
     this.users = new UserManager(this);
     this.plugins = options.plugins ?? [];
     for (const plugin of this.plugins) plugin.setup(this);
+  }
+
+  // These are kept on their guild, so would be lost with it
+  static #check(limits: Client.CacheLimits) {
+    const { guilds = 0, roles = 0, members = 0, voiceStates = 0 } = limits;
+    if (guilds <= 0 && Math.max(roles, members, voiceStates) > 0)
+      throw new Error('Caching roles, members or voice states needs guilds to be cached too');
+
+    return limits;
   }
 
   /**
