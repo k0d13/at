@@ -22,6 +22,21 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     return this['~data'].owner_id;
   }
 
+  /** Number of messages, excluding the first message and deleted ones. */
+  get messageCount() {
+    return this['~data'].message_count;
+  }
+
+  /** Number of messages ever sent, including deleted ones. */
+  get totalMessagesSent() {
+    return this['~data'].total_message_sent;
+  }
+
+  /** Approximate number of members. Discord stops counting at 50. */
+  get memberCount() {
+    return this['~data'].member_count;
+  }
+
   /** Tags applied to this forum post. */
   get appliedTagIds() {
     return this['~data'].applied_tags;

@@ -1,6 +1,7 @@
 import { channelMention } from '@discordjs/formatters';
 import type { ChannelType } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { ChannelFlagsBitField } from '#/utils/bit-fields/channel-flags-bit-field.js';
 import { BaseSnowflake } from '../base-snowflake.js';
 import type { Guild, PartialGuild } from '../guild.js';
 import type { Channel } from './channel.js';
@@ -29,6 +30,12 @@ export class BaseChannel<
 
   get name() {
     return this['~data'].name ?? undefined;
+  }
+
+  /** Channel flags, or `undefined` if omitted by Discord. */
+  get flags() {
+    const { flags } = this['~data'];
+    return flags === undefined ? undefined : new ChannelFlagsBitField(flags);
   }
 
   /** Guild ID, or `undefined` for direct messages. */

@@ -8,10 +8,11 @@ export async function onMessageDeleteBulk(
   const lines = messages
     .filter((message) => message.complete())
     .toSorted((a, b) => Number(a.createdAt) - Number(b.createdAt))
-    .map(
-      ({ author, content, createdAt }) =>
-        `${createdAt.toISOString()} ${author.username}: ${content || 'No text'}`,
-    );
+    .map((message) => {
+      // A forward keeps its content on the message it refers to
+      const { content } = (message.forwarded && message.reference) || message;
+      return `${message.createdAt.toISOString()} ${message.author.username}: ${content || 'No text'}`;
+    });
 
   await findLog(channel.client, channel.guildId)?.send({
     content: `${messages.length} messages were deleted from ${channel}.`,

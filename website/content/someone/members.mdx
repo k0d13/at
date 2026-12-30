@@ -40,6 +40,12 @@ await member.roles.add(role);
 await member.roles.remove(role);
 ```
 
+`role.tags` describes roles that Discord manages, such as a bot's own role or the booster role. It is `undefined` for ordinary roles.
+
+```ts
+if (role.tags?.premiumSubscriber) console.log(`${role.name} is for boosters`);
+```
+
 The bot can assign only roles below its highest role. [`outranks`](#who-is-above-who) checks that hierarchy.
 
 <WithEveryone title="Handing out roles? @everyone can help">

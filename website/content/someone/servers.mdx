@@ -11,6 +11,14 @@ Discord calls a server a guild. `client.guilds.fetch(id)` returns the `Guild` ob
 await guild.edit({ name: 'Biscuit fans' }, 'New name');
 ```
 
+## Special channels
+
+A full `Guild` has the channels chosen in its settings: `systemChannel`, `rulesChannel`, `publicUpdatesChannel`, `safetyAlertsChannel` and `afkChannel`. Each is `undefined` if it isn't set. They can be used straight away, even if the channel isn't cached.
+
+```ts
+await guild.systemChannel?.send('Hi, I am new here');
+```
+
 ## Welcome screen and onboarding
 
 The welcome screen introduces the server to new members. Onboarding prompts let them choose channels and roles.

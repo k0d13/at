@@ -71,6 +71,21 @@ const pins = await channel.messages.fetchPins();
 await channel.deleteMessages(recentMessages, 'Clearing up');
 ```
 
+## Replies and forwards
+
+`message.reference` is the message that a reply or forward points to. A forward has no content of its own. Its `reference` holds the content as it was when forwarded, without the author.
+
+```ts
+const source = message.forwarded ? message.reference : message;
+console.log(source?.content, source?.attachments);
+```
+
+On a message sent in response to an interaction, `interactionMetadata` says who triggered it.
+
+```ts
+const caller = message.interactionMetadata?.user;
+```
+
 ## Message content
 
 Without the `MessageContent` intent, Discord generally leaves `content`, `embeds`, `attachments` and `components` empty. Exceptions include direct messages to the bot, its own messages and messages that mention it.

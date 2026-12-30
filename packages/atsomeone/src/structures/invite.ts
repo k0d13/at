@@ -9,6 +9,7 @@ import {
 } from 'discord-api-types/v10';
 import { Payload } from '#/utils/payload.js';
 import { Base } from './base.js';
+import { PartialRole } from './role.js';
 import { ScheduledEvent } from './scheduled-event.js';
 import type { User } from './user.js';
 
@@ -66,6 +67,16 @@ export class PartialInvite<
     return inviter && this.client.users['~get'](inviter);
   }
 
+  /** Whether a voice channel invite targets a stream or an application. */
+  get targetType() {
+    return this['~data'].target_type;
+  }
+
+  /** Application that a voice channel invite opens. */
+  get targetApplication() {
+    return Payload.read(this['~data'].target_application);
+  }
+
   get targetUser() {
     const user = this['~data'].target_user;
     return user && this.client.users['~get'](user);
@@ -84,6 +95,19 @@ export class PartialInvite<
 
     const { type, name } = channel ?? {};
     return this.client.channels['~get']({ id, type, name, guild_id: this.guild?.id });
+  }
+
+  /** Roles given to anyone who accepts the invite. */
+  get roles() {
+    const { guild } = this;
+    if (!guild) return [];
+
+    // Gateway events supply only the role IDs
+    const { roles, role_ids = [] } = this['~data'];
+    const data: PartialRole.Data[] = roles ?? role_ids.map((id) => ({ id }));
+    return data.map(
+      (role) => guild.roles.cache.get(role.id) ?? new PartialRole(this.client, role, guild),
+    );
   }
 
   get scheduledEvent() {
@@ -145,6 +169,7 @@ export namespace Invite {
     Partial<Omit<APIExtendedInvite, keyof APIInvite>> & {
       guild_id?: Snowflake;
       channel_id?: Snowflake;
+      role_ids?: Snowflake[];
     };
 
   /** Options for creating an invite. */

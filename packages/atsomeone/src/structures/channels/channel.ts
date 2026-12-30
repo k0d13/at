@@ -1,11 +1,17 @@
 import type {
+  APIGuildForumDefaultReactionEmoji,
   APIGuildForumTag,
   APIOverwrite,
   APIThreadMetadata,
   APIUser,
+  ChannelFlags,
   ChannelType,
+  ForumLayoutType,
   RESTPatchAPIChannelJSONBody,
   Snowflake,
+  SortOrderType,
+  ThreadAutoArchiveDuration,
+  VideoQualityMode,
 } from 'discord-api-types/v10';
 import type { Payload } from '#/utils/payload.js';
 import type { BaseChannel } from './base-channel.js';
@@ -51,6 +57,17 @@ export namespace Channel {
     available_tags?: APIGuildForumTag[];
     applied_tags?: Snowflake[];
     recipients?: APIUser[];
+    flags?: ChannelFlags;
+    message_count?: number;
+    member_count?: number;
+    total_message_sent?: number;
+    rtc_region?: string | null;
+    video_quality_mode?: VideoQualityMode;
+    default_auto_archive_duration?: ThreadAutoArchiveDuration;
+    default_thread_rate_limit_per_user?: number;
+    default_reaction_emoji?: APIGuildForumDefaultReactionEmoji | null;
+    default_sort_order?: SortOrderType | null;
+    default_forum_layout?: ForumLayoutType;
   }
 
   /** Minimum channel data, consisting of its ID. */

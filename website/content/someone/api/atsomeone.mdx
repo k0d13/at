@@ -108,8 +108,8 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | Class                 | Methods                                                                                                                                                                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Guild`               | `edit`, `leave`, `editOnboarding`, `editWelcomeScreen`, `editWidgetSettings`, `editIncidentActions`, `createTemplate`, `searchMessages`, `widgetImageUrl`, plus fetch methods for the audit log, webhooks and other settings |
-| `GuildMember`         | `fetchPermissions`, `outranks`, `edit`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`                                                                                                               |
-| `User`                | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                                                                                      |
+| `GuildMember`         | `fetchPermissions`, `outranks`, `edit`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                                        |
+| `User`                | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`, `guildTagBadgeUrl`                                                                                                                  |
 | `ClientUser`          | All `User` methods, plus `edit` and, with the [gateway](/someone/gateway#status), `setPresence`                                                                                                                              |
 | `Message`             | `reply`, `edit`, `delete`, `react`, `pin`, `unpin`, `publish`, `startThread`, `resolveComponent`                                                                                                                             |
 | `TextChannel`         | `send`, `sendTyping`, `deleteMessages`                                                                                                                                                                                       |
@@ -125,7 +125,7 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | `Authorization`       | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                               |
 | `ApplicationCommand`  | `edit`, `delete`                                                                                                                                                                                                             |
 
-Other classes cover roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
+Other classes cover teams, interaction metadata, roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
 
 ## Interactions
 

@@ -42,6 +42,11 @@ export class PartialRole<
     return `#${this.color.toString(16).padStart(6, '0')}`;
   }
 
+  /** Primary colour, plus the secondary and tertiary colours of a gradient or holographic role. */
+  get colors(): Payload.Read<Data['colors']> {
+    return Payload.read<Data['colors']>(this['~data'].colors);
+  }
+
   get permissions(): PermissionsBitField | undefined {
     const { permissions } = this['~data'];
     return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
@@ -73,6 +78,23 @@ export class PartialRole<
   get mentionable(): Data['mentionable'] {
     return this['~data'].mentionable;
   }
+
+  /** What the role belongs to, or `undefined` for an ordinary role. */
+  get tags() {
+    const { tags } = this['~data'];
+    if (!tags) return undefined;
+
+    // Discord sends these flags as null when set and omits them otherwise
+    return {
+      botId: tags.bot_id,
+      integrationId: tags.integration_id,
+      subscriptionListingId: tags.subscription_listing_id,
+      premiumSubscriber: tags.premium_subscriber !== undefined,
+      availableForPurchase: tags.available_for_purchase !== undefined,
+      guildConnections: tags.guild_connections !== undefined,
+    };
+  }
+
   override complete(): this is Role {
     return this instanceof Role;
   }

@@ -18,4 +18,14 @@ export class GuildVoicedChannel<
   get userLimit() {
     return this['~data'].user_limit;
   }
+
+  /** Voice region ID, or `undefined` when Discord chooses the region automatically. */
+  get rtcRegion() {
+    return this['~data'].rtc_region ?? undefined;
+  }
+
+  /** Camera video quality, or `undefined` when Discord chooses it automatically. */
+  get videoQualityMode() {
+    return this['~data'].video_quality_mode;
+  }
 }

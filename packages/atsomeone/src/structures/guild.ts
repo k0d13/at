@@ -144,6 +144,10 @@ export class PartialGuild<
     return this['~data'].verification_level;
   }
 
+  get nsfwLevel(): Data['nsfw_level'] {
+    return this['~data'].nsfw_level;
+  }
+
   /** Preferred locale for a Community guild. */
   get preferredLocale(): Data['preferred_locale'] {
     return this['~data'].preferred_locale;
@@ -428,6 +432,50 @@ export class Guild extends PartialGuild<Guild.Data> {
     return this['~data'].owner_id;
   }
 
+  /** Channel for welcome messages and boost notices, if set. */
+  get systemChannel() {
+    return this.#textChannel(this['~data'].system_channel_id);
+  }
+
+  /** Rules channel of a Community guild, if set. */
+  get rulesChannel() {
+    return this.#textChannel(this['~data'].rules_channel_id);
+  }
+
+  /** Channel where moderators of a Community guild receive notices from Discord, if set. */
+  get publicUpdatesChannel() {
+    return this.#textChannel(this['~data'].public_updates_channel_id);
+  }
+
+  /** Channel where moderators of a Community guild receive safety alerts, if set. */
+  get safetyAlertsChannel() {
+    return this.#textChannel(this['~data'].safety_alerts_channel_id);
+  }
+
+  /** Voice channel for inactive members, if set. */
+  get afkChannel() {
+    const id = this['~data'].afk_channel_id;
+    return id ? this.client.channels['~getVoice']({ id, guild_id: this.id }) : undefined;
+  }
+
+  /** Seconds of inactivity before a member moves to the AFK channel. */
+  get afkTimeout() {
+    return this['~data'].afk_timeout;
+  }
+
+  /** Whether moderators need two-factor authentication. */
+  get mfaLevel() {
+    return this['~data'].mfa_level;
+  }
+  get defaultMessageNotifications() {
+    return this['~data'].default_message_notifications;
+  }
+
+  /** Whose media Discord scans for explicit content. */
+  get explicitContentFilter() {
+    return this['~data'].explicit_content_filter;
+  }
+
   /** Time when invites resume, or `undefined` if invites are active. */
   get invitesDisabledUntil() {
     const until = this['~data'].incidents_data?.invites_disabled_until;
@@ -444,6 +492,11 @@ export class Guild extends PartialGuild<Guild.Data> {
     const data = await this.client.api.guilds.get(this.id);
     this['~patch'](data);
     return this;
+  }
+
+  // Cached channel or a partial one that still supports sending messages
+  #textChannel(id: Snowflake | null | undefined) {
+    return id ? this.client.channels['~getText']({ id, guild_id: this.id }) : undefined;
   }
 
   // Fetch missing roles only when needed and omit any that have been deleted

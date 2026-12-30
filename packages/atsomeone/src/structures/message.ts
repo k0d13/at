@@ -5,6 +5,7 @@ import {
   type APIMessageTopLevelComponent,
   ChannelType,
   type MessageFlags,
+  MessageReferenceType,
   type RESTPostAPIChannelThreadsJSONBody,
   type Snowflake,
 } from 'discord-api-types/v10';
@@ -20,6 +21,7 @@ import type { ThreadChannel } from './channels/thread-channel.js';
 import { Component } from './components/component.js';
 import { Embed } from './embed.js';
 import type { Emoji } from './emoji.js';
+import { InteractionMetadata } from './interaction-metadata.js';
 import { Poll } from './poll.js';
 import { PartialSticker } from './sticker.js';
 import { User } from './user.js';
@@ -100,15 +102,45 @@ export class PartialMessage<
     return this['~data'].mention_everyone;
   }
 
-  /** Message referenced by this reply or forward. Some replies include the full message. */
+  /** Whether the message is a forward. Its content is on `reference`, not on the message itself. */
+  get forwarded() {
+    return this['~data'].message_reference?.type === MessageReferenceType.Forward;
+  }
+
+  /**
+   * Message referenced by this reply or forward. Some replies include the full message. Forwards
+   * include the content as it was when forwarded, without the author.
+   */
   get reference(): PartialMessage | undefined {
     if (this['~referenced']) return this['~referenced'];
 
-    const { message_reference: reference } = this['~data'];
+    const { message_reference: reference, message_snapshots: snapshots } = this['~data'];
     if (!reference?.message_id) return undefined;
 
     const { message_id, channel_id: id, guild_id } = reference;
+    // The cached original may have been edited since, so prefer what was forwarded
+    const forwarded = snapshots?.[0]?.message;
+    if (forwarded) {
+      const data = { ...forwarded, id: message_id, channel_id: id, guild_id };
+      return new PartialMessage(this.client, data);
+    }
+
     return this.client.channels['~getText']({ id, guild_id }).messages['~get'](message_id);
+  }
+
+  /** Interaction that the message responds to, including who triggered it. */
+  get interactionMetadata() {
+    const metadata = this['~data'].interaction_metadata;
+    return metadata && new InteractionMetadata(this.client, metadata);
+  }
+
+  /** Participants and end time of the call that this message announces in a direct message. */
+  get call() {
+    const { call } = this['~data'];
+    if (!call) return undefined;
+
+    const { participants: participantIds, ended_timestamp: ended } = call;
+    return { participantIds, endedAt: ended ? new Date(ended) : undefined };
   }
 
   /**

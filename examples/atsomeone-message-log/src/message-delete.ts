@@ -6,7 +6,9 @@ export async function onMessageDelete(message: Message | PartialMessage) {
   // Only the ID may be available for messages sent before startup
   if (!message.complete() || message.author.bot) return;
 
-  const files = message.attachments.map(({ filename }) => filename).join(', ');
+  // A forward keeps its content on the message it refers to
+  const { content, attachments = [] } = (message.forwarded && message.reference) || message;
+  const files = attachments.map(({ filename }) => filename).join(', ');
   const details = [
     `Sent <t:${Math.floor(Number(message.createdAt) / 1000)}:f>`,
     ...(files ? [`with ${files}`] : []),
@@ -29,7 +31,7 @@ export async function onMessageDelete(message: Message | PartialMessage) {
               {
                 type: ComponentType.TextDisplay,
                 // Leave room for metadata within Discord's 4,000-character limit
-                content: message.content.slice(0, 3000) || 'No text',
+                content: content?.slice(0, 3000) || 'No text',
               },
               { type: ComponentType.TextDisplay, content: `-# ${details.slice(0, 500)}` },
             ],

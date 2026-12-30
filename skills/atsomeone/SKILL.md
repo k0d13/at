@@ -185,6 +185,8 @@ For bulk deletion, pass an array of 2–100 messages or IDs to `channel.deleteMe
 
 Message payloads accept plain objects and `@discordjs/builders`. With Components V2, set `MessageFlags.IsComponentsV2` and put all text in `components`. Omit `content` and `embeds`. For user-supplied text, restrict `allowedMentions` to prevent unintended mentions.
 
+A forwarded message has no content of its own. Check `message.forwarded` and read `message.reference`.
+
 Narrow a concrete channel with `channel.type === ChannelType.GuildText`. For shared capabilities, use `instanceof TextChannel` for messages, `GuildChannel` for permissions or `GuildThreadedChannel` for threads.
 
 ## Caching
@@ -222,6 +224,7 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 | `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                                         |
 | `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                                        |
 | `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`                       |
+| `message.messageSnapshots.first()`                    | `message.reference`, when `message.forwarded`                                 |
 | `channel.bulkDelete(n)`                               | `channel.messages.fetch`, then `channel.deleteMessages`                       |
 | `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                                   |
 | Collectors                                            | A listener that matches the `customId`, or @everyone                          |

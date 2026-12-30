@@ -1,5 +1,9 @@
 import { userMention } from '@discordjs/formatters';
-import { calculateUserDefaultAvatarIndex, type ImageURLOptions } from '@discordjs/rest';
+import {
+  type BaseImageURLOptions,
+  calculateUserDefaultAvatarIndex,
+  type ImageURLOptions,
+} from '@discordjs/rest';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { UserFlagsBitField } from '#/utils/bit-fields/user-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
@@ -69,6 +73,22 @@ export class PartialUser<
   avatarDecorationUrl() {
     const asset = this['~data'].avatar_decoration_data?.asset;
     return asset ? this.client.rest.cdn.avatarDecoration(asset) : undefined;
+  }
+
+  /** Collectibles the user displays, such as a nameplate. */
+  get collectibles(): Payload.Read<Data['collectibles']> {
+    return Payload.read<Data['collectibles']>(this['~data'].collectibles);
+  }
+
+  /** Guild whose tag the user displays beside their name. */
+  get primaryGuild(): Payload.Read<Data['primary_guild']> {
+    return Payload.read<Data['primary_guild']>(this['~data'].primary_guild);
+  }
+
+  /** Returns the badge URL of the user's guild tag, if available. */
+  guildTagBadgeUrl(options?: BaseImageURLOptions) {
+    const { identity_guild_id: id, badge } = this['~data'].primary_guild ?? {};
+    return id && badge ? this.client.rest.cdn.guildTagBadge(id, badge, options) : undefined;
   }
 
   /** User banner. Discord includes banners and accent colours only when fetching a user. */

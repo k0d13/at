@@ -64,6 +64,16 @@ export abstract class BaseInteraction<
     return this['~data'].context;
   }
 
+  /** User or guild ID for each installation type that authorised the interaction. */
+  get authorizingIntegrationOwners() {
+    return this['~data'].authorizing_integration_owners;
+  }
+
+  /** Largest attachment the bot can upload in a response, in bytes. */
+  get attachmentSizeLimit() {
+    return this['~data'].attachment_size_limit;
+  }
+
   /** Channel where the interaction occurred. */
   get channel() {
     const data = this['~data'].channel;

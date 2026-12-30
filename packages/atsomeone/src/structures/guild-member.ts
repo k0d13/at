@@ -81,6 +81,31 @@ export class PartialGuildMember<
       : undefined;
   }
 
+  get avatarDecoration(): Payload.Read<Data['avatar_decoration_data']> {
+    return Payload.read<Data['avatar_decoration_data']>(this['~data'].avatar_decoration_data);
+  }
+
+  /** Returns the member's guild-specific avatar decoration URL, if available. */
+  avatarDecorationUrl() {
+    const asset = this['~data'].avatar_decoration_data?.asset;
+    return asset ? this.client.rest.cdn.avatarDecoration(asset) : undefined;
+  }
+
+  /** Collectibles the member displays in this guild, such as a nameplate. */
+  get collectibles(): Payload.Read<Data['collectibles']> {
+    return Payload.read<Data['collectibles']>(this['~data'].collectibles);
+  }
+
+  /** Whether the guild has muted the member in voice channels. */
+  get serverMuted(): Data['mute'] {
+    return this['~data'].mute;
+  }
+
+  /** Whether the guild has deafened the member in voice channels. */
+  get serverDeafened(): Data['deaf'] {
+    return this['~data'].deaf;
+  }
+
   /** End time of the current timeout, or `undefined` if the member is free to participate. */
   get timedOutUntil() {
     const until = this['~data'].communication_disabled_until;

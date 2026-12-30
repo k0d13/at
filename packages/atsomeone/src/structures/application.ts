@@ -8,11 +8,13 @@ import type {
 import { ApplicationCommandManager } from '#/managers/application-command-manager.js';
 import { ApplicationEmojiManager } from '#/managers/application-emoji-manager.js';
 import { EntitlementManager } from '#/managers/entitlement-manager.js';
+import { ApplicationFlagsBitField } from '#/utils/bit-fields/application-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import type { Guild } from './guild.js';
 import { Product } from './product.js';
+import { Team } from './team.js';
 
 export namespace Application {
   /** Editable application properties. */
@@ -56,6 +58,62 @@ export class Application extends BaseSnowflake<APIApplication> {
     return this['~data'].description;
   }
 
+  get tags() {
+    return this['~data'].tags ?? [];
+  }
+
+  /** Application flags, including the privileged intents it can use. */
+  get flags() {
+    return new ApplicationFlagsBitField(this['~data'].flags);
+  }
+
+  /** Owner of the application. For a team's application, use `team` instead. */
+  get owner() {
+    const { owner } = this['~data'];
+    return owner && this.client.users['~get'](owner);
+  }
+
+  /** Team that owns the application, if any. */
+  get team() {
+    const { team } = this['~data'];
+    return team ? new Team(this.client, team) : undefined;
+  }
+
+  /** Guild linked to the application, such as its support server. */
+  get guild() {
+    const id = this['~data'].guild_id;
+    return id ? this.client.guilds['~get']({ id }) : undefined;
+  }
+
+  /** Whether anyone can install the application, rather than only its owner. */
+  get botPublic() {
+    return this['~data'].bot_public;
+  }
+
+  /** Whether installing the bot requires the full OAuth2 code grant. */
+  get botRequiresCodeGrant() {
+    return this['~data'].bot_require_code_grant;
+  }
+
+  /** Scopes and permissions of the default install link, if enabled. */
+  get installParams() {
+    return Payload.read(this['~data'].install_params);
+  }
+
+  /** Default scopes and permissions for each supported installation type. */
+  get integrationTypesConfig() {
+    return Payload.read(this['~data'].integration_types_config);
+  }
+  get customInstallUrl() {
+    return this['~data'].custom_install_url;
+  }
+  get termsOfServiceUrl() {
+    return this['~data'].terms_of_service_url;
+  }
+  get privacyPolicyUrl() {
+    return this['~data'].privacy_policy_url;
+  }
+
   /** Interactions go to this HTTP endpoint instead of the gateway while the URL is set. */
   get interactionsEndpointUrl() {
     return this['~data'].interactions_endpoint_url ?? undefined;
@@ -64,6 +122,16 @@ export class Application extends BaseSnowflake<APIApplication> {
   /** Approximate number of guilds that have installed the application. */
   get guildCount() {
     return this['~data'].approximate_guild_count;
+  }
+
+  /** Approximate number of users who have installed the application to their account. */
+  get userInstallCount() {
+    return this['~data'].approximate_user_install_count;
+  }
+
+  /** Approximate number of users who have authorised the application through OAuth2. */
+  get userAuthorizationCount() {
+    return this['~data'].approximate_user_authorization_count;
   }
 
   /** Fetches the latest application data. */
