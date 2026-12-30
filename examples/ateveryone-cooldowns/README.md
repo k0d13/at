@@ -30,4 +30,4 @@ The cooldowns are in a `Map`, which is enough on your machine. Once deployed, a 
 
 List a cooldown after any middleware that can say no, or being refused starts it.
 
-Further reading: [middlewares](../../website/content/everyone/middlewares.mdx).
+Further reading: [middlewares](https://at.js.org/everyone/middlewares).

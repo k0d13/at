@@ -25,4 +25,4 @@ A schedule starts the bot once deployed, but schedules do not run on your machin
 
 `start` connects before it sets the alarm. If Discord refuses the bot, such as for a wrong token, `connect` throws and no alarm is set. The other way round, it would try again every 30 seconds.
 
-Further reading: [running in a Durable Object](../../website/content/someone/durable-objects.mdx), including what it costs.
+Further reading: [running in a Durable Object](https://at.js.org/someone/durable-objects), including what it costs.

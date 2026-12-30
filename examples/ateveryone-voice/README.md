@@ -30,4 +30,4 @@ ffmpeg -i song.mp3 -c:a libopus song.ogg
 
 A worker exports its app for Cloudflare to run. This bot runs itself, so `index.ts` makes the app and starts it. That is also why it calls `app.register()`: `ateveryone deploy` has to import an app, and importing this one would start the bot.
 
-Further reading: [voice](../../website/content/someone/voice.mdx).
+Further reading: [voice](https://at.js.org/someone/voice).

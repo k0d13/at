@@ -13,7 +13,7 @@
     "voice",
     "websocket"
   ],
-  "homepage": "https://github.com/k0d13/at/tree/main/packages/atsomeone-gateway#readme",
+  "homepage": "https://at.js.org/someone/gateway",
   "bugs": {
     "url": "https://github.com/k0d13/at/issues"
   },

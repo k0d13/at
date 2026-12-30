@@ -25,4 +25,4 @@ This starts both. Once the relay says it is ready, make a text channel.
 
 The worker goes on Cloudflare, and the relay on anything that is always on. Set the relay's `url` to the address of the worker, and give both the same `RELAY_SECRET`. After that you can deploy the worker as often as you like, and the relay stays connected.
 
-Further reading: [relaying events](../../website/content/someone/relay.mdx), including what happens when one cannot be sent.
+Further reading: [relaying events](https://at.js.org/someone/relay), including what happens when one cannot be sent.

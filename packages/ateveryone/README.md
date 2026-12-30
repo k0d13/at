@@ -8,15 +8,15 @@
 
 @everyone is for what your bot does. It runs on a client from [@someone](../atsomeone), over HTTP or the gateway.
 
-- [Commands](../../website/content/everyone/commands.mdx), with typed options, autocomplete and subcommands
-- [Actions](../../website/content/everyone/actions.mdx): the buttons, select menus and modals a command sends
-- [Events](../../website/content/everyone/events.mdx), from any plugin of the client
-- [Tasks](../../website/content/everyone/tasks.mdx), which run on a schedule
-- [Middlewares](../../website/content/everyone/middlewares.mdx), which run around commands and actions
-- [Linked roles](../../website/content/everyone/linked-roles.mdx), for servers to give to people who link their account
-- [Extensions](../../website/content/everyone/extensions.mdx), which change a whole app, such as by [translating it](../ateveryone-saykit)
-- Actions [inside builders](../../website/content/everyone/actions.mdx#in-a-builder) from `@discordjs/builders`
-- `ateveryone deploy`, to [register commands and linked roles](../../website/content/everyone/command-registration.mdx)
+- [Commands](https://at.js.org/everyone/commands), with typed options, autocomplete and subcommands
+- [Actions](https://at.js.org/everyone/actions): the buttons, select menus and modals a command sends
+- [Events](https://at.js.org/everyone/events), from any plugin of the client
+- [Tasks](https://at.js.org/everyone/tasks), which run on a schedule
+- [Middlewares](https://at.js.org/everyone/middlewares), which run around commands and actions
+- [Linked roles](https://at.js.org/everyone/linked-roles), for servers to give to people who link their account
+- [Extensions](https://at.js.org/everyone/extensions), which change a whole app, such as by [translating it](../ateveryone-saykit)
+- Actions [inside builders](https://at.js.org/everyone/actions#in-a-builder) from `@discordjs/builders`
+- `ateveryone deploy`, to [register commands and linked roles](https://at.js.org/everyone/command-registration)
 
 ## Install
 
@@ -81,8 +81,8 @@ ateveryone deploy src/app.ts --guild 1234 # Only in one server, for testing
 
 ## Documentation
 
-- [Quickstart](../../website/content/everyone/quickstart.mdx), then [the app](../../website/content/everyone/app.mdx)
-- [Modals](../../website/content/everyone/modals.mdx), [permissions](../../website/content/everyone/permissions.mdx) and [cooldowns](../../website/content/everyone/cooldowns.mdx)
-- [Hosting](../../website/content/everyone/hosting.mdx)
-- [API reference](../../website/content/everyone/api/ateveryone.mdx) and [registering commands](../../website/content/everyone/command-registration.mdx)
+- [Quickstart](https://at.js.org/everyone/quickstart), then [the app](https://at.js.org/everyone/app)
+- [Modals](https://at.js.org/everyone/modals), [permissions](https://at.js.org/everyone/permissions) and [cooldowns](https://at.js.org/everyone/cooldowns)
+- [Hosting](https://at.js.org/everyone/hosting)
+- [API reference](https://at.js.org/everyone/api/ateveryone) and [registering commands](https://at.js.org/everyone/command-registration)
 - [Examples](../../examples)

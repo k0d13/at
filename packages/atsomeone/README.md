@@ -20,13 +20,13 @@ pnpm add atsomeone discord-api-types
 
 `discord-api-types` has the enums, such as `ChannelType`. For events, also add a plugin:
 
-| Plugin                                                     | From                             | For                                     |
-| ---------------------------------------------------------- | -------------------------------- | --------------------------------------- |
-| [`Interactions`](../atsomeone-http#interactions)           | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
-| [`WebhookEvents`](../atsomeone-http#webhook-events)        | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
-| [`OAuth2`](../atsomeone-http#logging-in)                   | `@atsomeone/http/oauth2`         | People logging in with Discord          |
-| [`Gateway`](../atsomeone-gateway)                          | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
-| [`RelayedEvents`](../../website/content/someone/relay.mdx) | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
+| Plugin                                              | From                             | For                                     |
+| --------------------------------------------------- | -------------------------------- | --------------------------------------- |
+| [`Interactions`](../atsomeone-http#interactions)    | `@atsomeone/http/interactions`   | Commands, buttons and modals, over HTTP |
+| [`WebhookEvents`](../atsomeone-http#webhook-events) | `@atsomeone/http/webhook-events` | Installs and purchases, over HTTP       |
+| [`OAuth2`](../atsomeone-http#logging-in)            | `@atsomeone/http/oauth2`         | People logging in with Discord          |
+| [`Gateway`](../atsomeone-gateway)                   | `@atsomeone/gateway`             | Everything else, over a WebSocket       |
+| [`RelayedEvents`](https://at.js.org/someone/relay)  | `@atsomeone/gateway/relay`       | Gateway events in a serverless bot      |
 
 ## Usage
 
@@ -67,7 +67,7 @@ Nothing is cached unless you ask, and anything @someone does not cover is on `cl
 
 ## Documentation
 
-- [Quickstart](../../website/content/someone/quickstart.mdx), then [the client](../../website/content/someone/client.mdx) and [events](../../website/content/someone/events.mdx)
-- What you can do: [interactions](../../website/content/someone/interactions.mdx), [messages](../../website/content/someone/messages.mdx), [channels](../../website/content/someone/channels.mdx), [members](../../website/content/someone/members.mdx), [servers](../../website/content/someone/servers.mdx), [moderation](../../website/content/someone/moderation.mdx) and [products](../../website/content/someone/products.mdx)
-- [Caching](../../website/content/someone/caching.mdx) and [writing a plugin](../../website/content/someone/custom-plugins.mdx)
-- [API reference](../../website/content/someone/api/atsomeone.mdx)
+- [Quickstart](https://at.js.org/someone/quickstart), then [the client](https://at.js.org/someone/client) and [events](https://at.js.org/someone/events)
+- What you can do: [interactions](https://at.js.org/someone/interactions), [messages](https://at.js.org/someone/messages), [channels](https://at.js.org/someone/channels), [members](https://at.js.org/someone/members), [servers](https://at.js.org/someone/servers), [moderation](https://at.js.org/someone/moderation) and [products](https://at.js.org/someone/products)
+- [Caching](https://at.js.org/someone/caching) and [writing a plugin](https://at.js.org/someone/custom-plugins)
+- [API reference](https://at.js.org/someone/api/atsomeone)

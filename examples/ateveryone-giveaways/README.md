@@ -29,4 +29,4 @@ A task has one schedule, the same each time the bot runs, while every giveaway e
 
 It also means a restart misses nothing, once the giveaways are in a database. Here they are in a `Map`, which a restart empties.
 
-Further reading: [tasks](../../website/content/everyone/tasks.mdx).
+Further reading: [tasks](https://at.js.org/everyone/tasks).

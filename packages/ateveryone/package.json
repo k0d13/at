@@ -14,7 +14,7 @@
     "slash-commands",
     "typescript"
   ],
-  "homepage": "https://github.com/k0d13/at/tree/main/packages/ateveryone#readme",
+  "homepage": "https://at.js.org/everyone",
   "bugs": {
     "url": "https://github.com/k0d13/at/issues"
   },
@@ -29,7 +29,8 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "skills"
   ],
   "type": "module",
   "sideEffects": false,
@@ -57,7 +58,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "tsdown",
-    "prepack": "pnpm build"
+    "prepack": "pnpm build && node -e \"require('fs').cpSync('../../skills/ateveryone', 'skills/ateveryone', { recursive: true })\""
   },
   "dependencies": {
     "@commander-js/extra-typings": "^15.1.0",

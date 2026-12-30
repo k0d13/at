@@ -25,4 +25,4 @@ Once it says it is ready, make a text channel.
 
 It lets TypeScript see exactly which event it is, so `Event.Args<First>` knows that `run` is given a channel. Without it, the name is only a string.
 
-Further reading: [events](../../website/content/everyone/events.mdx). To use the same classes in a serverless bot, see [relaying events](../../website/content/someone/relay.mdx).
+Further reading: [events](https://at.js.org/everyone/events). To use the same classes in a serverless bot, see [relaying events](https://at.js.org/someone/relay).

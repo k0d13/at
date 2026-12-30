@@ -74,4 +74,4 @@ pnpm ateveryone deploy dist/index.mjs
 
 ## Documentation
 
-[Translations](../../website/content/everyone/translations.mdx) · [API reference](../../website/content/everyone/api/saykit.mdx) · [SayKit](https://saykit.js.org) · [@everyone](../ateveryone) · [Example](../../examples/ateveryone-saykit)
+[Translations](https://at.js.org/everyone/translations) · [API reference](https://at.js.org/everyone/api/saykit) · [SayKit](https://saykit.js.org) · [@everyone](../ateveryone) · [Example](../../examples/ateveryone-saykit)

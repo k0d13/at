@@ -32,4 +32,4 @@ Then try `/colour`.
 
 Someone can send anything as the option, not only what was suggested. So `/colour` looks the name up again before using it.
 
-Further reading: [`@atsomeone/http`](../../packages/atsomeone-http) and [payloads](../../website/content/someone/messages.mdx).
+Further reading: [`@atsomeone/http`](../../packages/atsomeone-http) and [payloads](https://at.js.org/someone/messages).

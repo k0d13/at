@@ -13,7 +13,7 @@
     "serverless",
     "typescript"
   ],
-  "homepage": "https://github.com/k0d13/at/tree/main/packages/atsomeone#readme",
+  "homepage": "https://at.js.org/someone",
   "bugs": {
     "url": "https://github.com/k0d13/at/issues"
   },
@@ -25,7 +25,8 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "skills"
   ],
   "type": "module",
   "sideEffects": false,
@@ -45,7 +46,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "tsdown",
-    "prepack": "pnpm build"
+    "prepack": "pnpm build && node -e \"require('fs').cpSync('../../skills/atsomeone', 'skills/atsomeone', { recursive: true })\""
   },
   "dependencies": {
     "@discordjs/collection": "^2.1.1",

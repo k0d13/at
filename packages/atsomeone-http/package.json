@@ -14,7 +14,7 @@
     "typescript",
     "webhooks"
   ],
-  "homepage": "https://github.com/k0d13/at/tree/main/packages/atsomeone-http#readme",
+  "homepage": "https://at.js.org/someone/http-interactions",
   "bugs": {
     "url": "https://github.com/k0d13/at/issues"
   },

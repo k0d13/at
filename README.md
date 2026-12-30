@@ -26,8 +26,10 @@ In code they are `atsomeone` and `ateveryone`, as npm keeps `@` for scopes.
 - Buttons that remember things without a database
 - Nothing cached unless you ask
 
-- **@someone:** [introduction](./website/content/someone/index.mdx), [quickstart](./website/content/someone/quickstart.mdx)
-- **@everyone:** [introduction](./website/content/everyone/index.mdx), [quickstart](./website/content/everyone/quickstart.mdx)
+The documentation is at [at.js.org](https://at.js.org):
+
+- **@someone:** [introduction](https://at.js.org/someone), [quickstart](https://at.js.org/someone/quickstart)
+- **@everyone:** [introduction](https://at.js.org/everyone), [quickstart](https://at.js.org/everyone/quickstart)
 - [Examples](./examples) of both
 
 ## Run an example
@@ -132,7 +134,7 @@ pnpm wrangler dev --tunnel --env-file .env
 
 This prints a temporary public address. In the developer portal, set it as the Interactions Endpoint URL, then try `/hug`.
 
-To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
+To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
 
 ## Which one to use
 
@@ -171,6 +173,14 @@ To run it somewhere else, see [hosting](./website/content/everyone/hosting.mdx).
 | [`ateveryone`](./packages/ateveryone)                | The app, commands and actions, and the command line                     |
 | [`@ateveryone/saykit`](./packages/ateveryone-saykit) | Translates commands and actions with SayKit                             |
 
+## Agent skills
+
+Coding agents tend to write discord.js, so there is a [skill](https://skills.sh) for each framework that teaches them this instead. You can read them in [`skills`](./skills):
+
+```sh
+npx skills add k0d13/at
+```
+
 ## Development
 
 ```sh
@@ -187,7 +197,7 @@ Build first: packages import each other through `dist`.
 
 Members that start with `~` are for the packages here to use between themselves. They are public to TypeScript, and sort last in autocomplete, but can change at any time.
 
-The repo uses [Turborepo](https://turbo.build/) to run tasks. The logos are in [`assets`](./assets), and the documentation site is in [`website`](./website):
+The repo uses [Turborepo](https://turbo.build/) to run tasks. The logos are in [`assets`](./assets), and [the documentation site](https://at.js.org) is in [`website`](./website):
 
 ```sh
 pnpm --filter website dev

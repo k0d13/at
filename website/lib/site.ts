@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 
 /** Where the site is for everyone else, even from a preview of it. */
-export const siteUrl = new URL(
-  `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'at-apteryx.vercel.app'}`,
-);
+export const siteUrl = new URL('https://at.js.org');
 
 export const siteName = '@someone and @everyone';
 

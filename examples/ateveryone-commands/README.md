@@ -27,4 +27,4 @@ In the developer portal, set that address as the Interactions Endpoint URL. It i
 
 `/slowmode` has a middleware for each: `ManagersOnly` for the person, and `BotCanManage` for the bot. They run in the order they are listed, so someone who may not use the command never hears about what the bot is missing. Each has its own `denied`, as @everyone never says anything for you.
 
-Further reading: [commands](../../website/content/everyone/commands.mdx) and [middlewares](../../website/content/everyone/middlewares.mdx).
+Further reading: [commands](https://at.js.org/everyone/commands) and [middlewares](https://at.js.org/everyone/middlewares).

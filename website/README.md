@@ -1,6 +1,6 @@
 # Documentation site
 
-Run these from the root of the repository, then open [the site](http://localhost:3000).
+This is [at.js.org](https://at.js.org). To work on it, run these from the root of the repository, then open [your copy](http://localhost:3000).
 
 ```sh
 pnpm install

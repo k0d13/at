@@ -36,4 +36,4 @@ Then, in your server:
 
 The tokens in `STORE` let anyone who has them act for those people, so keep whatever you use private.
 
-Further reading: [linked roles](../../website/content/everyone/linked-roles.mdx) and [logging in](../../website/content/someone/oauth2.mdx).
+Further reading: [linked roles](https://at.js.org/everyone/linked-roles) and [logging in](https://at.js.org/someone/oauth2).

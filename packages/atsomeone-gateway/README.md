@@ -8,11 +8,11 @@
 
 Most events, such as messages and new members, only come over the gateway. This is a WebSocket that something has to keep open, which can be any of these:
 
-| Where                   | Use                                                            | Good for                                      |
-| ----------------------- | -------------------------------------------------------------- | --------------------------------------------- |
-| A server of yours       | [`Gateway`](#usage)                                            | Most bots, and any in a lot of servers        |
-| A Durable Object        | [`Gateway`](../../website/content/someone/durable-objects.mdx) | Small bots with no server to run              |
-| Beside a serverless bot | [`Relay`](../../website/content/someone/relay.mdx)             | A bot that is serverless but for a few events |
+| Where                   | Use                                                    | Good for                                      |
+| ----------------------- | ------------------------------------------------------ | --------------------------------------------- |
+| A server of yours       | [`Gateway`](#usage)                                    | Most bots, and any in a lot of servers        |
+| A Durable Object        | [`Gateway`](https://at.js.org/someone/durable-objects) | Small bots with no server to run              |
+| Beside a serverless bot | [`Relay`](https://at.js.org/someone/relay)             | A bot that is serverless but for a few events |
 
 ## Install
 
@@ -76,8 +76,8 @@ The connection is from [`@discordjs/voice`](https://discordjs.guide/voice), whic
 
 ## Documentation
 
-- [Gateway](../../website/content/someone/gateway.mdx), with intents and carrying on after a restart
-- [Durable Objects](../../website/content/someone/durable-objects.mdx) and [relaying events](../../website/content/someone/relay.mdx)
-- [Voice](../../website/content/someone/voice.mdx), with playing and listening
-- [API reference](../../website/content/someone/api/gateway.mdx)
+- [Gateway](https://at.js.org/someone/gateway), with intents and carrying on after a restart
+- [Durable Objects](https://at.js.org/someone/durable-objects) and [relaying events](https://at.js.org/someone/relay)
+- [Voice](https://at.js.org/someone/voice), with playing and listening
+- [API reference](https://at.js.org/someone/api/gateway)
 - Examples: [gateway](../../examples/atsomeone-gateway), [relay](../../examples/atsomeone-relay), [Durable Object](../../examples/atsomeone-durable-object), [voice](../../examples/ateveryone-voice)

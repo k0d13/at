@@ -26,4 +26,4 @@ Once it says it is ready, send a message in a channel that the bot can see and s
 
 The bot only knows messages sent since it started, and keeps the latest 1,000. For any other, the event only has an id, which is what `message.complete()` checks.
 
-Further reading: [caching](../../website/content/someone/caching.mdx) and [the gateway](../../packages/atsomeone-gateway).
+Further reading: [caching](https://at.js.org/someone/caching) and [the gateway](../../packages/atsomeone-gateway).
