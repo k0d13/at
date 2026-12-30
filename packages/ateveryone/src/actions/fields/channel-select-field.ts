@@ -3,10 +3,7 @@ import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
 /** A menu of channels in a modal, giving the channels picked. */
-export class ChannelSelectField extends BaseField<
-  ComponentType.ChannelSelect,
-  BaseField.Data<ComponentType.ChannelSelect>
-> {
+export class ChannelSelectField extends BaseField<ComponentType.ChannelSelect> {
   readonly type = ComponentType.ChannelSelect;
 
   '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): Channel[] {

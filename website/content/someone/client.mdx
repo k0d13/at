@@ -41,17 +41,11 @@ Those with an id only ask Discord for what is not [cached](/someone/caching), an
 
 ## Reaching the client
 
-Everything @someone gives you has the `client` it came from, so there is no need to keep one around:
+Everything @someone gives you has the `client` it came from, so you do not have to pass one around:
 
 ```ts
 const channel = await interaction.client.channels.fetch(channelId);
 ```
-
-## Its plugins
-
-`client.connect()` and `client.handle(request, context)` [start them](/someone/events#starting). Some add methods too, such as [`client.user.setPresence`](/someone/gateway#status) and [`channel.join`](/someone/voice).
-
-For anything else a plugin has, `client.plugin(Votes)` gets it by its class, and throws if there is none.
 
 ## Parts of things
 

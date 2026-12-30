@@ -6,7 +6,7 @@
 
 > A small client for the Discord API, with a class for everything Discord sends.
 
-The core of @someone. The client only speaks REST, and gets events from plugins, so the same bot can be serverless or always on. You can use it by itself, or with [`ateveryone`](../ateveryone) for a class for each command and button.
+The core of @someone. The client only makes REST requests, and gets events from plugins, so the same bot can be serverless or always on. You can use it by itself, or with [`ateveryone`](../ateveryone) for a class for each command and button.
 
 - `Client` sends requests, and has `guilds`, `channels` and `users` to fetch from.
 - Structures, such as `Message` and `GuildTextChannel`, have what Discord sent and methods for what you can do with it.
@@ -61,7 +61,7 @@ client.on(Gateway.Events.MessageCreate, (message) => {
 await client.connect();
 ```
 
-Events reach `client.on` the same way wherever they come from, so a listener does not care which plugin is behind it. Each plugin has the names of its own, such as `Gateway.Events`.
+Events reach `client.on` the same way wherever they come from, so you can change plugin and keep your listeners. Each plugin has the names of its events, such as `Gateway.Events`.
 
 Nothing is cached unless you ask, and anything @someone does not cover is on `client.api`.
 

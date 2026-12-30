@@ -24,7 +24,6 @@ export class CommandInteraction extends RepliableInteraction<APIApplicationComma
   /** Empty for a message command, whose message is `targetMessage`. */
   get resolved() {
     const { data } = this['~data'];
-    // A message command only has its message, which is targetMessage
     const resolved =
       'resolved' in data && data.type !== ApplicationCommandType.Message
         ? data.resolved

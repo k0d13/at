@@ -39,40 +39,11 @@ client.on(Gateway.Events.MessageCreate, (message) => {
 await client.connect();
 ```
 
-`connect()` is done once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
-
-Bots in more than 2,500 servers need several connections, which it opens by itself, as many as Discord suggests.
+`connect()` resolves once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
 
 Discord only sends what you ask for in `intents`. `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the [developer portal](https://discord.com/developers/applications).
 
-Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners that throw. Without it, one that does stops the process.
-
-## Status
-
-```ts
-client.user.setPresence({
-  activity: { type: ActivityType.Playing, name: 'with a biscuit' },
-});
-```
-
-Or give `presence` to the `Gateway`, to have one from the start.
-
-## Voice
-
-Install `@discordjs/voice`, and add `Voice` beside a `Gateway` that has the `GuildVoiceStates` intent:
-
-```ts
-import { Voice } from '@atsomeone/gateway/voice';
-
-const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.GuildVoiceStates }), new Voice()],
-});
-
-const connection = await channel.join();
-```
-
-The connection is from [`@discordjs/voice`](https://discordjs.guide/voice), which plays audio and listens. This does not work on Cloudflare, which has no UDP.
+Add `client.on(Gateway.Events.Error, console.error)` to log errors from listeners. Without it, a listener that throws stops the process.
 
 ## Documentation
 

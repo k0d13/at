@@ -19,12 +19,6 @@ Then use `/ticket-panel` with the role of your staff, and press the button. Chan
 
 Whoever opened it, the staff, and anyone with the Manage Threads permission in the channel. Each ticket mentions the role you picked, which is what adds the staff to it. So the role has to be one that anyone can mention, or the bot needs the Mention Everyone permission.
 
-There is no database. Each ticket is only a thread, and the role is kept in the button of the panel. To change it, delete the panel and make another.
-
-## Which language
-
-People get their own language, apart from in the panel. Everyone reads that, so it is in the language of the server.
-
 ## Changing the text
 
 Edit a message in `src`, then extract it:
@@ -47,9 +41,5 @@ This adds it to `src/locales/en.json`. Translate what is new in `fr.json`, and r
 | Turning translations on for the app | `plugins`, in `src/index.ts`      |
 | Where messages are found and kept   | `saykit.config.ts`                |
 | Compiling them                      | `tsdown.config.ts`                |
-
-## Why it needs a build
-
-SayKit turns each message into a lookup as the code is compiled. The other examples run their TypeScript as it is, but this one runs `dist/index.mjs`. Wrangler and `register` both build it first, so there is nothing more to do.
 
 Further reading: [translations](https://at.js.org/everyone/translations) and [modals](https://at.js.org/everyone/modals).

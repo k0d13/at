@@ -5,7 +5,7 @@ metaTitle: 'Answer slash commands, buttons and modals'
 metaDescription: 'Answer Discord slash commands, buttons, select menus, modals and autocomplete in TypeScript, with deferred replies, follow-ups and ephemeral messages.'
 ---
 
-An interaction is someone using something of your bot's. Discord gives you three seconds to answer. There is one event for every kind, so check which it is:
+An interaction is someone using a command, button, menu or modal of your bot's. Discord gives you three seconds to answer. There is one event for every kind, so check which it is:
 
 ```ts
 client.on(Interactions.Events.InteractionCreate, async (interaction) => {

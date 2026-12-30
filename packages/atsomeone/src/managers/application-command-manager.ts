@@ -7,30 +7,24 @@ import {
   type RESTPostAPIApplicationGuildCommandsJSONBody as GuildCommand,
   type Snowflake,
 } from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
 import { ApplicationCommand } from '#/structures/application-command.js';
 import type { Application } from '#/structures/application.js';
 import { Base } from '#/structures/base.js';
 import { Payload } from '#/utils/payload.js';
-import { BaseManager } from './base-manager.js';
 
 /** The application's commands, either the global ones or those of one guild. Never cached. */
-export class ApplicationCommandManager extends BaseManager<ApplicationCommand, ApplicationCommand> {
+export class ApplicationCommandManager {
+  readonly client: Client;
   readonly #application: Application;
 
   /** Undefined for global commands. */
   readonly guildId: Snowflake | undefined;
 
   constructor(application: Application, guildId?: Snowflake) {
-    super(application.client);
+    this.client = application.client;
     this.#application = application;
     this.guildId = guildId;
-  }
-
-  '~idOf'(data: APIApplicationCommand) {
-    return data.id;
-  }
-  '~create'(data: APIApplicationCommand) {
-    return new ApplicationCommand(this.client, data, this);
   }
 
   /** Fetch a command. */
@@ -47,7 +41,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
       const data = guildId
         ? await applicationCommands.getGuildCommand(id, guildId, commandId)
         : await applicationCommands.getGlobalCommand(id, commandId);
-      return this['~add'](data);
+      return new ApplicationCommand(this.client, data, this);
     }
 
     // Discord leaves out localizations unless asked
@@ -90,7 +84,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
       ? await applicationCommands.createGuildCommand(id, guildId, body as GuildCommand)
       : await applicationCommands.createGlobalCommand(id, body);
 
-    return this['~add'](data);
+    return new ApplicationCommand(this.client, data, this);
   }
 
   /**
@@ -128,7 +122,7 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
       ? await applicationCommands.editGuildCommand(id, guildId, commandId, body as GuildEdit)
       : await applicationCommands.editGlobalCommand(id, commandId, body);
 
-    return this['~add'](data);
+    return new ApplicationCommand(this.client, data, this);
   }
 
   /** Delete a command. */
@@ -140,7 +134,6 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
     const commandId = Base['~resolveId'](resolvable);
     if (guildId) await applicationCommands.deleteGuildCommand(id, guildId, commandId);
     else await applicationCommands.deleteGlobalCommand(id, commandId);
-    this['~remove'](commandId);
   }
 
   // The Entry Point command of an app with Activities, which Discord only lets be deleted by itself.
@@ -157,6 +150,8 @@ export class ApplicationCommandManager extends BaseManager<ApplicationCommand, A
   }
 
   #collect(commands: readonly APIApplicationCommand[]) {
-    return new Collection(commands.map((data) => [data.id, this['~add'](data)]));
+    return new Collection(
+      commands.map((data) => [data.id, new ApplicationCommand(this.client, data, this)]),
+    );
   }
 }

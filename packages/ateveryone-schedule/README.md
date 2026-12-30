@@ -6,7 +6,7 @@
 
 > Tasks for [@everyone](../ateveryone), on a schedule or once at a set time.
 
-A task is a class, like a command. It can run every morning, or whenever someone asked to be reminded, and nothing is forgotten if the bot restarts.
+A task is a class, like a command. It can run every morning, or when someone asked to be reminded. With a `store`, reminders survive a restart.
 
 ## Install
 
@@ -60,7 +60,6 @@ await Remind.cancel('tea');
 ```
 
 - `app.connect()` runs tasks on time. On a host that does not stay on, have it call `app.tick()` every minute instead.
-- If a task from `at` throws, it is tried again up to four times, waiting longer each time.
 - `SqlStore` is for SQLite and Postgres, and makes its own table. The same one can be the `store` of [`Gateway`](../atsomeone-gateway).
 
 ## Documentation

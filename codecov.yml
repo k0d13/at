@@ -10,9 +10,7 @@ coverage:
       default:
         target: auto
 
-# One flag per tested package so each can carry its own badge and only counts
-# its own sources. `carryforward` keeps a flag's last coverage when a build did
-# not touch that package.
+# One flag per package, for its badge. `carryforward` keeps the last coverage of any a build skipped
 flag_management:
   default_rules:
     carryforward: true
@@ -37,10 +35,7 @@ flags:
     paths:
       - packages/ateveryone-schedule/
 
-# Components are path-based slices of the single merged report (no extra
-# uploads). They drive per-package PR status checks and dashboard breakdown.
-# Every package is listed so untested ones stay visible as we push toward full
-# coverage. Statuses are informational so a 0% package never blocks a PR.
+# Components give each package its own status, which is informational so that it never blocks
 component_management:
   default_rules:
     statuses:

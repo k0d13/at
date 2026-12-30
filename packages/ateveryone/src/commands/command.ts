@@ -45,7 +45,6 @@ export abstract class Command extends BaseCommand {
 
   toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody {
     const options = Object.entries(this.options)
-      // Discord turns away required options that come after optional ones
       .sort(([, a], [, b]) => Number(b.required) - Number(a.required))
       .map(([name, option]) => option['~write'](name));
 

@@ -61,7 +61,7 @@ export default async function Page({ params }: PageProps<'/[name]/[[...slug]]'>)
       <DocsBody>
         <MDX
           components={getMDXComponents({
-            // this allows you to link to other pages with relative file paths
+            // So that pages can link to each other by file path
             a: createRelativeLink(source, page),
           })}
         />

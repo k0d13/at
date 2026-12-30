@@ -112,8 +112,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
   readonly #options: Gateway.Options;
   readonly #loading = new Set<string>();
-  // Guilds that are not in the store as they are now, and by shard, those that are there at all
+  // Guilds that changed since they were last saved
   readonly #changed = new Set<Snowflake>();
+  // Guilds in the store, by shard
   readonly #stored = new Map<number, ReadonlySet<Snowflake>>();
   readonly #forwards: Gateway.Forward[] = [];
   #client?: Client<[Gateway]>;
@@ -286,8 +287,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     return (await this.#options.store?.get(this.#keyOf(id))) as Gateway.Saved | null | undefined;
   }
 
-  // A session keeps the intents it began with, so new ones need a new session. So does caching
-  // something else, as Discord only sends every guild for a new one
+  // Discord only applies new intents, and only sends every guild, when a session starts
   #canResume(client: Client<[Gateway]>, { intents, cached }: Gateway.Saved) {
     return intents === this.#options.intents && String(cached) === String(this.#cachedBy(client));
   }
@@ -306,7 +306,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     const guilds = (await Promise.all(
       guildIds.map((guildId) => store.get(this.#keyOfGuild(guildId))),
     )) as (GuildManager.Saved | null | undefined)[];
-    // Nor does Discord send any that were lost, unless it is a new one
+    // Discord only sends lost guilds again in a new session
     if (!guilds.every((guild) => guild)) return undefined;
 
     for (const guild of guilds) client.guilds['~load'](guild!);

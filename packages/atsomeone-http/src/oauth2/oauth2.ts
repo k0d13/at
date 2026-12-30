@@ -26,7 +26,8 @@ export namespace OAuth2 {
 /**
  * Has people log in with Discord, such as for linked roles.
  *
- * People log in at its address, and Discord sends them back to the same one. That goes in the developer portal, as a redirect and as the Linked Roles Verification URL.
+ * People log in at its address, and Discord sends them back to the same one. Add it in the developer
+ * portal, as a redirect and as the Linked Roles Verification URL.
  *
  * @example
  * ```ts

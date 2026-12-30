@@ -87,7 +87,7 @@ export abstract class Task {
    *
    * @throws If no schedule has the task, or it has nowhere to keep this
    */
-  // Not that it extends Task, or a task that sets its next time would need its own type to work it out
+  // `Pick` and not Task, or the type of a task that sets its own next time would depend on itself
   static async at<Self extends Pick<Task, 'state'>>(
     this: new (client?: any) => Self,
     when: Date,

@@ -9,7 +9,7 @@
 - **@someone** talks to Discord. It has the client, and a class for everything Discord sends.
 - **@everyone** is for what your bot does. Each command and button is a class, with middlewares around it, such as for who can use it.
 
-@everyone runs on an @someone client, and @someone works just as well without it. Neither keeps anything between events unless asked, so they suit serverless first.
+@everyone runs on an @someone client, and @someone works just as well without it. Neither keeps anything between events unless you ask, which suits serverless hosts.
 
 In code they are `atsomeone` and `ateveryone`, as npm keeps `@` for scopes.
 
@@ -20,10 +20,10 @@ In code they are `atsomeone` and `ateveryone`, as npm keeps `@` for scopes.
 
 - The same `client.on` for events over HTTP, the gateway or a relay
 - Runs on Cloudflare Workers, Vercel, Bun, Deno and Node
-- A gateway that also runs in a Durable Object, so there is no server to keep
+- A gateway that can run in a Durable Object instead of on a server
 - Voice channels, to play audio or listen
 - Options, state and modal fields typed from the class they are on
-- Buttons that remember things without a database
+- Buttons that carry their own state, without a database
 - Nothing cached unless you ask
 
 The documentation is at [at.js.org](https://at.js.org):
@@ -118,7 +118,7 @@ export default {
 };
 ```
 
-The default export is what a worker runs, so all that is left is to tell Wrangler about it:
+Cloudflare runs the default export. Point Wrangler at the file:
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -151,18 +151,6 @@ To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
 | Buttons, modals | Matched by custom id, in your own code  | Matched for you, with typed state          |
 | Good for        | Small bots, scripts, your own framework | Bots with more than a few commands         |
 
-## Examples
-
-| Example                                                     | Runs on            | What it is                                                  |
-| ----------------------------------------------------------- | ------------------ | ----------------------------------------------------------- |
-| [`atsomeone-suggestions`](./examples/atsomeone-suggestions) | Cloudflare Workers | A suggestion box that people vote on and moderators approve |
-| [`atsomeone-message-log`](./examples/atsomeone-message-log) | Node               | A log of deleted and edited messages, for moderators        |
-| [`ateveryone-shop`](./examples/ateveryone-shop)             | Cloudflare Workers | A bakery to buy from, with coins to earn and treats to give |
-| [`ateveryone-moderation`](./examples/ateveryone-moderation) | Cloudflare Workers | Bans, kicks, timeouts, purging and slowmode                 |
-| [`ateveryone-tickets`](./examples/ateveryone-tickets)       | Cloudflare Workers | Support tickets in private threads, in English and French   |
-| [`ateveryone-giveaways`](./examples/ateveryone-giveaways)   | Node               | Giveaways that pick a winner when time is up                |
-| [`ateveryone-music`](./examples/ateveryone-music)           | Node               | A music bot with search, a queue and a live player          |
-
 ## Packages
 
 | Package                                                  | Description                                                             |
@@ -176,7 +164,7 @@ To run it somewhere else, see [hosting](https://at.js.org/everyone/hosting).
 
 ## Agent skills
 
-Coding agents tend to write discord.js, so there is a [skill](https://skills.sh) for each framework that teaches them this instead. You can read them in [`skills`](./skills):
+Coding agents tend to write discord.js code instead. Each framework has a [skill](https://skills.sh) that shows them how to use it. You can read them in [`skills`](./skills):
 
 ```sh
 npx skills add k0d13/at
@@ -206,9 +194,9 @@ pnpm --filter website dev
 
 ## Releasing
 
-Every package has the same version, and [Changesets](https://github.com/changesets/changesets) looks after it:
+Every package has the same version, and [Changesets](https://github.com/changesets/changesets) manages it:
 
-1. Run `pnpm changeset` with a change that people should hear about, and commit the file it makes.
+1. For a change that users should know about, run `pnpm changeset` and commit the file it makes.
 2. Once it is on `main`, a pull request called **Pending Releases** opens, or is updated. A `beta` of what is waiting is published too.
 3. Merge that to publish to npm, with a tag and a GitHub release.
 

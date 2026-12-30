@@ -23,7 +23,7 @@ const app = new App({ client, commands: [Tag], plugins: [new Logger()] });
 
 The first is the outermost, so it runs before the others and finishes after them.
 
-The client has a list of plugins too, but of another kind. Those say [where events come from](/someone/custom-plugins), such as `Gateway`, and extend the `Plugin` from `atsomeone`. TypeScript says so if one is in the wrong list.
+The client has a list of plugins too, but of another kind. Those say [where events come from](/someone/custom-plugins), such as `Gateway`, and extend the `Plugin` from `atsomeone`.
 
 A middleware is enough for most things. Use a plugin when it has to:
 
@@ -42,7 +42,7 @@ A middleware is enough for most things. Use a plugin when it has to:
 | `event`       | One of the app's [events](/everyone/events) came                                                  |
 | `task`        | A [task](/everyone/tasks) was due. TypeScript knows of it once `@ateveryone/schedule` is imported |
 
-That makes it the place for anything the whole bot needs, such as sending what goes wrong to where you look for it:
+Use it for anything the whole bot needs, such as sending errors somewhere you will see them:
 
 ```ts
 class Reports extends Plugin {
@@ -57,7 +57,7 @@ class Reports extends Plugin {
 }
 ```
 
-Throw the error again, or it looks like nothing went wrong. Listeners you add with `client.on` are not the app's, so this does not run around them.
+Throw the error again, or it looks like nothing went wrong.
 
 ## Changing what is registered
 
@@ -74,8 +74,6 @@ class Beta extends Plugin {
   }
 }
 ```
-
-Each call to `next` makes it all again, which is how [translations](/everyone/translations) gets one for each language.
 
 ## Doing things by itself
 

@@ -5,7 +5,7 @@ metaTitle: 'Discord command cooldowns'
 metaDescription: 'Add cooldowns to Discord commands and buttons with a short TypeScript middleware to copy, in memory or somewhere shared.'
 ---
 
-@everyone has no cooldowns of its own, as a middleware for them is short. Copy this one and change what you like:
+A cooldown is a short middleware. Copy this one and change what you like:
 
 ```ts title="src/cooldown.ts"
 import { Middleware } from 'ateveryone';
@@ -54,7 +54,7 @@ class Cookie extends Command {
 }
 ```
 
-- List it after any middleware that can say no, or being refused starts it.
+- List it after any middleware that can refuse someone, or a refused use starts the cooldown.
 - Each command and action has its own, for each user. For one shared by a whole server, use `interaction.guild?.id` in the key.
 
 ## Keeping them somewhere shared

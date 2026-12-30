@@ -11,7 +11,7 @@ html {
   --ink: #17181c;
   --someone: #ffc53d;
   --everyone: #5cc8ff;
-  /* The same two, to be read as text */
+  /* Darker, to have enough contrast as text */
   --someone-text: #855800;
   --everyone-text: #00639b;
   --color-fd-primary: var(--someone-text);

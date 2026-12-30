@@ -3,5 +3,5 @@ import { toNodeHandler } from 'ateveryone/node';
 import { app } from './app.ts';
 
 createServer(toNodeHandler(app)).listen(3000);
-// There is no gateway, so this is only for the schedule
+// This is only to start the schedule
 await app.connect();

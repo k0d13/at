@@ -1,14 +1,10 @@
 name: Pull Request
 
-# Everything that happens to a pull request: prove it, and — on request — publish
-# a preview of it. Releasing lives in `release.yml`, and the gate both share
-# lives in `quality.yml`.
+# Checks a pull request, and publishes a preview of it when asked
 on:
   pull_request:
     branches: [main]
-    # `labeled` is here for the preview label, which is one of the two things
-    # that releases a preview below. Triage labels every pull request
-    # automatically, so `authorize` filters down to the label that matters.
+    # `labeled` is for the preview label
     types: [opened, synchronize, reopened, labeled]
     paths:
       - 'mise.toml'
@@ -23,45 +19,33 @@ on:
       - '.changeset/**'
       - '.github/workflows/pull-request.yml'
       - '.github/workflows/quality.yml'
-  # An approving review is the other thing that releases a preview. `paths` is
-  # not available here, so this fires for reviews on any pull request — the jobs
-  # below sort out which of those is actually asking for something.
+  # An approval also publishes a preview. `paths` does not work here, so this runs for every review
   pull_request_review:
     types: [submitted]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # A new push makes the old run irrelevant, but a label arrives while the run
-  # for the same commit is usually still going and does not supersede it.
+  # A label usually arrives while the checks for the same commit are still running
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
 
 jobs:
   quality:
     name: Quality
-    # Triage applies package and topic labels to every pull request, and each one
-    # of those is a `labeled` event. Only the preview label should cost a run.
+    # Triage adds other labels to every pull request, which should not start a run
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'preview' }}
     uses: ./.github/workflows/quality.yml
     with:
       ref: ${{ github.event.pull_request.head.sha }}
-      # Labelling and reviewing do not change a line, so those build and stop —
-      # enough to have something to publish, without repeating four green checks
-      # that already reported when the commit was pushed.
+      # A label or review changes no code, so only build what the preview needs
       checks: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
     secrets: inherit
 
-  # A preview is an installable package and a link that runs its code, so it is
-  # gated on a deliberate act by someone with write access — the preview label or
-  # an approving review — which is what pkg.pr.new itself recommends, and keeps a
-  # drive-by pull request from minting one for itself. Neither signal is trusted
-  # on arrival, so this resolves before anything is published.
+  # A preview runs code from the pull request, so someone with write access has to ask for it
   authorize:
     name: Checking Authorization
     runs-on: ubuntu-latest
-    # Either signal releases a preview. The label is what makes this usable on a
-    # pull request you opened yourself, since GitHub will not let you approve your
-    # own — and it is read from the pull request rather than from the event, so a
-    # later push to an already labelled branch refreshes the preview too.
+    # Nobody can approve their own pull request, so the label is for those.
+    # It is read from the pull request, so later pushes update the preview too
     if: >-
       ${{ (github.event_name == 'pull_request_review' && github.event.review.state == 'approved') || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'preview')) }}
     outputs:
@@ -78,9 +62,7 @@ jobs:
           require: write
           username: ${{ github.event.review.user.login }}
 
-      # Applying a label already requires write access, so the label is its own
-      # proof and a fork cannot label itself into a preview. A review proves
-      # nothing on its own — anyone at all can submit one — so it gets checked.
+      # Only people with write access can add a label, but anyone can submit a review
       - name: Resolve authorization
         id: resolve
         env:
@@ -117,17 +99,11 @@ jobs:
           name: dist
           path: packages
 
-      # `--peerDeps` points the cross-package peer ranges at the matching preview
-      # build, so installing one package pulls the rest of the set from this
-      # commit rather than from the registry.
+      # `--peerDeps` makes the packages depend on the previews of each other, not on the registry
       - name: Publish preview packages
         run: pnpm exec pkg-pr-new publish --pnpm --peerDeps './packages/*'
 
-      # Handing the label back makes applying it the whole gesture for asking:
-      # one label on, one preview out, and the next one is another click rather
-      # than a hunt through the actions tab for a rerun. Last, so a run that
-      # failed to publish keeps the label and stays visibly outstanding. Removing
-      # it emits `unlabeled`, which this workflow does not listen for.
+      # So that adding it again publishes another. Last, so the label stays if publishing failed
       - name: Hand back the preview label
         if: ${{ contains(github.event.pull_request.labels.*.name, 'preview') }}
         env:

@@ -1,10 +1,6 @@
 name: Quality
 
-# The shared gate: build the workspace once, then optionally prove it three more
-# ways. Building always runs, since it is what produces the artifact. Nothing
-# triggers this on its own — it has no opinion about when it should run, only
-# about what passing means — so every caller decides that for itself and gets
-# the same answer. Callers pass `secrets: inherit` for the Codecov upload.
+# Shared by `pull-request.yml` and `release.yml`. Callers pass `secrets: inherit` for Codecov
 on:
   workflow_call:
     inputs:
@@ -28,10 +24,7 @@ on:
         required: false
         default: true
 
-# Proving the workspace needs to read it and nothing more. Stated here rather
-# than left to the repository default, because these jobs run branch code —
-# `pnpm coverage` is whatever the pull request says it is — and a token that
-# could push to main would be a token that could reach the release pipeline.
+# These jobs run code from the pull request, so they must not get a token that can write
 permissions:
   contents: read
 
@@ -128,9 +121,7 @@ jobs:
       - name: Run tests with coverage
         run: pnpm coverage
 
-      # Single upload of the merged report, tagged with every package flag.
-      # Each flag's `paths:` in codecov.yml slices the report server-side, so
-      # one upload feeds all the per-package coverage badges.
+      # One upload with every flag, which codecov.yml splits by package
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7.1.1
         with:

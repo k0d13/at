@@ -35,7 +35,7 @@ export namespace BaseField {
  */
 export abstract class BaseField<
   Kind extends BaseField.Type = BaseField.Type,
-  Data extends BaseField.Data<any> = BaseField.Data<any>,
+  Data extends BaseField.Data<any> = BaseField.Data<Kind>,
 > {
   abstract readonly type: Kind;
   readonly '~data': Data;

@@ -9,8 +9,6 @@ import { frameworks, type Name } from './frameworks';
 import { rehypeMentions } from './mentions';
 import { siteUrl } from './site';
 
-// You can customise Zod schemas for frontmatter and `meta.json` here
-// see https://fumadocs.dev/docs/mdx/collections
 const text = pageSchema.shape.title.unwrap();
 
 const docs = defineDocs({
@@ -28,7 +26,6 @@ const docs = defineDocs({
   },
 });
 
-// See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
   baseUrl: '/',
   source: docs.toFumadocsSource(),

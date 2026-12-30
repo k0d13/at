@@ -5,7 +5,7 @@ metaTitle: 'Host a Discord bot on Workers, Vercel or Node'
 metaDescription: 'Host a TypeScript Discord bot on Cloudflare Workers, Vercel, Netlify, AWS Lambda, Bun, Deno or Node, or inside a Next.js or Hono project you already have.'
 ---
 
-Keep the app in a file of its own, and it is the same on every host. Then there are three things to call, whichever your host is:
+Keep the app in a file of its own, and it is the same on every host. Each host calls one or two of these:
 
 | Method                         | For                                                               |
 | ------------------------------ | ----------------------------------------------------------------- |
@@ -13,7 +13,7 @@ Keep the app in a file of its own, and it is the same on every host. Then there 
 | `app.connect()`                | The gateway, and [tasks](/everyone/tasks) on a host that stays on |
 | `app.tick(context)`            | Tasks on a host that does not. Call it every minute               |
 
-Which you want depends on what the bot has to hear about. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/someone/events#which-one-you-need). You can change your mind later, as commands, events and tasks stay the same.
+Which you need depends on what the bot listens for. Commands, buttons and modals work over HTTP, while messages and members need the gateway or a relay. See [which plugin you need](/someone/events#which-one-you-need). You can switch later, as commands, events and tasks stay the same.
 
 The [hosting example](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting) has one bot on every host here, with everything it needs.
 
@@ -77,8 +77,6 @@ export const POST = (request: Request) => app.handle(request, { waitUntil });
 
 Vercel can stop once it has a response, so `waitUntil` tells it what is still running.
 
-People [logging in](/someone/oauth2) come with `GET`, so export the same as `GET` for that, from a file at its path.
-
 For tasks, Vercel calls an address of yours when it is time. Pass that on, after checking that it is Vercel:
 
 ```ts title="api/tick.ts"
@@ -103,7 +101,7 @@ Set `CRON_SECRET` to anything long and random, and say when to call it:
 }
 ```
 
-Its free plan only does this once a day. Tasks still run there, but as late as that.
+Its free plan only does this once a day. Tasks still run there, but up to a day late.
 
 ## Netlify
 
@@ -135,7 +133,7 @@ export const tick = () => app.tick();
 
 For tasks, make a second function from `tick`, and have EventBridge call it every minute.
 
-Lambda stops once it has a response, so that only goes out when all of the work is done. Discord gives up on slow ones, so use another host if your commands take more than a second or two.
+Lambda only answers once all of the work is done, so use another host if your commands take more than a second or two.
 
 ## Over the gateway
 
@@ -157,7 +155,7 @@ With [`RelayedEvents`](/someone/relay), a serverless app gets the gateway events
 
 ## In a project you already have
 
-Send the address you want to `app.handle`, and everything else stays yours. In Next.js, that is a file where you want it to be:
+Pass requests for the address you want to `app.handle`, and leave the rest of the project as it is. In Next.js, that is a file where you want it to be:
 
 ```ts title="app/some/deep/path/route.ts"
 const handle = (request: Request) => app.handle(request, { waitUntil });

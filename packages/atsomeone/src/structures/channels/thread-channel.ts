@@ -21,7 +21,7 @@ export class ThreadChannel extends TextChannel<ThreadChannelType> {
     return this['~data'].owner_id;
   }
 
-  /** Of the tags its forum has. */
+  /** Which of its forum's tags it has. */
   get appliedTagIds() {
     return this['~data'].applied_tags;
   }

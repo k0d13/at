@@ -1,6 +1,6 @@
 # A moderation bot
 
-The tools that moderators use most, for only the people who may use them. Start with [ban.ts](./src/ban.ts).
+Common moderation commands, limited to people with the right permissions. Start with [ban.ts](./src/ban.ts).
 
 | Use                           | For                                                       |
 | ----------------------------- | --------------------------------------------------------- |
@@ -11,7 +11,7 @@ The tools that moderators use most, for only the people who may use them. Start 
 | `/purge`                      | Deleting the last messages, or only those from one person |
 | `/slowmode`                   | Making people wait between messages                       |
 
-Anything done to a person is said in the channel. The audit log has it too, with who asked and why.
+The bot says in the channel what it did to someone. The audit log has it too, with who asked and why.
 
 ## Run from the repository root
 
@@ -39,15 +39,8 @@ In the developer portal, set that address as the Interactions Endpoint URL. It i
 
 Each command says who it is for twice. `defaultMemberPermissions` hides it from everyone else, but a server's admins can change that. The middlewares always run, in this order:
 
-1. `UserCan` checks the person, so that someone who may not use a command never hears what the bot is missing.
+1. `UserCan` checks the person.
 2. `BotCan` checks the bot.
 3. `Outranks` checks that both have a higher role than who was picked. Permissions say nothing about that, so without it one moderator could ban another.
-
-The form of **Time out** has its own `UserCan`, as it does not get those of the command that opened it.
-
-## What Discord does not allow
-
-- Nobody can time out an administrator, even with a higher role. The app does not respond then, so catch that if you want to say more.
-- Messages older than two weeks can only be deleted one by one, so `/purge` leaves them. It leaves pinned ones too.
 
 Further reading: [commands](https://at.js.org/everyone/commands), [modals](https://at.js.org/everyone/modals) and [permissions](https://at.js.org/everyone/permissions).

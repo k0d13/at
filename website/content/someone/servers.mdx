@@ -2,7 +2,7 @@
 title: Servers
 description: Welcome people, and look after a server's settings
 metaTitle: 'Manage a Discord server'
-metaDescription: 'Edit a Discord server from TypeScript: its welcome screen, onboarding, invites, templates, integrations and widget.'
+metaDescription: 'Edit a Discord server from TypeScript: its welcome screen, onboarding, invites, templates and integrations.'
 ---
 
 Discord calls a server a guild, and so does @someone. The rest of this page has a `guild`, such as from `client.guilds.fetch(id)`.
@@ -49,8 +49,6 @@ await invite.addTargetUsers([friend]);
 const ids = await invite.fetchTargetUserIds();
 ```
 
-`guild.fetchVanityUrl()` gives the server's own code, if it has one, and how often it was used.
-
 ## Templates
 
 A template is a copy of a server's settings, roles and channels, which anyone with the link can start a new server from:
@@ -70,27 +68,4 @@ These are the bots and other services connected to a server. Deleting one kicks 
 ```ts
 const integrations = await guild.fetchIntegrations();
 await integrations.find(({ name }) => name === 'Old bot')?.delete('Not used');
-```
-
-Over the gateway, `IntegrationCreate`, `IntegrationUpdate` and `IntegrationDelete` give each one as it changes, with the `GuildIntegrations` intent. A deleted one only has its id, and its `applicationId` if it was a bot:
-
-```ts
-client.on(Gateway.Events.IntegrationDelete, (integration) => {
-  console.log(`${integration.applicationId} left ${integration.guild}`);
-});
-```
-
-## The widget and preview
-
-```ts
-await guild.editWidgetSettings({ enabled: true, channelId: chat.id });
-const { presenceCount } = await guild.fetchWidget();
-const image = guild.widgetImageUrl();
-```
-
-A preview is what anyone can see of a server in Discovery, even if the bot is not in it:
-
-```ts
-const preview = await client.guilds.fetchPreview(guildId);
-console.log(preview.name, preview.memberCount);
 ```

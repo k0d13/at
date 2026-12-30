@@ -5,11 +5,11 @@ metaTitle: 'Discord command permissions'
 metaDescription: 'Limit Discord commands to moderators or paying members in TypeScript. Hide them, or refuse people with a message of your own.'
 ---
 
-There are two ways, and most commands want both.
+There are two ways to limit a command, and most need both.
 
 ## Hide it
 
-Discord can also keep a command to servers with `contexts`, or hide it from people with `defaultMemberPermissions`. A server's admins can change who sees it, so use a middleware too for a rule they should not change:
+Discord can keep a command to servers with `contexts`, or hide it from people with `defaultMemberPermissions`. A server's admins can change who sees it, so use a middleware too for a rule they should not change:
 
 ```ts
 class Ban extends Command {
@@ -24,7 +24,7 @@ class Ban extends Command {
 
 ## Refuse it
 
-`UserPermissions` and `BotPermissions` come with @everyone. They say nothing by themselves, so extend them with what to do when one says no:
+`UserPermissions` and `BotPermissions` come with @everyone. Extend them with what to do when someone is refused, or the bot lacks something:
 
 ```ts
 class ModeratorsOnly extends UserPermissions {
@@ -42,7 +42,7 @@ class Ban extends Command {
 ```
 
 - `UserPermissions` and `BotPermissions` check what each can do in the channel. Neither looks at whose role is higher, which is [`member.outranks`](/someone/members#who-is-above-who). The [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation) has a middleware with it.
-- A middleware can say what an interaction is known to have after it, as `Middleware<{ guild: Guild }>`. `UserPermissions` does for `guild` and `member`, as nobody passes it outside of a server.
+- After `UserPermissions`, `guild` and `member` are known to be there, as nobody passes it outside of a server.
 - Actions do not get the middlewares of the command that sent them, so give them their own if not everyone should press them.
 
 ## Sell it

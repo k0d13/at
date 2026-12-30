@@ -88,7 +88,6 @@ export class Votes extends Plugin {
 ```
 
 - Every client shares these classes, so get the plugin from `this.client`, and not from the one in `setup`. It throws for a client without the plugin.
-- TypeScript shows the method wherever the plugin is imported, even for such a client.
 - Add to the partial class, such as `PartialUser`, and the whole one has it too.
 - `TextChannel` is the exception, as some channels take a copy of its methods before any plugin is set up.
 

@@ -18,7 +18,7 @@ import { ThreadChannel } from '#/structures/channels/thread-channel.js';
 import { BaseManager } from './base-manager.js';
 
 /** The channels the client can reach. */
-export class ChannelManager extends BaseManager<Channel, BaseChannel> {
+export class ChannelManager extends BaseManager<Channel> {
   // Ids by guild, as looking through every channel for those of one is slow for a big bot
   readonly #byGuild = new Map<Snowflake, Set<Snowflake>>();
 

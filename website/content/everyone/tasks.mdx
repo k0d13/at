@@ -13,7 +13,7 @@ pnpm add @ateveryone/schedule
 
 ## Again and again
 
-`schedule` is a [cron expression](https://crontab.guru). In `run` there is a `client` to do things with, as nobody used anything to start it:
+`schedule` is a [cron expression](https://crontab.guru). There is no interaction to take a client from, so use `this.client` in `run`:
 
 ```ts
 import { Schedule, Task } from '@ateveryone/schedule';
@@ -68,11 +68,11 @@ const tomorrow = new Date(Date.now() + 86_400_000);
 await Remind.at(tomorrow, { user: interaction.user.id, text });
 ```
 
-A task can also give itself its next time, by using `at` in `run`. If one process has several apps with the same task, extend it to give each its own. Otherwise `at` is for the app made last.
+A task can also give itself its next time, by using `at` in `run`.
 
-## Changing your mind
+## Moving or cancelling one
 
-Name a time with an `id` to find it again. Each task has its own, so it can be the id of whoever or whatever it is for:
+Give a time an `id` to move or cancel it later. Ids are separate for each task, so you can use the id of whoever or whatever it is for:
 
 ```ts
 await Unban.at(friday, { guild: guild.id, user: who.id }, { id: who.id });
@@ -83,11 +83,9 @@ await Unban.at(sunday, { guild: guild.id, user: who.id }, { id: who.id });
 await Unban.cancel(who.id);
 ```
 
-For something in several servers at once, put the server in the id too.
-
 ## Keeping time
 
-This is the same for every task, so your host never has to know a schedule:
+Your host only has to do one of these, whatever your schedules are:
 
 - **A host that stays on:** `app.connect()` runs each task on time. Over HTTP, call it as well as making a server.
 - **One that does not:** have it call `app.tick()` every minute. That runs whatever is due, so tasks can be up to a minute late.
@@ -95,7 +93,7 @@ This is the same for every task, so your host never has to know a schedule:
 [Hosting](/everyone/hosting) has how to do that on each.
 
 <Callout>
-  Without either, tasks never run, and nothing says so. `at` only keeps the time, for one of these
+  Without either, tasks never run, and you get no error. `at` only keeps the time, for one of these
   to find.
 </Callout>
 
@@ -131,95 +129,19 @@ const store = new SqlStore(async (sql, ...values) => {
 
 With `app.connect()` you can leave the store out. Times are then only in memory, so a restart forgets reminders, and misses any schedule that comes while the bot is off.
 
-For anything else, such as Redis, write the [five methods](/everyone/api/schedule#schedulestore) of a `Schedule.Store`. If reaching it differs by request, give a function that makes one.
+For anything else, such as Redis, write the [five methods](/everyone/api/schedule#schedulestore) of a `Schedule.Store`.
 
-### Sharing it with the gateway
+`Gateway` takes the same store, to [carry on after a restart](/someone/gateway#restarting).
 
-`Gateway` takes the same store, to [carry on after a restart](/someone/gateway#restarting):
-
-```ts
-const app = new App({
-  client: new Client({
-    env: { token: process.env.DISCORD_TOKEN },
-    plugins: [new Gateway({ intents: GatewayIntentBits.Guilds, store })],
-  }),
-  commands: [RemindMe],
-  plugins: [new Schedule({ tasks: [Remind], store })],
-});
-```
-
-### Between several processes
-
-Processes that share a store, such as for shards, run each time once between them. A reminder that another process set can be up to a minute late. Two different bots each need a store of their own.
+Processes that share a store, such as for shards, run each time once between them. Two different bots each need a store of their own.
 
 ## If something goes wrong
 
 - **The bot was off:** whatever came due runs once it is back. A schedule that came several times runs once.
 - **`run` throws:** the error is logged. A time from `at` is tried again after 1 minute, then 5, 30 and 120 more, and given up on after that. A schedule waits for its next time. To send errors somewhere else too, use a [plugin](/everyone/plugins#around-everything).
-- **The bot stops partway:** a time from `at` runs again five minutes after it started. One that takes longer than that can run twice, so have it check what is already done. A schedule waits for its next time.
-- **The task is gone, or wants other state:** the error is logged, and the time is forgotten.
 
-Each try starts `run` from the beginning, so do whatever is most likely to fail first, and check for anything that must not happen twice. For something that would never work, such as messaging someone who blocked the bot, catch the error and it is not tried again.
-
-The first time a schedule is seen, it waits for its next time. The same goes for one you change.
+Each try starts `run` from the beginning, so check for anything that must not happen twice. For something that would never work, such as messaging someone who blocked the bot, catch the error and it is not tried again.
 
 ## In a Durable Object
 
-On Cloudflare, a [Durable Object](https://developers.cloudflare.com/durable-objects) can be the store, and wake up just as something is due:
-
-```ts title="src/runs.ts"
-import { type Schedule, SqlStore } from '@ateveryone/schedule';
-import { DurableObject } from 'cloudflare:workers';
-import { app } from './app.ts';
-
-/** Keeps when each task is due, with an alarm for the first of them. */
-export class Runs extends DurableObject implements Schedule.Store {
-  readonly #store = new SqlStore((sql, ...values) =>
-    this.ctx.storage.sql.exec(sql.join('?'), ...values).toArray(),
-  );
-
-  async get(key: string) {
-    return this.#store.get(key);
-  }
-
-  async put(key: string, value: unknown, due?: number, from?: number) {
-    await this.#store.put(key, value, due, from);
-    await this.#setAlarm();
-  }
-
-  async delete(key: string, due?: number) {
-    await this.#store.delete(key, due);
-    await this.#setAlarm();
-  }
-
-  async take(now: number, until: number) {
-    const entries = await this.#store.take(now, until);
-    await this.#setAlarm();
-    return entries;
-  }
-
-  async next() {
-    return this.#store.next();
-  }
-
-  override async alarm() {
-    await app.tick();
-  }
-
-  async #setAlarm() {
-    const next = await this.#store.next();
-    if (next === undefined) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(next);
-  }
-}
-```
-
-The app reaches it with a function, as a worker cannot share one between requests:
-
-```ts title="src/app.ts"
-plugins: [new Schedule({ tasks: [Remind], store: () => env.RUNS.getByName('runs') })],
-```
-
-If any task has a `schedule`, call `app.tick()` from a cron trigger too, such as every hour. It sets the first alarm after you deploy, and they set each other from there. The [hosting example](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting/cloudflare-alarm) has all of the files.
-
-The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) is a whole bot made with `at`.
+On Cloudflare, a [Durable Object](https://developers.cloudflare.com/durable-objects) can be the store, and wake up just as something is due. The [hosting example](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting/cloudflare-alarm) has one to copy.

@@ -59,7 +59,7 @@ new StringOption({
 });
 ```
 
-What is typed does not have to be one of the suggestions, so check it.
+Someone can type anything, whether or not it was suggested, so check it.
 
 Only the first 25 are shown.
 
@@ -93,15 +93,4 @@ A `MessageCommand` is given the message in place of the user. Their names can ha
 
 ## Who sees a command
 
-Discord can also keep a command to servers with `contexts`, or hide it from people with `defaultMemberPermissions`. A server's admins can change who sees it, so use a middleware too for a rule they should not change:
-
-```ts
-class Ban extends Command {
-  name = 'ban';
-  description = 'Ban someone';
-  override defaultMemberPermissions = PermissionFlagsBits.BanMembers;
-  override contexts = [InteractionContextType.Guild];
-}
-```
-
-`integrationTypes` and `nsfw` work the same way. Discord takes these for a whole command, so set them on a group and not on what is in it.
+Use `contexts` to keep a command to servers, and `defaultMemberPermissions` to hide it from people. See [permissions](/everyone/permissions#hide-it).

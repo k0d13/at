@@ -5,7 +5,7 @@ metaTitle: 'Discord event classes'
 metaDescription: 'Handle Discord events as TypeScript classes, such as welcoming new members, from the gateway, a relay or webhooks.'
 ---
 
-An `Event` says which plugin it comes from. Its name has to be `readonly`, for TypeScript to know what `run` is given. An app only takes a client that has every event it uses. Not every event has something with a `client` on it, so the event itself has one, as `this.client`.
+An `Event` says which plugin it comes from. Its name has to be `readonly`, for TypeScript to know what `run` is given. The client is `this.client`.
 
 ```ts
 class Welcome extends Event<Gateway> {
@@ -19,7 +19,7 @@ class Welcome extends Event<Gateway> {
 const app = new App({ client, commands: [Tag, AccountAge], events: [Welcome] });
 ```
 
-One is made for each client, unlike commands, which are shared. If it sends buttons, menus or [views](/everyone/views), list them in its `actions`, as for a command.
+If it sends buttons, menus or [views](/everyone/views), list them in its `actions`, as for a command.
 
 ## Which events
 
@@ -27,7 +27,7 @@ Any that a plugin of the client has. For `Event<Gateway>` that is everything in 
 
 ## Starting
 
-For the gateway, `app.connect()` connects. Add a listener for errors to the client itself, or one that throws stops the process:
+For the gateway, `app.connect()` connects. Listen for errors on the client itself, or an event that throws stops the process:
 
 ```ts
 client.on(Gateway.Events.Error, console.error);
@@ -35,7 +35,3 @@ await app.connect();
 ```
 
 Over HTTP there is nothing to connect, as `app.handle` passes each request to the right plugin.
-
-## Around every event
-
-Middlewares are only for commands and actions. To run something around events too, such as to log them, use a [plugin](/everyone/plugins#around-everything).

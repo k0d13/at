@@ -74,7 +74,7 @@ export class HugBack extends Button {
 }
 ```
 
-The button remembers who sent the hug, with nothing stored. `state` says what to keep, and `run` gets it back. Whoever presses the button is `interaction.user`, so the message can name them both.
+The button keeps who sent the hug in its `state`, and `run` gets it back. Whoever presses the button is `interaction.user`, so the message can name them both.
 
 </Step>
 
@@ -105,7 +105,7 @@ export default {
 };
 ```
 
-The default export is what a worker runs, and gives each request to the app. All that is left is to tell Wrangler about it:
+The default export is what a worker runs, and gives each request to the app. Tell Wrangler about it:
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -158,7 +158,7 @@ Register again whenever a command's name, description or options change. A chang
 
 ## With a coding agent
 
-Coding agents tend to write discord.js, so there is a [skill](https://skills.sh) for each framework that teaches them this instead. You can [read them](https://github.com/k0d13/at/tree/main/skills) first:
+Coding agents tend to write discord.js code instead. Each framework has a [skill](https://skills.sh) that shows them how to use it. You can [read them](https://github.com/k0d13/at/tree/main/skills) first:
 
 ```sh
 npx skills add k0d13/at
@@ -175,7 +175,7 @@ npx skills add k0d13/at
   <Card
     title="Actions"
     href="/everyone/actions"
-    description="Buttons, select menus and what they remember."
+    description="Buttons, select menus and their state."
   />
   <Card title="Permissions" href="/everyone/permissions" description="Say who can use what." />
   <Card

@@ -162,8 +162,8 @@ export class PartialGuildMember<
     const theirs = isMember ? (target.roleIds ?? (await target.fetch()).roleIds) : [target.id];
     const roles = await guild['~fetchRoles']([guild.id, ...roleIds, ...theirs]);
 
-    // The older of two in the same position is above the other. Everyone has the lowest, so having
-    // only that is as good as none
+    // Of two roles in the same position, the older is higher. @everyone is left out, as it is the
+    // lowest and everyone has it
     const [highest] = [...roles.values()]
       .filter(({ id }) => id !== guild.id && (roleIds.includes(id) || theirs.includes(id)))
       .sort((a, b) => b.position - a.position || Number(BigInt(a.id) - BigInt(b.id)));
@@ -278,8 +278,8 @@ export class GuildMember extends PartialGuildMember<APIGuildMember> {
     if (data.user) this.user['~patch'](data.user);
     return super['~patch'](data);
   }
-  // Theirs is patched along with the member, so has to be copied with it. From what came with the
-  // member, as another guild could have said already that the user changed
+  // Patching the member also patches their user, so both are copied. The data that came with the
+  // member is used, as an event in another guild could have changed the user already
   override '~copy'() {
     return Object.assign(super['~copy'](), { user: new User(this.client, this['~data'].user) });
   }

@@ -55,16 +55,9 @@ Biscuit, in every server
 Registered 3 commands
 ```
 
-A change is to anything Discord is told, such as a description, an option or a translation. One with a new name is listed as a new command, and the old one as gone.
-
-A [linked role](/everyone/linked-roles) has a line for each thing it can ask for, such as `+ Cookies (linked role)`. Discord only takes those everywhere, so they are left out with `--guild`.
-
 ## What it can load
 
-It needs Node 22.18 or later, and reads:
-
-- TypeScript as it is, if your imports say `.ts` and it needs no compiling. For anything else, such as [translations](/everyone/translations), build first and give it the built file.
-- Workers code. Imports from `cloudflare:workers` are stood in for, as nothing in them runs here.
+It needs Node 22.18 or later, and reads TypeScript as it is, if your imports say `.ts` and it needs no compiling. For anything else, such as [translations](/everyone/translations), build first and give it the built file.
 
 ## One server or all of them
 

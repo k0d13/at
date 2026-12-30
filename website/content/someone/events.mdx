@@ -5,7 +5,7 @@ metaTitle: 'Listen for Discord events in TypeScript'
 metaDescription: 'Listen for Discord events with the same client.on, whether they come over HTTP, webhooks, the gateway or a relay. See which one your bot needs.'
 ---
 
-The client gets events from plugins. `client.on` is the same for all of them, so a listener does not care which one is behind it.
+The client gets events from plugins. `client.on` is the same for all of them, so you can change plugin and keep your listeners.
 
 ```ts
 import { Interactions } from '@atsomeone/http/interactions';
@@ -42,7 +42,7 @@ Each has the names of its events, such as `Gateway.Events`. Several can be on on
 | Messages, members, or a cache | `Gateway`, on a server                                                      |
 | The gateway, but no server    | `Gateway`, in a [Durable Object](/someone/durable-objects), for a small bot |
 
-You can change your mind later, as listeners stay the same. A script that only sends things needs none of them.
+You can switch later, as your listeners stay the same. A script that only sends things needs none of them.
 
 ## Listening
 
@@ -75,7 +75,7 @@ So one address can be for several plugins, such as `Interactions` and `WebhookEv
 
 ## When a listener throws
 
-It depends on the plugin, as each has someone else to tell:
+What happens depends on the plugin:
 
 | Plugin          | What happens                                                                         |
 | --------------- | ------------------------------------------------------------------------------------ |

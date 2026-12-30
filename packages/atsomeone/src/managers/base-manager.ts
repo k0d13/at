@@ -12,13 +12,12 @@ export namespace BaseManager {
 
 /** Gets one kind of structure, and keeps those the cache has room for. */
 export abstract class BaseManager<
-  Complete extends Incomplete & Base<Data>,
-  Incomplete extends Base<any>,
+  Complete extends Base<Data>,
   Data extends object = Complete['~data'],
 > {
   readonly client: Client;
   readonly #cache = new Collection<string, Complete>();
-  // Ids by when Discord last sent them, if there is a limit to go past. Apart from the cache, so its order never changes mid-loop
+  // Ids by when Discord last sent them. Apart from the cache, so its order never changes mid-loop
   readonly #recent = new Set<string>();
   readonly #limit: number;
 

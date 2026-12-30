@@ -40,10 +40,7 @@ runs:
         path: ${{ steps.pnpm-store.outputs.path }}
         key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-    # Turbo already declares `inputs` and `outputs` per task, so a warm cache
-    # turns most of a run into replayed output. The key is per job so the four
-    # that run in parallel never race to write the same entry, and the fallbacks
-    # widen to any earlier cache, since a partial hit still beats a cold build.
+    # The key is per job, so jobs running in parallel never write the same entry
     - name: Cache Turbo
       uses: actions/cache@v6.1.0
       with:

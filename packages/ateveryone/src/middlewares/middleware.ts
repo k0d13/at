@@ -8,14 +8,14 @@ export namespace Middleware {
   /** What `middlewares` takes: a middleware class. */
   export type Type = new () => Middleware<any>;
 
-  /** Runs the next middleware, or what was used if there are no more. */
+  /** Runs the next middleware, or what was used after the last one. */
   export type Next = () => Promise<void>;
 
   /** What was used. For a subcommand it is that, and not the group it is in. */
   export type Target = Command | UserCommand | MessageCommand | BaseAction;
 
   type IsAny<Value> = 0 extends 1 & Value ? true : false;
-  // Wrapped, so that nothing proven stays separate from what is
+  // In an object, so that a middleware proving nothing does not affect what the others prove
   type Wrap<Types> = Types extends new () => Middleware<infer Proven>
     ? (proof: { of: IsAny<Proven> extends true ? unknown : Proven }) => void
     : never;

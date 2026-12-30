@@ -61,7 +61,7 @@ if (authorization.expired) {
 }
 ```
 
-`refresh()` throws if they have since removed your app, so that is when to forget them. The [`ApplicationDeauthorized`](/someone/webhook-events) webhook event says so too.
+`refresh()` throws if they have since removed your app, so that is when to forget them. Discord also sends the [`ApplicationDeauthorized`](/someone/webhook-events) webhook event when they do.
 
 | Method                                            | What it does                                                    |
 | ------------------------------------------------- | --------------------------------------------------------------- |

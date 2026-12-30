@@ -22,7 +22,7 @@ export const deploy = new Command('deploy')
 
     if (!existsSync(file)) command.error(`There is no file at ${file}, so say where the app is`);
 
-    const app = await new AppFile(file).load();
+    const app = await AppFile.load(file);
     if (!app)
       return command.error(`${file} needs to export the app, as in "export const app = new App"`);
 

@@ -5,7 +5,7 @@ import { PartialUser, User } from '#/structures/user.js';
 import { BaseManager } from './base-manager.js';
 
 /** The users the client can reach. */
-export class UserManager extends BaseManager<User, PartialUser> {
+export class UserManager extends BaseManager<User> {
   constructor(client: Client) {
     super(client, client['~limits'].users);
   }

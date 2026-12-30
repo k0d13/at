@@ -1,9 +1,6 @@
 name: Release
 
-# Everything that happens once a change is on main. Pull requests and previews
-# live in `pull-request.yml`, and the gate both share lives in `quality.yml`.
-# A manual dispatch runs that gate and stops there — releasing is driven by what
-# lands on main, never by hand.
+# Releases what lands on main. Running it by hand only runs the checks
 on:
   push:
     branches: [main]
@@ -24,7 +21,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Never cancel on main — it could interrupt a release part way through.
+  # Cancelling could stop a release part way through
   cancel-in-progress: false
 
 jobs:
@@ -39,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       hasChangesets: ${{ steps.changesets.outputs.has-changesets }}
-    # Nothing is versioned or published from anywhere but main
+    # Running it by hand must not release anything
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
@@ -53,21 +50,18 @@ jobs:
       - name: Setup toolchain
         uses: $/.github/actions/toolchain
 
-      # Only maintains the version PR. Publishing is done below so that a
-      # release produces one tag and one GitHub release for the whole
-      # workspace, rather than one of each per package.
+      # Only updates the version pull request. Publishing here would make a tag and a release
+      # for each package, not one for them all
       - name: Process changesets
         id: changesets
-        # Locked to a commit in actions.lock like every other action, which matters
-        # most here: this step runs with the workspace's npm OIDC identity.
+        # Locked to a commit in actions.lock, as this step can publish to npm
         uses: changesets/action@v2.2.0
         with:
           version-script: pnpm run release:version
           pr-title: 'Pending Releases'
           commit-message: 'Update changelog and release'
 
-      # `changeset publish` skips anything already on the registry, so this is
-      # safe to re-run: a rerun after a partial failure publishes the remainder.
+      # Skips anything already published, so it is safe to run again
       - name: Publish packages
         if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
         run: pnpm run release:publish
@@ -77,9 +71,7 @@ jobs:
         if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
         run: node scripts/release-notes.mjs
 
-      # Driven by the version on disk rather than by whether this run happened
-      # to publish, so a rerun can finish a release whose tag or GitHub release
-      # was left behind by an earlier failure. Both are no-ops once they exist.
+      # Goes by the version on disk, so running it again finishes a release that failed part way
       - name: Tag and create release
         if: ${{ steps.changesets.outputs.has-changesets == 'false' }}
         env:
@@ -110,8 +102,7 @@ jobs:
     name: Releasing Snapshot
     needs: [process]
     runs-on: ubuntu-latest
-    # Betas exist to preview changes that are waiting on a release, so this
-    # keys off pending changesets rather than off whether a publish happened.
+    # Betas are for changes still waiting on a release
     if: ${{ needs.process.outputs.hasChangesets == 'true' }}
     permissions:
       contents: read

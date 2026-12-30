@@ -55,7 +55,7 @@ const button = message.resolveComponent('confirm'); // However deep it is
 
 <WithEveryone title="Buttons remember what they are for with @everyone">
 
-A [button or menu](/everyone/actions) is a class, with the code for when it is used. What it is about travels inside it, so there is nothing to store.
+A [button or menu](/everyone/actions) is a class, with the code for when it is used. It carries its own state, so you do not have to store any.
 
 </WithEveryone>
 
@@ -73,7 +73,7 @@ Without the `MessageContent` intent, `content`, `embeds`, `attachments` and `com
 
 ## Webhooks
 
-A webhook can send under any name. With its token, the bot does not have to be in the server:
+A webhook can send under any name. With its token, that works even for a server the bot is not in:
 
 ```ts
 const webhook = await client.fetchWebhook(id, token);

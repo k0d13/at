@@ -8,7 +8,7 @@
 
 Discord can send a bot its interactions as requests, so it only has to run when someone uses it. This has a plugin for those, and one for webhook events. Both check that a request is signed by Discord, and answer 401 if it is not. A third has people log in with Discord.
 
-There is no root export, so import the one you need:
+Import the one you need:
 
 - `@atsomeone/http/interactions` has `Interactions`, for commands, buttons, select menus and modals.
 - `@atsomeone/http/webhook-events` has `WebhookEvents`, for installs and purchases.
@@ -91,11 +91,7 @@ client.on(OAuth2.Events.Authorize, async (user, authorization) => {
 });
 ```
 
-It is `client.handle(request, ctx)` for this as well. In the developer portal, add its address under **OAuth2 > Redirects**.
-
-## Paths
-
-Each plugin takes requests at any address, so they can share one. To give one its own, pass a path, such as `new Interactions({ path: '/interactions' })`.
+Answer requests with `client.handle(request, ctx)` for this as well. In the developer portal, add its address under **OAuth2 > Redirects**.
 
 ## Documentation
 

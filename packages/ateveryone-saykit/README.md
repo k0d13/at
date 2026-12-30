@@ -58,9 +58,7 @@ const app = new App({
 });
 ```
 
-- `say` works in the fields of commands, actions, their options and linked roles, in methods and in middlewares.
-- Keep mentions whole, as `${user}` or `${userMention(id)}`. SayKit puts invisible marks around each value, which break one written as `<@${id}>`.
-- For something the whole server reads, get its language with `const say = catalogue.locale(catalogue.match(interaction.guildLocale))`.
+`say` works in the fields of commands, actions, their options and linked roles, in methods and in middlewares.
 
 ## Registering commands
 

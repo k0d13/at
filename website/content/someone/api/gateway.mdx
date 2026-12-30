@@ -41,7 +41,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | Member                              | What it is                                                                                                                 |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `Gateway.Events`                    | Every event, and `Error` for listeners that throw. Those for a change end with [how it was](/someone/caching#what-changed) |
-| `connect()`                         | Connects, and is done once ready. Does nothing if it already is                                                            |
+| `connect()`                         | Connects, and resolves once ready. Does nothing if it already is                                                           |
 | `destroy()`                         | Disconnects. With a `store`, connecting later carries on from here                                                         |
 | `client.user.setPresence(presence)` | Changes how the bot shows up in member lists                                                                               |
 

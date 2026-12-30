@@ -35,17 +35,13 @@ In the developer portal, set that address as the Interactions Endpoint URL. It i
 
 ## What is kept where
 
-The item being looked at is only in the message, in the custom ids of its buttons. The tabs change it by themselves, with no code to run.
+The item being looked at is only in the message, in the custom ids of its buttons.
 
 Coins have to last, so they are in a D1 database. `Buy` changes them, then calls `Counter.update`, which renders the shop again with what is left.
 
-## Nobody pays and gets nothing
+## Buying in one transaction
 
-Buying takes coins and gives an item, and `/give` takes from one person and gives to another. `changeBags` makes all of those changes in one transaction. The database refuses a count below zero, and then none of them happen. So there is no need to check first, and pressing **Buy** quickly cannot spend the same coins twice.
-
-## The cooldown
-
-@everyone has no cooldowns of its own, as a middleware for them is short. [cooldown.ts](./src/cooldown.ts) is there to copy into your bot. List it after any middleware that can say no, or being refused starts it.
+Buying takes coins and gives an item, and `/give` takes from one person and gives to another. `changeBags` makes all of those changes in one transaction. If anyone would end up with less than zero, none of them happen.
 
 ## Deploying it
 

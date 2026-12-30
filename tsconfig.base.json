@@ -17,7 +17,6 @@
     "allowArbitraryExtensions": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-    // So that editors go to the source of a package and not its types
     "declaration": true,
     "declarationMap": true,
     // Best practices

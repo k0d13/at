@@ -1,6 +1,6 @@
 # A log of deleted and edited messages
 
-Delete or edit a message, and the bot posts what it said and who wrote it in **#message-log**, for moderators to look back at. It uses @someone by itself. Start in [index.ts](./src/index.ts), which says which file hears about what.
+Delete or edit a message, and the bot posts what it said and who wrote it in **#message-log**, for moderators to look back at. It uses @someone by itself. Start in [index.ts](./src/index.ts), which lists the file that handles each event.
 
 ## Run from the repository root
 
@@ -25,8 +25,6 @@ Once it says it is ready, make a text channel called `message-log` that only mod
 
 ## Why a message can be missing
 
-Discord only says which message was deleted, not what was in it. For an edit, it only sends what it says now. So the bot remembers the latest 10,000 it has seen since it started, and for any other there is nothing to log. That is what `message.complete()` checks, and why `old` can be undefined.
-
-Discord does not say who deleted a message either. A moderator who deletes one of someone else's is in the audit log of the server.
+For a deleted message, Discord only sends its id. For an edit, it only sends what it says now. So the bot remembers the latest 10,000 it has seen since it started, and can only log those.
 
 Further reading: [caching](https://at.js.org/someone/caching) and [the gateway](../../packages/atsomeone-gateway).

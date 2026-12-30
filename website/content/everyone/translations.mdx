@@ -60,7 +60,7 @@ const app = new App({
 - `say` works in the fields of commands, actions, their options and [linked roles](/everyone/linked-roles), in methods and in middlewares.
 - Keep mentions whole, as `${user}` or `${userMention(id)}`. SayKit puts invisible marks around each value, which break one written as `<@${id}>`.
 - For something the whole server reads, get its language with `const say = catalogue.locale(catalogue.match(interaction.guildLocale))`.
-- [Events](/everyone/events) and [tasks](/everyone/tasks) use the first language, as nobody used anything. To answer someone in theirs later, keep their `interaction.locale` in the state of the task, and get it the same way.
+- [Events](/everyone/events) and [tasks](/everyone/tasks) use the first language, as there is no interaction to take one from. To answer someone in theirs later, keep their `interaction.locale` in the state of the task, and get it the same way.
 
 ## Registering commands
 
@@ -71,5 +71,3 @@ pnpm saykit extract
 pnpm tsdown
 pnpm ateveryone deploy dist/index.mjs
 ```
-
-A command is known by its name in the first language, so that is the one Discord sends back.

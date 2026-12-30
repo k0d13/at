@@ -3,10 +3,7 @@ import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
 /** A menu of users and roles in a modal, giving the ones picked. */
-export class MentionableSelectField extends BaseField<
-  ComponentType.MentionableSelect,
-  BaseField.Data<ComponentType.MentionableSelect>
-> {
+export class MentionableSelectField extends BaseField<ComponentType.MentionableSelect> {
   readonly type = ComponentType.MentionableSelect;
 
   '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): (User | PartialRole)[] {

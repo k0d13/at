@@ -1,8 +1,8 @@
 # A suggestion box
 
-`/suggest` opens a form, and posts what someone writes for others to vote on. Whoever manages the server can then approve or decline it, and say why. The votes are counted when they do. There is no database, as each suggestion is only its message. Start in [suggest.ts](./src/suggest.ts), where one listener answers everything.
+`/suggest` opens a form, and posts what someone writes for others to vote on. Whoever manages the server can then approve or decline it, and say why. The votes are counted when they do. Each suggestion is kept in its message. Start in [suggest.ts](./src/suggest.ts), where one listener answers everything.
 
-It uses @someone by itself, with builders from `@discordjs/builders`. With @everyone, each part has a class of its own. Compare it with [`ateveryone-tickets`](../ateveryone-tickets), which also has a form and a button, to see what that does for you.
+It uses @someone by itself, with builders from `@discordjs/builders`. With @everyone, each part has a class of its own. Compare it with [`ateveryone-tickets`](../ateveryone-tickets), which also has a form and a button, to see the difference.
 
 ## Run from the repository root
 

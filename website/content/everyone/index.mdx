@@ -18,10 +18,10 @@ class Hi extends Command {
 }
 ```
 
-- **Types from your class.** Options, state and modal fields are typed from where you wrote them.
-- **Buttons that remember.** What a button is for travels [inside it](/everyone/actions#state), so there is no database to set up.
-- **One command to register.** `ateveryone deploy` tells Discord about everything in your app.
-- **Runs anywhere.** Cloudflare Workers, Vercel, Bun, Deno and Node, over HTTP or the gateway.
+- Options, state and modal fields are typed from the class you write them on.
+- Buttons carry [their own state](/everyone/actions#state), without a database.
+- `ateveryone deploy` tells Discord about everything in your app.
+- It runs on Cloudflare Workers, Vercel, Bun, Deno and Node, over HTTP or the gateway.
 
 <Callout type="warn">
   It is early. It covers a lot of Discord, but only some of each part, and anything can change.
@@ -59,7 +59,7 @@ For a script, or a bot with one or two commands, @someone by itself may be all y
   <Card
     title="Actions"
     href="/everyone/actions"
-    description="Buttons, select menus and what they remember."
+    description="Buttons, select menus and their state."
   />
   <Card
     title="Examples"

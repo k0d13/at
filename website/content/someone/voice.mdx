@@ -34,7 +34,7 @@ It needs the `GuildVoiceStates` intent, and somewhere that is always on and can 
 const connection = await channel.join();
 ```
 
-`join` is done once the bot can be heard, and throws if it is not within 20 seconds, such as without permission to connect. In a server where it is already in a channel, it moves.
+`join` resolves once the bot can be heard, and throws if it is not within 20 seconds, such as without permission to connect. In a server where it is already in a channel, it moves.
 
 `guild.voiceConnection` is the connection again later, if there still is one. To leave, call `destroy()` on it. If someone disconnects the bot, that is done for you.
 
@@ -64,7 +64,7 @@ await channel.setStatus('Never Gonna Give You Up');
 await channel.setStatus(null); // Clear it
 ```
 
-The bot needs the Set Voice Channel Status permission, and to be in the channel, so clear it before leaving. From outside, it needs Manage Channels too. Stages have no status, so `setStatus` is only on a `GuildVoiceChannel`.
+The bot needs the Set Voice Channel Status permission, and to be in the channel, so clear it before leaving.
 
 ## Listening
 
@@ -98,4 +98,4 @@ The [music bot](https://github.com/k0d13/at/tree/main/examples/ateveryone-music)
 
 ## Errors
 
-A connection that fails is heard about in `Gateway.Events.Error`, along with the rest of the [gateway's errors](/someone/gateway#errors).
+Connections that fail go to `Gateway.Events.Error`, along with the rest of the [gateway's errors](/someone/gateway#errors).

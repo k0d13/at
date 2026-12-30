@@ -11,7 +11,7 @@ import { OAuth2 } from '@atsomeone/http/oauth2';
 import { WebhookEvents } from '@atsomeone/http/webhook-events';
 ```
 
-There is no root export. `Interactions` and `WebhookEvents` need `publicKey` in the client's `env`, and `OAuth2` needs `clientId` and `clientSecret`.
+`Interactions` and `WebhookEvents` need `publicKey` in the client's `env`, and `OAuth2` needs `clientId` and `clientSecret`.
 
 Each can take a `path`, to only get requests from there in an [app](/everyone/hosting#paths).
 

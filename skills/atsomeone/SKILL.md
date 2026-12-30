@@ -122,7 +122,7 @@ await client.connect();
 ```
 
 - `GuildMembers`, `GuildPresences` and `MessageContent` also have to be turned on in the developer portal. Without `MessageContent`, the `content` of most messages is empty.
-- `connect()` is done once the bot is ready, so there is no ready event to wait for.
+- `connect()` resolves once the bot is ready, so put what you would do in a ready event after it.
 - It can also run in a [Durable Object](https://at.js.org/someone/durable-objects.mdx), with no server.
 
 ## Interactions
@@ -200,50 +200,34 @@ const client = new Client({
 
 `roles`, `members` and `voiceStates` need `guilds` too, or the client throws. Without the `GuildMembers` intent, cached members go out of date, so do not cache them, or fetch with `{ force: true }` before going by their roles. Deleted messages are only an id, unless `messages` is cached.
 
-Update events end with how it was, or `undefined` if that was not cached:
-
-```ts
-client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
-  if (old && old.displayName !== member.displayName)
-    console.log(`${old.displayName} has a new name`);
-});
-```
+Update events end with how it was, as in `(member, old) =>`. `old` is `undefined` if it was not cached.
 
 `edit` gives a new object, and leaves the one it was called on and the cache as they were. The cache changes once the event comes, so do not read it, or `member.roleIds`, right after a change.
 
-With a `store` on the `Gateway`, all but messages is still cached after a restart.
-
 ## Not discord.js
 
-| Habit                                  | Here                                                            |
-| -------------------------------------- | --------------------------------------------------------------- |
-| `new Client({ intents })`              | `new Gateway({ intents })` in `plugins`, if it is needed at all |
-| `client.login(token)`                  | `env: { token }`, then `client.connect()`                       |
-| `client.on('messageCreate')`           | `client.on(Gateway.Events.MessageCreate)`                       |
-| `isChatInputCommand()`, `isButton()`   | `isCommand()`, `isComponent()`                                  |
-| `options.getString('name')`            | `options.get('name', ApplicationCommandOptionType.String)`      |
-| `fields.getTextInputValue('name')`     | `fields.get('name')`                                            |
-| `ephemeral: true`                      | `flags: MessageFlags.Ephemeral`                                 |
-| `guild.members.cache.get(id)`          | `await guild.members.fetch(id)`                                 |
-| `guild.members.fetch({ user, force })` | `await guild.members.fetch(user, { force: true })`              |
-| `(oldMember, newMember) =>`            | `(member, old) =>`                                              |
-| `member.roles.add(role)`               | `member.addRole(role)`                                          |
-| `member.permissionsIn(channel)`        | `await member.fetchPermissions(channel)`                        |
-| `member.permissions`                   | `await member.fetchPermissions()`                               |
-| `role.comparePositionTo(other)`        | `await member.outranks(memberOrRole)`                           |
-| `client.user.setUsername(name)`        | `client.user.edit({ username: name })`                          |
-| `client.user.setActivity(...)`         | `client.user.setPresence({ activity })`, with `Gateway`         |
-| `guild.members.me`                     | `await guild.members.fetchMe()`                                 |
-| `guild.channels.create(...)`           | `guild.createChannel(...)`                                      |
-| `channel.messages.fetch(id)`           | `channel.fetchMessage(id)`                                      |
-| `channel.bulkDelete(n)`                | `channel.fetchMessages`, then `channel.deleteMessages`          |
-| `member.timeout(ms)`                   | `member.timeout(new Date(Date.now() + ms))`                     |
-| `(oldMessage, newMessage) =>`          | `(message) =>`                                                  |
-| Collectors                             | A listener that matches the `customId`, or @everyone            |
+| Habit                                                 | Here                                                            |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins`, if it is needed at all |
+| `client.login(token)`                                 | `env: { token }`, then `client.connect()`                       |
+| `isChatInputCommand()`, `isButton()`                  | `isCommand()`, `isComponent()`                                  |
+| `options.getString('name')`                           | `options.get('name', ApplicationCommandOptionType.String)`      |
+| `fields.getTextInputValue('name')`                    | `fields.get('name')`                                            |
+| `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                 |
+| `guild.members.cache.get(id)`                         | `await guild.members.fetch(id)`                                 |
+| `(oldMember, newMember) =>`                           | `(member, old) =>`                                              |
+| `member.roles.add(role)`                              | `member.addRole(role)`                                          |
+| `member.permissions`, `member.permissionsIn(channel)` | `await member.fetchPermissions()`, with a channel or without    |
+| `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                           |
+| `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                          |
+| `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`         |
+| `guild.channels.create(...)`                          | `guild.createChannel(...)`                                      |
+| `channel.bulkDelete(n)`                               | `channel.fetchMessages`, then `channel.deleteMessages`          |
+| `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                     |
+| Collectors                                            | A listener that matches the `customId`, or @everyone            |
 
 ## More
 
-- Moderation, members, channels and servers: [guides](https://at.js.org/llms.txt)
 - [A relay](https://at.js.org/someone/relay.mdx), for a serverless bot that hears a few gateway events
 - [Voice](https://at.js.org/someone/voice.mdx), which needs a server with UDP
 - [OAuth2](https://at.js.org/someone/oauth2.mdx), to have people log in

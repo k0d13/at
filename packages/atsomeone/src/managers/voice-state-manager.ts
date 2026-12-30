@@ -6,7 +6,7 @@ import { VoiceState } from '#/structures/voice-state.js';
 import { BaseManager } from './base-manager.js';
 
 /** The voice states of a guild. */
-export class VoiceStateManager extends BaseManager<VoiceState, VoiceState> {
+export class VoiceStateManager extends BaseManager<VoiceState> {
   readonly #guild: Guild;
 
   constructor(guild: Guild) {

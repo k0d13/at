@@ -28,7 +28,7 @@ client.on(Gateway.Events.MessageCreate, (message) => {
 await client.connect();
 ```
 
-`connect()` is done once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
+`connect()` resolves once the bot is ready, and throws if Discord refuses it, such as for a wrong token.
 
 <WithEveryone title="Commands and events in one app, with @everyone">
 
@@ -68,11 +68,11 @@ client.user.setPresence({
 });
 ```
 
-It replaces all of what was there, so `client.user.setPresence({})` goes back to being online with nothing under the name. Change it now and then and not all the time, as Discord disconnects bots that send too much.
+It replaces all of what was there, so `client.user.setPresence({})` goes back to being online with nothing under the name. Do not change it too often, as Discord disconnects bots that send too much.
 
 ## Errors
 
-Add `client.on(Gateway.Events.Error, console.error)` to hear about listeners that throw. Without it, one that does stops the process.
+Add `client.on(Gateway.Events.Error, console.error)` to log errors from listeners. Without it, a listener that throws stops the process.
 
 ## Restarting
 
@@ -90,11 +90,9 @@ new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
 
 Discord only waits a few minutes, and after a crash the last 30 seconds of events can come again.
 
-What it had [cached](/someone/caching) of each server is saved as well, but for messages. It starts over if that is lost, or if you change `cache` or `intents`, so events in between are too.
+What it had [cached](/someone/caching) of each server is saved as well, but for messages. If the store is lost, or you change `cache` or `intents`, the bot starts over and misses the events in between.
 
-Each server is saved on its own, with everything cached of it. Some stores limit how big one value can be, which a server with a great many members could go over, so set a limit for `members` there.
-
-`await client.destroy()` disconnects. With a `store`, connecting again later still carries on from there.
+Each server is saved as one value. If your store limits how big those can be, set a limit for `members`.
 
 ## Big bots
 
@@ -115,10 +113,6 @@ new Gateway({
 - Each process only gets events for its own servers, and only caches those. Direct messages all go to shard 0.
 - `client.user.setPresence` only changes the shards it is called on, and [voice channels](/someone/voice) can only be joined from the process that has their server.
 - They can all share a `store`, as each shard and server is saved on its own. To change `count`, stop them all first.
-
-## Voice
-
-To join voice channels, add [`Voice`](/someone/voice) beside it.
 
 ## With no server
 

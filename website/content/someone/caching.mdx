@@ -50,10 +50,6 @@ client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
 
 This is there for servers, channels, threads, roles, members, messages, emojis, stickers, voice states and the bot's own user. `VoiceStateUpdate` is for joining, moving and leaving, so compare `old?.channel?.id` with `state.channel?.id` to tell which.
 
-For who changed it, and for what was not cached, `Gateway.Events.GuildAuditLogEntryCreate` has the old and new values of what is in the [audit log](/someone/moderation#the-audit-log).
-
-What was deleted comes from the cache too, if it was there. Otherwise, it is only an id.
-
 ## What the bot changes
 
 Editing gives you a new object, and leaves the one you have as it was:
@@ -63,7 +59,7 @@ const renamed = await role.edit({ name: 'Regulars' });
 console.log(`${role.name} is now ${renamed.name}`);
 ```
 
-The cache changes once Discord sends the event, a moment later, which is how that has the old one too. So right after `member.addRole(role)`, `member.roleIds` is still without it.
+The cache changes a moment later, when Discord sends the event. That is how the event can include the old version. Right after `member.addRole(role)`, `member.roleIds` is still without the role.
 
 ## Messages
 
@@ -83,7 +79,7 @@ client.on(Gateway.Events.MessageDelete, (message) => {
 });
 ```
 
-Only messages since the bot started are there, along with any it fetched. Events for reactions and poll votes have the cached message too, but its `reactions` and `poll` are only as Discord last sent them, so `fetch()` it for those.
+Only messages since the bot started are there, along with any it fetched.
 
 ## Servers that load
 

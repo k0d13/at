@@ -88,8 +88,6 @@ class Leaderboard extends View {
 }
 ```
 
-A list can get shorter after a button was sent, so be ready for there to be nothing at `from`.
-
 ## Doing something else
 
 A button from a view only changes what it shows. For one that does something, such as buying, use a [`Button`](/everyone/actions), and show the view again with `update`:
@@ -133,17 +131,13 @@ const message = new PartialMessage(client, { id, channel_id: channelId });
 await Shop.update(message, { tab: 'Cakes' });
 ```
 
-Update as often as things change. A message has one update at a time, and a newer one replaces any still waiting, so a hundred at once are only an edit or two. Each renders once it is its turn, so an old one never replaces a new one. The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) counts who entered this way.
+Update as often as things change. A message has one update at a time, and a newer one replaces any still waiting, so a hundred at once are only an edit or two. The [giveaways example](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) counts who entered this way.
 
-That is for updates from the same client. On Workers each request has its own, so there they do not know of each other.
-
-This is only for a view that can do without an interaction, which TypeScript checks. If `render` needs one, ask for it second, and the view can only be sent to or updated from an interaction:
+If `render` needs the interaction, ask for it second. The view can then only be sent to or updated from one, which TypeScript checks:
 
 ```ts
 async render({ tab }: View.State<Shop>, interaction: View.Interaction<Shop>) {
 ```
-
-With `interaction?` it can be either, and `render` has to be ready for there to be none.
 
 ## Taking a while
 
@@ -152,12 +146,6 @@ Answer within three seconds, or defer first. `send` then edits what is there:
 ```ts
 await interaction.deferReply();
 await Shop.send(interaction, { tab: 'Cakes' });
-```
-
-In a `render` that asks for the interaction, that is `deferUpdate` for a press. A button of your own may have done it already, so check first:
-
-```ts
-if (interaction.isComponent() && !interaction.responded) await interaction.deferUpdate();
 ```
 
 For only the user to see it, add `MessageFlags.Ephemeral` to the flags, and to `deferReply` if you use it.
@@ -172,5 +160,3 @@ if (interaction.user.id !== by) {
   return;
 }
 ```
-
-As with any action, only its own [middlewares](/everyone/middlewares) and the app's run for a press, not those of the command.

@@ -4,7 +4,7 @@ import { Message, PartialMessage } from '#/structures/message.js';
 import { BaseManager } from './base-manager.js';
 
 /** The messages the client has seen. To fetch one, use the channel it is in. */
-export class MessageManager extends BaseManager<Message, PartialMessage> {
+export class MessageManager extends BaseManager<Message> {
   constructor(client: Client) {
     super(client, client['~limits'].messages);
   }

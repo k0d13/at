@@ -1,11 +1,11 @@
 ---
 title: Actions
-description: Buttons and menus that know what they are for
+description: Buttons and menus that keep their own state
 metaTitle: 'Discord buttons and select menus'
-metaDescription: 'Write Discord buttons and select menus as TypeScript classes. Each keeps typed state in its custom id, so there is no database to set up.'
+metaDescription: 'Write Discord buttons and select menus as TypeScript classes. Each keeps typed state in its custom id instead of a database.'
 ---
 
-An action is something a command sends that someone can use: a button, a select menu, an item of an overflow menu or a [modal](/everyone/modals).
+An action is something a command sends that someone can use: a button, a select menu or a [modal](/everyone/modals).
 
 ```ts
 class HugBack extends Button {
@@ -41,15 +41,15 @@ For buttons that only change what a message shows, such as tabs, use a [view](/e
 
 ## State
 
-The state of a button, select menu, overflow item or modal is kept in its custom id, so nothing has to be stored between a message and a click. It is packed to fit more, but it is not secret.
+The state of a button, select menu or modal is kept in its custom id, so nothing has to be stored between a message and a click. It is packed to fit more, but it is not secret.
 
-Each key is `String` or `Number`. There is room for about 160 letters or 17 Discord ids, though a long action `id` leaves less. Letters outside the Latin alphabet take more room, so about 80 Cyrillic or 50 Japanese ones fit. `with` throws if it is too much. For anything bigger, keep it in a database and put its id in the state.
+Each key is `String` or `Number`. There is room for about 160 letters or 17 Discord ids, and less in alphabets other than the Latin one. `with` throws if it is too much. For anything bigger, keep it in a database and put its id in the state.
 
-If you change what an action's state has, ones sent before no longer work.
+Changing what an action's state has breaks the ones already sent.
 
 ## Changing one
 
-The second thing `with` takes is for when one differs from the rest:
+To change only one, pass options as the second argument of `with`:
 
 ```ts
 HugBack.with({ from }, { label: `Hug ${name} back`, style: ButtonStyle.Success });
@@ -77,32 +77,6 @@ class PickPlayers extends UserSelect {
 | `RoleSelect`        | Roles                       |
 | `ChannelSelect`     | Channels                    |
 | `MentionableSelect` | Users and roles             |
-
-## Overflow menus
-
-The items of an overflow menu are actions too. Discord has these in preview, so your bot may not be able to send them yet:
-
-```ts
-class Delete extends OverflowItem {
-  id = 'delete';
-  label = 'Delete';
-  override style = MenuActionItemStyle.Danger;
-  override state = { note: String };
-
-  async run(interaction: OverflowItem.Interaction<Delete>, { note }: OverflowItem.State<Delete>) {
-    await interaction.reply(`Deleted ${note}`);
-  }
-}
-
-const menu = {
-  type: ComponentType.OverflowMenu,
-  groups: [{ label: 'Note', components: [Edit.with({ note }), Delete.with({ note })] }],
-} as const;
-await interaction.reply({
-  components: [{ type: ComponentType.ActionRow, components: [menu] }],
-  flags: MessageFlags.IsComponentsV2,
-});
-```
 
 ## In a builder
 

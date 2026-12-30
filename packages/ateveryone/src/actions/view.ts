@@ -83,15 +83,15 @@ export abstract class View extends BaseAction {
    *
    * @throws If the custom id would be over 100 characters
    */
-  // Not that it extends View, or TypeScript would need the type of render to work out render
+  // `Pick` and not View, or the type of `render` would depend on itself
   static with<Self extends Pick<BaseAction, 'state'>>(
     this: new () => Self,
     state: BaseAction.State<Self>,
     options: Button.Options,
   ): BaseAction.Sent<APIButtonComponentWithCustomId> {
     const view = new this() as unknown as View;
-    // Two buttons can have the same state, but Discord wants every id in a message to differ. This is
-    // more than fit in one, and still only a byte
+    // Discord wants every id in a message to differ, even for two buttons with the same state.
+    // No message has room for 256 buttons, and it still fits in a byte
     View.#made = (View.#made + 1) % 256;
 
     return view['~send']<APIButtonComponentWithCustomId>({

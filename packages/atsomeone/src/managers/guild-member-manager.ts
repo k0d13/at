@@ -14,7 +14,7 @@ export namespace GuildMemberManager {
 }
 
 /** The members of a guild. */
-export class GuildMemberManager extends BaseManager<GuildMember, PartialGuildMember> {
+export class GuildMemberManager extends BaseManager<GuildMember> {
   readonly #guild: Guild;
 
   constructor(guild: Guild) {

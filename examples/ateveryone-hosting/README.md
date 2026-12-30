@@ -1,6 +1,6 @@
 # One bot, on every host
 
-The same small bot, hosted every way there is, to compare them. All of the bot is in [bot](./bot), and each other folder is what one host needs: `app.ts` puts the bot together, and the rest calls it.
+The same small bot, set up for each host, to compare them. All of the bot is in [bot](./bot), and each other folder is what one host needs: `app.ts` puts the bot together, and the rest calls it.
 
 | In the bot                      | What it shows                                      |
 | ------------------------------- | -------------------------------------------------- |
@@ -25,7 +25,7 @@ The same small bot, hosted every way there is, to compare them. All of the bot i
 | [cloudflare-gateway](./cloudflare-gateway) | Gateway          | No          | Yes       | `app.connect()`           | On time       | Durable Object |
 | [relay](./relay)                           | HTTP             | Yes         | Yes       | `app.tick()`              | A minute late | D1             |
 
-"A minute late" is at most, as something looks for them every minute.
+"A minute late" is the longest a task can wait, as the host checks for them every minute.
 
 `relay` is two programs. `index.ts` stays connected to the gateway, on anything that is always on, and `worker.ts` is the bot.
 

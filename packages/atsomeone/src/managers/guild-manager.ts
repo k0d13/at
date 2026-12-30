@@ -19,7 +19,7 @@ export namespace GuildManager {
 }
 
 /** The guilds the client can reach. */
-export class GuildManager extends BaseManager<Guild, PartialGuild> {
+export class GuildManager extends BaseManager<Guild> {
   constructor(client: Client) {
     super(client, client['~limits'].guilds);
   }
@@ -84,7 +84,7 @@ export class GuildManager extends BaseManager<Guild, PartialGuild> {
   /**
    * Fetch what anyone can see of a guild, with member counts.
    *
-   * The client does not have to be in the guild if it can be found in Discovery.
+   * This works for guilds the client is in, and any that can be found in Discovery.
    */
   async fetchPreview(resolvable: Guild.Resolvable) {
     const data = await this.client.api.guilds.getPreview(Base['~resolveId'](resolvable));

@@ -4,17 +4,11 @@ import { pathToFileURL } from 'node:url';
 import type { App } from '#/app/app.js';
 
 /** A file that exports an app by that name, which may be made for Workers. */
-export class AppFile {
-  readonly #path: string;
-
-  constructor(path: string) {
-    this.#path = path;
-  }
-
+export class AppFile extends null {
   // Undefined if it exports no app
-  async load() {
+  static async load(path: string) {
     this.#standInForWorkers();
-    const { app }: { app?: App } = await import(pathToFileURL(resolve(this.#path)).href);
+    const { app }: { app?: App } = await import(pathToFileURL(resolve(path)).href);
 
     // Not instanceof, as the app can come from another copy of ateveryone
     if (!app?.describe || !app.fetchApplication) return;
@@ -23,7 +17,7 @@ export class AppFile {
 
   // These only exist inside Workers, so an app that imports one would not load. Nothing in it is
   // run here, so it only needs the names to be there, and env for the token
-  #standInForWorkers() {
+  static #standInForWorkers() {
     const classes = [
       'DurableObject',
       'RpcStub',

@@ -83,7 +83,6 @@ export class PartialWebhook<
    */
   async edit(options: Webhook.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIWebhookJSONBody>(options);
-    // The token cannot move it to another channel, which takes the client's permissions
     const token = body.channel_id ? undefined : this.token;
     const data = await this.client.api.webhooks.edit(this.id, body, { token, reason });
     return this['~copy']()['~patch'](data as Partial<Data>);

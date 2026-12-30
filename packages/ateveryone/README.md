@@ -10,11 +10,11 @@
 
 - [Commands](https://at.js.org/everyone/commands), with typed options, autocomplete and subcommands
 - [Actions](https://at.js.org/everyone/actions): the buttons, select menus and modals a command sends
-- [Views](https://at.js.org/everyone/views), messages made from their state, with buttons that never run out
+- [Views](https://at.js.org/everyone/views), messages made from their state, with buttons that keep working after a restart
 - [Events](https://at.js.org/everyone/events), from any plugin of the client
 - [Middlewares](https://at.js.org/everyone/middlewares), which run around commands and actions
 - [Linked roles](https://at.js.org/everyone/linked-roles), for servers to give to people who link their account
-- [Plugins](https://at.js.org/everyone/plugins), which change a whole app, such as by [translating it](../ateveryone-saykit), or [running tasks at set times](../ateveryone-schedule), and can run around everything it does
+- [Plugins](https://at.js.org/everyone/plugins), which change a whole app, such as by [translating it](../ateveryone-saykit), or [running tasks at set times](../ateveryone-schedule)
 - Actions [inside builders](https://at.js.org/everyone/actions#in-a-builder) from `@discordjs/builders`
 - `ateveryone deploy`, to [register commands and linked roles](https://at.js.org/everyone/command-registration)
 

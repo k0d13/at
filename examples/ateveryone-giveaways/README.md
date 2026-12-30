@@ -19,7 +19,7 @@ Only people who can manage the server see the commands, until you change that in
 pnpm -C examples/ateveryone-giveaways start
 ```
 
-It tells Discord about its commands as it starts. If the application has an Interactions Endpoint URL from another example, clear it in the developer portal, or this one hears of no commands.
+It tells Discord about its commands as it starts. If the application has an Interactions Endpoint URL from another example, clear it in the developer portal, or this one gets no commands.
 
 Then try `/giveaway` for `30s`, and press the button.
 
@@ -37,13 +37,6 @@ Then try `/giveaway` for `30s`, and press the button.
 
 Starting a giveaway gives the `Draw` task a time, with `Draw.at`. The `Schedule` in `src/index.ts` keeps it in its `store`, and runs the task when it comes.
 
-Both the times and the giveaways are in `giveaways.db`, a [SQLite](https://nodejs.org/api/sqlite.html) file that Node can use by itself. So nothing is lost when the bot stops, and any that should have ended by then do as it starts.
-
-## How two things at once stay right
-
-- **End giveaway, just as it ends anyway:** the command only moves the time to now. If the task does run twice, the second finds the same winners, and Discord ignores its message as it has the same `nonce`.
-- **Discord being down as it ends:** the task throws, so it is tried again a little later. The winners are kept from the first time.
-- **People entering as it ends:** the button looks at the time too, so nobody gets in after it.
-- **Many people entering:** updates of a [view](https://at.js.org/everyone/views) happen one at a time, and a newer one replaces any still waiting. So a crowd takes only a few edits, and an old count cannot replace the winners.
+Both the times and the giveaways are in `giveaways.db`, a [SQLite](https://nodejs.org/api/sqlite.html) file that Node can use by itself. Nothing is lost when the bot stops, and a giveaway that should have ended by then ends when it starts again.
 
 Further reading: [views](https://at.js.org/everyone/views) and [tasks](https://at.js.org/everyone/tasks).

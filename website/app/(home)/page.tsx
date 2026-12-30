@@ -9,7 +9,7 @@ import { frameworks, type Name, names } from '@/lib/frameworks';
 import { createMetadata, siteName, siteUrl } from '@/lib/site';
 import { homeImage } from '@/lib/source';
 
-const HERE_EXAMPLE = `const { InteractionCreate } = Interactions.Events;
+const SOMEONE_EXAMPLE = `const { InteractionCreate } = Interactions.Events;
 
 client.on(InteractionCreate, async (interaction) => {
   if (!interaction.isCommand()) return;
@@ -44,7 +44,7 @@ const halves = [
     name: 'someone',
     background: 'bg-(--someone)',
     description: 'Talks to Discord. A client, and a class for everything Discord sends.',
-    code: HERE_EXAMPLE,
+    code: SOMEONE_EXAMPLE,
   },
   {
     name: 'everyone',

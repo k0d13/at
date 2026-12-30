@@ -5,7 +5,7 @@ metaTitle: 'Discord gateway on Durable Objects'
 metaDescription: 'Keep a Discord gateway connection open in a Cloudflare Durable Object, so a bot can hear messages and members with no server. With the Wrangler config.'
 ---
 
-`Gateway` also runs in a Cloudflare [Durable Object](https://developers.cloudflare.com/durable-objects), so there is no server to run. The object's storage is already a `store`, and listeners run in there too:
+`Gateway` also runs in a Cloudflare [Durable Object](https://developers.cloudflare.com/durable-objects) instead of on a server. The object's storage is already a `store`, and listeners run in there too:
 
 ```ts
 import { Gateway } from '@atsomeone/gateway';
@@ -68,8 +68,3 @@ Call [`app.connect()`](/everyone/hosting#over-the-gateway) in place of the clien
 ```
 
 Schedules do not run on your machine. With `wrangler dev`, open `/cdn-cgi/local/scheduled` to start it yourself.
-
-<Callout>
-  Set the alarm after `connect()`, not before. Then a bot that Discord refuses does not try again
-  every 30 seconds.
-</Callout>

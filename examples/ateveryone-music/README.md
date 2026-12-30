@@ -10,7 +10,7 @@ Join a voice channel, open its chat, and use `/play` with a search or a link to 
 | `/stop`    | Clearing the queue and leaving                     |
 | The player | Pausing, skipping, shuffling, looping and stopping |
 
-The music is from [Audius](https://audius.co), where artists upload it themselves. Its API is open and needs no key, but it does not have everything that is on Spotify.
+The music is from [Audius](https://audius.co), where artists upload it themselves. Its API is open and needs no key, but it has much less than Spotify.
 
 ## Run from the repository root
 
@@ -43,11 +43,5 @@ It tells Discord about its commands as it starts.
 ## How the player stays at the bottom
 
 A message cannot be moved, so the bot sends it again below any new ones and deletes the old. It does that at most once every 3 seconds, however busy the chat is, and without notifying anyone. When only the music changes, it edits the message it has.
-
-The player is a [view](https://at.js.org/everyone/views) that nobody has to press anything to change. What it shows is in `Queue`, which says `change`, such as when a song ends, and the widget then updates the message. The list from `/queue` is a view too, with the page each person is on kept in its buttons.
-
-## Why nothing is exported
-
-A worker exports its app for Cloudflare to run. This bot runs itself, so `index.ts` makes the app and starts it. That is also why it calls `app.register()`: `ateveryone deploy` has to import an app, and importing this one would start the bot.
 
 Further reading: [voice](https://at.js.org/someone/voice), [views](https://at.js.org/everyone/views) and [middlewares](https://at.js.org/everyone/middlewares).

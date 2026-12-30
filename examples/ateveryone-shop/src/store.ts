@@ -25,7 +25,7 @@ export interface Change {
   by: number;
 }
 
-/** Make every change, or none and give false if someone does not have enough. */
+/** Make every change, or make none and give false if someone has too few. */
 export async function changeBags(...changes: Change[]) {
   const add = store.prepare('INSERT OR IGNORE INTO bags (user_id, item, count) VALUES (?, ?, ?)');
   const change = store.prepare('UPDATE bags SET count = count + ? WHERE user_id = ? AND item = ?');
