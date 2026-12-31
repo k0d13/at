@@ -54,7 +54,7 @@ export namespace View {
  * ```ts
  * class Shop extends View {
  *   id = 'shop';
- *   override state = { tab: String };
+ *   override state = { tab: ['cakes', 'breads'] as const };
  *
  *   async render({ tab }: View.State<Shop>) {
  *     const items = await stock.list(tab);

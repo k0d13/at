@@ -47,9 +47,16 @@ When someone clicks **Hug back**, `run` receives two different user IDs. `from` 
 
 Discord sends the button's custom ID with the click. @everyone encodes the state in that ID, so the bot can recover it after a restart. Anyone can read the state. Keep secrets out of it.
 
-Declare each field as `String` or `Number`. Discord limits the entire custom ID to 100 characters. Packing typically fits about 160 Latin letters or 17 Discord IDs, depending on the action ID and text. `with` throws if the result is too long. For larger records, store just a database ID.
+| Declare a field as              | To keep                |
+| ------------------------------- | ---------------------- |
+| `String`, `Number` or `Boolean` | Any value of that type |
+| `['cakes', 'breads'] as const`  | One of these values    |
 
-Changing the state fields can break buttons, menus and modals you've already sent.
+With `as const`, TypeScript only accepts and returns the values in the list. Lists can hold strings and numbers.
+
+Discord limits the entire custom ID to 100 characters. Packing typically fits about 160 Latin letters or 17 Discord IDs, depending on the action ID and text. `with` throws if the result is too long. For larger records, store just a database ID.
+
+Changing the state fields can break buttons, menus and modals you've already sent. Adding to a list is safe. Using a button whose value you removed from the list throws `WrongActionStateError`.
 
 ## Button overrides
 
@@ -81,6 +88,24 @@ class PickPlayers extends UserSelect {
 | `RoleSelect`        | Roles                 |
 | `ChannelSelect`     | Channels              |
 | `MentionableSelect` | Users and roles       |
+
+`StringSelect.Values` and `ChannelSelect.Values` type the selection from the menu's `choices` or `channelTypes`. Declare the list `as const` to narrow it.
+
+```ts
+class PickSize extends StringSelect {
+  id = 'pick-size';
+  choices = ['Small', { label: 'Extra large', value: 'xl' }] as const;
+
+  async run(
+    interaction: StringSelect.Interaction<PickSize>,
+    [size]: StringSelect.Values<PickSize>, // 'Small' | 'xl'
+  ) {
+    await interaction.update({ content: `Picked ${size}`, components: [] });
+  }
+}
+```
+
+If the choices depend on the user or a database, set `choices = []` and pass them to `with`. Values are then any `string`. A menu sent before you removed a choice can still submit it.
 
 ## Discord builders [#in-a-builder]
 

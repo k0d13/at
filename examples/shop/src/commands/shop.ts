@@ -92,7 +92,10 @@ export class PickItem extends StringSelect {
   id = 'pick-item';
   choices = items.map(({ name }) => name);
 
-  async run(interaction: StringSelect.Interaction<PickItem>, [picked]: string[]) {
+  async run(
+    interaction: StringSelect.Interaction<PickItem>,
+    [picked]: StringSelect.Values<PickItem>,
+  ) {
     await Counter.update(interaction, { picked: picked! });
   }
 }

@@ -34,14 +34,14 @@ Importing `@ateveryone/schedule` adds `task` to `Plugin.Causes` so [other plugin
 
 ## `Task`
 
-| Member       | Description                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `id`         | Unique task identifier. Colons are reserved.                                               |
-| `schedule`   | Five-field cron expression in UTC for recurring runs                                       |
-| `state`      | String and number fields passed to `at`. A task with a cron schedule cannot declare state. |
-| `actions`    | Registered buttons, menus and views                                                        |
-| `client`     | Discord client available inside `run`                                                      |
-| `run(state)` | Handles one execution. Type the argument as `Task.State<Self>`.                            |
+| Member       | Description                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | Unique task identifier. Colons are reserved.                                                                              |
+| `schedule`   | Five-field cron expression in UTC for recurring runs                                                                      |
+| `state`      | Typed fields passed to `at`, as for [actions](/everyone/actions#state). A task with a cron schedule cannot declare state. |
+| `actions`    | Registered buttons, menus and views                                                                                       |
+| `client`     | Discord client available inside `run`                                                                                     |
+| `run(state)` | Handles one execution. Type the argument as `Task.State<Self>`.                                                           |
 
 | Static method              | Behaviour                                                                                                                  |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

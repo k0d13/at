@@ -13,6 +13,11 @@ export namespace ChannelSelect {
 
   /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends ChannelSelect> = SelectMenu.State<Self>;
+
+  /** Channels passed to `run`, narrowed by `channelTypes` when declared `as const`. */
+  export type Values<Self extends ChannelSelect> = Channel.Of<
+    NonNullable<Self['channelTypes']>[number]
+  >[];
 }
 
 /** Passes the selected channels to `run`. */
@@ -22,7 +27,10 @@ export abstract class ChannelSelect extends SelectMenu<
 > {
   readonly type = ComponentType.ChannelSelect;
 
-  /** Allowed channel types. Omit to allow all types. */
+  /**
+   * Allowed channel types. Omit to allow all types. Add `as const` for `ChannelSelect.Values` to
+   * narrow the channels.
+   */
   readonly channelTypes: readonly ChannelType[] | undefined;
 
   '~values'({ values, resolved }: ComponentInteraction) {

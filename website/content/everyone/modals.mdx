@@ -56,6 +56,8 @@ class RenameModal extends Modal {
 | `RadioField`             | The value picked, from its `choices`   |
 | `ColorField`             | A number compatible with `accentColor` |
 
+TypeScript narrows values to the field's `choices`, and channels to the classes for its `channelTypes`. For choices known only when the modal opens, declare `choices: []` and override them in `with`.
+
 Fields are required by default. Set `required: false` to make a field optional. For a multiline text box, use `style: TextInputStyle.Paragraph`.
 
 Colour pickers are in preview and may be unavailable to some bots.

@@ -1,15 +1,21 @@
 import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
+import type { Choice } from '../choice.js';
 import { BaseField } from './base-field.js';
 
 /** Returns the value of the selected radio button. */
-export class RadioField<const IsRequired extends boolean = true> extends BaseField<
+export class RadioField<
+  const IsRequired extends boolean = true,
+  const Value extends string = string,
+> extends BaseField<
   ComponentType.RadioGroup,
-  BaseField.ChoiceData<ComponentType.RadioGroup> & { required?: IsRequired }
+  BaseField.ChoiceData<ComponentType.RadioGroup, Value> & { required?: IsRequired }
 > {
   readonly type = ComponentType.RadioGroup;
 
   '~read'(value: ModalInteraction.Value) {
-    return (value ?? undefined) as IsRequired extends true ? string : string | undefined;
+    return (value ?? undefined) as IsRequired extends true
+      ? Choice.Known<Value>
+      : Choice.Known<Value> | undefined;
   }
 }

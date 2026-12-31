@@ -1,9 +1,10 @@
-import { Plugin } from 'ateveryone';
+import { Plugin, StateField } from 'ateveryone';
 import { Client } from 'atsomeone';
 import { Cron } from 'croner';
 import { DuplicateTaskError } from '#/errors/duplicate-task-error.js';
 import { InvalidTaskDateError } from '#/errors/invalid-task-date-error.js';
 import { InvalidTaskIdError } from '#/errors/invalid-task-id-error.js';
+import { InvalidTaskStateError } from '#/errors/invalid-task-state-error.js';
 import { MissingTaskStateError } from '#/errors/missing-task-state-error.js';
 import { MissingTaskStoreError } from '#/errors/missing-task-store-error.js';
 import { RecurringTaskStateError } from '#/errors/recurring-task-state-error.js';
@@ -219,7 +220,10 @@ export class Schedule extends Plugin {
             field: key,
             given: Object.keys(state),
           });
-        return [key, type(state[key])];
+        const value = StateField['~read'](type, StateField['~write'](state[key]));
+        if (value === undefined)
+          throw new InvalidTaskStateError({ taskId: id, field: key, value: state[key] });
+        return [key, value];
       }),
     );
   }

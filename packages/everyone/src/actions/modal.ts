@@ -20,7 +20,7 @@ export namespace Modal {
     /** Title for this instance of the modal. */
     title?: string;
     /** Field overrides by key, including prefilled values. */
-    fields?: { [Key in keyof Self['fields']]?: Partial<Self['fields'][Key]['~data']> };
+    fields?: { [Key in keyof Self['fields']]?: BaseField.Overrides<Self['fields'][Key]> };
   }
 }
 

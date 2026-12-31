@@ -27,17 +27,17 @@ The [app](/everyone/app) reuses each class in `commands` across invocations. Per
 
 Option names default to their keys. Override `name` to change the name shown in Discord. Values can be `undefined` unless `required: true` is set. A destructuring default like `sides = 6` handles omitted values.
 
-| Class               | Value in `run`          |
-| ------------------- | ----------------------- |
-| `StringOption`      | `string`                |
-| `IntegerOption`     | `number` (integer)      |
-| `NumberOption`      | `number`                |
-| `BooleanOption`     | `boolean`               |
-| `UserOption`        | `User`                  |
-| `ChannelOption`     | `Channel`               |
-| `RoleOption`        | `PartialRole`           |
-| `MentionableOption` | `User` or `PartialRole` |
-| `AttachmentOption`  | `Attachment`            |
+| Class               | Value in `run`                                   |
+| ------------------- | ------------------------------------------------ |
+| `StringOption`      | `string`, or its `choices`                       |
+| `IntegerOption`     | `number` (integer), or its `choices`             |
+| `NumberOption`      | `number`, or its `choices`                       |
+| `BooleanOption`     | `boolean`                                        |
+| `UserOption`        | `User`                                           |
+| `ChannelOption`     | `Channel`, or the classes for its `channelTypes` |
+| `RoleOption`        | `PartialRole`                                    |
+| `MentionableOption` | `User` or `PartialRole`                          |
+| `AttachmentOption`  | `Attachment`                                     |
 
 Constrain input with `minValue` for numbers, `maxLength` for text or `channelTypes` for channels. Use `choices` for a fixed list. In this example, choosing **Very tightly** passes `'tight'` to `run`.
 
@@ -47,6 +47,8 @@ new StringOption({
   choices: ['Gently', { name: 'Very tightly', value: 'tight' }],
 });
 ```
+
+TypeScript knows the type is `'Gently' | 'tight'`. It narrows channels the same way, so `channelTypes: [ChannelType.GuildText]` gives a `GuildTextChannel` that you can send to straight away. If a default isn't one of the choices, use `how ?? 'normal'` in the body, as TypeScript rejects it in the parameters.
 
 ## Autocomplete
 

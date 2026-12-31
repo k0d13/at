@@ -32,6 +32,12 @@ export namespace SelectMenu {
     choices?: readonly Choice.Data[];
   }
 
+  /** Overrides accepted by `with`. Custom choices must have values from the class's own list. */
+  export type OptionsFor<Self extends SelectMenu> = Self['~options'] &
+    (Self extends { choices: infer Choices extends readonly Choice.Data[] }
+      ? { choices?: readonly Choice.Data<Choice.Value<Choices>>[] }
+      : {});
+
   /** Overrides for a menu whose available options Discord supplies. */
   export interface FilledOptions<Type extends SelectMenuDefaultValueType> extends Options {
     /** Initially selected entries. */
@@ -67,7 +73,7 @@ export abstract class SelectMenu<
    */
   static with<Self extends SelectMenu>(
     this: new () => Self,
-    ...[state, options]: BaseAction.With<Self, Self['~options']>
+    ...[state, options]: BaseAction.With<Self, SelectMenu.OptionsFor<Self>>
   ): BaseAction.Sent<Extract<APISelectMenuComponent, { type: Self['type'] }>> {
     const menu = new this();
     const data = menu['~write'](menu['~customId'](state), options ?? {});

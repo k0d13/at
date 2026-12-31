@@ -15,14 +15,26 @@ export namespace BaseField {
 
   /** Configuration shared by modal fields. */
   export type Data<Kind extends Type> = Payload.Body<
-    Omit<Raw<Kind>, 'type' | 'id' | 'custom_id' | 'label' | 'style' | 'options' | 'disabled'>
+    Omit<
+      Raw<Kind>,
+      'type' | 'id' | 'custom_id' | 'label' | 'style' | 'options' | 'disabled' | 'channel_types'
+    >
   > & { label: string; description?: string };
 
   /** Configuration for a field with predefined choices. */
-  export type ChoiceData<Kind extends Type> = Data<Kind> & { choices: readonly Choice.Data[] };
+  export type ChoiceData<Kind extends Type, Value extends string = string> = Data<Kind> & {
+    choices: readonly Choice.Data<Value>[];
+  };
 
   /** Text input configuration. */
   export type TextData = Data<ComponentType.TextInput> & { style?: TextInputStyle };
+
+  /** Configuration that `Modal.with` can override. An empty list of choices accepts any. */
+  export type Overrides<Self extends BaseField> = Partial<
+    Self['~data'] extends { choices: readonly Choice.Data<never>[] }
+      ? Omit<Self['~data'], 'choices'> & { choices: readonly Choice.Data[] }
+      : Self['~data']
+  >;
 
   /** Submitted value inferred from a modal field. */
   export type Value<Self extends BaseField> = ReturnType<Self['~read']>;

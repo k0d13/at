@@ -53,6 +53,8 @@ Every command type requires `name`. The remaining shared fields are optional.
 Each action has `id`, `state`, `middlewares` and `actions`. Call the class's static `with` method to create a component or modal with its own state.
 
 - Each action needs a unique `id` without a colon.
+- Declare `state` fields as `String`, `Number`, `Boolean` or a list of allowed values.
+- `StringSelect.Values<Self>` and `ChannelSelect.Values<Self>` type the `values` parameter from `choices` or `channelTypes`.
 - `with` throws if the ID and packed state exceed 100 characters.
 
 | Class                              | Class members                                                                                      |

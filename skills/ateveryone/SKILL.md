@@ -98,7 +98,7 @@ export default {
 | `MentionableOption` | `User` or `PartialRole` |
 | `AttachmentOption`  | `Attachment`            |
 
-The property key supplies the option name unless `name` overrides it. Options can be `undefined` unless marked `required: true`. Limits use camelCase, including `minValue`, `maxLength` and `channelTypes`.
+The property key supplies the option name unless `name` overrides it. Options can be `undefined` unless marked `required: true`. Limits use camelCase, including `minValue`, `maxLength` and `channelTypes`. `choices` and `channelTypes` narrow the value's type, so skip casts and `instanceof` checks. For a fallback outside the choices, use `??` in the body rather than a destructuring default.
 
 ```ts
 class Paint extends Command {
@@ -136,7 +136,7 @@ class Paint extends Command {
 
 `Action.with(state, options?)` creates a component with optional per-instance overrides. The custom ID carries the state across restarts.
 
-- Give each action a unique `id` without a colon. Declare fields as `String` or `Number`.
+- Give each action a unique `id` without a colon. Declare state fields as `String`, `Number`, `Boolean` or a list of allowed values, such as `['cakes', 'breads'] as const`.
 - `with` throws if the packed custom ID exceeds 100 characters. For larger data, store a record ID and fetch the data in the handler.
 - Treat state as public. Check access on every interaction, for example by comparing a saved owner ID with `interaction.user.id`.
 - Changing the state schema can break components already posted.
@@ -145,7 +145,7 @@ class Paint extends Command {
 const button = HugBack.with({ from: user.id }, { label: 'Hug them', style: ButtonStyle.Success });
 ```
 
-`StringSelect`, `UserSelect`, `RoleSelect`, `ChannelSelect` and `MentionableSelect` receive `run(interaction, values, state)`. Use `minValues` and `maxValues` to constrain selection counts.
+`StringSelect`, `UserSelect`, `RoleSelect`, `ChannelSelect` and `MentionableSelect` receive `run(interaction, values, state)`. Use `minValues` and `maxValues` to constrain selection counts. Type `values` as `StringSelect.Values<Self>` or `ChannelSelect.Values<Self>`, and declare `choices` or `channelTypes` `as const` to narrow it. For choices known only at runtime, set `choices = []` and pass them to `with`.
 
 Link buttons have no handler. Send a plain component such as `{ type: ComponentType.Button, style: ButtonStyle.Link, label, url }`.
 

@@ -1,4 +1,4 @@
-import type { BaseAction } from 'ateveryone';
+import type { BaseAction, StateField } from 'ateveryone';
 import type { Client } from 'atsomeone';
 import { MissingTaskClientError } from '#/errors/missing-task-client-error.js';
 import { Schedule } from './schedule.js';
@@ -54,10 +54,11 @@ export abstract class Task {
   readonly schedule: string | undefined;
 
   /**
-   * Fields required by `at`, such as `{ user: String }`. Recurring tasks cannot declare state
+   * Fields required by `at`, such as `{ user: String }`. Each is `String`, `Number`, `Boolean` or a
+   * list of allowed values, declared `as const` for its exact types. Recurring tasks cannot declare state
    * because cron supplies no arguments.
    */
-  readonly state: Record<string, typeof String | typeof Number> = {};
+  readonly state: Record<string, StateField.Type> = {};
 
   /** Action classes for the buttons, menus and views this handler sends. */
   readonly actions: readonly BaseAction.Type[] = [];

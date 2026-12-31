@@ -1,15 +1,16 @@
 import type { ModalInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
+import type { Choice } from '../choice.js';
 import { BaseField } from './base-field.js';
 
 /** Returns the selected values from a predefined list. */
-export class StringSelectField extends BaseField<
+export class StringSelectField<const Value extends string = string> extends BaseField<
   ComponentType.StringSelect,
-  BaseField.ChoiceData<ComponentType.StringSelect>
+  BaseField.ChoiceData<ComponentType.StringSelect, Value>
 > {
   readonly type = ComponentType.StringSelect;
 
   '~read'(value: ModalInteraction.Value) {
-    return (value ?? []) as string[];
+    return (value ?? []) as Choice.Known<Value>[];
   }
 }

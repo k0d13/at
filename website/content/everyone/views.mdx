@@ -17,7 +17,7 @@ import { ComponentType } from 'discord-api-types/v10';
 
 class Shop extends View {
   id = 'shop';
-  override state = { tab: String };
+  override state = { tab: ['Cakes', 'Breads'] as const };
 
   render({ tab }: View.State<Shop>): View.Rendered {
     const items = tab === 'Cakes' ? 'Lemon cake, carrot cake' : 'Rye, sourdough';
@@ -37,7 +37,7 @@ class Shop extends View {
 }
 ```
 
-`View.State<Shop>` infers the field types from `state`. The values are encoded in each button's [custom ID](/everyone/actions#state), so the tab survives a restart. State is public and space is limited. For larger records, store an ID and fetch the data in `render`.
+`View.State<Shop>` infers the field types from `state`, so here `tab` is `'Cakes' | 'Breads'`. The values are encoded in each button's [custom ID](/everyone/actions#state), so the tab survives a restart. State is public and space is limited. For larger records, store an ID and fetch the data in `render`.
 
 ## Sending a view
 
@@ -80,7 +80,7 @@ A view button only changes what the message displays. For a purchase, a separate
 class Buy extends Button {
   id = 'buy';
   label = 'Buy one';
-  override state = { tab: String };
+  override state = { tab: ['Cakes', 'Breads'] as const };
 
   async run(interaction: Button.Interaction<Buy>, { tab }: Button.State<Buy>) {
     await stock.buy(tab, interaction.user.id);

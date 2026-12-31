@@ -20,21 +20,25 @@ export namespace BaseOption {
   >;
 
   /** Configuration shared by command options. */
-  export type Data<Kind extends Type, IsRequired extends boolean> = Payload.Body<
-    Omit<Raw<Kind>, 'type' | 'name' | 'required' | 'autocomplete' | 'choices'>
+  export type Data<
+    Kind extends Type,
+    IsRequired extends boolean,
+    Value = CommandOptions.Types[Kind],
+  > = Payload.Body<
+    Omit<Raw<Kind>, 'type' | 'name' | 'required' | 'autocomplete' | 'choices' | 'channel_types'>
   > & {
     // Override the option key when the registered name differs
     name?: string;
     required?: IsRequired;
-  } & (Kind extends Suggestable ? Autocomplete<Kind> : {});
+  } & (Kind extends Suggestable ? Autocomplete<Kind, Value> : {});
 
   /** A predefined choice. A string or number can supply both its label and value. */
   export type Choice<Input extends string | number> =
     | Input
-    | Payload.Body<APIApplicationCommandOptionChoice<Input>>;
+    | (Payload.Body<Omit<APIApplicationCommandOptionChoice, 'value'>> & { value: Input });
   // Discord makes autocomplete and fixed choices mutually exclusive
-  type Autocomplete<Kind extends Suggestable> =
-    | { autocomplete?: undefined; choices?: readonly Choice<CommandOptions.Types[Kind]>[] }
+  type Autocomplete<Kind extends Suggestable, Value> =
+    | { autocomplete?: undefined; choices?: readonly Choice<Value & (string | number)>[] }
     | { autocomplete: Suggest<CommandOptions.Types[Kind]>; choices?: undefined };
 
   /**
@@ -48,10 +52,10 @@ export namespace BaseOption {
 
   /** Value passed to the handler for this option. */
   export type Value<Self> =
-    Self extends BaseOption<infer Kind, infer IsRequired>
+    Self extends BaseOption<any, infer IsRequired, infer Value>
       ? IsRequired extends true
-        ? CommandOptions.Types[Kind]
-        : CommandOptions.Types[Kind] | undefined
+        ? Value
+        : Value | undefined
       : never;
 }
 
@@ -59,7 +63,10 @@ export namespace BaseOption {
 export abstract class BaseOption<
   Kind extends BaseOption.Type = BaseOption.Type,
   IsRequired extends boolean = boolean,
+  Value = CommandOptions.Types[Kind],
 > {
+  // Carries the narrowed value type without adding a runtime field
+  declare readonly '~value': Value;
   abstract readonly type: Kind;
 
   /** Name displayed in Discord. Defaults to the property key in `options`. */
@@ -72,10 +79,11 @@ export abstract class BaseOption<
     choices?: readonly BaseOption.Choice<any>[] | undefined;
   };
 
-  constructor(data: BaseOption.Data<Kind, IsRequired>) {
+  constructor(data: BaseOption.Data<Kind, IsRequired, Value>) {
     this.name = data.name;
     this.required = (data.required ?? false) as IsRequired;
-    this['~data'] = data;
+    // Only the choices are typed more narrowly here
+    this['~data'] = data as BaseOption<Kind, IsRequired>['~data'];
   }
 
   '~write'(key: string) {

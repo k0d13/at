@@ -77,7 +77,7 @@ export class RemoveSong extends StringSelect {
 
   async run(
     interaction: StringSelect.Interaction<RemoveSong>,
-    [id]: string[],
+    [id]: StringSelect.Values<RemoveSong>,
     { page }: StringSelect.State<RemoveSong>,
   ) {
     queues.get(interaction.guild.id)?.remove(Number(id));

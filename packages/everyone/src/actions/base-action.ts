@@ -3,6 +3,7 @@ import { CustomIdTooLongError } from '#/errors/custom-id-too-long-error.js';
 import { WrongActionStateError } from '#/errors/wrong-action-state-error.js';
 import type { Middleware } from '#/middlewares/middleware.js';
 import { PackedState } from './packed-state.js';
+import { StateField } from './state-field.js';
 
 export namespace BaseAction {
   /** Action class accepted by an `actions` list. */
@@ -14,7 +15,7 @@ export namespace BaseAction {
   /** State accepted by `with` and passed to `run`, inferred from the action's fields. */
   export type State<Self extends Pick<BaseAction, 'state'>> = string extends keyof Self['state']
     ? Record<string, never>
-    : { [Key in keyof Self['state']]: ReturnType<Self['state'][Key]> };
+    : { [Key in keyof Self['state']]: StateField.Value<Self['state'][Key]> };
 
   /** Discord payload accepted by messages and component builders. */
   export type Sent<Body> = Body & { toJSON(): Body };
@@ -39,12 +40,14 @@ export abstract class BaseAction {
   abstract readonly id: string;
 
   /**
-   * Fields encoded in the component's public custom ID, such as `{ from: String }`.
+   * Fields encoded in the component's public custom ID, such as `{ from: String }`. Each is
+   * `String`, `Number`, `Boolean` or a list of allowed values, such as `['cakes', 'breads']`. Add
+   * `as const` to a list for its exact types.
    *
    * The packed state typically fits about 160 Latin letters or 17 Discord IDs. Keep sensitive data
    * out of the custom ID.
    */
-  readonly state: Record<string, typeof String | typeof Number> = {};
+  readonly state: Record<string, StateField.Type> = {};
 
   /**
    * Middleware for this action, in execution order. Actions do not inherit the sending command's
@@ -59,7 +62,8 @@ export abstract class BaseAction {
 
   // Action-specific values precede the state, for example a button index
   '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
-    const values = [...before, ...Object.keys(this.state).map((key) => state[key])].map(String);
+    const fields = Object.keys(this.state).map((key) => state[key]);
+    const values = [...before, ...fields].map((value) => StateField['~write'](value));
     const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
     if (customId.length > 100) throw new CustomIdTooLongError({ actionId: this.id, customId });
     return customId;
@@ -79,15 +83,18 @@ export abstract class BaseAction {
 
   '~state'(customId: string, skip = 0): Record<string, unknown> {
     const values = this['~unpack'](customId).slice(skip);
-    const keys = Object.entries(this.state);
+    const fields = Object.keys(this.state);
+    const wrong = (field?: string) =>
+      new WrongActionStateError({ actionId: this.id, customId, fields, values, field });
+
     // The action's state schema may have changed since the component was sent
-    if (values.length !== keys.length)
-      throw new WrongActionStateError({
-        actionId: this.id,
-        customId,
-        fields: Object.keys(this.state),
-        values,
-      });
-    return Object.fromEntries(keys.map(([key, type], index) => [key, type(values[index]!)]));
+    if (values.length !== fields.length) throw wrong();
+    return Object.fromEntries(
+      Object.entries(this.state).map(([key, type], index) => {
+        const value = StateField['~read'](type, values[index]!);
+        if (value === undefined) throw wrong(key);
+        return [key, value];
+      }),
+    );
   }
 }

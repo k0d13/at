@@ -79,6 +79,8 @@ const reminder = { user: interaction.user.id, text: 'Water the plants' };
 await Remind.at(tomorrow, reminder);
 ```
 
+State fields take the same types as those of [actions](/everyone/actions#state), including lists of allowed values.
+
 `Task.State<Remind>` infers the fields from `state`. A task can call `at` inside `run` to schedule its next execution.
 
 ### Rescheduling and cancellation

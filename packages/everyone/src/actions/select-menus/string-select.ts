@@ -9,13 +9,19 @@ export namespace StringSelect {
 
   /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends StringSelect> = SelectMenu.State<Self>;
+
+  /** Values passed to `run`, narrowed to those in `choices` when declared `as const`. */
+  export type Values<Self extends StringSelect> = Choice.Value<Self['choices']>[];
 }
 
 /** Passes the selected choice values to `run`. */
 export abstract class StringSelect extends SelectMenu<string, SelectMenu.StringOptions> {
   readonly type = ComponentType.StringSelect;
 
-  /** Available choices. A string serves as both label and value. */
+  /**
+   * Available choices. A string serves as both label and value. Add `as const` for
+   * `StringSelect.Values` to narrow the values.
+   */
   abstract readonly choices: readonly Choice.Data[];
 
   '~values'({ values }: ComponentInteraction) {

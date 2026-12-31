@@ -1,6 +1,7 @@
 export * from './errors/duplicate-task-error.js';
 export * from './errors/invalid-task-date-error.js';
 export * from './errors/invalid-task-id-error.js';
+export * from './errors/invalid-task-state-error.js';
 export * from './errors/missing-task-client-error.js';
 export * from './errors/missing-task-state-error.js';
 export * from './errors/missing-task-store-error.js';

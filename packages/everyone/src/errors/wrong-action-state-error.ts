@@ -8,10 +8,14 @@ export class WrongActionStateError extends EveryoneError {
       customId: string;
       fields: string[];
       values: string[];
+      /** Field that no longer allows its value, or `undefined` if the number of fields changed. */
+      field: string | undefined;
     },
   ) {
     super(
-      `Action "${data.actionId}" expected ${data.fields.length} state fields but received ${data.values.length}`,
+      data.field === undefined
+        ? `Action "${data.actionId}" expected ${data.fields.length} state fields but received ${data.values.length}`
+        : `Action "${data.actionId}" does not allow the value it received for the state field "${data.field}"`,
     );
   }
 }
