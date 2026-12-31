@@ -1,12 +1,12 @@
 import { Client, DetachedPluginError, Payload, Plugin } from 'atsomeone';
 import { GatewayDispatchEvents } from 'discord-api-types/v10';
-import { type Events, handlers, type RawEvents } from '#/gateway/events.js';
+import { handlers, type RawEvents } from '#/gateway/events.js';
 import type { Gateway } from '#/gateway/gateway.js';
 import { Signer } from './signer.js';
 
 export namespace RelayedEvents {
   /** Listener arguments for relayed events, matching the gateway. */
-  export type Events = Omit<Gateway.Events, typeof Events.Raw>;
+  export type Events = Pick<Gateway.Events, keyof RawEvents>;
 
   /** HTTP endpoint configuration. */
   export interface Options {
@@ -31,7 +31,7 @@ export namespace RelayedEvents {
  * ```
  */
 export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
-  /** Gateway event names available through the relay, excluding `Raw`. */
+  /** Gateway event names available through the relay, excluding `Raw` and those about shards. */
   static readonly Events = GatewayDispatchEvents;
 
   readonly #options: RelayedEvents.Options;

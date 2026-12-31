@@ -378,17 +378,18 @@ await app.connect();
 
 ## discord.js equivalents
 
-| discord.js pattern                         | @everyone equivalent                                        |
-| ------------------------------------------ | ----------------------------------------------------------- |
-| `new SlashCommandBuilder()`                | A `Command` class                                           |
-| `client.on('interactionCreate', ...)`      | The app routes interactions to registered classes           |
-| `interaction.options.getUser('who')`       | `options.who` in `run(interaction, options)`                |
-| Collectors or `awaitModalSubmit`           | A `Button`, select or `Modal` class, with `state`           |
-| `customId: 'hug:' + id`, then splitting it | `state` and `with`                                          |
-| `ephemeral: true`                          | `flags: MessageFlags.Ephemeral`                             |
-| `client.login(token)`                      | `app.connect()` for gateway delivery, `app.handle` for HTTP |
-| `guild.members.cache.get(id)`              | `await guild.members.fetch(id)` (caching is opt-in)         |
-| A script that calls `rest.put(Routes...)`  | `ateveryone deploy`                                         |
+| discord.js pattern                         | @everyone equivalent                                                                                 |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `new SlashCommandBuilder()`                | A `Command` class                                                                                    |
+| `client.on('interactionCreate', ...)`      | The app routes interactions to registered classes                                                    |
+| `interaction.options.getUser('who')`       | `options.who` in `run(interaction, options)`                                                         |
+| Collectors or `awaitModalSubmit`           | A `Button`, select or `Modal` class, with `state`                                                    |
+| `customId: 'hug:' + id`, then splitting it | `state` and `with`                                                                                   |
+| `ephemeral: true`                          | `flags: MessageFlags.Ephemeral`                                                                      |
+| `client.login(token)`                      | `app.connect()` for gateway delivery, `app.handle` for HTTP                                          |
+| `guild.members.cache.get(id)`              | `await guild.members.fetch(id)` (caching is opt-in)                                                  |
+| `client.ws.ping` in a ping command         | `reply.createdAt` minus `interaction.createdAt`, or `interaction.client.gateway.ping` with a gateway |
+| A script that calls `rest.put(Routes...)`  | `ateveryone deploy`                                                                                  |
 
 ## Troubleshooting
 

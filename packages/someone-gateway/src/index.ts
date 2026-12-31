@@ -6,3 +6,4 @@ export * from './errors/invalid-shards-error.js';
 export * from './errors/missing-intent-error.js';
 export * from './errors/session-limit-error.js';
 export * from './gateway/gateway.js';
+export type { Shard } from './gateway/shard.js';

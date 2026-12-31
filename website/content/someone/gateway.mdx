@@ -141,6 +141,36 @@ client.gateway.send(guildId, {
 
 Listeners share the payload with the client, so avoid changing it. `Raw` also includes the `GuildCreate` events that load servers on startup.
 
+## Connection status
+
+`client.gateway.ping` is how many milliseconds Discord took to answer the last heartbeat, averaged over the connected shards. Each entry in `client.gateway.shards` has a `ping` of its own, and `connected` for whether events are arriving.
+
+```ts
+const { shards } = client.gateway;
+const isHealthy = shards.length > 0 && shards.every((shard) => shard.connected);
+
+const shard = shards.find((shard) => shard.has(guild.id)); // The one a server is on
+```
+
+A shard updates its ping about every 40 seconds. `ping` is `undefined` while nothing is connected, and for a moment after connecting. For a ping command, [time a reply](/someone/interactions#ping-command) as well, which also works without a gateway.
+
+Two events report changes:
+
+```ts
+client.on(Gateway.Events.ShardConnect, (shard, resumed) => {
+  console.log(`Shard ${shard.id} ${resumed ? 'resumed' : 'started a new session'}`);
+});
+
+client.on(Gateway.Events.ShardDisconnect, (shard, code) => {
+  console.log(`Shard ${shard.id} disconnected`, code);
+});
+```
+
+- Shards reconnect by themselves, and Discord asks them to every few hours. Only raise an alarm if one stays disconnected.
+- After resuming, Discord sends the events the shard missed. After starting a new session, those events are lost.
+- `code` is the [close code](https://docs.discord.com/developers/topics/opcodes-and-status-codes#gateway-gateway-close-event-codes) from Discord, or `undefined` if the bot closed the connection.
+- `ShardDisconnect` also fires on `client.destroy()`, and if Discord refuses the bot. Neither reconnects.
+
 ## Errors
 
 The client emits [`Client.Events.Error`](/someone/events#listener-errors) when a listener throws or the connection fails. Register an error listener such as `client.on(Client.Events.Error, console.error)` to prevent unhandled errors from stopping the process.

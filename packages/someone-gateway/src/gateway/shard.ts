@@ -30,13 +30,16 @@ export namespace Shard {
     // Read the latest presence each time because it can change while connected
     presence(): GatewayPresenceUpdateData | undefined;
     onDispatch(payload: GatewayDispatchPayload): void;
+    onConnect(resumed: boolean): void;
+    // The code is undefined if this side closed the connection
+    onDisconnect(code: number | undefined): void;
     onError(error: unknown): void;
     // Reports a rejection that reconnecting cannot resolve
     onRefused(error: Error): void;
   }
 }
 
-/** Maintains one gateway connection and reconnects after interruptions. */
+/** One of the gateway's connections, which reconnects by itself after an interruption. */
 export class Shard {
   static readonly #refusals = new Set<number | undefined>([
     GatewayCloseCodes.AuthenticationFailed,
@@ -54,8 +57,11 @@ export class Shard {
   #socket: WebSocket | undefined;
   #opening: Promise<void> | undefined;
   #isClosed = false;
-  #isReady = false;
+  #isConnected = false;
   #isAcknowledged = true;
+  #ping: number | undefined;
+  // When the heartbeat being timed was sent
+  #sentAt: number | undefined;
   #attempts = 0;
   #heartbeat: ReturnType<typeof setTimeout> | undefined;
   #timeout: ReturnType<typeof setTimeout> | undefined;
@@ -71,21 +77,35 @@ export class Shard {
     return this.#options.id;
   }
 
+  /** Total shard count across all processes. */
   get count() {
     return this.#options.count;
   }
 
-  get session() {
+  /** Whether events are arriving. `false` while connecting or reconnecting. */
+  get connected() {
+    return this.#isConnected;
+  }
+
+  /**
+   * Milliseconds Discord took to answer the last heartbeat. `undefined` while disconnected, and
+   * until the first answer just after connecting.
+   */
+  get ping() {
+    return this.#ping;
+  }
+
+  get '~session'() {
     return this.#session;
   }
 
-  // Whether Discord assigns this guild to this shard
+  /** Checks whether this shard receives the events of a guild. */
   has(guildId: Snowflake) {
     return (BigInt(guildId) >> 22n) % BigInt(this.count) === BigInt(this.id);
   }
 
   // Resolves when the shard first becomes ready or closes
-  async open() {
+  async '~open'() {
     if (!this.#socket && !this.#isClosed) {
       clearTimeout(this.#reopen);
       this.#opening ??= this.#connect().finally(() => (this.#opening = undefined));
@@ -96,23 +116,23 @@ export class Shard {
   }
 
   // Close permanently. Ending the session also marks the bot offline
-  close(keepSession = false) {
+  '~close'(keepSession = false, code?: number) {
     this.#isClosed = true;
     this.#started.resolve();
     clearTimeout(this.#reopen);
-    this.#drop(keepSession);
+    this.#drop(keepSession, code);
   }
 
   // Discord accepts payloads only once the shard is ready
-  send(payload: GatewaySendPayload) {
-    if (!this.#isReady) return false;
+  '~send'(payload: GatewaySendPayload) {
+    if (!this.#isConnected) return false;
     this.#send(payload);
     return true;
   }
 
-  sendPresence() {
+  '~sendPresence'() {
     const presence = this.#options.presence();
-    if (presence) this.send({ op: GatewayOpcodes.PresenceUpdate, d: presence });
+    if (presence) this['~send']({ op: GatewayOpcodes.PresenceUpdate, d: presence });
   }
 
   async #connect() {
@@ -163,6 +183,8 @@ export class Shard {
 
       case GatewayOpcodes.HeartbeatAck:
         this.#isAcknowledged = true;
+        if (this.#sentAt !== undefined) this.#ping = Math.round(performance.now() - this.#sentAt);
+        this.#sentAt = undefined;
         break;
 
       case GatewayOpcodes.InvalidSession:
@@ -204,22 +226,28 @@ export class Shard {
     if (payload.t === GatewayDispatchEvents.Resumed) {
       this.#onReady();
       // Presence may have changed since the session started
-      this.sendPresence();
+      this['~sendPresence']();
     }
 
     this.#options.onDispatch(payload);
+
+    // After the dispatch, so listeners see the updated cache
+    const isResumed = payload.t === GatewayDispatchEvents.Resumed;
+    if (isResumed || payload.t === GatewayDispatchEvents.Ready) this.#options.onConnect(isResumed);
   }
 
   #onReady() {
-    this.#isReady = true;
+    this.#isConnected = true;
     this.#started.resolve();
     this.#attempts = 0;
     clearTimeout(this.#timeout);
+    // Measure the ping now, as the next heartbeat can be 40 seconds away
+    this.#sendHeartbeat();
   }
 
   #onClose(code?: number) {
     if (Shard.#refusals.has(code)) {
-      this.close();
+      this['~close'](false, code);
       this.#options.onRefused(
         new GatewayRefusedError({
           shardId: this.id,
@@ -236,31 +264,35 @@ export class Shard {
       this.#session = undefined;
 
     // A resume URL can expire before its session. Fall back to the default gateway
-    if (this.#session && !this.#isReady) this.#session.url = undefined;
+    if (this.#session && !this.#isConnected) this.#session.url = undefined;
 
-    this.#restart();
+    this.#restart(code);
   }
 
-  #restart() {
-    this.#drop(true);
+  #restart(code?: number) {
+    this.#drop(true, code);
 
     const seconds = Math.min(2 ** this.#attempts++, 30);
     this.#reopen = setTimeout(() => {
-      this.open().catch((error) => {
+      this['~open']().catch((error) => {
         this.#options.onError(error);
         this.#restart();
       });
     }, seconds * 1000);
   }
 
-  #drop(keepSession: boolean) {
+  #drop(keepSession: boolean, code?: number) {
     const socket = this.#socket;
+    const wasConnected = this.#isConnected;
     this.#socket = undefined;
-    this.#isReady = false;
+    this.#isConnected = false;
+    this.#ping = undefined;
+    this.#sentAt = undefined;
     clearTimeout(this.#heartbeat);
     clearTimeout(this.#timeout);
     // Close code 1000 ends the session. A custom code allows resumption
     socket?.close(keepSession ? 4200 : 1000);
+    if (wasConnected) this.#options.onDisconnect(code);
   }
 
   #beat(interval: number, wait = interval) {
@@ -275,6 +307,8 @@ export class Shard {
   }
 
   #sendHeartbeat() {
+    // Answers do not say which heartbeat they are for, so time the oldest one waiting
+    this.#sentAt ??= performance.now();
     this.#send({ op: GatewayOpcodes.Heartbeat, d: this.#session?.sequence ?? null });
   }
 

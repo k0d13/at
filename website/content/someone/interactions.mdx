@@ -55,6 +55,29 @@ await interaction.followUp('Anything else?');
 
 `MessageFlags.Ephemeral` limits the reply to the caller. Set it on the initial `reply` or `deferReply`. An edit cannot change the reply's visibility.
 
+## Ping command [#ping-command]
+
+One reply is enough to measure everything a ping command usually shows.
+
+```ts
+const start = performance.now();
+const reply = await interaction.reply('Pinging…');
+const http = Math.round(performance.now() - start);
+const total = reply.createdAt.getTime() - interaction.createdAt.getTime();
+
+await interaction.editReply(
+  `Reply: ${total} ms\nHTTP: ${http} ms\nGateway: ${client.gateway.ping ?? '?'} ms`,
+);
+```
+
+| Ping    | What it measures                                                                             |
+| ------- | -------------------------------------------------------------------------------------------- |
+| Reply   | From using the command to Discord having the answer, which is what people notice             |
+| HTTP    | One request to Discord and back                                                              |
+| Gateway | One heartbeat to Discord and back, on the [gateway](/someone/gateway#connection-status) only |
+
+Reply straight away, as deferring or other work first adds to the reply time. Discord sets both of its times, so it does not depend on the bot's clock. `client.gateway` throws without the `Gateway` plugin, so leave that line out of a bot that only uses HTTP.
+
 ## Autocomplete
 
 ```ts

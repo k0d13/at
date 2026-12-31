@@ -86,6 +86,8 @@ export namespace Gateway {
       : [data: Payload.Read<RawEvents[Name]>];
   } & {
     [Events.Raw]: [payload: GatewayDispatchPayload];
+    [Events.ShardConnect]: [shard: Shard, resumed: boolean];
+    [Events.ShardDisconnect]: [shard: Shard, code: number | undefined];
   };
 
   /** Persistent session storage, such as Redis or Durable Object storage. */
@@ -247,6 +249,21 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#client = client;
   }
 
+  /** Shards running in this process. Empty until `connect` is called. */
+  get shards(): readonly Shard[] {
+    return this.#shards;
+  }
+
+  /**
+   * Average ping of the connected shards in milliseconds. `undefined` if none has one yet, which
+   * takes a moment after connecting.
+   */
+  get ping() {
+    const pings = this.#shards.map((shard) => shard.ping).filter((ping) => ping !== undefined);
+    if (!pings.length) return undefined;
+    return Math.round(pings.reduce((total, ping) => total + ping, 0) / pings.length);
+  }
+
   // Wait for readiness on the first connection. Later calls can reuse it
   override async connect() {
     if (!this.#client) throw new DetachedPluginError({ plugin: 'Gateway' });
@@ -257,7 +274,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
       this.#shards = await this.#starting;
     }
 
-    await Promise.all(this.#shards.map((shard) => shard.open()));
+    await Promise.all(this.#shards.map((shard) => shard['~open']()));
     if (this.#refusal) throw this.#refusal;
     this.#isConnected = true;
   }
@@ -269,7 +286,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   override async destroy() {
     await this.#starting?.catch(() => {});
     clearInterval(this.#saving);
-    for (const shard of this.#shards) shard.close(this.#options.store !== undefined);
+    for (const shard of this.#shards) shard['~close'](this.#options.store !== undefined);
 
     await this.#save();
     this.#shards = [];
@@ -284,12 +301,12 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
    *   process.
    */
   send(guildId: Snowflake, payload: GatewaySendPayload) {
-    return this.#shards.find((shard) => shard.has(guildId))?.send(payload) ?? false;
+    return this.#shards.find((shard) => shard.has(guildId))?.['~send'](payload) ?? false;
   }
 
   '~setPresence'(presence: Gateway.Presence) {
     this.#presence = presence;
-    for (const shard of this.#shards) shard.sendPresence();
+    for (const shard of this.#shards) shard['~sendPresence']();
   }
 
   get '~intents'() {
@@ -321,6 +338,8 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
         session: sessions[index],
         presence: () => this.#presence && this.#writePresence(this.#presence),
         onDispatch: (payload) => void this.#dispatch(client, shard, payload),
+        onConnect: (resumed) => this.#emit(client, Events.ShardConnect, shard, resumed),
+        onDisconnect: (code) => this.#emit(client, Events.ShardDisconnect, shard, code),
         onError: (error) => void client.emit(Client.Events.Error, error),
         onRefused: (error) => void this.#refuse(client, error),
       });
@@ -346,7 +365,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     clearInterval(this.#saving);
     const shards = this.#shards;
     this.#shards = [];
-    for (const shard of shards) shard.close();
+    for (const shard of shards) shard['~close']();
 
     const { store } = this.#options;
     if (store) {
@@ -445,7 +464,7 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
       cached: this.#cachedBy(client),
       guildIds: [...guildIds],
       loading: [...this.#loading].filter((id) => shard.has(id)),
-      session: shard.session && { ...shard.session },
+      session: shard['~session'] && { ...shard['~session'] },
     };
 
     try {
@@ -476,9 +495,17 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     if (id) this.#changed.add(id);
   }
 
+  #emit<
+    Name extends typeof Events.Raw | typeof Events.ShardConnect | typeof Events.ShardDisconnect,
+  >(client: Client<[Gateway]>, event: Name, ...args: Gateway.Events[Name]) {
+    void client
+      .emit(event, ...(args as any))
+      .catch((error) => client.emit(Client.Events.Error, error));
+  }
+
   async #dispatch(client: Client<[Gateway]>, shard: Shard, payload: GatewayDispatchPayload) {
     // Slow raw listeners, such as the relay, must not hold up the event
-    void client.emit(Events.Raw, payload).catch((error) => client.emit(Client.Events.Error, error));
+    this.#emit(client, Events.Raw, payload);
 
     this.#markChanged(payload);
     // Replace the obsolete session snapshot after the Ready handler finishes

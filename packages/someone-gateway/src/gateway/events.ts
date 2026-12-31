@@ -53,6 +53,13 @@ export const Events = {
   ...GatewayDispatchEvents,
   /** Unprocessed Discord payload, sent for every event before the cache updates. */
   Raw: 'RAW',
+  /** A shard connected or reconnected, and says whether it resumed without missing events. */
+  ShardConnect: 'SHARD_CONNECT',
+  /**
+   * A connected shard lost its connection or was closed. It reconnects by itself unless the gateway
+   * was destroyed or refused. Discord also asks for this every few hours.
+   */
+  ShardDisconnect: 'SHARD_DISCONNECT',
 } as const;
 
 // Raw Discord payloads by event name

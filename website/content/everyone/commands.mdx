@@ -63,6 +63,35 @@ new StringOption({
 
 Validate the final value in `run` because users can enter their own text. Middleware checks don't run during autocomplete, so filter out private results before returning suggestions.
 
+## Ping command [#ping-command]
+
+One reply is enough to measure everything a ping command usually shows.
+
+```ts
+class Ping extends Command {
+  name = 'ping';
+  description = 'See how fast I answer';
+
+  async run(interaction: Command.Interaction<Ping>) {
+    const start = performance.now();
+    const reply = await interaction.reply('Pinging…');
+    const http = Math.round(performance.now() - start);
+    const total = reply.createdAt.getTime() - interaction.createdAt.getTime();
+    const gateway = interaction.client.gateway.ping ?? '?';
+
+    await interaction.editReply(`Reply: ${total} ms\nHTTP: ${http} ms\nGateway: ${gateway} ms`);
+  }
+}
+```
+
+| Ping    | What it measures                                                                             |
+| ------- | -------------------------------------------------------------------------------------------- |
+| Reply   | From using the command to Discord having the answer, which is what people notice             |
+| HTTP    | One request to Discord and back                                                              |
+| Gateway | One heartbeat to Discord and back, on the [gateway](/someone/gateway#connection-status) only |
+
+`client.gateway` throws without the `Gateway` plugin, so leave that line out of a bot that only uses HTTP.
+
 ## Subcommands
 
 Group related commands under a common name. If `TagShow` has the name `show`, users invoke it with `/tag show`. Register `Tag` with the app. Groups can contain commands or one additional level of groups. Group middleware runs before command middleware.

@@ -38,15 +38,17 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
   }}
 />
 
-| Member                              | Description                                                                                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Gateway.Events`                    | Gateway event names, including `Error` for listener failures and `Raw` for unprocessed payloads. Update events can include the [previous value](/someone/caching#what-changed). |
-| `connect()`                         | Resolves when ready. Has no effect if already connected.                                                                                                                        |
-| `destroy()`                         | Disconnects the gateway. A persistent store allows a later connection to attempt a resume.                                                                                      |
-| `client.gateway`                    | Returns the installed `Gateway` or throws if absent                                                                                                                             |
-| `send(guildId, payload)`            | Sends a payload through the server's shard. Returns `false` if it is not connected in this process.                                                                             |
-| `guild.requestChannelInfo()`        | Requests the status and start time of active voice channels                                                                                                                     |
-| `client.user.setPresence(presence)` | Replaces the bot's status and activity                                                                                                                                          |
+| Member                              | Description                                                                                                                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Gateway.Events`                    | Gateway event names, including `Raw` for unprocessed payloads, and `ShardConnect` and `ShardDisconnect` for [connection changes](/someone/gateway#connection-status). Update events can include the [previous value](/someone/caching#what-changed). |
+| `connect()`                         | Resolves when ready. Has no effect if already connected.                                                                                                                                                                                             |
+| `destroy()`                         | Disconnects the gateway. A persistent store allows a later connection to attempt a resume.                                                                                                                                                           |
+| `client.gateway`                    | Returns the installed `Gateway` or throws if absent                                                                                                                                                                                                  |
+| `ping`                              | Average ping of the connected shards in milliseconds, or `undefined` if there is none yet                                                                                                                                                            |
+| `shards`                            | Shards in this process, each with `id`, `count`, `connected`, `ping` and `has(guildId)`                                                                                                                                                              |
+| `send(guildId, payload)`            | Sends a payload through the server's shard. Returns `false` if it is not connected in this process.                                                                                                                                                  |
+| `guild.requestChannelInfo()`        | Requests the status and start time of active voice channels                                                                                                                                                                                          |
+| `client.user.setPresence(presence)` | Replaces the bot's status and activity                                                                                                                                                                                                               |
 
 ### `Gateway.Presence`
 
@@ -94,5 +96,5 @@ The receiver must use the same `env.relaySecret` as the sender. The optional `pa
 
 | Member                     | Description                                                              |
 | -------------------------- | ------------------------------------------------------------------------ |
-| `RelayedEvents.Events`     | Gateway events except `Error`                                            |
+| `RelayedEvents.Events`     | Discord's events, without `Raw` and those about shards                   |
 | `handle(request, context)` | Returns HTTP 204 for an accepted event or HTTP 401 for an invalid secret |
