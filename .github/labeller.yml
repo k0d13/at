@@ -16,24 +16,24 @@
 
 'package: atsomeone':
   - changed-files:
-      - any-glob-to-any-file: ['packages/atsomeone/**']
+      - any-glob-to-any-file: ['packages/someone/**']
 
 'package: @atsomeone/http':
   - changed-files:
-      - any-glob-to-any-file: ['packages/atsomeone-http/**']
+      - any-glob-to-any-file: ['packages/someone-http/**']
 
 'package: @atsomeone/gateway':
   - changed-files:
-      - any-glob-to-any-file: ['packages/atsomeone-gateway/**']
+      - any-glob-to-any-file: ['packages/someone-gateway/**']
 
 'package: ateveryone':
   - changed-files:
-      - any-glob-to-any-file: ['packages/ateveryone/**']
+      - any-glob-to-any-file: ['packages/everyone/**']
 
 'package: @ateveryone/saykit':
   - changed-files:
-      - any-glob-to-any-file: ['packages/ateveryone-saykit/**']
+      - any-glob-to-any-file: ['packages/everyone-saykit/**']
 
 'package: @ateveryone/schedule':
   - changed-files:
-      - any-glob-to-any-file: ['packages/ateveryone-schedule/**']
+      - any-glob-to-any-file: ['packages/everyone-schedule/**']

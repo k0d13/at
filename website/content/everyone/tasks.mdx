@@ -96,7 +96,7 @@ await Remind.cancel(id); // No effect if the run has already finished
 
 A store keeps due times and one-time task state. Processes running the same bot can share a store to coordinate which process claims each run. The bot's [Gateway](/someone/gateway#restarting) can share it too. Different bots need separate stores.
 
-`SqlStore` from `@ateveryone/schedule` creates its own `at_store` table. For other backends, implement [`Schedule.Store`](/everyone/api/schedule#schedulestore). On Cloudflare, a [Durable Object](https://github.com/k0d13/at/tree/main/examples/ateveryone-hosting/cloudflare-alarm) can store tasks and wake up when the next one is due.
+`SqlStore` from `@ateveryone/schedule` creates its own `at_store` table. For other backends, implement [`Schedule.Store`](/everyone/api/schedule#schedulestore). On Cloudflare, a [Durable Object](https://github.com/k0d13/at/tree/main/examples/hosting/cloudflare-alarm) can store tasks and wake up when the next one is due.
 
 ### PostgreSQL
 

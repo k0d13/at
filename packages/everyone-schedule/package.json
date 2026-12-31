@@ -1,0 +1,61 @@
+{
+  "name": "@ateveryone/schedule",
+  "version": "0.0.0",
+  "description": "Run @everyone tasks on a schedule, or once at a set time",
+  "keywords": [
+    "ateveryone",
+    "bot",
+    "cron",
+    "discord",
+    "discord-bot",
+    "reminders",
+    "schedule",
+    "tasks",
+    "typescript"
+  ],
+  "homepage": "https://at.js.org/everyone/tasks",
+  "bugs": {
+    "url": "https://github.com/k0d13/at/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k0d13/at.git",
+    "directory": "packages/everyone-schedule"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "croner": "^11.2.1"
+  },
+  "devDependencies": {
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^"
+  },
+  "peerDependencies": {
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^"
+  }
+}

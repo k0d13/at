@@ -7,10 +7,10 @@ metaDescription: 'Example Discord bots to run and copy: a suggestion box on Clou
 
 The [examples directory](https://github.com/k0d13/at/tree/main/examples) contains runnable bots. Each project has a README covering its design and configuration.
 
-| Example                                                                                         | Description                                     | Uses                         | Runs on            |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------- | ------------------ |
-| [`atsomeone-suggestions`](https://github.com/k0d13/at/tree/main/examples/atsomeone-suggestions) | Suggestions with voting and moderator approval  | Commands, buttons and modals | Cloudflare Workers |
-| [`atsomeone-message-log`](https://github.com/k0d13/at/tree/main/examples/atsomeone-message-log) | A moderation log of message edits and deletions | Gateway events and caching   | Node               |
+| Example                                                                     | Description                                     | Uses                         | Runs on            |
+| --------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------- | ------------------ |
+| [`suggestions`](https://github.com/k0d13/at/tree/main/examples/suggestions) | Suggestions with voting and moderator approval  | Commands, buttons and modals | Cloudflare Workers |
+| [`message-log`](https://github.com/k0d13/at/tree/main/examples/message-log) | A moderation log of message edits and deletions | Gateway events and caching   | Node               |
 
 <WithEveryone title="There are more examples with @everyone">
 
@@ -23,7 +23,7 @@ The [examples directory](https://github.com/k0d13/at/tree/main/examples) contain
 The examples share a single [`.env` file](https://github.com/k0d13/at/tree/main/examples#setting-up). The command below runs from the repository root.
 
 ```sh
-pnpm -C examples/atsomeone-message-log start
+pnpm -C examples/message-log start
 ```
 
 For bots with commands, the `register` script registers them with Discord.

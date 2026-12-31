@@ -267,7 +267,7 @@ class Ban extends Command {
 }
 ```
 
-Permission flags alone don't establish role hierarchy. For moderation, check the bot's permissions and compare both the moderator and the bot with the target using `outranks`. See the [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation).
+Permission flags alone don't establish role hierarchy. For moderation, check the bot's permissions and compare both the moderator and the bot with the target using `outranks`. See the [moderation example](https://github.com/k0d13/at/tree/main/examples/moderation).
 
 [Cooldown middleware](https://at.js.org/everyone/cooldowns.mdx) belongs after permission checks so denials don't consume the cooldown.
 

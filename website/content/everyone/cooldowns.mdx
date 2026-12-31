@@ -73,4 +73,4 @@ const isNew = await redis.set(key, Date.now() + seconds * 1000, { NX: true, EX: 
 if (isNew) return next();
 ```
 
-If the key already exists, its value gives the end time for the private reply. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) uses D1 to enforce a daily limit on `/daily`.
+If the key already exists, its value gives the end time for the private reply. The [shop example](https://github.com/k0d13/at/tree/main/examples/shop) uses D1 to enforce a daily limit on `/daily`.

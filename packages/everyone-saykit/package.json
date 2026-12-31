@@ -1,0 +1,63 @@
+{
+  "name": "@ateveryone/saykit",
+  "version": "0.0.0",
+  "description": "Translate @everyone commands and actions with SayKit",
+  "keywords": [
+    "ateveryone",
+    "bot",
+    "discord",
+    "discord-bot",
+    "i18n",
+    "localization",
+    "saykit",
+    "translation",
+    "typescript"
+  ],
+  "homepage": "https://at.js.org/everyone/translations",
+  "bugs": {
+    "url": "https://github.com/k0d13/at/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k0d13/at.git",
+    "directory": "packages/everyone-saykit"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "discord-api-types": "^0.38.65"
+  },
+  "devDependencies": {
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "saykit": "^0.14.1"
+  },
+  "peerDependencies": {
+    "ateveryone": "workspace:^",
+    "atsomeone": "workspace:^",
+    "saykit": ">=0.14.1"
+  }
+}

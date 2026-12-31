@@ -18,22 +18,22 @@ flag_management:
 flags:
   atsomeone:
     paths:
-      - packages/atsomeone/
+      - packages/someone/
   atsomeone-http:
     paths:
-      - packages/atsomeone-http/
+      - packages/someone-http/
   atsomeone-gateway:
     paths:
-      - packages/atsomeone-gateway/
+      - packages/someone-gateway/
   ateveryone:
     paths:
-      - packages/ateveryone/
+      - packages/everyone/
   ateveryone-saykit:
     paths:
-      - packages/ateveryone-saykit/
+      - packages/everyone-saykit/
   ateveryone-schedule:
     paths:
-      - packages/ateveryone-schedule/
+      - packages/everyone-schedule/
 
 # Components give each package its own status, which is informational so that it never blocks
 component_management:
@@ -45,19 +45,19 @@ component_management:
   individual_components:
     - component_id: atsomeone
       name: atsomeone
-      paths: [packages/atsomeone/**]
+      paths: [packages/someone/**]
     - component_id: atsomeone-http
       name: atsomeone-http
-      paths: [packages/atsomeone-http/**]
+      paths: [packages/someone-http/**]
     - component_id: atsomeone-gateway
       name: atsomeone-gateway
-      paths: [packages/atsomeone-gateway/**]
+      paths: [packages/someone-gateway/**]
     - component_id: ateveryone
       name: ateveryone
-      paths: [packages/ateveryone/**]
+      paths: [packages/everyone/**]
     - component_id: ateveryone-saykit
       name: ateveryone-saykit
-      paths: [packages/ateveryone-saykit/**]
+      paths: [packages/everyone-saykit/**]
     - component_id: ateveryone-schedule
       name: ateveryone-schedule
-      paths: [packages/ateveryone-schedule/**]
+      paths: [packages/everyone-schedule/**]

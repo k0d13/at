@@ -42,7 +42,7 @@ The [example bots](./examples) share a test application and [environment file](.
 ```sh
 pnpm install
 pnpm build
-pnpm -C examples/ateveryone-giveaways start
+pnpm -C examples/giveaways start
 ```
 
 `/giveaway` opens a draw. A duration of `30s` is enough to test the **Enter** button and see the winner announcement.
@@ -155,14 +155,14 @@ See [Hosting](https://at.js.org/everyone/hosting) for other runtimes.
 
 ## Packages
 
-| Package                                                  | Description                                                             |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`atsomeone`](./packages/atsomeone)                      | The client, structures, managers and plugin support                     |
-| [`@atsomeone/http`](./packages/atsomeone-http)           | HTTP interactions, webhook events and OAuth2 sign-in                    |
-| [`@atsomeone/gateway`](./packages/atsomeone-gateway)     | Receives events over a WebSocket, relays them, and joins voice channels |
-| [`ateveryone`](./packages/ateveryone)                    | App, commands, actions, middleware and registration CLI                 |
-| [`@ateveryone/saykit`](./packages/ateveryone-saykit)     | Translates commands and actions with SayKit                             |
-| [`@ateveryone/schedule`](./packages/ateveryone-schedule) | Runs tasks on a schedule, or once at a set time                         |
+| Package                                                | Description                                                             |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [`atsomeone`](./packages/someone)                      | The client, structures, managers and plugin support                     |
+| [`@atsomeone/http`](./packages/someone-http)           | HTTP interactions, webhook events and OAuth2 sign-in                    |
+| [`@atsomeone/gateway`](./packages/someone-gateway)     | Receives events over a WebSocket, relays them, and joins voice channels |
+| [`ateveryone`](./packages/everyone)                    | App, commands, actions, middleware and registration CLI                 |
+| [`@ateveryone/saykit`](./packages/everyone-saykit)     | Translates commands and actions with SayKit                             |
+| [`@ateveryone/schedule`](./packages/everyone-schedule) | Runs tasks on a schedule, or once at a set time                         |
 
 ## Agent skills
 

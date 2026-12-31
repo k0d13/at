@@ -222,47 +222,47 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  examples/ateveryone-giveaways:
+  examples/giveaways:
     dependencies:
       '@ateveryone/schedule':
         specifier: workspace:^
-        version: link:../../packages/ateveryone-schedule
+        version: link:../../packages/everyone-schedule
       '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-gateway
+        version: link:../../packages/someone-gateway
       '@discordjs/builders':
         specifier: ^1.16.0
         version: 1.16.0
       ateveryone:
         specifier: workspace:^
-        version: link:../../packages/ateveryone
+        version: link:../../packages/everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../../packages/atsomeone
+        version: link:../../packages/someone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
 
-  examples/ateveryone-hosting:
+  examples/hosting:
     dependencies:
       '@ateveryone/schedule':
         specifier: workspace:^
-        version: link:../../packages/ateveryone-schedule
+        version: link:../../packages/everyone-schedule
       '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-gateway
+        version: link:../../packages/someone-gateway
       '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-http
+        version: link:../../packages/someone-http
       '@vercel/functions':
         specifier: ^4.0.8
         version: 4.0.8(ws@8.23.4)
       ateveryone:
         specifier: workspace:^
-        version: link:../../packages/ateveryone
+        version: link:../../packages/everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../../packages/atsomeone
+        version: link:../../packages/someone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -277,17 +277,29 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/ateveryone-moderation:
+  examples/message-log:
+    dependencies:
+      '@atsomeone/gateway':
+        specifier: workspace:^
+        version: link:../../packages/someone-gateway
+      atsomeone:
+        specifier: workspace:^
+        version: link:../../packages/someone
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+
+  examples/moderation:
     dependencies:
       '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-http
+        version: link:../../packages/someone-http
       ateveryone:
         specifier: workspace:^
-        version: link:../../packages/ateveryone
+        version: link:../../packages/everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../../packages/atsomeone
+        version: link:../../packages/someone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -296,11 +308,11 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/ateveryone-music:
+  examples/music:
     dependencies:
       '@atsomeone/gateway':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-gateway
+        version: link:../../packages/someone-gateway
       '@discordjs/builders':
         specifier: ^1.16.0
         version: 1.16.0
@@ -309,28 +321,28 @@ importers:
         version: 0.19.2(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       ateveryone:
         specifier: workspace:^
-        version: link:../../packages/ateveryone
+        version: link:../../packages/everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../../packages/atsomeone
+        version: link:../../packages/someone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
 
-  examples/ateveryone-shop:
+  examples/shop:
     dependencies:
       '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-http
+        version: link:../../packages/someone-http
       '@discordjs/builders':
         specifier: ^1.16.0
         version: 1.16.0
       ateveryone:
         specifier: workspace:^
-        version: link:../../packages/ateveryone
+        version: link:../../packages/everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../../packages/atsomeone
+        version: link:../../packages/someone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -342,20 +354,39 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/ateveryone-tickets:
+  examples/suggestions:
+    dependencies:
+      '@atsomeone/http':
+        specifier: workspace:^
+        version: link:../../packages/someone-http
+      '@discordjs/builders':
+        specifier: ^1.16.0
+        version: 1.16.0
+      atsomeone:
+        specifier: workspace:^
+        version: link:../../packages/someone
+      discord-api-types:
+        specifier: ^0.38.65
+        version: 0.38.65
+    devDependencies:
+      wrangler:
+        specifier: ^4.177.0
+        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
+
+  examples/tickets:
     dependencies:
       '@ateveryone/saykit':
         specifier: workspace:^
-        version: link:../../packages/ateveryone-saykit
+        version: link:../../packages/everyone-saykit
       '@atsomeone/http':
         specifier: workspace:^
-        version: link:../../packages/atsomeone-http
+        version: link:../../packages/someone-http
       ateveryone:
         specifier: workspace:^
-        version: link:../../packages/ateveryone
+        version: link:../../packages/everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../../packages/atsomeone
+        version: link:../../packages/someone
       discord-api-types:
         specifier: ^0.38.65
         version: 0.38.65
@@ -379,38 +410,7 @@ importers:
         specifier: ^4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
 
-  examples/atsomeone-message-log:
-    dependencies:
-      '@atsomeone/gateway':
-        specifier: workspace:^
-        version: link:../../packages/atsomeone-gateway
-      atsomeone:
-        specifier: workspace:^
-        version: link:../../packages/atsomeone
-      discord-api-types:
-        specifier: ^0.38.65
-        version: 0.38.65
-
-  examples/atsomeone-suggestions:
-    dependencies:
-      '@atsomeone/http':
-        specifier: workspace:^
-        version: link:../../packages/atsomeone-http
-      '@discordjs/builders':
-        specifier: ^1.16.0
-        version: 1.16.0
-      atsomeone:
-        specifier: workspace:^
-        version: link:../../packages/atsomeone
-      discord-api-types:
-        specifier: ^0.38.65
-        version: 0.38.65
-    devDependencies:
-      wrangler:
-        specifier: ^4.177.0
-        version: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
-
-  packages/ateveryone:
+  packages/everyone:
     dependencies:
       '@commander-js/extra-typings':
         specifier: ^15.1.0
@@ -427,9 +427,9 @@ importers:
         version: 1.16.0
       atsomeone:
         specifier: workspace:^
-        version: link:../atsomeone
+        version: link:../someone
 
-  packages/ateveryone-saykit:
+  packages/everyone-saykit:
     dependencies:
       discord-api-types:
         specifier: ^0.38.65
@@ -437,15 +437,15 @@ importers:
     devDependencies:
       ateveryone:
         specifier: workspace:^
-        version: link:../ateveryone
+        version: link:../everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../atsomeone
+        version: link:../someone
       saykit:
         specifier: ^0.14.1
         version: 0.14.1
 
-  packages/ateveryone-schedule:
+  packages/everyone-schedule:
     dependencies:
       croner:
         specifier: ^11.2.1
@@ -453,12 +453,12 @@ importers:
     devDependencies:
       ateveryone:
         specifier: workspace:^
-        version: link:../ateveryone
+        version: link:../everyone
       atsomeone:
         specifier: workspace:^
-        version: link:../atsomeone
+        version: link:../someone
 
-  packages/atsomeone:
+  packages/someone:
     dependencies:
       '@discordjs/collection':
         specifier: ^2.1.1
@@ -479,7 +479,7 @@ importers:
         specifier: ^0.38.65
         version: 0.38.65
 
-  packages/atsomeone-gateway:
+  packages/someone-gateway:
     dependencies:
       '@discordjs/collection':
         specifier: ^2.1.1
@@ -493,9 +493,9 @@ importers:
         version: 0.19.2(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       atsomeone:
         specifier: workspace:^
-        version: link:../atsomeone
+        version: link:../someone
 
-  packages/atsomeone-http:
+  packages/someone-http:
     dependencies:
       discord-api-types:
         specifier: ^0.38.65
@@ -503,7 +503,7 @@ importers:
     devDependencies:
       atsomeone:
         specifier: workspace:^
-        version: link:../atsomeone
+        version: link:../someone
 
   website:
     dependencies:

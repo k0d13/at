@@ -41,7 +41,7 @@ class Ban extends Command {
 }
 ```
 
-- Both classes check channel permissions. Check role hierarchy separately with [`member.outranks`](/someone/members#who-is-above-who), as in the [moderation example](https://github.com/k0d13/at/tree/main/examples/ateveryone-moderation).
+- Both classes check channel permissions. Check role hierarchy separately with [`member.outranks`](/someone/members#who-is-above-who), as in the [moderation example](https://github.com/k0d13/at/tree/main/examples/moderation).
 - `UserPermissions` only passes in a server. After it succeeds, TypeScript knows `guild` and `member` are available.
 - Actions run independently of the command that sent them. Restricted buttons and menus need their own permission checks.
 

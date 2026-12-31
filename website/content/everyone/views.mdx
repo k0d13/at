@@ -89,7 +89,7 @@ class Buy extends Button {
 }
 ```
 
-The view lists `Buy` in its `actions` and includes `Buy.with({ tab })` in its components. Select menus and [modals](/everyone/modals) can also call `update`. The [shop example](https://github.com/k0d13/at/tree/main/examples/ateveryone-shop) combines all three.
+The view lists `Buy` in its `actions` and includes `Buy.with({ tab })` in its components. Select menus and [modals](/everyone/modals) can also call `update`. The [shop example](https://github.com/k0d13/at/tree/main/examples/shop) combines all three.
 
 ## Visibility and access
 
@@ -125,7 +125,7 @@ const message = new PartialMessage(client, { id, channel_id: channelId });
 await Shop.update(message, { tab: 'Cakes' });
 ```
 
-The client processes one edit per message at a time. If several updates arrive during an edit, only the latest pending update runs next. The [giveaway bot](https://github.com/k0d13/at/tree/main/examples/ateveryone-giveaways) uses this to refresh its entry count.
+The client processes one edit per message at a time. If several updates arrive during an edit, only the latest pending update runs next. The [giveaway bot](https://github.com/k0d13/at/tree/main/examples/giveaways) uses this to refresh its entry count.
 
 ## Message format
 

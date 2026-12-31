@@ -1,0 +1,59 @@
+{
+  "name": "atsomeone",
+  "version": "0.0.0",
+  "description": "@someone, a Discord API framework built on the discord.js core packages",
+  "keywords": [
+    "api",
+    "bot",
+    "cloudflare-workers",
+    "discord",
+    "discord-api",
+    "discord-bot",
+    "discord.js",
+    "serverless",
+    "typescript"
+  ],
+  "homepage": "https://at.js.org/someone",
+  "bugs": {
+    "url": "https://github.com/k0d13/at/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k0d13/at.git",
+    "directory": "packages/someone"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "skills"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsdown",
+    "prepack": "pnpm build && node -e \"require('fs').cpSync('../../skills/atsomeone', 'skills/atsomeone', { recursive: true })\""
+  },
+  "dependencies": {
+    "@discordjs/collection": "^2.1.1",
+    "@discordjs/core": "^2.8.0",
+    "@discordjs/formatters": "^0.6.2",
+    "@discordjs/rest": "^2.6.3",
+    "@sapphire/snowflake": "^4.0.1",
+    "discord-api-types": "^0.38.65"
+  }
+}
