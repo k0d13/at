@@ -20,7 +20,7 @@ Run a Discord bot on demand without a gateway connection. `client.handle(request
 pnpm add atsomeone @atsomeone/http discord-api-types
 ```
 
-`Interactions` and `WebhookEvents` verify requests with `env.publicKey` from **General Information** in the [developer portal](https://discord.com/developers/applications). Invalid signatures receive HTTP 401. `OAuth2` uses `env.clientId` and `env.clientSecret`.
+`Interactions` and `WebhookEvents` verify requests with `env.publicKey` from **General Information** in the [developer portal](https://discord.com/developers/applications). Invalid signatures, and those over 15 minutes old, receive HTTP 401. `OAuth2` uses `env.clientId` and `env.clientSecret`.
 
 ## Interactions
 

@@ -139,7 +139,7 @@ class Paint extends Command {
 - Give each action a unique `id` without a colon. Declare state fields as `String`, `Number`, `Boolean` or a list of allowed values, such as `['cakes', 'breads'] as const`.
 - `with` throws if the packed custom ID exceeds 100 characters. For larger data, store a record ID and fetch the data in the handler.
 - Treat state as public. Check access on every interaction, for example by comparing a saved owner ID with `interaction.user.id`.
-- Changing the state schema can break components already posted.
+- State is saved by position. To add a field without breaking components already posted, put it last with a `?` at the end of its name, as in `'size?': String`, and give `size` a default in `run`. For any other change to the fields, use a new `id`.
 
 ```ts
 const button = HugBack.with({ from: user.id }, { label: 'Hug them', style: ButtonStyle.Success });
@@ -393,14 +393,14 @@ await app.connect();
 
 ## Troubleshooting
 
-| Symptom                                              | What to check                                                              |
-| ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| Missing command or outdated options                  | Check the registered definition, application and server scope              |
-| Commands appear twice                                | Check for both global and server registrations                             |
-| `run` options are all `any` or `undefined`           | `options` has a type annotation, or `run` is not typed with its own class  |
-| Discord refuses the Interactions Endpoint URL        | The bot is not running, or `DISCORD_PUBLIC_KEY` is wrong                   |
-| `expects different state from what it was sent with` | The button was sent before its `state` changed                             |
-| Missing gateway event                                | Check the intent in both the client configuration and the developer portal |
+| Symptom                                       | What to check                                                              |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| Missing command or outdated options           | Check the registered definition, application and server scope              |
+| Commands appear twice                         | Check for both global and server registrations                             |
+| `run` options are all `any` or `undefined`    | `options` has a type annotation, or `run` is not typed with its own class  |
+| Discord refuses the Interactions Endpoint URL | The bot is not running, or `DISCORD_PUBLIC_KEY` is wrong                   |
+| `WrongActionStateError`                       | The button was sent before its `state` changed                             |
+| Missing gateway event                         | Check the intent in both the client configuration and the developer portal |
 
 ## Related guides
 

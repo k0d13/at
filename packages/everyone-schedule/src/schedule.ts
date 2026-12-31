@@ -211,19 +211,21 @@ export class Schedule extends Plugin {
   }
 
   // Ignore fields stored before the task's state schema changed
-  #read({ id, state: types }: Task, state: Record<string, unknown>) {
+  #read(task: Task, state: Record<string, unknown>) {
     return Object.fromEntries(
-      Object.entries(types).map(([key, type]) => {
-        if (state[key] === undefined)
+      StateField['~all'](task.state).map(({ name, type, isOptional }) => {
+        const given = state[name];
+        if (given === undefined && isOptional) return [name, undefined];
+        if (given === undefined)
           throw new MissingTaskStateError({
-            taskId: id,
-            field: key,
+            taskId: task.id,
+            field: name,
             given: Object.keys(state),
           });
-        const value = StateField['~read'](type, StateField['~write'](state[key]));
+        const value = StateField['~read'](type, StateField['~write'](given));
         if (value === undefined)
-          throw new InvalidTaskStateError({ taskId: id, field: key, value: state[key] });
-        return [key, value];
+          throw new InvalidTaskStateError({ taskId: task.id, field: name, value: given });
+        return [name, value];
       }),
     );
   }

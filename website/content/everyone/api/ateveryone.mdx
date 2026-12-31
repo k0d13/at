@@ -53,7 +53,7 @@ Every command type requires `name`. The remaining shared fields are optional.
 Each action has `id`, `state`, `middlewares` and `actions`. Call the class's static `with` method to create a component or modal with its own state.
 
 - Each action needs a unique `id` without a colon.
-- Declare `state` fields as `String`, `Number`, `Boolean` or a list of allowed values.
+- Declare `state` fields as `String`, `Number`, `Boolean` or a list of allowed values. End a name with `?` to make the field optional.
 - `StringSelect.Values<Self>` and `ChannelSelect.Values<Self>` type the `values` parameter from `choices` or `channelTypes`.
 - `with` throws if the ID and packed state exceed 100 characters.
 
@@ -131,7 +131,7 @@ Import this module once to let TypeScript accept [actions](/everyone/actions#in-
 
 ## `toNodeHandler(app)`
 
-Import from `ateveryone/node`. Returns a request handler for Node's `createServer`.
+Import from `ateveryone/node`. Returns a request handler for Node's `createServer`. Requests over 10 MB receive HTTP 413.
 
 ## `toLambdaHandler(app)`
 

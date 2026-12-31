@@ -54,9 +54,10 @@ export abstract class Task {
   readonly schedule: string | undefined;
 
   /**
-   * Fields required by `at`, such as `{ user: String }`. Each is `String`, `Number`, `Boolean` or a
-   * list of allowed values, declared `as const` for its exact types. Recurring tasks cannot declare state
-   * because cron supplies no arguments.
+   * Fields passed to `at`, such as `{ user: String }`. Each is `String`, `Number`, `Boolean` or a
+   * list of allowed values, declared `as const` for its exact types. End a name with `?`,
+   * such as `'note?'`, to make the field optional, as for one added while runs are pending. Recurring
+   * tasks cannot declare state because cron supplies no arguments.
    */
   readonly state: Record<string, StateField.Type> = {};
 

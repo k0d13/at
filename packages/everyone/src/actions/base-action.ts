@@ -15,12 +15,12 @@ export namespace BaseAction {
   /** State accepted by `with` and passed to `run`, inferred from the action's fields. */
   export type State<Self extends Pick<BaseAction, 'state'>> = string extends keyof Self['state']
     ? Record<string, never>
-    : { [Key in keyof Self['state']]: StateField.Value<Self['state'][Key]> };
+    : StateField.Values<Self['state']>;
 
   /** Discord payload accepted by messages and component builders. */
   export type Sent<Body> = Body & { toJSON(): Body };
 
-  /** Arguments to `with`. The state argument is optional for actions without state fields. */
+  /** Arguments to `with`. The state argument is optional for actions without required state fields. */
   export type With<Self extends Pick<BaseAction, 'state'>, Options> =
     {} extends State<Self>
       ? [state?: State<Self>, options?: Options]
@@ -42,7 +42,8 @@ export abstract class BaseAction {
   /**
    * Fields encoded in the component's public custom ID, such as `{ from: String }`. Each is
    * `String`, `Number`, `Boolean` or a list of allowed values, such as `['cakes', 'breads']`. Add
-   * `as const` to a list for its exact types.
+   * `as const` to a list for its exact types. End a name with `?`, such as `'size?'`, to make the
+   * field optional. Components already sent keep working when new fields are optional and come last.
    *
    * The packed state typically fits about 160 Latin letters or 17 Discord IDs. Keep sensitive data
    * out of the custom ID.
@@ -62,8 +63,12 @@ export abstract class BaseAction {
 
   // Action-specific values precede the state, for example a button index
   '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
-    const fields = Object.keys(this.state).map((key) => state[key]);
-    const values = [...before, ...fields].map((value) => StateField['~write'](value));
+    const fields = StateField['~all'](this.state).map(({ name }) => state[name]);
+    const values = [...before, ...fields].map((value) =>
+      value === undefined ? undefined : StateField['~write'](value),
+    );
+    // Fields left out at the end take no space
+    while (values.length && values.at(-1) === undefined) values.pop();
     const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
     if (customId.length > 100) throw new CustomIdTooLongError({ actionId: this.id, customId });
     return customId;
@@ -83,17 +88,21 @@ export abstract class BaseAction {
 
   '~state'(customId: string, skip = 0): Record<string, unknown> {
     const values = this['~unpack'](customId).slice(skip);
-    const fields = Object.keys(this.state);
+    const declared = StateField['~all'](this.state);
+    const fields = declared.map(({ name }) => name);
     const wrong = (field?: string) =>
       new WrongActionStateError({ actionId: this.id, customId, fields, values, field });
 
     // The action's state schema may have changed since the component was sent
-    if (values.length !== fields.length) throw wrong();
+    if (values.length > fields.length) throw wrong();
     return Object.fromEntries(
-      Object.entries(this.state).map(([key, type], index) => {
-        const value = StateField['~read'](type, values[index]!);
-        if (value === undefined) throw wrong(key);
-        return [key, value];
+      declared.map(({ name, type, isOptional }, index) => {
+        const text = values[index];
+        if (text === undefined && isOptional) return [name, undefined];
+
+        const value = text === undefined ? undefined : StateField['~read'](type, text);
+        if (value === undefined) throw wrong(name);
+        return [name, value];
       }),
     );
   }

@@ -79,7 +79,7 @@ const reminder = { user: interaction.user.id, text: 'Water the plants' };
 await Remind.at(tomorrow, reminder);
 ```
 
-State fields take the same types as those of [actions](/everyone/actions#state), including lists of allowed values.
+State fields take the same types as those of [actions](/everyone/actions#state), including lists of allowed values. If you add a field while runs are pending, make it optional, as in `'note?': String`, or those runs fail. Tasks save fields by name, so their order doesn't matter.
 
 `Task.State<Remind>` infers the fields from `state`. A task can call `at` inside `run` to schedule its next execution.
 

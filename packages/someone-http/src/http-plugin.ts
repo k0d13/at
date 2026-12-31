@@ -8,11 +8,14 @@ export namespace HttpPlugin {
   }
 }
 
-/** Verifies Discord's signature on incoming HTTP requests and rejects invalid signatures. */
+/** Verifies Discord's signature on incoming HTTP requests. Rejects invalid and old signatures. */
 export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plugin<
   Events,
   'publicKey'
 > {
+  // Discord retries webhook events for up to ten minutes, possibly with their first timestamp
+  static readonly #maxAge = 15 * 60_000;
+
   readonly #options: HttpPlugin.Options;
   #client?: Client<readonly Plugin<Events, 'publicKey'>[]>;
   #key?: Promise<CryptoKey>;
@@ -57,6 +60,10 @@ export abstract class HttpPlugin<Events extends EventEmitter.Events> extends Plu
     const signature = headers.get('x-signature-ed25519');
     const timestamp = headers.get('x-signature-timestamp');
     if (!signature || !timestamp) return false;
+
+    // Limit how long a captured request can be replayed. Discord's timestamp is in seconds
+    const age = Math.abs(Date.now() - Number(timestamp) * 1000);
+    if (!(age < HttpPlugin.#maxAge)) return false;
 
     this.#key ??= crypto.subtle.importKey(
       'raw',

@@ -54,9 +54,32 @@ Discord sends the button's custom ID with the click. @everyone encodes the state
 
 With `as const`, TypeScript only accepts and returns the values in the list. Lists can hold strings and numbers.
 
+End a field's name with `?` to make it optional, as in `'size?': String`. It's still called `size` in `with` and `run`.
+
 Discord limits the entire custom ID to 100 characters. Packing typically fits about 160 Latin letters or 17 Discord IDs, depending on the action ID and text. `with` throws if the result is too long. For larger records, store just a database ID.
 
-Changing the state fields can break buttons, menus and modals you've already sent. Adding to a list is safe. Using a button whose value you removed from the list throws `WrongActionStateError`.
+### Changing state later
+
+Buttons, menus and modals you've already sent keep the state they were sent with. To add a field without breaking them, make it optional and put it last. Older ones then give `undefined`, so a default fills it in.
+
+```ts
+class HugBack extends Button {
+  id = 'hug-back';
+  label = 'Hug back';
+  override state = { from: String, 'size?': ['small', 'big'] as const };
+
+  async run(
+    interaction: Button.Interaction<HugBack>,
+    { from, size = 'small' }: Button.State<HugBack>,
+  ) {
+    await interaction.reply(`${interaction.user} gives <@${from}> a ${size} hug`);
+  }
+}
+```
+
+Fields are saved by position rather than name. Removing or reordering them, or adding one before another, can mix up their values in anything already sent. Give the action a new `id` for a change like that.
+
+Adding to a list is safe. Using a button whose value you removed from the list throws `WrongActionStateError`, as does one without a required field.
 
 ## Button overrides
 

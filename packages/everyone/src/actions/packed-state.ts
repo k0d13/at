@@ -2,11 +2,14 @@
  * Packs action state into 15 bits per character to fit Discord's custom ID limit.
  *
  * Each value starts with a byte that identifies its encoding. Zero marks the end of the data.
- * Values 1–9 encode an integer in 0–8 bytes, including Discord IDs. Values of 10 or more encode
- * text with a byte length equal to the prefix minus 10.
+ * Values 1–9 encode an integer in 0–8 bytes, including Discord IDs. Values of 10–254 encode text with
+ * a byte length equal to the prefix minus 10. 255 marks a value that was left out.
  */
 export class PackedState extends null {
-  static '~write'(values: readonly string[]) {
+  // A custom ID cannot fit text long enough to need this prefix
+  static readonly #missing = 255;
+
+  static '~write'(values: readonly (string | undefined)[]) {
     let packed = '';
     let held = 0;
     let bits = 0;
@@ -41,9 +44,14 @@ export class PackedState extends null {
       }
     }
 
-    const values: string[] = [];
+    const values: (string | undefined)[] = [];
     for (let index = 0; bytes[index];) {
       const kind = bytes[index++]!;
+      if (kind === this.#missing) {
+        values.push(undefined);
+        continue;
+      }
+
       const size = kind < 10 ? kind - 1 : kind - 10;
       const data = bytes.slice(index, (index += size));
       if (data.length < size) return undefined;
@@ -52,7 +60,9 @@ export class PackedState extends null {
     return values;
   }
 
-  static #toBytes(value: string) {
+  static #toBytes(value: string | undefined) {
+    if (value === undefined) return [this.#missing];
+
     if (/^(0|[1-9]\d{0,19})$/.test(value) && BigInt(value) < 2n ** 64n) {
       const bytes: number[] = [];
       for (let left = BigInt(value); left; left >>= 8n) bytes.unshift(Number(left & 255n));
