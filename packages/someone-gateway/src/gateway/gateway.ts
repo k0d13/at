@@ -88,13 +88,6 @@ export namespace Gateway {
     [Events.Raw]: [payload: GatewayDispatchPayload];
   };
 
-  // Every form of `fetch`, since overloads cannot be forwarded one by one
-  export type FetchMembers = (
-    this: GuildMemberManager,
-    target?: any,
-    options?: BaseManager.FetchOptions & PresenceOptions,
-  ) => Promise<any>;
-
   /** Persistent session storage, such as Redis or Durable Object storage. */
   export interface Store {
     get(key: string): unknown;
@@ -174,8 +167,45 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   /** Event names available to `client.on` through the gateway. */
   static readonly Events = Events;
 
-  // Captured before any client replaces it. Answers over HTTP
-  static readonly #fetchMembers: Gateway.FetchMembers = GuildMemberManager.prototype.fetch;
+  static {
+    Plugin.extend(Client, {
+      get gateway() {
+        return this.plugin(Gateway);
+      },
+    });
+
+    Plugin.extend(PartialClientUser, {
+      setPresence(presence) {
+        this.client.gateway['~setPresence'](presence);
+      },
+    });
+
+    Plugin.extend(PartialGuild, {
+      async requestChannelInfo() {
+        return this.client.gateway.#channelInfo.fetch(this);
+      },
+    });
+
+    // Clients without a gateway share this method too, so they keep using HTTP
+    Plugin.extend(GuildMemberManager, {
+      async fetch(
+        target?: any,
+        options?: BaseManager.FetchOptions & Gateway.PresenceOptions,
+      ): Promise<any> {
+        const gateway = this.client.plugins.find((plugin) => plugin instanceof Gateway);
+        if (!gateway && (options?.presences || target?.presences === true))
+          throw new MissingPluginError({
+            feature: 'Fetching presences',
+            plugin: 'Gateway',
+            installed: this.client.plugins.map((plugin) => plugin.constructor.name),
+          });
+        if (!gateway) return super.fetch(target, options);
+
+        const members = await gateway.#members.fetch(this, target, options);
+        return members ?? super.fetch(target, options);
+      },
+    });
+  }
 
   readonly #options: Gateway.Options;
   readonly #loading = new Set<string>();
@@ -215,34 +245,6 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   /** Attaches the plugin during client construction. */
   setup(client: Client<[Gateway]>) {
     this.#client = client;
-
-    // All clients share these prototypes. Resolve the plugin on the calling client
-    Object.defineProperty(Client.prototype, 'gateway', {
-      configurable: true,
-      get(this: Client) {
-        return this.plugin(Gateway);
-      },
-    });
-    PartialClientUser.prototype.setPresence = function (presence) {
-      this.client.gateway['~setPresence'](presence);
-    };
-    // Clients without a gateway share this prototype too, so they keep using HTTP
-    GuildMemberManager.prototype.fetch = async function (target?: any, options?: any) {
-      const gateway = this.client.plugins.find((plugin) => plugin instanceof Gateway);
-      if (!gateway && (options?.presences || target?.presences === true))
-        throw new MissingPluginError({
-          feature: 'Fetching presences',
-          plugin: 'Gateway',
-          installed: this.client.plugins.map((plugin) => plugin.constructor.name),
-        });
-      if (!gateway) return Gateway.#fetchMembers.call(this, target, options);
-
-      const members = await gateway.#members.fetch(this, target, options);
-      return members ?? Gateway.#fetchMembers.call(this, target, options);
-    } satisfies Gateway.FetchMembers;
-    PartialGuild.prototype.requestChannelInfo = async function () {
-      return this.client.gateway.#channelInfo.fetch(this);
-    };
   }
 
   // Wait for readiness on the first connection. Later calls can reuse it

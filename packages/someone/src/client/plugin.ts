@@ -1,5 +1,6 @@
 import type { InternalRequest, ResponseLike } from '@discordjs/rest';
 import type { EventEmitter } from '#/utils/event-emitter.js';
+import { type Class, remix } from '#/utils/mixin.js';
 import type { Client } from './client.js';
 
 export namespace Plugin {
@@ -54,6 +55,43 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
       .replace(/^(\/(?:interactions|webhooks)\/:id)\/[^/]+/, '$1/:token')
       .replace(/\/reactions\/[^/]+/, '/reactions/:emoji')
       .replace(/\/(invites|templates)\/[^/]+/, '/$1/:code');
+  }
+
+  /**
+   * Adds methods and getters to a structure or manager, or overrides existing ones. Describe new
+   * members to TypeScript with `declare module 'atsomeone'`.
+   *
+   * Call it once, from a `static` block. Every client shares the structure, including clients
+   * without the plugin, so find the plugin through `this.client`. In an override,
+   * `super.method()` calls the version it replaces.
+   *
+   * @example
+   * ```ts
+   * class Votes extends Plugin {
+   *   static {
+   *     Plugin.extend(PartialUser, {
+   *       async fetchVotes() {
+   *         return this.client.plugin(Votes).count(this.id);
+   *       },
+   *     });
+   *   }
+   * }
+   * ```
+   */
+  static extend<Structure extends object, Name extends keyof Structure>(
+    structure: Class<Structure>,
+    members: Pick<Structure, Name> & ThisType<Structure>,
+  ) {
+    const { prototype } = structure;
+    const added = Object.getOwnPropertyDescriptors(members);
+    const replaced = Object.entries(Object.getOwnPropertyDescriptors(prototype)) //
+      .filter(([name]) => Object.hasOwn(added, name));
+
+    // `super` in an object's method reads from the object's prototype
+    const parent = Object.create(Object.getPrototypeOf(prototype), Object.fromEntries(replaced));
+    Object.setPrototypeOf(members, parent);
+    Object.defineProperties(prototype, added);
+    remix(structure);
   }
 
   /** Attaches the plugin during client construction. */

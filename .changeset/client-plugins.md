@@ -2,4 +2,4 @@
 'atsomeone': minor
 ---
 
-Let client plugins add methods to structures and run around every request to Discord
+Let client plugins add or override methods on structures and run around every request to Discord

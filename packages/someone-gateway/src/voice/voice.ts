@@ -77,6 +77,20 @@ export namespace Voice {
  * ```
  */
 export class Voice extends Plugin {
+  static {
+    Plugin.extend(GuildVoicedChannel, {
+      async join(options) {
+        return this.client.plugin(Voice)['~join'](this, options);
+      },
+    });
+
+    Plugin.extend(PartialGuild, {
+      get voiceConnection() {
+        return this.client.plugin(Voice)['~connectionIn'](this.id);
+      },
+    });
+  }
+
   readonly #connections = new Map<Snowflake, VoiceConnection>();
   readonly #adapters = new Map<Snowflake, DiscordGatewayAdapterLibraryMethods>();
   #client?: Client<[Gateway, Voice]>;
@@ -105,17 +119,6 @@ export class Voice extends Plugin {
     this.#client = client;
     this.#gateway = gateway;
     client.on(Gateway.Events.Raw, (payload) => this.#receive(payload));
-
-    // All clients share this prototype. Resolve the plugin on the calling client
-    GuildVoicedChannel.prototype.join = async function (options) {
-      return this.client.plugin(Voice)['~join'](this, options);
-    };
-    Object.defineProperty(PartialGuild.prototype, 'voiceConnection', {
-      configurable: true,
-      get(this: PartialGuild) {
-        return this.client.plugin(Voice)['~connectionIn'](this.id);
-      },
-    });
   }
 
   async '~join'(channel: GuildVoicedChannel<any>, options: Voice.JoinOptions = {}) {

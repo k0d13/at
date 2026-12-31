@@ -72,7 +72,7 @@ Limits for `guilds`, `channels`, `messages` and `users` apply across the client.
 | `accepts?(data, request)`   | During routing to determine whether the plugin handles a request |
 | `request?(request, next)`   | Around each request the bot sends to the Discord API             |
 
-`Plugin.maskRoute(route)` hides IDs and tokens in a request's `fullRoute`.
+`Plugin.maskRoute(route)` hides IDs and tokens in a request's `fullRoute`. `Plugin.extend(Class, members)` [adds methods and getters](/someone/custom-plugins#resource-methods) to a resource class.
 
 ## Managers
 
