@@ -1,5 +1,11 @@
 # @atsomeone/http
 
+## 0.3.0
+
+### Minor Changes
+
+- c3b558d: Take `token` directly in the client options and other credentials in the plugins that use them, such as `new Interactions({ publicKey })` and `new Gateway({ token, intents })`, rather than in `env`. `relaySecret` is now `secret` on `Relay` and `RelayedEvents`, `Authorization` is now in `@atsomeone/http/oauth2` and needs the `OAuth2` plugin, `MissingEnvError` is now `MissingCredentialError`, and `client.env` is gone
+
 ## 0.2.0
 
 No changes in this release.
