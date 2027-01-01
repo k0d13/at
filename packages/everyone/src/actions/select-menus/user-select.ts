@@ -27,7 +27,7 @@ export namespace UserSelect {
  */
 export abstract class UserSelect extends SelectMenu<
   User,
-  SelectMenu.FilledOptions<SelectMenuDefaultValueType.User>
+  SelectMenu.ResourceOptions<SelectMenuDefaultValueType.User, User.Resolvable>
 > {
   readonly type = ComponentType.UserSelect;
 

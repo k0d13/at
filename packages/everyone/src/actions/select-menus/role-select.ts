@@ -1,4 +1,4 @@
-import type { ComponentInteraction, PartialRole } from 'atsomeone';
+import type { ComponentInteraction, PartialRole, Role } from 'atsomeone';
 import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-types/v10';
 import { SelectMenu } from './select-menu.js';
 
@@ -13,7 +13,7 @@ export namespace RoleSelect {
 /** Passes the selected roles to `run`. */
 export abstract class RoleSelect extends SelectMenu<
   PartialRole,
-  SelectMenu.FilledOptions<SelectMenuDefaultValueType.Role>
+  SelectMenu.ResourceOptions<SelectMenuDefaultValueType.Role, Role.Resolvable>
 > {
   readonly type = ComponentType.RoleSelect;
 

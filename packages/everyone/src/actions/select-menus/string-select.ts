@@ -30,11 +30,11 @@ export abstract class StringSelect extends SelectMenu<string, SelectMenu.StringO
 
   override '~write'(
     customId: string,
-    { choices = this.choices, ...options }: SelectMenu.StringOptions,
+    { choices = this.choices, selected, ...options }: SelectMenu.StringOptions,
   ) {
     return {
       ...super['~write'](customId, options),
-      options: choices.map((choice) => Choice['~write'](choice)),
+      options: Choice['~write'](choices, selected),
     } as Payload.Body<APISelectMenuComponent>;
   }
 }

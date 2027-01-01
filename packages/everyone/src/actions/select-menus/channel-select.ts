@@ -23,7 +23,7 @@ export namespace ChannelSelect {
 /** Passes the selected channels to `run`. */
 export abstract class ChannelSelect extends SelectMenu<
   Channel,
-  SelectMenu.FilledOptions<SelectMenuDefaultValueType.Channel>
+  SelectMenu.ResourceOptions<SelectMenuDefaultValueType.Channel, Channel.Resolvable>
 > {
   readonly type = ComponentType.ChannelSelect;
 
@@ -39,7 +39,7 @@ export abstract class ChannelSelect extends SelectMenu<
 
   override '~write'(
     customId: string,
-    options: SelectMenu.FilledOptions<SelectMenuDefaultValueType.Channel>,
+    options: SelectMenu.ResourceOptions<SelectMenuDefaultValueType.Channel, Channel.Resolvable>,
   ) {
     return {
       ...super['~write'](customId, options),

@@ -6,6 +6,7 @@ import {
   type TextInputStyle,
 } from 'discord-api-types/v10';
 import { Choice } from '../choice.js';
+import { Selected } from '../selected.js';
 
 export namespace BaseField {
   /** Component types supported by modal fields. */
@@ -24,6 +25,17 @@ export namespace BaseField {
   /** Configuration for a field with predefined choices. */
   export type ChoiceData<Kind extends Type, Value extends string = string> = Data<Kind> & {
     choices: readonly Choice.Data<Value>[];
+    /** Values of the initially selected choices, replacing any `default` set on them. */
+    selected?: Selected.Some<Choice.Known<NoInfer<Value>>>;
+  };
+
+  /** Configuration for a field that lists one kind of resource. */
+  export type ResourceData<
+    Kind extends Type,
+    Resolvable extends Selected.Resolvable,
+  > = Data<Kind> & {
+    /** Initially selected entries, as objects or IDs. Replaces `defaultValues`. */
+    selected?: Selected.Some<Resolvable>;
   };
 
   /** Text input configuration. */
@@ -55,10 +67,13 @@ export abstract class BaseField<
   abstract '~read'(value: ModalInteraction.Value, interaction: ModalInteraction): unknown;
 
   '~write'(customId: string, overrides: Partial<Data> = {}) {
-    const { label, description, choices, ...data } = {
+    const { label, description, choices, selected, ...data } = {
       ...this['~data'],
       ...overrides,
-    } as Data & Partial<BaseField.ChoiceData<any>>;
+    } as Data & {
+      choices?: readonly Choice.Data[];
+      selected?: Selected.Some<any>;
+    };
 
     return {
       type: ComponentType.Label,
@@ -68,7 +83,9 @@ export abstract class BaseField<
         ...data,
         type: this.type,
         customId,
-        options: choices?.map((choice) => Choice['~write'](choice)),
+        ...(choices
+          ? { options: Choice['~write'](choices, selected) }
+          : selected !== undefined && { defaultValues: Selected['~write'](this.type, selected) }),
       },
     } as Payload.Body<APILabelComponent>;
   }

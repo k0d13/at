@@ -145,7 +145,7 @@ class Paint extends Command {
 const button = HugBack.with({ from: user.id }, { label: 'Hug them', style: ButtonStyle.Success });
 ```
 
-`StringSelect`, `UserSelect`, `RoleSelect`, `ChannelSelect` and `MentionableSelect` receive `run(interaction, values, state)`. Use `minValues` and `maxValues` to constrain selection counts. Type `values` as `StringSelect.Values<Self>` or `ChannelSelect.Values<Self>`, and declare `choices` or `channelTypes` `as const` to narrow it. For choices known only at runtime, set `choices = []` and pass them to `with`.
+`StringSelect`, `UserSelect`, `RoleSelect`, `ChannelSelect` and `MentionableSelect` receive `run(interaction, values, state)`. Use `minValues` and `maxValues` to constrain selection counts. Type `values` as `StringSelect.Values<Self>` or `ChannelSelect.Values<Self>`, and declare `choices` or `channelTypes` `as const` to narrow it. For choices known only at runtime, set `choices = []` and pass them to `with`. Preselect entries in any menu except `MentionableSelect` with `selected`.
 
 Link buttons have no handler. Send a plain component such as `{ type: ComponentType.Button, style: ButtonStyle.Link, label, url }`.
 
@@ -175,7 +175,7 @@ class RenameModal extends Modal {
 }
 ```
 
-`showModal` opens a form from a command or component. The second argument to `with` can prefill fields.
+`showModal` opens a form from a command or component. The second argument to `with` can prefill fields, using `value` for text and `selected` for lists.
 
 ```ts
 await interaction.showModal(RenameModal.with({ tag }, { fields: { name: { value: tag } } }));

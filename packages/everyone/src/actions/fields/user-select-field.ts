@@ -3,7 +3,10 @@ import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
 /** Returns the users selected in the modal. */
-export class UserSelectField extends BaseField<ComponentType.UserSelect> {
+export class UserSelectField extends BaseField<
+  ComponentType.UserSelect,
+  BaseField.ResourceData<ComponentType.UserSelect, User.Resolvable>
+> {
   readonly type = ComponentType.UserSelect;
 
   '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): User[] {

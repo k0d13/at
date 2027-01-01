@@ -6,6 +6,7 @@ import type {
 } from 'discord-api-types/v10';
 import { BaseAction } from '../base-action.js';
 import type { Choice } from '../choice.js';
+import { Selected } from '../selected.js';
 
 export namespace SelectMenu {
   /** Interaction passed to `run`, including properties guaranteed by middleware. */
@@ -30,18 +31,32 @@ export namespace SelectMenu {
   export interface StringOptions extends Options {
     /** Choices for this menu, replacing the class defaults. */
     choices?: readonly Choice.Data[];
+    /** Values of the initially selected choices, replacing any `default` set on them. */
+    selected?: Selected.Some<string>;
   }
 
   /** Overrides accepted by `with`. Custom choices must have values from the class's own list. */
   export type OptionsFor<Self extends SelectMenu> = Self['~options'] &
     (Self extends { choices: infer Choices extends readonly Choice.Data[] }
-      ? { choices?: readonly Choice.Data<Choice.Value<Choices>>[] }
+      ? {
+          choices?: readonly Choice.Data<Choice.Value<Choices>>[];
+          selected?: Selected.Some<Choice.Value<Choices>>;
+        }
       : {});
 
   /** Overrides for a menu whose available options Discord supplies. */
   export interface FilledOptions<Type extends SelectMenuDefaultValueType> extends Options {
-    /** Initially selected entries. */
+    /** Initially selected entries, each with its type. */
     defaultValues?: readonly APISelectMenuDefaultValue<Type>[];
+  }
+
+  /** Overrides for a menu that lists one kind of resource. */
+  export interface ResourceOptions<
+    Type extends SelectMenuDefaultValueType,
+    Resolvable extends Selected.Resolvable,
+  > extends FilledOptions<Type> {
+    /** Initially selected entries, as objects or IDs. Replaces `defaultValues`. */
+    selected?: Selected.Some<Resolvable>;
   }
 }
 
@@ -96,13 +111,17 @@ export abstract class SelectMenu<
 
   '~write'(customId: string, options: Options) {
     const { type, placeholder, minValues, maxValues } = this;
+    const { selected, ...rest } = options as Options & {
+      selected?: Selected.Some<Selected.Resolvable>;
+    };
 
     return {
       type,
       placeholder,
       minValues,
       maxValues,
-      ...options,
+      ...rest,
+      ...(selected !== undefined && { defaultValues: Selected['~write'](type, selected) }),
       customId,
     } as Payload.Body<APISelectMenuComponent>;
   }

@@ -128,7 +128,7 @@ class PickSize extends StringSelect {
 }
 ```
 
-If the choices depend on the user or a database, set `choices = []` and pass them to `with`. Values are then any `string`. A menu sent before you removed a choice can still submit it.
+If the choices depend on the user or a database, set `choices = []` and pass them to `with`, as in `PickTag.with({}, { choices: tags, selected: current })`. Values are then any `string`. A menu sent before you removed a choice can still submit it.
 
 ## Discord builders [#in-a-builder]
 
