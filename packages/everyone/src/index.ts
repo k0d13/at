@@ -47,6 +47,8 @@ export * from './errors/duplicate-command-error.js';
 export * from './errors/everyone-error.js';
 export * from './errors/invalid-action-id-error.js';
 export * from './errors/missing-app-plugin-error.js';
+export * from './errors/missing-permissions-error.js';
+export * from './errors/missing-purchase-error.js';
 export * from './errors/nested-group-error.js';
 export * from './errors/wrong-action-state-error.js';
 export * from './events/event.js';

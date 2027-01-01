@@ -6,7 +6,7 @@ import { say } from './i18n.ts';
 export class ManagersOnly extends UserPermissions {
   permissions = PermissionFlagsBits.ManageGuild;
 
-  async denied(interaction: RepliableInteraction) {
+  override async denied(interaction: RepliableInteraction) {
     const missing = `${this.missing}`;
     await interaction.reply({
       content: say`You need ${missing} to use this command.`,
@@ -23,7 +23,7 @@ export class BotCanOpenTickets extends BotPermissions {
     PermissionFlagsBits.SendMessagesInThreads |
     PermissionFlagsBits.ManageThreads;
 
-  async denied(interaction: RepliableInteraction) {
+  override async denied(interaction: RepliableInteraction) {
     const missing = `${this.missing}`;
     await interaction.reply({
       content: say`I need ${missing} to perform this action.`,

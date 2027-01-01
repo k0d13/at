@@ -99,18 +99,18 @@ Call `next()` in `run(interaction, next, target)` to continue to the next middle
 
 ### `UserPermissions` and `BotPermissions`
 
-| Member                | Description                                         |
-| --------------------- | --------------------------------------------------- |
-| `permissions`         | Required channel permissions                        |
-| `missing`             | Missing permissions, populated before `denied` runs |
-| `denied(interaction)` | Handles a failed permission check                   |
+| Member                | Description                                          |
+| --------------------- | ---------------------------------------------------- |
+| `permissions`         | Required channel permissions                         |
+| `missing`             | Missing permissions, populated before `denied` runs  |
+| `denied(interaction)` | Handles a failed permission check. Throws by default |
 
 ### `Purchases`
 
-| Member                | Description                                           |
-| --------------------- | ----------------------------------------------------- |
-| `products`            | Product IDs that grant access. Any one is sufficient. |
-| `denied(interaction)` | Handles a request without a qualifying purchase       |
+| Member                | Description                                                        |
+| --------------------- | ------------------------------------------------------------------ |
+| `products`            | Product IDs that grant access. Any one is sufficient.              |
+| `denied(interaction)` | Handles a request without a qualifying purchase. Throws by default |
 
 ## `Plugin`
 

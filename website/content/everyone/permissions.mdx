@@ -24,13 +24,13 @@ class Ban extends Command {
 
 ## Runtime checks
 
-`UserPermissions` checks the caller's channel permissions. `BotPermissions` checks the bot's. Both call `denied` with the interaction when a required permission is missing.
+`UserPermissions` checks the caller's channel permissions. `BotPermissions` checks the bot's. When a required permission is missing, both call `denied` with the interaction, or throw `MissingPermissionsError` if you leave it out.
 
 ```ts
 class ModeratorsOnly extends UserPermissions {
   permissions = PermissionFlagsBits.BanMembers;
 
-  async denied(interaction: RepliableInteraction) {
+  override async denied(interaction: RepliableInteraction) {
     await interaction.reply(`You need ${this.missing}`);
   }
 }
@@ -47,13 +47,13 @@ class Ban extends Command {
 
 ## Purchase checks [#sell-it]
 
-`Purchases` grants access if the user or server owns any of the [products](/someone/products) in `products`. The `denied` handler can offer a purchase button.
+`Purchases` grants access if the user or server owns any of the [products](/someone/products) in `products`. Its `denied` can offer a purchase button, and otherwise it throws `MissingPurchaseError`.
 
 ```ts
 class PremiumOnly extends Purchases {
   products = ['1234567890123456789'];
 
-  async denied(interaction: RepliableInteraction) {
+  override async denied(interaction: RepliableInteraction) {
     const buy = {
       type: ComponentType.Button,
       style: ButtonStyle.Premium,

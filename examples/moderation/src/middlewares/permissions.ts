@@ -3,7 +3,7 @@ import type { RepliableInteraction } from 'atsomeone';
 import { MessageFlags } from 'discord-api-types/v10';
 
 export abstract class UserCan extends UserPermissions {
-  async denied(interaction: RepliableInteraction) {
+  override async denied(interaction: RepliableInteraction) {
     await interaction.reply({
       content: `You need ${this.missing} to use this command.`,
       flags: MessageFlags.Ephemeral,
@@ -18,7 +18,7 @@ export abstract class UserCan extends UserPermissions {
 }
 
 export abstract class BotCan extends BotPermissions {
-  async denied(interaction: RepliableInteraction) {
+  override async denied(interaction: RepliableInteraction) {
     await interaction.reply({
       content: `I need ${this.missing} to perform this action.`,
       flags: MessageFlags.Ephemeral,
