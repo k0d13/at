@@ -2,6 +2,7 @@ import { formatEmoji } from '@discordjs/formatters';
 import type { EmojiURLOptions } from '@discordjs/rest';
 import type {
   APIEmoji,
+  APIMessageComponentEmoji,
   RESTPatchAPIApplicationEmojiJSONBody,
   RESTPatchAPIGuildEmojiJSONBody,
   RESTPostAPIApplicationEmojiJSONBody,
@@ -39,6 +40,12 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
     const { id, name, animated } = this['~data'];
     if (!id) return name ?? '';
     return formatEmoji({ id, name: name ?? '_', animated: animated ?? false });
+  }
+
+  /** Returns the emoji as buttons, menus and polls accept it. */
+  toJSON(): APIMessageComponentEmoji {
+    const { id, name, animated } = this['~data'];
+    return { id: id ?? undefined, name: name ?? undefined, animated };
   }
 
   get custom() {

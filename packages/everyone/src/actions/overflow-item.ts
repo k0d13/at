@@ -22,7 +22,7 @@ export namespace OverflowItem {
     /** Secondary text displayed below the label. */
     description?: string;
     /** Emoji displayed beside the label. */
-    emoji?: Payload.Body<APIMessageComponentEmoji>;
+    emoji?: Payload.Write<APIMessageComponentEmoji>;
     /** Visual style of the menu item. */
     style?: MenuActionItemStyle;
     /** Displays the item without allowing selection. */

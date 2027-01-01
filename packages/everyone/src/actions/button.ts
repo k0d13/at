@@ -19,7 +19,7 @@ export namespace Button {
     /** Button label. */
     label?: string;
     /** Emoji displayed on the button. */
-    emoji?: Payload.Body<APIMessageComponentEmoji>;
+    emoji?: Payload.Write<APIMessageComponentEmoji>;
     /** Button style. */
     style?: ButtonStyle;
     /** Displays the button without accepting clicks. */
