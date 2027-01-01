@@ -84,12 +84,9 @@ export abstract class BaseAction {
     }) as BaseAction.Sent<Body>;
   }
 
-  '~unpack'(customId: string) {
-    return PackedState['~read'](customId.slice(this.id.length + 1)) ?? [];
-  }
-
   '~state'(customId: string, skip = 0): Record<string, unknown> {
-    const values = this['~unpack'](customId).slice(skip);
+    const packed = customId.slice(this.id.length + 1);
+    const values = (PackedState['~read'](packed) ?? []).slice(skip);
     const declared = StateField['~all'](this.state);
     const fields = declared.map(({ name }) => name);
     const wrong = (field?: string) =>

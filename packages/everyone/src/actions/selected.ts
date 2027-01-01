@@ -1,3 +1,4 @@
+import type { Resolved } from 'atsomeone';
 import {
   type APISelectMenuDefaultValue,
   ComponentType,
@@ -18,16 +19,37 @@ const types: Partial<Record<ComponentType, SelectMenuDefaultValueType>> = {
   [ComponentType.ChannelSelect]: SelectMenuDefaultValueType.Channel,
 };
 
-/** Converts initially selected entries to Discord's payload format. */
+/** Converts selected entries to and from Discord's payload format. */
 export class Selected extends null {
-  static '~list'<Value>(selected: Selected.Some<Value>): readonly Value[] {
-    return Array.isArray(selected) ? selected : [selected as Value];
-  }
-
   static '~write'(component: ComponentType, selected: Selected.Some<Selected.Resolvable>) {
-    return this['~list'](selected).map((entry) => ({
+    return [selected].flat().map((entry) => ({
       id: typeof entry === 'string' ? entry : entry.id,
       type: types[component],
     })) as APISelectMenuDefaultValue<SelectMenuDefaultValueType>[];
+  }
+
+  // Leaves out anything Discord did not resolve
+  static '~read'(component: ComponentType, values: readonly string[], resolved: Resolved) {
+    return values
+      .map((value) => this.#resolve(component, value, resolved))
+      .filter((entry) => entry !== undefined);
+  }
+
+  static #resolve(component: ComponentType, value: string, resolved: Resolved) {
+    switch (component) {
+      case ComponentType.UserSelect:
+        return resolved.user(value);
+      case ComponentType.RoleSelect:
+        return resolved.role(value);
+      case ComponentType.MentionableSelect:
+        return resolved.user(value) ?? resolved.role(value);
+      case ComponentType.ChannelSelect:
+        return resolved.channel(value);
+      case ComponentType.FileUpload:
+        return resolved.attachment(value);
+      // The value of a choice
+      default:
+        return value;
+    }
   }
 }

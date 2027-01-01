@@ -9,8 +9,4 @@ export class ActionRowComponent extends BaseComponent<
   get components(): Component.Of<APIComponentInMessageActionRow>[] {
     return this['~data'].components.map((data) => Component.create(this.client, data));
   }
-
-  override get '~children'(): Component[] {
-    return this.components;
-  }
 }

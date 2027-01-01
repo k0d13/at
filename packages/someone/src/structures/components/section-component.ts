@@ -13,8 +13,4 @@ export class SectionComponent extends BaseComponent<APISectionComponent> {
   get accessory(): Component.Of<APISectionAccessoryComponent> {
     return Component.create(this.client, this['~data'].accessory);
   }
-
-  override get '~children'(): Component[] {
-    return [...this.components, this.accessory];
-  }
 }

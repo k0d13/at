@@ -1,4 +1,4 @@
-import type { MessageComponentInteraction, PartialRole, User } from 'atsomeone';
+import type { PartialRole, User } from 'atsomeone';
 import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-types/v10';
 import { SelectMenu } from './select-menu.js';
 
@@ -16,10 +16,4 @@ export abstract class MentionableSelect extends SelectMenu<
   SelectMenu.FilledOptions<SelectMenuDefaultValueType.User | SelectMenuDefaultValueType.Role>
 > {
   readonly type = ComponentType.MentionableSelect;
-
-  '~values'({ values, resolved }: MessageComponentInteraction) {
-    return values
-      .map((id) => resolved.user(id) ?? resolved.role(id))
-      .filter((mentionable) => mentionable !== undefined);
-  }
 }

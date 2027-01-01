@@ -100,6 +100,22 @@ export namespace Component {
     }
   }
 
+  function childrenOf(component: Component): readonly Component[] {
+    switch (component.type) {
+      case ComponentType.ActionRow:
+      case ComponentType.Container:
+        return component.components;
+      case ComponentType.Section:
+        return [...component.components, component.accessory];
+      case ComponentType.Collapsible:
+        return component.items.flatMap((item) => item.components);
+      case ComponentType.OverflowMenu:
+        return component.groups.flatMap((group) => group.components);
+      default:
+        return [];
+    }
+  }
+
   /** Finds the first component that matches, including nested components. */
   export function find<Found extends Component>(
     components: readonly Component[],
@@ -116,7 +132,7 @@ export namespace Component {
     for (const component of components) {
       if (predicate(component)) return component;
 
-      const nested = find(component['~children'], predicate);
+      const nested = find(childrenOf(component), predicate);
       if (nested) return nested;
     }
 

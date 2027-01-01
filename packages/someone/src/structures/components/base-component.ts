@@ -27,10 +27,6 @@ export class BaseComponent<Data extends Component.Data = Component.Data> {
     return this['~data'].id;
   }
 
-  get '~children'(): Component[] {
-    return [];
-  }
-
   '~emoji'(data: APIMessageComponentEmoji | undefined) {
     if (!data) return undefined;
     const { id = null, name = null, animated } = data;

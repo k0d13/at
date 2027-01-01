@@ -26,8 +26,4 @@ export class CollapsibleComponent extends BaseComponent<APICollapsibleComponent>
       components: components.map((data) => Component.create(this.client, data)),
     }));
   }
-
-  override get '~children'(): Component[] {
-    return this.items.flatMap((item) => item.components);
-  }
 }

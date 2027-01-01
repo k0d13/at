@@ -130,9 +130,9 @@ export abstract class View extends BaseAction {
   ) {
     const view = new this();
     if (to instanceof RepliableInteraction)
-      return view['~show'](to, state, (message) => to.reply(message));
+      return view.#show(to, state, (message) => to.reply(message));
 
-    const message = await view['~render'](state);
+    const message = await view.#render(state);
     return message && to.send(message);
   }
 
@@ -166,7 +166,7 @@ export abstract class View extends BaseAction {
     state: Record<string, unknown> = {},
   ) {
     const view = new this();
-    return on instanceof PartialMessage ? view['~edit'](on, state) : view['~update'](on, state);
+    return on instanceof PartialMessage ? view.#edit(on, state) : view.#update(on, state);
   }
 
   /**
@@ -184,22 +184,20 @@ export abstract class View extends BaseAction {
     const state = this['~state'](interaction.customId, 1);
     // Recreate the view so its text uses the current user's locale
     const view = new (this.constructor as new () => this)();
-    await view['~update'](interaction, state);
+    await view.#update(interaction, state);
   }
 
-  async '~update'(interaction: UpdatableInteraction, state: Record<string, unknown>) {
-    return this['~show'](interaction, state, (message) =>
-      interaction.update(this.#forEdit(message)),
-    );
+  async #update(interaction: UpdatableInteraction, state: Record<string, unknown>) {
+    return this.#show(interaction, state, (message) => interaction.update(this.#forEdit(message)));
   }
 
   // Render inside the queue so a slower, older render cannot overwrite a newer one
-  async '~edit'(message: PartialMessage, state: Record<string, unknown>) {
+  async #edit(message: PartialMessage, state: Record<string, unknown>) {
     const updates = View.#updates.get(message.client) ?? new Map<string, View.Update>();
     View.#updates.set(message.client, updates);
 
     const edit = async () => {
-      const rendered = await this['~render'](state);
+      const rendered = await this.#render(state);
       return rendered && message.edit(this.#forEdit(rendered));
     };
 
@@ -225,18 +223,18 @@ export abstract class View extends BaseAction {
     return update.done;
   }
 
-  async '~show'(
+  async #show(
     interaction: RepliableInteraction,
     state: Record<string, unknown>,
     send: (message: View.Rendered) => Promise<Message>,
   ) {
-    const message = await this['~render'](state, interaction);
+    const message = await this.#render(state, interaction);
     if (!message) return undefined;
 
     return interaction.responded ? interaction.editReply(this.#forEdit(message)) : send(message);
   }
 
-  async '~render'(
+  async #render(
     state: Record<string, unknown>,
     interaction?: RepliableInteraction,
   ): Promise<View.Rendered | undefined> {

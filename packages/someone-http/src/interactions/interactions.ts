@@ -66,7 +66,7 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
       }),
     );
 
-    await Promise.race([interaction['~responded'], listeners]);
+    await Promise.race([interaction['~responded'].promise, listeners]);
     // HTTP 202 tells Discord the initial response went through the API
     return new Response(null, { status: interaction.responded ? 202 : 500 });
   }

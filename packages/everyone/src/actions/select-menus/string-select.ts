@@ -1,4 +1,4 @@
-import type { MessageComponentInteraction, Payload } from 'atsomeone';
+import type { Payload } from 'atsomeone';
 import { type APISelectMenuComponent, ComponentType } from 'discord-api-types/v10';
 import { Choice } from '../choice.js';
 import { SelectMenu } from './select-menu.js';
@@ -23,10 +23,6 @@ export abstract class StringSelect extends SelectMenu<string, SelectMenu.StringO
    * `StringSelect.Values` to narrow the values.
    */
   abstract readonly choices: readonly Choice.Data[];
-
-  '~values'({ values }: MessageComponentInteraction) {
-    return values;
-  }
 
   override '~write'(
     customId: string,

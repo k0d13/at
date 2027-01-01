@@ -1,16 +1,13 @@
-import type { ModalSubmitInteraction, User } from 'atsomeone';
+import type { User } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
-import { BaseField } from './base-field.js';
+import type { BaseField } from './base-field.js';
+import { ListField } from './list-field.js';
 
 /** Returns the users selected in the modal. */
-export class UserSelectField extends BaseField<
+export class UserSelectField extends ListField<
   ComponentType.UserSelect,
+  User,
   BaseField.ResourceData<ComponentType.UserSelect, User.Resolvable>
 > {
   readonly type = ComponentType.UserSelect;
-
-  '~read'(value: ModalSubmitInteraction.Value, { resolved }: ModalSubmitInteraction): User[] {
-    const ids = (value ?? []) as string[];
-    return ids.map((id) => resolved.user(id)).filter((user) => user !== undefined);
-  }
 }

@@ -46,7 +46,8 @@ export abstract class BaseInteraction<
    */
   readonly guild: Guild | PartialGuild | undefined;
   readonly member: GuildMember | PartialGuildMember | undefined;
-  readonly #responded = Promise.withResolvers<void>();
+  // Resolves when Discord accepts the initial response
+  readonly '~responded' = Promise.withResolvers<void>();
   #response?: Promise<unknown>;
 
   constructor(client: Client, data: Data) {
@@ -175,11 +176,6 @@ export abstract class BaseInteraction<
     };
   }
 
-  // Plugins can wait for Discord to accept the initial response
-  get '~responded'() {
-    return this.#responded.promise;
-  }
-
   // Track the in-flight response even when the handler does not await it
   get '~response'() {
     return this.#response;
@@ -192,7 +188,7 @@ export abstract class BaseInteraction<
     this.#response = response;
     try {
       const result = await response;
-      this.#responded.resolve();
+      this['~responded'].resolve();
       return result;
     } catch (error) {
       // Discord rejected the response, so another initial response is still possible

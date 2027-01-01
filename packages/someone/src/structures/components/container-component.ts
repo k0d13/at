@@ -13,8 +13,4 @@ export class ContainerComponent extends BaseComponent<APIContainerComponent> {
   get spoiler() {
     return this['~data'].spoiler ?? false;
   }
-
-  override get '~children'(): Component[] {
-    return this.components;
-  }
 }

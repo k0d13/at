@@ -1,6 +1,6 @@
 import type { Payload } from 'atsomeone';
 import type { APISelectMenuOption } from 'discord-api-types/v10';
-import { Selected } from './selected.js';
+import type { Selected } from './selected.js';
 
 export namespace Choice {
   /** A menu choice. A string serves as both label and value. */
@@ -28,7 +28,7 @@ export class Choice extends null {
     choices: readonly Choice.Data[],
     selected?: Selected.Some<string>,
   ): Payload.Body<APISelectMenuOption>[] {
-    const values = selected === undefined ? undefined : Selected['~list'](selected);
+    const values = selected === undefined ? undefined : [selected].flat();
     return choices.map((choice) => {
       const body = typeof choice === 'string' ? { label: choice, value: choice } : choice;
       return values ? { ...body, default: values.includes(body.value) } : body;
