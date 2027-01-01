@@ -251,6 +251,18 @@ export class PartialMessage<
     return Component.resolve(this.components ?? [], customId);
   }
 
+  /**
+   * Finds the first component anywhere in the message that matches. A type check such as
+   * `instanceof` narrows the result.
+   */
+  findComponent<Found extends Component>(
+    predicate: (component: Component) => component is Found,
+  ): Found | undefined;
+  findComponent(predicate: (component: Component) => boolean): Component | undefined;
+  findComponent(predicate: (component: Component) => boolean) {
+    return Component.find(this.components ?? [], predicate);
+  }
+
   override complete(): this is Message {
     return this instanceof Message;
   }

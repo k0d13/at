@@ -41,7 +41,7 @@ await interaction.reply({
 
 ## Components
 
-Components and embeds are class instances that can be reused in outgoing messages. `resolveComponent` looks up a custom ID even inside a nested layout.
+Components and embeds are class instances that can be reused in outgoing messages. `resolveComponent` looks up a custom ID even inside a nested layout, and `findComponent` takes a function to match anything else.
 
 ```ts
 for (const component of message.components ?? []) {

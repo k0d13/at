@@ -100,20 +100,35 @@ export namespace Component {
     }
   }
 
-  /** Finds a component by custom ID, including nested components. */
-  export function resolve(
+  /** Finds the first component that matches, including nested components. */
+  export function find<Found extends Component>(
     components: readonly Component[],
-    customId: string,
-  ): Interactive | undefined {
+    predicate: (component: Component) => component is Found,
+  ): Found | undefined;
+  export function find(
+    components: readonly Component[],
+    predicate: (component: Component) => boolean,
+  ): Component | undefined;
+  export function find(
+    components: readonly Component[],
+    predicate: (component: Component) => boolean,
+  ): Component | undefined {
     for (const component of components) {
-      if ('customId' in component && component.customId === customId) {
-        return component as Interactive;
-      }
+      if (predicate(component)) return component;
 
-      const nested = resolve(component['~children'], customId);
+      const nested = find(component['~children'], predicate);
       if (nested) return nested;
     }
 
     return undefined;
+  }
+
+  /** Finds a component by custom ID, including nested components. */
+  export function resolve(components: readonly Component[], customId: string) {
+    return find(
+      components,
+      (component): component is Interactive =>
+        'customId' in component && component.customId === customId,
+    );
   }
 }
