@@ -74,6 +74,11 @@ export class Sticker extends PartialSticker<APISticker> {
   get tags() {
     return this['~data'].tags;
   }
+  /** Position of a standard sticker within its pack. */
+  get sortValue() {
+    return this['~data'].sort_value;
+  }
+
   get packId() {
     return this['~data'].pack_id;
   }

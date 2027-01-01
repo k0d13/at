@@ -13,6 +13,8 @@ await member.roles.add(role, 'Asked nicely');
 await member.edit({ nick: 'Biscuit' });
 ```
 
+`member.joinedAt` gives the time the user joined this server, when available. Use `member.user.createdAt` for the account's creation time.
+
 ## Member lookup
 
 ```ts

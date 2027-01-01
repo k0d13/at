@@ -58,10 +58,13 @@ export abstract class RepliableInteraction<
     );
   }
 
-  /** Fetches the original interaction reply. */
-  async fetchReply() {
-    const data = await this.client.api.interactions //
-      .getOriginalReply(this.applicationId, this.token);
+  /** Fetches the original reply or the specified follow-up message. */
+  async fetchReply(id?: Snowflake) {
+    const data = await this.client.api.webhooks.getMessage(
+      this.applicationId,
+      this.token,
+      id ?? '@original',
+    );
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
   }
 

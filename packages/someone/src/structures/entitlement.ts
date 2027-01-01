@@ -6,12 +6,12 @@ export namespace Entitlement {
   export type Resolvable = Snowflake | Entitlement;
 }
 
-/** Access to a product granted to a user or guild. */
+/** Access to a SKU granted to a user or guild. */
 export class Entitlement extends BaseSnowflake<APIEntitlement> {
   get type() {
     return this['~data'].type;
   }
-  get productId() {
+  get skuId() {
     return this['~data'].sku_id;
   }
   get applicationId() {

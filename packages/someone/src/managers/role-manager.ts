@@ -1,8 +1,13 @@
 import { Collection } from '@discordjs/collection';
-import type { Snowflake } from 'discord-api-types/v10';
+import {
+  type RESTGetAPIGuildRolePermissionsResult,
+  Routes,
+  type Snowflake,
+} from 'discord-api-types/v10';
 import { Base } from '#/structures/base.js';
 import type { PartialGuild } from '#/structures/guild.js';
 import { Role } from '#/structures/role.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Cache } from '#/utils/cache.js';
 import { BaseManager } from './base-manager.js';
 
@@ -53,6 +58,14 @@ export class RoleManager extends BaseManager {
 
     const roles = await guilds.getRoles(this.#guild.id);
     return new Collection(roles.map((data) => [data.id, this['~cache'].add(data)]));
+  }
+
+  /** Fetches Discord's computed guild permissions for a role and @everyone. */
+  async fetchPermissions(role: Role.Resolvable) {
+    const result = (await this.client.rest.get(
+      `${Routes.guild(this.#guild.id)}/permissions/role/${Base['~resolveId'](role)}`,
+    )) as RESTGetAPIGuildRolePermissionsResult;
+    return new PermissionsBitField(BigInt(result.permissions));
   }
 
   /** Counts members by role ID, excluding the `@everyone` role. */

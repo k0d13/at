@@ -9,6 +9,7 @@ import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
 import { UserManager } from '#/managers/user-manager.js';
 import { Application } from '#/structures/application.js';
+import { Base } from '#/structures/base.js';
 import { ClientUser, PartialClientUser } from '#/structures/client-user.js';
 import { GuildTemplate } from '#/structures/guild-template.js';
 import { Invite } from '#/structures/invite.js';
@@ -20,7 +21,7 @@ import { Webhook } from '#/structures/webhook.js';
 import { Cache } from '#/utils/cache.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Payload } from '#/utils/payload.js';
-import { PluginRest } from './plugin-rest.js';
+import { ClientREST } from './client-rest.js';
 import type { Plugin } from './plugin.js';
 
 const Events = {
@@ -121,7 +122,7 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
     super();
     if (!token) throw new MissingCredentialError({ feature: 'Client', credential: 'token' });
     this.#token = token;
-    this.rest = new PluginRest(this, {
+    this.rest = new ClientREST(this, {
       makeRequest: (...request) => {
         if (++this.#requests % 1000 === 0) this.#sweep();
         return DefaultRestOptions.makeRequest(...request);
@@ -172,7 +173,7 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
 
   // API access with a user's OAuth2 token, through the same plugin hooks as the bot's requests
   '~userApi'(accessToken: string) {
-    return new API(new PluginRest(this, { authPrefix: 'Bearer' }).setToken(accessToken));
+    return new API(new ClientREST(this, { authPrefix: 'Bearer' }).setToken(accessToken));
   }
 
   // Patch the existing user so callers holding a reference see the full data
@@ -263,8 +264,12 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
   }
 
   /** Fetches an invite by code, including member counts. */
-  async fetchInvite(code: string) {
-    return new Invite(this, await this.api.invites.get(code, { with_counts: true }));
+  async fetchInvite(code: string, { scheduledEvent, withCounts = true }: Invite.FetchOptions = {}) {
+    const data = await this.api.invites.get(code, {
+      with_counts: withCounts,
+      guild_scheduled_event_id: scheduledEvent && Base['~resolveId'](scheduledEvent),
+    });
+    return new Invite(this, data);
   }
 
   /** Fetches a guild template by code. */

@@ -1,16 +1,24 @@
 import { Collection, type ReadonlyCollection } from '@discordjs/collection';
-import type {
-  ChannelType,
-  RESTPostAPIGuildChannelJSONBody,
-  Snowflake,
+import { makeURLSearchParams } from '@discordjs/rest';
+import {
+  type ChannelType,
+  type RESTGetAPIChannelMemberPermissionsResult,
+  type RESTGetAPIChannelRolePermissionsResult,
+  Routes,
+  type RESTPostAPIGuildChannelJSONBody,
+  type Snowflake,
 } from 'discord-api-types/v10';
 import { WrongGuildError } from '#/errors/wrong-guild-error.js';
 import { Base } from '#/structures/base.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import type { ThreadChannel } from '#/structures/channels/thread-channel.js';
+import type { GuildMember } from '#/structures/guild-member.js';
 import type { PartialGuild } from '#/structures/guild.js';
+import type { Role } from '#/structures/role.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
+import { ThreadManager } from './thread-manager.js';
 
 export namespace GuildChannelManager {
   /** Channel types available for guild channel creation. */
@@ -22,6 +30,11 @@ export namespace GuildChannelManager {
   /** Guild channel creation options. */
   export type CreateOptions<Type extends CreatableType = CreatableType> =
     Payload.Write<RESTPostAPIGuildChannelJSONBody> & { type?: Type };
+
+  export interface PermissionOptions {
+    /** Apply Discord's implicit permission masking for View Channel and Connect. Defaults to true. */
+    implicit?: boolean;
+  }
 
   /** Position and category changes for a guild channel. */
   export interface Move {
@@ -89,16 +102,36 @@ export class GuildChannelManager extends BaseManager {
     );
   }
 
+  /** Fetches Discord's computed channel permissions for a member. */
+  async fetchMemberPermissions(
+    channel: Channel.Resolvable,
+    member: GuildMember.Resolvable,
+    options: GuildChannelManager.PermissionOptions = {},
+  ) {
+    const result = (await this.client.rest.get(
+      `${Routes.channel(Base['~resolveId'](channel))}/permissions/member/${Base['~resolveId'](member)}`,
+      { query: makeURLSearchParams(options) },
+    )) as RESTGetAPIChannelMemberPermissionsResult;
+    return new PermissionsBitField(BigInt(result.permissions));
+  }
+
+  /** Fetches Discord's computed channel permissions for a role and @everyone. */
+  async fetchRolePermissions(
+    channel: Channel.Resolvable,
+    role: Role.Resolvable,
+    options: GuildChannelManager.PermissionOptions = {},
+  ) {
+    const result = (await this.client.rest.get(
+      `${Routes.channel(Base['~resolveId'](channel))}/permissions/role/${Base['~resolveId'](role)}`,
+      { query: makeURLSearchParams(options) },
+    )) as RESTGetAPIChannelRolePermissionsResult;
+    return new PermissionsBitField(BigInt(result.permissions));
+  }
+
   /** Fetches all active threads in the guild. */
   async fetchActiveThreads() {
-    const { threads } = await this.client.api.guilds.getActiveThreads(this.#guild.id);
-
-    return new Collection(
-      threads.map((data) => {
-        const thread = { ...(data as Channel.Data), guild_id: this.#guild.id };
-        return [data.id, this.client.channels['~cache'].add(thread) as ThreadChannel];
-      }),
-    );
+    const result = await this.client.api.guilds.getActiveThreads(this.#guild.id);
+    return ThreadManager['~list'](this.client, result, this.#guild.id);
   }
 
   /**

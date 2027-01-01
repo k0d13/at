@@ -118,6 +118,22 @@ export class PartialWebhook<
     return new Message(this.client, { ...data, guild_id: this['~data'].guild_id ?? undefined });
   }
 
+  /** Sends a Slack-compatible payload with its original field names. */
+  async executeSlack(body: unknown, { wait, threadId }: Webhook.ExecuteOptions = {}) {
+    await this.client.api.webhooks.executeSlack(this.id, this['~requireToken'](), body, {
+      wait,
+      thread_id: threadId,
+    });
+  }
+
+  /** Sends a GitHub-compatible payload with its original field names. */
+  async executeGitHub(body: unknown, { wait, threadId }: Webhook.ExecuteOptions = {}) {
+    await this.client.api.webhooks.executeGitHub(this.id, this['~requireToken'](), body, {
+      wait,
+      thread_id: threadId,
+    });
+  }
+
   /**
    * Fetches a message sent by this webhook. Messages in threads require the thread ID.
    *
@@ -165,6 +181,12 @@ export namespace Webhook {
 
   /** Options for sending a webhook message. */
   export type MessageOptions = Message.With<Omit<CreateWebhookMessageOptions, 'wait'>>;
+
+  /** Query options for Slack and GitHub compatible webhooks. */
+  export interface ExecuteOptions {
+    wait?: boolean;
+    threadId?: Snowflake;
+  }
 
   /** Changes to an existing webhook message. */
   export type EditMessageOptions = Message.With<EditWebhookMessageOptions>;

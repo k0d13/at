@@ -1,16 +1,19 @@
 import { Collection, type ReadonlyCollection } from '@discordjs/collection';
 import type { StartForumThreadOptions } from '@discordjs/core/http-only';
 import type {
+  APIThreadList,
   ChannelType,
   RESTPostAPIChannelThreadsJSONBody,
   Snowflake,
 } from 'discord-api-types/v10';
+import type { Client } from '#/client/client.js';
 import { WrongChannelError } from '#/errors/wrong-channel-error.js';
 import type { Channel } from '#/structures/channels/channel.js';
 import type { GuildThreadedChannel } from '#/structures/channels/guild-threaded-channel.js';
 import type { ThreadChannel } from '#/structures/channels/thread-channel.js';
 import type { PartialGuild } from '#/structures/guild.js';
 import { Message } from '#/structures/message.js';
+import { ThreadMember } from '#/structures/thread-member.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
 
@@ -29,6 +32,12 @@ export namespace ThreadManager {
     | ChannelType.GuildMedia
     ? PostOptions
     : ThreadOptions;
+
+  /** Threads and the bot's memberships, both keyed by thread ID. */
+  export interface List {
+    threads: Collection<Snowflake, ThreadChannel>;
+    members: Collection<Snowflake, ThreadMember>;
+  }
 
   /** Filters and pagination for archived threads. */
   export interface ArchivedOptions {
@@ -84,28 +93,50 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
     return thread;
   }
 
-  /** Fetches the channel's active threads, keyed by ID. */
+  // Discord returns the bot's memberships separately from the threads in list responses
+  static '~list'(client: Client, data: APIThreadList, guildId?: Snowflake): ThreadManager.List {
+    const threads = new Collection<Snowflake, ThreadChannel>();
+    const members = new Collection<Snowflake, ThreadMember>();
+    for (const item of data.threads) {
+      const channel = item as Channel.Data;
+      const thread = client.channels['~cache'].add({
+        ...channel,
+        guild_id: guildId ?? channel.guild_id,
+      }) as ThreadChannel;
+      threads.set(thread.id, thread);
+    }
+    for (const member of data.members) {
+      const thread = member.id && threads.get(member.id);
+      if (!thread) continue;
+      const user_id = member.user_id ?? client.user.id;
+      members.set(thread.id, new ThreadMember(client, { ...member, user_id }, thread));
+    }
+    return { threads, members };
+  }
+
+  /** Fetches the channel's active threads and the bot's memberships. */
   async fetchActive() {
     // Discord only lists active threads for a whole guild
     const guild: PartialGuild | undefined =
       this.#channel.guild ?? (await this.#channel.fetch()).guild;
-    const threads = await guild!.channels.fetchActiveThreads();
-    return threads.filter(({ parentId }) => parentId === this.#channel.id);
+    const active = await guild!.channels.fetchActiveThreads();
+    const threads = active.threads.filter(({ parentId }) => parentId === this.#channel.id);
+    const members = active.members.filter((_, id) => threads.has(id));
+    return { threads, members };
   }
 
   /** Fetches up to 100 archived threads keyed by ID, most recently archived first. */
   async fetchArchived({ private: isPrivate, before, limit }: ThreadManager.ArchivedOptions = {}) {
-    const { threads } = await this.client.api.channels //
+    const result = await this.client.api.channels //
       .getArchivedThreads(this.#channel.id, isPrivate ? 'private' : 'public', {
         before: before?.toISOString(),
         limit,
       });
 
-    return new Collection(
-      threads.map((data) => {
-        return [data.id, this.client.channels['~cache'].add(data as Channel.Data) as ThreadChannel];
-      }),
-    );
+    return {
+      ...ThreadManager['~list'](this.client, result, this.#channel.guildId),
+      hasMore: result.has_more,
+    };
   }
 
   /**
@@ -113,14 +144,13 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
    * require Manage Threads.
    */
   async fetchJoinedArchived(options: ThreadManager.JoinedArchivedOptions = {}) {
-    const { threads } = await this.client.api.channels //
+    const result = await this.client.api.channels //
       .getJoinedPrivateArchivedThreads(this.#channel.id, options);
 
-    return new Collection(
-      threads.map((data) => {
-        return [data.id, this.client.channels['~cache'].add(data as Channel.Data) as ThreadChannel];
-      }),
-    );
+    return {
+      ...ThreadManager['~list'](this.client, result, this.#channel.guildId),
+      hasMore: result.has_more,
+    };
   }
 
   /**

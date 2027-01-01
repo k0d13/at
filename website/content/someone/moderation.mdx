@@ -38,18 +38,20 @@ Setting either field to `null` lifts that restriction early.
 
 ```ts
 const found = await guild.searchMessages({ content: 'free nitro', authors: [user] });
-if (found) console.log(`${found.total} in all, starting with ${found.messages.first()?.url}`);
+if (found.ready) console.log(`${found.total} in all, starting with ${found.messages.first()?.url}`);
+else console.log(`Retry in ${found.retryAfter} seconds`);
 ```
 
-`searchMessages` returns up to 25 matches per request. `offset` skips earlier results. A return value of `undefined` means Discord is still indexing the server, so retry later. Search requires `MessageContent` in the developer portal.
+`searchMessages` returns up to 25 matches per request. `offset` skips earlier results. When `ready` is false, Discord is still indexing. When it's true, `threads` and `members` identify the matching threads and the bot's memberships. Check `doingDeepHistoricalIndex` for an ongoing historical scan. Search requires `MessageContent` in the developer portal.
 
 ## The audit log
 
 ```ts
 const log = await guild.fetchAuditLog({ type: AuditLogEvent.MemberBanAdd, limit: 10 });
+for (const entry of log.entries.values()) console.log(entry.user, entry.targetId);
 ```
 
-The gateway emits `GuildAuditLogEntryCreate` for new entries.
+The log also includes collections of related `users`, `applicationCommands`, `autoModerationRules`, `scheduledEvents`, `integrations`, `threads` and `webhooks`. The gateway emits `GuildAuditLogEntryCreate` for new entries.
 
 ## Auto Moderation
 
@@ -80,7 +82,7 @@ client.on(Gateway.Events.AutoModerationActionExecution, async (execution) => {
 
 ## Pruning inactive members
 
-`guild.members.fetchPruneCount` estimates how many members meet the inactivity threshold. `prune` removes them. By default, only members without assigned roles qualify.
+`guild.members.fetchPruneCount` estimates how many members meet the inactivity threshold. `prune` removes them. By default, only members without assigned roles qualify. Pass `computePruneCount: true` to return the number removed. Discord returns `null` by default to avoid timeouts in large servers.
 
 ```ts
 const count = await guild.members.fetchPruneCount({ days: 30 });

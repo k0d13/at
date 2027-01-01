@@ -2,7 +2,7 @@
 title: Webhook events
 description: Receive installation and purchase events over HTTP
 metaTitle: 'Discord webhook events'
-metaDescription: 'Receive signed Discord webhook events for app installations and product purchases in TypeScript.'
+metaDescription: 'Receive signed Discord webhook events for app installations and SKU purchases in TypeScript.'
 ---
 
 `WebhookEvents` receives selected application events over HTTP. Discord sends them to the URL configured under **Webhooks** in the developer portal.
@@ -11,7 +11,7 @@ metaDescription: 'Receive signed Discord webhook events for app installations an
 | ------------------------- | ----------------------------------------------------- |
 | `ApplicationAuthorized`   | A user installs the app for their account or a server |
 | `ApplicationDeauthorized` | A user revokes the app's authorisation                |
-| `EntitlementCreate`       | A user or server gains access to a product            |
+| `EntitlementCreate`       | A user or server gains access to a SKU            |
 | `EntitlementUpdate`       | An entitlement changes                                |
 | `EntitlementDelete`       | An entitlement is removed                             |
 | `QuestUserEnrollment`     | Someone joins a quest                                 |

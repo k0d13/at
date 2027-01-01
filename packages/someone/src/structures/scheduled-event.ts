@@ -46,8 +46,8 @@ export class PartialScheduledEvent<
   }
 
   /**
-   * Fetches users interested in the event, keyed by user ID. Discord returns up to 100 users per
-   * page.
+   * Fetches up to 100 interested users per page. Both collections are keyed by user ID.
+   * Set `withMember` to include guild profiles for users who are members.
    */
   async fetchUsers(options: ScheduledEvent.UsersOptions = {}) {
     return this.guild.scheduledEvents.fetchUsers(this, options);
@@ -80,7 +80,13 @@ export namespace ScheduledEvent {
   export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody>;
 
   /** Pagination options for users interested in the event. */
-  export type UsersOptions = Omit<RESTGetAPIGuildScheduledEventUsersQuery, 'with_member'>;
+  export interface UsersOptions extends Omit<
+    RESTGetAPIGuildScheduledEventUsersQuery,
+    'with_member'
+  > {
+    /** Include guild profiles for interested users who are members. */
+    withMember?: boolean;
+  }
 
   /** Changes to an existing scheduled event. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildScheduledEventJSONBody>;
@@ -91,6 +97,15 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   get description() {
     return this['~data'].description ?? undefined;
   }
+  get privacyLevel() {
+    return this['~data'].privacy_level;
+  }
+
+  /** ID of the associated entity, when available. */
+  get entityId() {
+    return this['~data'].entity_id;
+  }
+
   get status() {
     return this['~data'].status;
   }

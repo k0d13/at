@@ -1,6 +1,7 @@
 import type { ThreadChannelType } from 'discord-api-types/v10';
 import { ThreadMemberManager } from '#/managers/thread-member-manager.js';
 import { Payload } from '#/utils/payload.js';
+import { ThreadMember } from '../thread-member.js';
 import type { BaseChannel } from './base-channel.js';
 import type { Channel } from './channel.js';
 import { TextChannel } from './text-channel.js';
@@ -9,6 +10,14 @@ import { TextChannel } from './text-channel.js';
 export class ThreadChannel extends TextChannel<ThreadChannelType> {
   get members(): ThreadMemberManager {
     return this['~keep']('members', new ThreadMemberManager(this));
+  }
+
+  /** The bot's membership, when Discord includes it with the thread. */
+  get member() {
+    const { member } = this['~data'];
+    if (!member) return undefined;
+    const user_id = member.user_id ?? this.client.user.id;
+    return new ThreadMember(this.client, { ...member, user_id }, this);
   }
 
   /** Slowmode interval in seconds between messages from the same user. */

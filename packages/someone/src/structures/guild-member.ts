@@ -144,6 +144,7 @@ export class PartialGuildMember<
     return this['~calculate'](ids, roles, timedOutUntil);
   }
 
+  /** When the user joined the guild, if known. */
   get joinedAt() {
     const joined = this['~data'].joined_at;
     return joined ? new Date(joined) : undefined;

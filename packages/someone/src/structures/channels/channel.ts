@@ -2,6 +2,7 @@ import type {
   APIGuildForumDefaultReactionEmoji,
   APIGuildForumTag,
   APIOverwrite,
+  APIThreadMember,
   APIThreadMetadata,
   APIUser,
   ChannelFlags,
@@ -47,6 +48,10 @@ export namespace Channel {
     permission_overwrites?: APIOverwrite[];
     thread_metadata?: APIThreadMetadata;
     owner_id?: Snowflake;
+    application_id?: Snowflake | null;
+    icon?: string | null;
+    managed?: boolean;
+    member?: APIThreadMember;
     last_message_id?: Snowflake | null;
     parent_id?: Snowflake | null;
     guild_id?: Snowflake;

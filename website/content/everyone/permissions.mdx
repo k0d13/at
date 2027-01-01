@@ -47,17 +47,17 @@ class Ban extends Command {
 
 ## Purchase checks [#sell-it]
 
-`Purchases` grants access if the user or server owns any of the [products](/someone/products) in `products`. Its `denied` can offer a purchase button, and otherwise it throws `MissingPurchaseError`.
+`Purchases` grants access if the user or server owns any of the [SKUs](/someone/skus) in `skus`. Its `denied` can offer a purchase button, and otherwise it throws `MissingPurchaseError`.
 
 ```ts
 class PremiumOnly extends Purchases {
-  products = ['1234567890123456789'];
+  skus = ['1234567890123456789'];
 
   override async denied(interaction: RepliableInteraction) {
     const buy = {
       type: ComponentType.Button,
       style: ButtonStyle.Premium,
-      skuId: this.products[0]!,
+      skuId: this.skus[0]!,
     } as const;
 
     await interaction.reply({
@@ -68,11 +68,11 @@ class PremiumOnly extends Purchases {
 }
 ```
 
-For consumable products, call `consume` after the command succeeds.
+For consumable SKUs, call `consume` after the command succeeds.
 
 ```ts
 const potion = interaction.entitlements.find(
-  ({ active, productId }) => active && productId === potionId,
+  ({ active, skuId }) => active && skuId === potionId,
 );
 await potion?.consume();
 ```

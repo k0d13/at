@@ -62,7 +62,9 @@ A [button or menu](/everyone/actions) is a class, with the code for when it is u
 
 ```ts
 const latest = await channel.messages.fetch({ limit: 50 });
-const pins = await channel.messages.fetchPins();
+const { items: pins, hasMore } = await channel.messages.fetchPins();
+const last = pins.at(-1);
+if (hasMore && last) await channel.messages.fetchPins({ before: last.pinnedAt });
 ```
 
 `channel.messages.bulkDelete` accepts 2 to 100 messages or message IDs per request. All messages must be less than two weeks old.

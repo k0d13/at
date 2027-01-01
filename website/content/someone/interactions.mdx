@@ -67,7 +67,7 @@ Discord requires one initial response within three seconds. If the work takes lo
 | `update()`      | Edits the original message for a component or a modal opened from that component             |
 | `deferUpdate()` | Acknowledges a component or eligible modal submission for a later edit to the source message |
 
-After the initial response, `editReply()`, `deleteReply()`, `fetchReply()` and `followUp()` remain available for up to 15 minutes.
+After the initial response, `editReply()`, `deleteReply()`, `fetchReply()` and `followUp()` remain available for up to 15 minutes. Pass a follow-up message ID to `fetchReply(id)` to retrieve that message.
 
 ```ts
 await interaction.deferReply({ flags: MessageFlags.Ephemeral });

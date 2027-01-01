@@ -237,7 +237,7 @@ class OwnerOnly extends Middleware {
 
 Command middleware runs in app, group and command order. An action runs only app middleware and its own checks. Apply restrictions to the action separately.
 
-Extend `UserPermissions` for caller checks, `BotPermissions` for bot checks and `Purchases` for product access. Override `denied` to reply, as it throws by default. A successful `UserPermissions` check narrows `guild` and `member`. Without one, use `contexts = [InteractionContextType.Guild] as const` on a command, or the `GuildOnly` middleware on an action.
+Extend `UserPermissions` for caller checks, `BotPermissions` for bot checks and `Purchases` for SKU access. Override `denied` to reply, as it throws by default. A successful `UserPermissions` check narrows `guild` and `member`. Without one, use `contexts = [InteractionContextType.Guild] as const` on a command, or the `GuildOnly` middleware on an action.
 
 ```ts
 class ModeratorsOnly extends UserPermissions {

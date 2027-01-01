@@ -9,7 +9,7 @@ import {
   Emoji,
   Entitlement,
   type Guild,
-  type GuildMember,
+  GuildMember,
   GuildVoiceChannel,
   type GuildVoicedChannel,
   Integration,
@@ -46,6 +46,7 @@ import {
   GatewayDispatchEvents,
   type GatewayDispatchPayload,
   PresenceUpdateStatus,
+  type ReactionType,
   type Snowflake,
 } from 'discord-api-types/v10';
 
@@ -470,18 +471,37 @@ export const handlers = {
     emoji: PartialEmoji,
     message: Message | PartialMessage,
     user: User | PartialUser,
-    details: { burst: boolean; messageAuthorId: Snowflake | undefined },
+    details: {
+      type: ReactionType;
+      burst: boolean;
+      burstColors: string[] | undefined;
+      member: GuildMember | undefined;
+      messageAuthorId: Snowflake | undefined;
+    },
   ] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     client['~messages'].entries.get(id)?.reactions['~add'](data);
-    const user = client.users['~get']({ id: user_id });
+    let member: GuildMember | undefined;
+    if (guild_id && data.member) {
+      const guild = client.guilds['~get']({ id: guild_id });
+      member = guild.complete()
+        ? guild.members['~cache'].add(data.member)
+        : new GuildMember(client, data.member, guild);
+    }
+    const user = member?.user ?? client.users['~get']({ id: user_id });
     const message = client.channels['~getText']({ id: channel_id, guild_id }).messages['~get'](id);
 
     return [
       new PartialEmoji(client, data.emoji),
       message,
       user,
-      { burst: data.burst, messageAuthorId: data.message_author_id },
+      {
+        type: data.type,
+        burst: data.burst,
+        burstColors: data.burst_colors,
+        member,
+        messageAuthorId: data.message_author_id,
+      },
     ];
   },
 
@@ -492,14 +512,19 @@ export const handlers = {
     emoji: PartialEmoji,
     message: Message | PartialMessage,
     user: User | PartialUser,
-    details: { burst: boolean },
+    details: { type: ReactionType; burst: boolean },
   ] {
     const { message_id: id, channel_id, guild_id, user_id } = data;
     client['~messages'].entries.get(id)?.reactions['~remove'](data);
     const user = client.users['~get']({ id: user_id });
     const message = client.channels['~getText']({ id: channel_id, guild_id }).messages['~get'](id);
 
-    return [new PartialEmoji(client, data.emoji), message, user, { burst: data.burst }];
+    return [
+      new PartialEmoji(client, data.emoji),
+      message,
+      user,
+      { type: data.type, burst: data.burst },
+    ];
   },
 
   [Events.MessageReactionRemoveEmoji](

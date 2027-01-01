@@ -23,18 +23,23 @@ import { RoleManager } from '#/managers/role-manager.js';
 import { ScheduledEventManager } from '#/managers/scheduled-event-manager.js';
 import { SoundboardSoundManager } from '#/managers/soundboard-sound-manager.js';
 import { StickerManager } from '#/managers/sticker-manager.js';
+import { ThreadManager } from '#/managers/thread-manager.js';
 import { VoiceStateManager } from '#/managers/voice-state-manager.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { SystemChannelFlagsBitField } from '#/utils/bit-fields/system-channel-flags-bit-field.js';
 import { Payload } from '#/utils/payload.js';
 import { AuditLogEntry } from './audit-log-entry.js';
+import { AutoModerationRule } from './auto-moderation-rule.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
+import type { ThreadChannel } from './channels/thread-channel.js';
 import { GuildTemplate } from './guild-template.js';
 import { Integration } from './integration.js';
 import { Message } from './message.js';
 import { Onboarding } from './onboarding.js';
 import { Role } from './role.js';
+import { ScheduledEvent } from './scheduled-event.js';
 import type { User } from './user.js';
 import { Webhook } from './webhook.js';
 import { WelcomeScreen } from './welcome-screen.js';
@@ -167,12 +172,34 @@ export class PartialGuild<
     return this['~data'].vanity_url_code;
   }
 
-  /** Approximate member count, available on guilds returned by `fetchPreview`. */
+  /** Whether the current user owns the guild, when supplied by Discord. */
+  get owner() {
+    return this['~data'].owner;
+  }
+
+  /** Guild permissions for the current user, as returned by the guild list. */
+  get permissions() {
+    const { permissions } = this['~data'];
+    return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
+  }
+
+  /** Application that created this guild, if any. */
+  get applicationId() {
+    return this['~data'].application_id;
+  }
+
+  /** Welcome screen included with an invite. */
+  get welcomeScreen() {
+    const { welcome_screen } = this['~data'];
+    return welcome_screen && new WelcomeScreen(this.client, welcome_screen, this);
+  }
+
+  /** Approximate member count, available on previews or when fetching with counts. */
   get memberCount(): Data['approximate_member_count'] {
     return this['~data'].approximate_member_count;
   }
 
-  /** Approximate online member count, available on guilds returned by `fetchPreview`. */
+  /** Approximate online member count, available on previews or when fetching with counts. */
   get presenceCount(): Data['approximate_presence_count'] {
     return this['~data'].approximate_presence_count;
   }
@@ -188,13 +215,13 @@ export class PartialGuild<
   }
 
   // The cache keeps this object current. Any other one is only a snapshot
-  '~isCached'() {
+  '~isCached'(): boolean {
     return this.client.guilds.cache.get(this.id) === (this as PartialGuild);
   }
 
   /** Fetches the complete guild. */
-  async fetch(): Promise<Guild> {
-    return this.client.guilds['~cache'].add(await this.client.api.guilds.get(this.id));
+  async fetch({ withCounts }: Guild.FetchOptions = {}): Promise<Guild> {
+    return this.client.guilds.fetch(this, { force: true, withCounts });
   }
 
   /** Fetches up to 100 audit log entries per request, newest first. */
@@ -207,12 +234,45 @@ export class PartialGuild<
       limit,
     });
 
-    return new Collection(
+    const users = new Collection(
+      log.users.map((data) => [data.id, this.client.users['~cache'].add(data)]),
+    );
+    const entries = new Collection(
       log.audit_log_entries.map((entry) => {
-        const data = { ...entry, user: log.users.find(({ id }) => id === entry.user_id) };
-        return [entry.id, new AuditLogEntry(this.client, data, this)] as const;
+        const actor = entry.user_id ? users.get(entry.user_id) : undefined;
+        return [entry.id, new AuditLogEntry(this.client, entry, this, actor)] as const;
       }),
     );
+
+    return {
+      entries,
+      users,
+      // Commands can belong to other applications, so expose their definitions without edit methods
+      applicationCommands: new Collection(
+        log.application_commands.map((data) => [data.id, Payload.read(data)]),
+      ),
+      autoModerationRules: new Collection(
+        log.auto_moderation_rules.map((data) => [
+          data.id,
+          new AutoModerationRule(this.client, data),
+        ]),
+      ),
+      scheduledEvents: new Collection(
+        log.guild_scheduled_events.map((data) => [data.id, new ScheduledEvent(this.client, data)]),
+      ),
+      integrations: new Collection(
+        log.integrations.map((data) => [data.id, new Integration(this.client, data, this)]),
+      ),
+      threads: new Collection(
+        log.threads.map((data) => [
+          data.id,
+          this.client.channels['~cache'].make({ ...data, guild_id: this.id }) as ThreadChannel,
+        ]),
+      ),
+      webhooks: new Collection(
+        log.webhooks.map((data) => [data.id, new Webhook(this.client, data)]),
+      ),
+    };
   }
 
   /** Fetches the vanity invite code and its use count. */
@@ -272,7 +332,7 @@ export class PartialGuild<
   /**
    * Searches guild messages, up to 25 results per request.
    *
-   * @returns `undefined` while Discord is indexing the guild. Retry after indexing completes.
+   * @returns When `ready` is false, wait `retryAfter` seconds before retrying.
    */
   async searchMessages({
     channels,
@@ -290,7 +350,9 @@ export class PartialGuild<
       max_id: before,
       min_id: after,
     });
-    if (!('messages' in result)) return undefined;
+    if (!('messages' in result)) {
+      return { ready: false as const, ...Payload.read(result) };
+    }
 
     // Each search match still comes in an array because Discord used to include surrounding
     // messages
@@ -298,7 +360,22 @@ export class PartialGuild<
       return [data.id, new Message(this.client, { ...data, guild_id: this.id })] as const;
     });
 
-    return { messages: new Collection(messages), total: result.total_results };
+    const threads = ThreadManager['~list'](
+      this.client,
+      {
+        threads: result.threads ?? [],
+        members: result.members ?? [],
+      },
+      this.id,
+    );
+    return {
+      ready: true as const,
+      messages: new Collection(messages),
+      total: result.total_results,
+      doingDeepHistoricalIndex: result.doing_deep_historical_index,
+      documentsIndexed: result.documents_indexed,
+      ...threads,
+    };
   }
 
   /**
@@ -370,6 +447,12 @@ export namespace Guild {
 
   /** Guild or guild ID. */
   export type Resolvable = Snowflake | PartialGuild;
+
+  /** Options for refreshing a guild. */
+  export interface FetchOptions {
+    /** Request fresh member and presence counts, bypassing the cache. */
+    withCounts?: boolean;
+  }
 
   /** Editable guild settings. */
   export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
@@ -533,8 +616,8 @@ export class Guild extends PartialGuild<Guild.Data> {
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
   }
 
-  override async fetch() {
-    const data = await this.client.api.guilds.get(this.id);
+  override async fetch({ withCounts }: Guild.FetchOptions = {}) {
+    const data = await this.client.api.guilds.get(this.id, { with_counts: withCounts });
     this['~patch'](data);
     return this;
   }

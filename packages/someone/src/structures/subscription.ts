@@ -7,19 +7,19 @@ export namespace Subscription {
 }
 
 /**
- * A user's recurring payment for products. Entitlements determine which products the user can
+ * A user's recurring payment for SKUs. Entitlements determine which SKUs the user can
  * currently access.
  */
 export class Subscription extends BaseSnowflake<APISubscription> {
   get status() {
     return this['~data'].status;
   }
-  get productIds() {
+  get skuIds() {
     return this['~data'].sku_ids;
   }
 
-  /** Products the subscription will renew with, if known. */
-  get renewalProductIds() {
+  /** SKUs the subscription will renew with, if known. */
+  get renewalSkuIds() {
     return this['~data'].renewal_sku_ids ?? undefined;
   }
   get entitlementIds() {
@@ -50,8 +50,8 @@ export class Subscription extends BaseSnowflake<APISubscription> {
 
   /** Fetches the latest subscription data. */
   async fetch() {
-    const [productId] = this.productIds;
-    const data = await this.client.api.monetization.getSKUSubscription(productId!, this.id);
+    const [skuId] = this.skuIds;
+    const data = await this.client.api.monetization.getSKUSubscription(skuId!, this.id);
     this['~patch'](data);
     return this;
   }

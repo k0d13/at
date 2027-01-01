@@ -56,6 +56,11 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
   get name(): Data['name'] {
     return this['~data'].name;
   }
+  /** Whether the emoji must be wrapped in colons. */
+  get requireColons() {
+    return this['~data'].require_colons;
+  }
+
   get animated() {
     return this['~data'].animated ?? false;
   }

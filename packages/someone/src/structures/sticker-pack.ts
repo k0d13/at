@@ -17,6 +17,10 @@ export class StickerPack extends BaseSnowflake<APIStickerPack> {
     return this['~data'].description;
   }
 
+  get skuId() {
+    return this['~data'].sku_id;
+  }
+
   get stickers() {
     const { stickers } = this['~data'];
     return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));

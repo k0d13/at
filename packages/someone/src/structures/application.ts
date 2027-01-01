@@ -13,7 +13,7 @@ import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import { Base } from './base.js';
 import type { Guild } from './guild.js';
-import { Product } from './product.js';
+import { SKU } from './sku.js';
 import { Team } from './team.js';
 
 export namespace Application {
@@ -79,6 +79,12 @@ export class Application extends BaseSnowflake<APIApplication> {
     return new ApplicationFlagsBitField(flags_new ? BigInt(flags_new) : flags);
   }
 
+  /** Bot account associated with this application, when supplied by Discord. */
+  get bot() {
+    const { bot } = this['~data'];
+    return bot && this.client.users['~get'](bot);
+  }
+
   /** Owner of the application. For a team's application, use `team` instead. */
   get owner() {
     const { owner } = this['~data'];
@@ -95,6 +101,21 @@ export class Application extends BaseSnowflake<APIApplication> {
   get guild() {
     const id = this['~data'].guild_id;
     return id ? this.client.guilds['~get']({ id }) : undefined;
+  }
+
+  /** RPC origins registered with Discord. */
+  get rpcOrigins() {
+    return this['~data'].rpc_origins;
+  }
+
+  /** Primary SKU for a game sold on Discord. */
+  get primarySkuId() {
+    return this['~data'].primary_sku_id;
+  }
+
+  /** Store page slug for a game sold on Discord. */
+  get slug() {
+    return this['~data'].slug;
   }
 
   /** Whether anyone can install the application, rather than only its owner. */
@@ -183,10 +204,10 @@ export class Application extends BaseSnowflake<APIApplication> {
     return this;
   }
 
-  /** Fetches the application's products. */
-  async fetchProducts() {
-    const products = await this.client.api.monetization.getSKUs(this.id);
-    return new Collection(products.map((data) => [data.id, new Product(this.client, data)]));
+  /** Fetches the application's SKUs. */
+  async fetchSKUs() {
+    const skus = await this.client.api.monetization.getSKUs(this.id);
+    return new Collection(skus.map((data) => [data.id, new SKU(this.client, data)]));
   }
 
   /** Fetches the application's linked role requirements. */

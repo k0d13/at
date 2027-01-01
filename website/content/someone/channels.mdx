@@ -53,11 +53,16 @@ const post = await forum.threads.create({
 await post.members.add(user);
 await post.edit({ archived: true });
 
-const open = await channel.threads.fetchActive();
-const old = await channel.threads.fetchArchived({ limit: 10 });
+const { threads: open, members } = await channel.threads.fetchActive();
+const { threads: old, hasMore } = await channel.threads.fetchArchived({ limit: 10 });
+const joined = members.get(post.id);
 ```
 
+Thread lists return `threads` and the bot's `members` records, both keyed by thread ID. Archived lists also return `hasMore`. Use the last thread's archive date as `before` for the next page, or its ID for `fetchJoinedArchived`.
+
 `threads.fetchArchived({ private: true })` requires **Manage Threads**. `threads.fetchJoinedArchived` only returns private threads the bot has joined and doesn't require that permission. `guild.channels.fetchActiveThreads()` covers the whole server.
+
+To list the people in a thread, use `post.members.fetch({ limit: 100, after: user.id })`. Pagination includes guild profiles. For a single user, pass `{ withMember: true }` as the second argument to `post.members.fetch(user, options)`.
 
 With the [gateway](/someone/gateway), `ThreadMembersUpdate` reports who joined and left a thread. Discord identifies people who left only by ID, so they are partial. Without the `GuildMembers` intent, the event covers only the bot.
 
@@ -81,7 +86,9 @@ await channel.permissionOverwrites.cache.get(role.id)?.edit({ deny: [] }); // Ke
 await channel.permissionOverwrites.delete(role);
 ```
 
-[Member permissions](/someone/members#what-someone-can-do) show the effective result after combining roles and overrides.
+To ask Discord for the effective permissions, use `guild.channels.fetchMemberPermissions(channel, member)` or `guild.channels.fetchRolePermissions(channel, role)`. Pass `{ implicit: false }` as the third argument to skip masking based on **View Channel** and **Connect**.
+
+For guild-wide permissions, use `guild.members.fetchPermissions(member)` or `guild.roles.fetchPermissions(role)`.
 
 ## Stages and sounds
 

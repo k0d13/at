@@ -2,6 +2,8 @@ import { Collection } from '@discordjs/collection';
 import { DiscordAPIError } from '@discordjs/rest';
 import {
   RESTJSONErrorCodes,
+  Routes,
+  type RESTGetAPIGuildMemberPermissionsResult,
   type RESTPatchAPICurrentGuildMemberJSONBody,
   type Snowflake,
 } from 'discord-api-types/v10';
@@ -9,6 +11,7 @@ import { Base } from '#/structures/base.js';
 import { GuildMember, PartialGuildMember } from '#/structures/guild-member.js';
 import type { PartialGuild } from '#/structures/guild.js';
 import type { Role } from '#/structures/role.js';
+import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { Cache } from '#/utils/cache.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
@@ -29,6 +32,11 @@ export namespace GuildMemberManager {
     days?: number;
     /** Additional roles whose members are eligible for pruning. */
     roles?: readonly Role.Resolvable[];
+  }
+
+  export interface BeginPruneOptions extends PruneOptions {
+    /** Return the number removed. Defaults to false to avoid timeouts in large guilds. */
+    computePruneCount?: boolean;
   }
 }
 
@@ -110,6 +118,14 @@ export class GuildMemberManager extends BaseManager {
     return new Collection(members.map((data) => [data.user.id, this['~cache'].add(data)]));
   }
 
+  /** Fetches Discord's computed guild permissions for a member. */
+  async fetchPermissions(member: GuildMember.Resolvable) {
+    const result = (await this.client.rest.get(
+      `${Routes.guild(this['~guild'].id)}/permissions/member/${Base['~resolveId'](member)}`,
+    )) as RESTGetAPIGuildMemberPermissionsResult;
+    return new PermissionsBitField(BigInt(result.permissions));
+  }
+
   /** Estimates how many members `prune` would remove. */
   async fetchPruneCount({ days, roles }: GuildMemberManager.PruneOptions = {}) {
     const { pruned } = await this.client.api.guilds.getPruneCount(this['~guild'].id, {
@@ -170,14 +186,17 @@ export class GuildMemberManager extends BaseManager {
    * Removes inactive members after the specified number of days, defaulting to 7. Members with
    * assigned roles are exempt unless all their roles are included in the request.
    */
-  async prune({ days, roles }: GuildMemberManager.PruneOptions = {}, reason?: string) {
+  async prune(
+    { days, roles, computePruneCount = false }: GuildMemberManager.BeginPruneOptions = {},
+    reason?: string,
+  ) {
     const body = {
       days,
       include_roles: roles?.map((role) => Base['~resolveId'](role)),
-      // Skip the prune count because computing it can time out in large guilds
-      compute_prune_count: false,
+      compute_prune_count: computePruneCount,
     };
-    await this.client.api.guilds.beginPrune(this['~guild'].id, body, { reason });
+    const { pruned } = await this.client.api.guilds.beginPrune(this['~guild'].id, body, { reason });
+    return pruned;
   }
 
   async #fetchMany(

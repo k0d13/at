@@ -6,7 +6,7 @@ import {
   ChannelType,
   type MessageFlags,
   MessageReferenceType,
-  type RESTPostAPIChannelThreadsJSONBody,
+  type RESTPostAPIChannelMessagesThreadsJSONBody,
   type Snowflake,
 } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
@@ -178,6 +178,21 @@ export class PartialMessage<
     return Payload.read<Data['shared_client_theme']>(this['~data'].shared_client_theme);
   }
 
+  /** Partial application data included with Rich Presence embeds. */
+  get application(): Payload.Read<Data['application']> {
+    return Payload.read<Data['application']>(this['~data'].application);
+  }
+
+  /** Thread started from this message, if included by Discord. */
+  get thread() {
+    const { thread } = this['~data'];
+    if (!thread) return undefined;
+    return this.client.channels['~cache'].make({
+      guild_id: this.guildId,
+      ...thread,
+    }) as ThreadChannel;
+  }
+
   /** Application whose interaction the message responds to. */
   get applicationId(): Data['application_id'] {
     return this['~data'].application_id;
@@ -231,6 +246,12 @@ export class PartialMessage<
     const id = this['~data'].guild_id;
     if (!id) return undefined;
     return this.client.guilds['~get']({ id });
+  }
+
+  /** Time supplied by Discord, including the original send time on a forwarded snapshot. */
+  get timestamp() {
+    const { timestamp } = this['~data'];
+    return timestamp ? new Date(timestamp) : undefined;
   }
 
   get editedAt() {
@@ -324,8 +345,14 @@ export class PartialMessage<
    * @param reason Reason recorded in the audit log.
    */
   async startThread(options: Message.ThreadOptions, reason?: string): Promise<ThreadChannel> {
-    const data = await this.client.api.channels //
-      .createThread(this.channelId, Payload.write(options), this.id, { reason });
+    const { name, auto_archive_duration, rate_limit_per_user } =
+      Payload.write<RESTPostAPIChannelMessagesThreadsJSONBody>(options);
+    const data = await this.client.api.channels.createThread(
+      this.channelId,
+      { name, auto_archive_duration, rate_limit_per_user },
+      this.id,
+      { reason },
+    );
     return this.client.channels['~cache'].add(data) as ThreadChannel;
   }
 
@@ -357,7 +384,7 @@ export namespace Message {
   export type EditOptions = With<EditMessageOptions>;
 
   /** Options for starting a thread from a message. */
-  export type ThreadOptions = Payload.Write<RESTPostAPIChannelThreadsJSONBody>;
+  export type ThreadOptions = Payload.Write<RESTPostAPIChannelMessagesThreadsJSONBody>;
 }
 
 /** A message with the full data supplied by Discord. */
@@ -382,6 +409,10 @@ export class Message extends PartialMessage<Message.Data> {
 
   override toString() {
     return this.content;
+  }
+
+  override get timestamp() {
+    return super.timestamp!;
   }
 
   override get components() {

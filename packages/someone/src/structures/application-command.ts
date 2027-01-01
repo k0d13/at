@@ -35,6 +35,20 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     return `</${this.name}:${this.id}>`;
   }
 
+  get applicationId() {
+    return this['~data'].application_id;
+  }
+
+  /** Changes when Discord makes a substantial update to the command. */
+  get version() {
+    return this['~data'].version;
+  }
+
+  /** How a primary entry point command launches its Activity. */
+  get handler() {
+    return this['~data'].handler;
+  }
+
   get type() {
     return this['~data'].type;
   }
@@ -55,6 +69,14 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   /** Localised command descriptions keyed by locale. */
   get descriptionLocalizations() {
     return this['~data'].description_localizations ?? {};
+  }
+
+  get nameLocalized() {
+    return this['~data'].name_localized;
+  }
+
+  get descriptionLocalized() {
+    return this['~data'].description_localized;
   }
 
   get options() {

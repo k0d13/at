@@ -45,8 +45,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `on`, `once`, `off`, `listenerCount`          | [Listening](/someone/events#listening)                                                                                         |
 | `Client.Events.Error`                         | [Failures](/someone/events#listener-errors) in listeners and connections                                                       |
 | `emit(event, ...args)`                        | Invokes listeners concurrently and waits for them. Throws an `Error` event without listeners                                   |
-| `fetchApplication()`                          | The application, with its commands and products                                                                                |
-| `fetchInvite(code)`                           | An invite, with member counts                                                                                                  |
+| `fetchApplication()`                          | The application, with its commands and SKUs                                                                                |
+| `fetchInvite(code, options?)`                           | An invite, with member counts                                                                                                  |
 | `fetchSticker(id)`                            | A sticker                                                                                                                      |
 | `fetchTemplate(code)`                         | A server template                                                                                                              |
 | `fetchStickerPack(id)`, `fetchStickerPacks()` | Packs of Discord's own stickers                                                                                                |
@@ -82,9 +82,9 @@ A manager groups the methods for one kind of resource. `fetch(id)` returns one a
 | `client.guilds`                                            | `fetch`, `fetchPreview`                                                                                     |
 | `client.channels`                                          | `fetch`, `edit`, `delete`                                                                                   |
 | `client.users`                                             | `fetch`, `createDM`, `send`                                                                                 |
-| `guild.channels`                                           | `fetch`, `fetchActiveThreads`, `create`, `edit`, `delete`, `setPositions`                                   |
-| `guild.members`                                            | `fetch`, `fetchMe`, `search`, `edit`, `editMe`, `addRole`, `removeRole`, `kick`, `prune`, `fetchPruneCount` |
-| `guild.roles`                                              | `fetch`, `fetchMemberCounts`, `create`, `edit`, `delete`, `setPositions`                                    |
+| `guild.channels`                                           | `fetch`, `fetchActiveThreads`, `fetchMemberPermissions`, `fetchRolePermissions`, `create`, `edit`, `delete`, `setPositions`                                   |
+| `guild.members`                                            | `fetch`, `fetchMe`, `fetchPermissions`, `search`, `edit`, `editMe`, `addRole`, `removeRole`, `kick`, `prune`, `fetchPruneCount` |
+| `guild.roles`                                              | `fetch`, `fetchPermissions`, `fetchMemberCounts`, `create`, `edit`, `delete`, `setPositions`                                    |
 | `guild.bans`                                               | `fetch`, `create`, `bulkCreate`, `remove`                                                                   |
 | `guild.voiceStates`                                        | `fetch`, `fetchMe`, `editMe`                                                                                |
 | `guild.emojis`, `guild.stickers`, `guild.soundboardSounds` | `fetch`, `create`, `edit`, `delete`                                                                         |
@@ -100,7 +100,7 @@ A manager groups the methods for one kind of resource. `fetch(id)` returns one a
 | `application.commands`                                     | `fetch`, `fetchPermissions`, `create`, `set`, `edit`, `delete`                                              |
 | `application.emojis`                                       | `fetch`, `create`, `edit`, `delete`                                                                         |
 | `application.entitlements`                                 | `fetch`, `createTest`, `deleteTest`, `consume`                                                              |
-| `product.subscriptions`                                    | `fetch`                                                                                                     |
+| `sku.subscriptions`                                    | `fetch`                                                                                                     |
 
 `cache` is available where resources are cached or arrive with their parent: servers, channels, users, members, roles, voice states, presences, messages, threads, emojis, stickers, permission overwrites and reactions. The last four are read from their parent, so each read creates new objects. Compare them by `id`. See [caching](/someone/caching).
 
@@ -122,13 +122,13 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | `ThreadChannel`       | `join`, `leave`                                                                                                                                                                                                              |
 | `Reaction`            | `fetchUsers`, `remove`, `removeAll`                                                                                                                                                                                          |
 | `PermissionOverwrite` | `edit`, `delete`                                                                                                                                                                                                             |
-| `Webhook`             | `send`, `edit`, `delete`, `fetchMessage`, `editMessage`, `deleteMessage`                                                                                                                                                     |
+| `Webhook`             | `send`, `executeSlack`, `executeGitHub`, `edit`, `delete`, `fetchMessage`, `editMessage`, `deleteMessage`                                                                                                                                                     |
 | `Invite`              | `delete`, `setTargetUsers`, `addTargetUsers`, `removeTargetUsers`, `fetchTargetUserIds`, `fetchTargetUsersStatus`                                                                                                            |
 | `GuildTemplate`       | `edit`, `sync`, `delete`                                                                                                                                                                                                     |
-| `Application`         | `edit`, `commandsIn`, `fetchProducts`, `fetchRoleConnectionMetadata`, `setRoleConnectionMetadata`, `iconUrl`, `coverImageUrl`                                                                                                |
+| `Application`         | `edit`, `commandsIn`, `fetchSKUs`, `fetchRoleConnectionMetadata`, `setRoleConnectionMetadata`, `iconUrl`, `coverImageUrl`                                                                                                |
 | `ApplicationCommand`  | `edit`, `delete`                                                                                                                                                                                                             |
 
-Other classes cover attachments, presences, activities, teams, interaction metadata, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
+Other classes cover attachments, presences, activities, teams, interaction metadata, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, SKUs, subscriptions, entitlements and message components.
 
 ## Interactions
 

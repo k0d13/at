@@ -1,4 +1,4 @@
-import { Base, type Product, type RepliableInteraction } from 'atsomeone';
+import { Base, type SKU, type RepliableInteraction } from 'atsomeone';
 import { MissingPurchaseError } from '#/errors/missing-purchase-error.js';
 import { Middleware } from './middleware.js';
 
@@ -8,7 +8,7 @@ import { Middleware } from './middleware.js';
  * @example
  * ```ts
  * class PremiumOnly extends Purchases {
- *   products = ['1234567890123456789'];
+ *   skus = ['1234567890123456789'];
  *
  *   override async denied(interaction: RepliableInteraction) {
  *     await interaction.reply('This is only for people with premium');
@@ -17,14 +17,14 @@ import { Middleware } from './middleware.js';
  * ```
  */
 export abstract class Purchases extends Middleware {
-  /** Product IDs that grant access. Any one is sufficient. */
-  abstract readonly products: readonly Product.Resolvable[];
+  /** SKU IDs that grant access. Any one is sufficient. */
+  abstract readonly skus: readonly SKU.Resolvable[];
 
   /** Continues for a qualifying purchase. Otherwise calls `denied`. */
   run(interaction: RepliableInteraction, next: Middleware.Next, target: Middleware.Target) {
-    const ids = this.products.map((product) => Base['~resolveId'](product));
+    const ids = this.skus.map((sku) => Base['~resolveId'](sku));
     const isBought = interaction.entitlements.some(
-      ({ active, productId }) => active && ids.includes(productId),
+      ({ active, skuId }) => active && ids.includes(skuId),
     );
 
     return isBought ? next() : this.denied(interaction, target);
@@ -38,7 +38,7 @@ export abstract class Purchases extends Middleware {
   denied(_interaction: RepliableInteraction, target: Middleware.Target): unknown {
     throw new MissingPurchaseError({
       target: target.constructor.name,
-      productIds: this.products.map((product) => Base['~resolveId'](product)),
+      skuIds: this.skus.map((sku) => Base['~resolveId'](sku)),
     });
   }
 }

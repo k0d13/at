@@ -16,7 +16,12 @@ import { BaseManager } from './base-manager.js';
 
 export namespace GuildManager {
   /** Pagination options for the bot's guilds. */
-  export type FetchOptions = Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'>;
+  export interface FetchOptions extends Omit<RESTGetAPICurrentUserGuildsQuery, 'with_counts'> {
+    /** Include approximate member and presence counts. */
+    withCounts?: boolean;
+  }
+
+  export type FetchGuildOptions = BaseManager.FetchOptions & Guild.FetchOptions;
 
   /** Raw Discord data cached for one guild. */
   export interface Saved {
@@ -94,22 +99,33 @@ export class GuildManager extends BaseManager {
   }
 
   /** Returns a cached guild or fetches it from Discord. */
-  fetch(resolvable: Guild.Resolvable, options?: BaseManager.FetchOptions): Promise<Guild>;
+  fetch(resolvable: Guild.Resolvable, options?: GuildManager.FetchGuildOptions): Promise<Guild>;
   /** Fetches up to 200 guilds the bot belongs to, keyed by ID. */
   fetch(options?: GuildManager.FetchOptions): Promise<Collection<Snowflake, Guild | PartialGuild>>;
   async fetch(
     target: Guild.Resolvable | GuildManager.FetchOptions = {},
-    { force }: BaseManager.FetchOptions = {},
+    { force, withCounts }: GuildManager.FetchGuildOptions = {},
   ) {
     const { guilds, users } = this.client.api;
     if (typeof target === 'string' || target instanceof PartialGuild) {
       const id = Base['~resolveId'](target);
-      const cached = force ? undefined : this.cache.get(id);
-      return cached ?? this['~cache'].add(await guilds.get(id));
+      const cached = force || withCounts ? undefined : this.cache.get(id);
+      return cached ?? this['~cache'].add(await guilds.get(id, { with_counts: withCounts }));
     }
 
-    const page = await users.getGuilds(target);
-    return new Collection(page.map((data) => [data.id, this['~get'](data)]));
+    const { withCounts: counts, ...query } = target;
+    const page = await users.getGuilds({ ...query, with_counts: counts });
+    return new Collection<Snowflake, Guild | PartialGuild>(
+      page.map((data) => {
+        const guild = this.cache.get(data.id);
+        if (!guild) return [data.id, new PartialGuild(this.client, data)];
+        // The list is partial. Only update fields specific to the current user and requested counts
+        const { owner, permissions, approximate_member_count, approximate_presence_count } = data;
+        guild['~patch']({ owner, permissions });
+        if (counts) guild['~patch']({ approximate_member_count, approximate_presence_count });
+        return [data.id, guild];
+      }),
+    );
   }
 
   /**

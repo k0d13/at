@@ -5,8 +5,10 @@ import type {
   Snowflake,
 } from 'discord-api-types/v10';
 import { Base } from '#/structures/base.js';
+import { GuildMember } from '#/structures/guild-member.js';
 import type { PartialGuild } from '#/structures/guild.js';
 import { ScheduledEvent } from '#/structures/scheduled-event.js';
+import type { User } from '#/structures/user.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseManager } from './base-manager.js';
 
@@ -37,15 +39,28 @@ export class ScheduledEventManager extends BaseManager {
   }
 
   /**
-   * Fetches users interested in an event, keyed by user ID. Discord returns up to 100 users per
-   * page.
+   * Fetches up to 100 interested users per page. Both collections are keyed by user ID.
+   * Set `withMember` to include guild profiles for users who are members.
    */
   async fetchUsers(event: ScheduledEvent.Resolvable, options: ScheduledEvent.UsersOptions = {}) {
-    const interested = await this.client.api.guilds //
-      .getScheduledEventUsers(this.#guild.id, Base['~resolveId'](event), options);
-    return new Collection(
-      interested.map(({ user }) => [user.id, this.client.users['~cache'].add(user)]),
+    const { withMember, ...page } = options;
+    const interested = await this.client.api.guilds.getScheduledEventUsers(
+      this.#guild.id,
+      Base['~resolveId'](event),
+      { ...page, with_member: withMember },
     );
+    const users = new Collection<Snowflake, User>();
+    const members = new Collection<Snowflake, GuildMember>();
+    for (const { user, member } of interested) {
+      if (member) {
+        const entry = new GuildMember(this.client, { ...member, user }, this.#guild);
+        members.set(user.id, entry);
+        users.set(user.id, entry.user);
+      } else {
+        users.set(user.id, this.client.users['~cache'].add(user));
+      }
+    }
+    return { users, members };
   }
 
   /**

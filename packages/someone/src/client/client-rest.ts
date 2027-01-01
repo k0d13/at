@@ -3,7 +3,7 @@ import type { Client } from './client.js';
 import type { Plugin } from './plugin.js';
 
 /** Sends Discord API requests through the `request` hooks of the client's plugins. */
-export class PluginRest extends REST {
+export class ClientREST extends REST {
   readonly #client: Client;
 
   constructor(client: Client, options: Partial<RESTOptions>) {

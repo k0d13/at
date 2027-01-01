@@ -46,6 +46,10 @@ export class Poll extends Base<APIPoll> {
     });
   }
 
+  get layoutType() {
+    return this['~data'].layout_type;
+  }
+
   get multiselect() {
     return this['~data'].allow_multiselect;
   }

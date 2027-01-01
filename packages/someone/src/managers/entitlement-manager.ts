@@ -4,7 +4,7 @@ import type { Application } from '#/structures/application.js';
 import { Base } from '#/structures/base.js';
 import { Entitlement } from '#/structures/entitlement.js';
 import { type Guild, PartialGuild } from '#/structures/guild.js';
-import type { Product } from '#/structures/product.js';
+import type { SKU } from '#/structures/sku.js';
 import type { PartialUser, User } from '#/structures/user.js';
 import { BaseManager } from './base-manager.js';
 
@@ -15,10 +15,12 @@ export namespace EntitlementManager {
     user?: User.Resolvable;
     /** Restricts results to this guild. */
     guild?: Guild.Resolvable;
-    /** Restricts results to these products. */
-    products?: readonly Product.Resolvable[];
+    /** Restricts results to these SKUs. */
+    skus?: readonly SKU.Resolvable[];
     /** Excludes entitlements that have ended. */
     excludeEnded?: boolean;
+    /** Excludes deleted entitlements. Defaults to true. */
+    excludeDeleted?: boolean;
     /** Only entitlements before this ID. */
     before?: Snowflake;
     /** Only entitlements after this ID. */
@@ -28,7 +30,7 @@ export namespace EntitlementManager {
   }
 }
 
-/** Manages access to the application's products. Entitlements are never cached. */
+/** Manages access to the application's SKUs. Entitlements are never cached. */
 export class EntitlementManager extends BaseManager {
   readonly #application: Application;
 
@@ -49,13 +51,14 @@ export class EntitlementManager extends BaseManager {
       return new Entitlement(this.client, data);
     }
 
-    const { user, guild, products, excludeEnded, ...page } = target;
+    const { user, guild, skus, excludeEnded, excludeDeleted, ...page } = target;
     const entitlements = await monetization.getEntitlements(this.#application.id, {
       ...page,
       user_id: user && Base['~resolveId'](user),
       guild_id: guild && Base['~resolveId'](guild),
-      sku_ids: products?.map((product) => Base['~resolveId'](product)).join(','),
+      sku_ids: skus?.map((sku) => Base['~resolveId'](sku)).join(','),
       exclude_ended: excludeEnded,
+      exclude_deleted: excludeDeleted,
     });
 
     return new Collection(
@@ -64,10 +67,10 @@ export class EntitlementManager extends BaseManager {
   }
 
   /** Grants a test entitlement to a user or guild without a purchase. */
-  async createTest(product: Product.Resolvable, owner: PartialUser | PartialGuild) {
+  async createTest(sku: SKU.Resolvable, owner: PartialUser | PartialGuild) {
     const isGuild = owner instanceof PartialGuild;
     const data = await this.client.api.monetization.createTestEntitlement(this.#application.id, {
-      sku_id: Base['~resolveId'](product),
+      sku_id: Base['~resolveId'](sku),
       owner_id: owner.id,
       owner_type: isGuild ? EntitlementOwnerType.Guild : EntitlementOwnerType.User,
     });

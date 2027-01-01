@@ -60,6 +60,15 @@ export class VoiceState extends Base<VoiceState.Data> {
   get deafened() {
     return this['~data'].self_deaf || this['~data'].deaf;
   }
+
+  get selfMuted() {
+    return this['~data'].self_mute;
+  }
+
+  get selfDeafened() {
+    return this['~data'].self_deaf;
+  }
+
   get serverMuted() {
     return this['~data'].mute;
   }

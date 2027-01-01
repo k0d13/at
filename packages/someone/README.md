@@ -76,6 +76,6 @@ Each plugin exposes its own event names, such as `Gateway.Events.MessageCreate`.
 ## Documentation
 
 - [Quickstart](https://at.js.org/someone/quickstart), [client](https://at.js.org/someone/client) and [events](https://at.js.org/someone/events)
-- What you can do: [interactions](https://at.js.org/someone/interactions), [messages](https://at.js.org/someone/messages), [channels](https://at.js.org/someone/channels), [members](https://at.js.org/someone/members), [servers](https://at.js.org/someone/servers), [moderation](https://at.js.org/someone/moderation) and [products](https://at.js.org/someone/products)
+- What you can do: [interactions](https://at.js.org/someone/interactions), [messages](https://at.js.org/someone/messages), [channels](https://at.js.org/someone/channels), [members](https://at.js.org/someone/members), [servers](https://at.js.org/someone/servers), [moderation](https://at.js.org/someone/moderation) and [SKUs](https://at.js.org/someone/skus)
 - [Caching](https://at.js.org/someone/caching) and [writing a plugin](https://at.js.org/someone/custom-plugins)
 - [API reference](https://at.js.org/someone/api/atsomeone)

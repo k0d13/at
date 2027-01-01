@@ -11,6 +11,8 @@ Discord calls a server a guild. `client.guilds.fetch(id)` returns the `Guild` ob
 await guild.edit({ name: 'Biscuit fans' }, 'New name');
 ```
 
+Pass `{ withCounts: true }` to `client.guilds.fetch(id, options)`, `client.guilds.fetch(options)` or `guild.fetch(options)` for approximate `memberCount` and `presenceCount`. A public preview from `client.guilds.fetchPreview(id)` includes those counts plus `preview.emojis.cache` and `preview.stickers.cache`.
+
 ## Special channels
 
 A full `Guild` has the channels chosen in its settings: `systemChannel`, `rulesChannel`, `publicUpdatesChannel`, `safetyAlertsChannel` and `afkChannel`. Each is `undefined` if it isn't set. They can be used straight away, even if the channel isn't cached.
@@ -54,6 +56,10 @@ An [event](/everyone/events) is a class, and its docs start with one that welcom
 
 </WithEveryone>
 
+## Scheduled events
+
+Use `event.fetchUsers({ withMember: true })` to get `users` and `members` keyed by user ID. The second collection includes guild profiles when available.
+
 ## Targeted invites
 
 A targeted invite restricts access to specific Discord users.
@@ -64,7 +70,7 @@ await invite.addTargetUsers([friend]);
 const ids = await invite.fetchTargetUserIds();
 ```
 
-`invite.setTargetUsers(users)` replaces the whole list.
+`invite.setTargetUsers(users)` replaces the whole list. To include an event with a fetched invite, use `client.fetchInvite(code, { scheduledEvent: event.id })` or `invite.fetch({ scheduledEvent: event })`.
 
 ## Templates
 

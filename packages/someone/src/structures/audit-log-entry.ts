@@ -3,7 +3,7 @@ import type { Client } from '#/client/client.js';
 import { Payload } from '#/utils/payload.js';
 import { BaseSnowflake } from './base-snowflake.js';
 import type { PartialGuild } from './guild.js';
-import type { PartialUser } from './user.js';
+import type { PartialUser, User } from './user.js';
 
 export namespace AuditLogEntry {
   /**
@@ -20,11 +20,12 @@ export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
   /** User responsible for the action, if known. */
   readonly user: PartialUser | undefined;
 
-  constructor(client: Client, data: AuditLogEntry.Data, guild: PartialGuild) {
+  constructor(client: Client, data: AuditLogEntry.Data, guild: PartialGuild, actor?: User) {
     super(client, data);
     this.guild = guild;
 
-    if (data.user) this.user = client.users['~cache'].add(data.user);
+    if (actor) this.user = actor;
+    else if (data.user) this.user = client.users['~cache'].add(data.user);
     else if (data.user_id) this.user = client.users['~get']({ id: data.user_id });
   }
 

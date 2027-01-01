@@ -76,14 +76,17 @@ export class MessageManager extends BaseManager {
   async fetchPins({ before, limit }: MessageManager.PinsOptions = {}) {
     const { id, guildId: guild_id } = this.#channel;
     const query = makeURLSearchParams({ before: before?.toISOString(), limit });
-    const { items } = (await this.client.rest.get(Routes.channelMessagesPins(id), {
+    const { items, has_more } = (await this.client.rest.get(Routes.channelMessagesPins(id), {
       query,
     })) as RESTGetAPIChannelMessagesPinsResult;
 
-    return items.map(({ message, pinned_at }) => ({
-      message: this.client['~messages'].add({ ...message, guild_id }),
-      pinnedAt: new Date(pinned_at),
-    }));
+    return {
+      items: items.map(({ message, pinned_at }) => ({
+        message: this.client['~messages'].add({ ...message, guild_id }),
+        pinnedAt: new Date(pinned_at),
+      })),
+      hasMore: has_more,
+    };
   }
 
   /**

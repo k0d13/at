@@ -1,0 +1,34 @@
+---
+title: SKUs
+description: SKUs, entitlements and purchase events
+metaTitle: 'Sell items and subscriptions on Discord'
+metaDescription: 'Discord SKUs, test entitlements and access checks for purchases and subscriptions in TypeScript.'
+---
+
+Each item or subscription your app sells has a SKU. An entitlement records a user's or server's access to that SKU. Test entitlements simulate access without a purchase.
+
+```ts
+const application = await client.fetchApplication();
+const skus = await application.fetchSKUs();
+const bought = await application.entitlements.fetch({ user, excludeEnded: true });
+
+// Create a test entitlement and remove it after testing
+const test = await application.entitlements.createTest(skus.first()!, user);
+await test.delete();
+```
+
+Pass `excludeDeleted: false` to include deleted entitlements in the results.
+
+## Purchase events
+
+Both [webhook events](/someone/webhook-events) and the [gateway](/someone/gateway) emit `EntitlementCreate`, `EntitlementUpdate` and `EntitlementDelete`.
+
+## Checking access
+
+`interaction.entitlements` contains the entitlements associated with the interaction. Check `skuId` and `active` before granting access. Expired or consumed entitlements have `active: false`.
+
+<WithEveryone title="Sell a command with @everyone">
+
+A [middleware](/everyone/permissions#sell-it) checks what someone has bought, and can offer it to them if they have not.
+
+</WithEveryone>

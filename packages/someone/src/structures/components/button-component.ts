@@ -16,14 +16,14 @@ export class ButtonComponent extends BaseComponent<APIButtonComponent> {
     return this['~data'].disabled ?? false;
   }
 
-  /** The button style determines which of `customId`, `url` or `productId` is present. */
+  /** The button style determines which of `customId`, `url` or `skuId` is present. */
   get customId() {
     return 'custom_id' in this['~data'] ? this['~data'].custom_id : undefined;
   }
   get url() {
     return 'url' in this['~data'] ? this['~data'].url : undefined;
   }
-  get productId() {
+  get skuId() {
     return 'sku_id' in this['~data'] ? this['~data'].sku_id : undefined;
   }
 }

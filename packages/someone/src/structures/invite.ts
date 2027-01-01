@@ -121,8 +121,8 @@ export class PartialInvite<
   }
 
   /** Fetches the complete invite with member counts. */
-  async fetch(): Promise<Invite> {
-    return this.client.fetchInvite(this.code);
+  async fetch(options?: Invite.FetchOptions): Promise<Invite> {
+    return this.client.fetchInvite(this.code, options);
   }
 
   /** Fetches the allowed user IDs for a targeted invite. */
@@ -183,6 +183,14 @@ export namespace Invite {
       role_ids?: Snowflake[];
     };
 
+  /** Options for fetching an invite. */
+  export interface FetchOptions {
+    /** Include the scheduled event associated with this invite. */
+    scheduledEvent?: ScheduledEvent.Resolvable;
+    /** Include approximate member and presence counts. Defaults to true. */
+    withCounts?: boolean;
+  }
+
   /** Options for creating an invite. */
   export type Options = Payload.Body<RESTPostAPIChannelInviteJSONBody>;
 }
@@ -208,9 +216,15 @@ export class Invite extends PartialInvite<Invite.Data> {
     return this['~data'].approximate_presence_count;
   }
 
-  override async fetch() {
-    const data = await this.client.api.invites.get(this.code, { with_counts: true });
-    this['~patch'](data);
+  override async fetch(options?: Invite.FetchOptions) {
+    const invite = await super.fetch(options);
+    // An event is only included when requested, even for the same invite code
+    this['~patch']({
+      guild_scheduled_event: undefined,
+      approximate_member_count: undefined,
+      approximate_presence_count: undefined,
+      ...invite['~data'],
+    });
     return this;
   }
 }
