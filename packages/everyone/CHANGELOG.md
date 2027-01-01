@@ -1,5 +1,18 @@
 # ateveryone
 
+## 0.2.0
+
+### Minor Changes
+
+- c8478b7: Type the server and member as always present in commands limited to servers, and add `GuildOnly` to do the same for their actions
+- f60c1fd: Make `denied` optional on `UserPermissions`, `BotPermissions` and `Purchases`, which throw without it. Existing ones may need the `override` keyword
+- e8be4ab: Add `selected` to menus and modal fields, to fill them in with values, objects or IDs
+
+### Patch Changes
+
+- c681a6f: Accept emoji objects in buttons, menus and choices
+- 732a003: Replace the files on a message when a view updates, rather than adding to them
+
 ## 0.1.0
 
 ### Minor Changes
