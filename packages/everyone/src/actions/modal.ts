@@ -84,7 +84,7 @@ export abstract class Modal extends BaseAction {
   async '~handle'(interaction: ModalSubmitInteraction) {
     const fields = Object.entries(this.fields).map(([name, field]) => [
       name,
-      field['~read'](interaction.fields.get(name) ?? null, interaction),
+      field['~read'](interaction.fields['~data'].get(name)?.value ?? null, interaction),
     ]);
     const state = this['~state'](interaction.customId);
     await this.run(interaction, Object.fromEntries(fields), state);

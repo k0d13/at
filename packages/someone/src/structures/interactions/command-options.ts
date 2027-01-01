@@ -24,13 +24,23 @@ export namespace CommandOptions {
     [ApplicationCommandOptionType.Mentionable]: User | PartialRole;
     [ApplicationCommandOptionType.Attachment]: Attachment;
   }
+
+  /** Resolved value of an option, which can be `undefined` unless the option is required. */
+  export type Value<Type extends keyof Types, IsRequired extends boolean> = IsRequired extends true
+    ? Types[Type]
+    : Types[Type] | undefined;
 }
 
-/** Chat input command options scoped to the selected subcommand, if any. */
+/**
+ * Chat input command options scoped to the selected subcommand, if any.
+ *
+ * Each method returns `undefined` if the option was left out, or throws if `required` is `true`. It
+ * also throws if the option is of another type.
+ */
 export class CommandOptions {
   readonly group: string | undefined;
   readonly subcommand: string | undefined;
-  readonly '~data': readonly APIApplicationCommandInteractionDataBasicOption[];
+  readonly #data: readonly APIApplicationCommandInteractionDataBasicOption[];
   readonly #resolved: Resolved;
 
   constructor(data: readonly APIApplicationCommandInteractionDataOption[], resolved: Resolved) {
@@ -46,43 +56,81 @@ export class CommandOptions {
       data = first.options ?? [];
     }
 
-    this['~data'] = data as readonly APIApplicationCommandInteractionDataBasicOption[];
+    this.#data = data as readonly APIApplicationCommandInteractionDataBasicOption[];
     this.#resolved = resolved;
   }
 
   /** Option currently being edited during autocomplete. */
   get focused() {
-    return this['~data'].find((option) => 'focused' in option && option.focused);
+    return this.#data.find((option) => 'focused' in option && option.focused);
+  }
+
+  /** Returns the text of a string option. */
+  getString<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.String, required);
+  }
+
+  /** Returns the value of an integer option. */
+  getInteger<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Integer, required);
+  }
+
+  /** Returns the value of a number option. */
+  getNumber<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Number, required);
+  }
+
+  /** Returns the value of a boolean option. */
+  getBoolean<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Boolean, required);
+  }
+
+  /** Returns the user from a user option. */
+  getUser<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.User, required);
   }
 
   /**
-   * Returns a required option by name.
-   *
-   * @throws If the option is absent or has a different type.
+   * Returns the guild member for a user option, or `undefined` if the option or member data is
+   * absent.
    */
-  get<Type extends keyof CommandOptions.Types>(
-    name: string,
-    type: Type,
-    required: true,
-  ): CommandOptions.Types[Type];
-  /**
-   * Returns an option by name, or `undefined` if omitted.
-   *
-   * @throws If the option has a different type.
-   */
-  get<Type extends keyof CommandOptions.Types>(
-    name: string,
-    type: Type,
-    required?: boolean,
-  ): CommandOptions.Types[Type] | undefined;
+  getMember(name: string) {
+    const option = this.#data.find((option) => option.name === name);
+    return option && this.#resolved.member(String(option.value));
+  }
 
-  get(name: string, type: keyof CommandOptions.Types, required = false) {
-    const option = this['~data'].find((option) => option.name === name);
+  /** Returns the role from a role option. */
+  getRole<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Role, required);
+  }
+
+  /** Returns the channel from a channel option. */
+  getChannel<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Channel, required);
+  }
+
+  /** Returns the user or role from a mentionable option. */
+  getMentionable<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Mentionable, required);
+  }
+
+  /** Returns the file from an attachment option. */
+  getAttachment<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
+    return this['~get'](name, ApplicationCommandOptionType.Attachment, required);
+  }
+
+  '~get'<Type extends keyof CommandOptions.Types, IsRequired extends boolean>(
+    name: string,
+    type: Type,
+    required?: IsRequired,
+  ): CommandOptions.Value<Type, IsRequired>;
+  '~get'(name: string, type: keyof CommandOptions.Types, required = false) {
+    const option = this.#data.find((option) => option.name === name);
     if (!option) {
       if (required)
         throw new MissingOptionError({
           option: name,
-          given: this['~data'].map((option) => option.name),
+          given: this.#data.map((option) => option.name),
         });
 
       return undefined;
@@ -111,14 +159,5 @@ export class CommandOptions {
       default:
         return option.value;
     }
-  }
-
-  /**
-   * Returns the guild member for a user option, or `undefined` if the option or member data is
-   * absent.
-   */
-  member(name: string) {
-    const option = this['~data'].find((option) => option.name === name);
-    return option && this.#resolved.member(String(option.value));
   }
 }

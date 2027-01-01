@@ -15,11 +15,7 @@ client.on(InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
 
   if (interaction.commandName === 'hug') {
-    const who = interaction.options.get(
-      'who',
-      ApplicationCommandOptionType.User,
-      true,
-    );
+    const who = interaction.options.getUser('who', true);
     await interaction.reply(\`\${interaction.user} hugs \${who}\`);
   }
 });`;

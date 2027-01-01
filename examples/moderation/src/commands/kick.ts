@@ -22,7 +22,7 @@ export class Kick extends Command {
     interaction: Command.Interaction<Kick>,
     { who, reason = 'No reason given' }: Command.Options<Kick>,
   ) {
-    const member = interaction.options.member('who');
+    const member = interaction.options.getMember('who');
     if (!member) {
       await interaction.reply({
         content: `${who} isn't a member of this server.`,

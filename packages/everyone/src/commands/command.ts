@@ -63,7 +63,7 @@ export abstract class Command extends BaseCommand {
   async '~handle'(interaction: ChatInputCommandInteraction) {
     const options = Object.entries(this.options).map(([key, { name = key, type, required }]) => [
       key,
-      interaction.options.get(name, type, required),
+      interaction.options['~get'](name, type, required),
     ]);
     await this.run(interaction, Object.fromEntries(options));
   }

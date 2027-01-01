@@ -117,6 +117,7 @@ Import an error from the package that throws it.
 | ------------------------------ | -------------------------------------------- | ------------------------------------------------------------ |
 | `atsomeone`                    | `AlreadyRespondedError`                      | An interaction got a second initial response                 |
 | `atsomeone`                    | `MissingOptionError`, `WrongOptionTypeError` | A command option is absent or was read as another type       |
+| `atsomeone`                    | `MissingFieldError`, `WrongFieldTypeError`   | A modal field is absent or was read as another type          |
 | `atsomeone`                    | `MissingPluginError`, `MissingCacheError`    | A feature needs a plugin or [cache](/someone/caching)        |
 | `atsomeone`                    | `MissingGuildError`, `WrongGuildError`       | A resource has no server, or belongs to another one          |
 | `@atsomeone/http/interactions` | `NoResponseError`                            | No listener answered an interaction                          |

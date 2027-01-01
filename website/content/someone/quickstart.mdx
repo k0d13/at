@@ -52,7 +52,6 @@ The Worker creates a client for each request. The `Interactions` plugin verifies
 ```ts title="src/index.ts"
 import { Interactions } from '@atsomeone/http/interactions';
 import { Client, type Plugin } from 'atsomeone';
-import { ApplicationCommandOptionType } from 'discord-api-types/v10';
 
 export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
@@ -63,7 +62,7 @@ export default {
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
       if (interaction.isChatInputCommand() && interaction.commandName === 'hug') {
-        const who = interaction.options.get('who', ApplicationCommandOptionType.User, true);
+        const who = interaction.options.getUser('who', true);
         await interaction.reply(`${interaction.user} hugs ${who}`);
       }
     });

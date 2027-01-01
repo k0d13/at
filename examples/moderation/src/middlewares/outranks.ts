@@ -5,10 +5,10 @@ import { MessageFlags } from 'discord-api-types/v10';
 /** Both the moderator and the bot must outrank the target member. */
 export class Outranks extends Middleware {
   async run(interaction: RepliableInteraction, next: Middleware.Next) {
-    // Both context menu and slash commands can target users who have left the server
+    // Both context menu and chat input commands can target users who have left the server
     let target: GuildMember | PartialGuildMember | undefined;
     if (interaction.isUserCommand()) target = interaction.targetMember;
-    if (interaction.isChatInputCommand()) target = interaction.options.member('who');
+    if (interaction.isChatInputCommand()) target = interaction.options.getMember('who');
 
     const { member } = interaction;
     if (!member || !target) return next();

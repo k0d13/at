@@ -10,27 +10,50 @@ Discord sends commands, component clicks, modal submissions and autocomplete req
 ```ts
 client.on(Interactions.Events.InteractionCreate, async (interaction) => {
   if (interaction.isChatInputCommand() && interaction.commandName === 'colour') {
-    const name = interaction.options.get('name', ApplicationCommandOptionType.String, true);
+    const name = interaction.options.getString('name', true);
     await interaction.reply(`You picked ${name}`);
   }
 });
 ```
 
-| Type guard             | Interaction              | Available fields and methods    |
-| ---------------------- | ------------------------ | ------------------------------- |
-| `isCommand()`          | Any command              | `commandName`, `showModal()`    |
-| `isChatInputCommand()` | Slash commands           | `options`                       |
-| `isUserCommand()`      | User context menu        | `targetUser`, `targetMember`    |
-| `isMessageCommand()`   | Message context menu     | `targetMessage`                 |
-| `isMessageComponent()` | Buttons and select menus | `customId`, `values`, `message` |
-| `isModalSubmit()`      | Modal submissions        | `customId`, `fields`            |
-| `isAutocomplete()`     | Option suggestions       | `options.focused`, `respond()`  |
+| Type guard             | Interaction                 | Available fields and methods    |
+| ---------------------- | --------------------------- | ------------------------------- |
+| `isCommand()`          | Any command                 | `commandName`, `showModal()`    |
+| `isChatInputCommand()` | Chat input (slash) commands | `options`                       |
+| `isUserCommand()`      | User context menu           | `targetUser`, `targetMember`    |
+| `isMessageCommand()`   | Message context menu        | `targetMessage`                 |
+| `isMessageComponent()` | Buttons and select menus    | `customId`, `values`, `message` |
+| `isModalSubmit()`      | Modal submissions           | `customId`, `fields`            |
+| `isAutocomplete()`     | Option suggestions          | `options.focused`, `respond()`  |
 
 <WithEveryone title="More than a few to check for? Let @everyone do it">
 
 Each [command](/everyone/commands), [button](/everyone/actions) and [modal](/everyone/modals) is a class, and the right one runs by itself.
 
 </WithEveryone>
+
+## Options and fields
+
+Each type of command option has its own method. An omitted option is `undefined`. Pass `true` for a required one, which then throws if it is missing.
+
+```ts
+const name = interaction.options.getString('name', true);
+const friend = interaction.options.getUser('friend'); // May be undefined
+const member = interaction.options.getMember('friend'); // The same person in this server
+```
+
+Modal fields are read by custom ID in the same way.
+
+```ts
+if (interaction.isModalSubmit() && interaction.customId === 'report') {
+  const details = interaction.fields.getTextInputValue('details');
+  const people = interaction.fields.getSelectedUsers('people');
+  const files = interaction.fields.getUploadedFiles('proof');
+  await interaction.reply(`Reported ${people.size} people with ${files.size} files: ${details}`);
+}
+```
+
+Text left blank is an empty string, and a selection left empty is an empty collection. Reading an option or field as the wrong type throws.
 
 ## Initial responses and follow-ups [#answering]
 

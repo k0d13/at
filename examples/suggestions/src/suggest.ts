@@ -63,9 +63,11 @@ export async function onInteraction(interaction: Interaction) {
   if (interaction.isModalSubmit() && interaction.customId === 'suggestion') {
     const card = new ContainerBuilder()
       .setAccentColor(0x5865f2)
-      .addTextDisplayComponents((text) => text.setContent(`### ${interaction.fields.get('title')}`))
       .addTextDisplayComponents((text) =>
-        text.setContent(String(interaction.fields.get('details'))),
+        text.setContent(`### ${interaction.fields.getTextInputValue('title')}`),
+      )
+      .addTextDisplayComponents((text) =>
+        text.setContent(interaction.fields.getTextInputValue('details')),
       )
       .addTextDisplayComponents((text) => text.setContent(`-# Suggested by ${interaction.user}`));
     const approve = new ButtonBuilder()
@@ -129,7 +131,7 @@ export async function onInteraction(interaction: Interaction) {
       return reaction ? reaction.count - Number(reaction.me) : 0;
     });
     const isApproved = interaction.customId === 'approve';
-    const reason = interaction.fields.get('reason');
+    const reason = interaction.fields.getTextInputValue('reason');
     const decision = `**${isApproved ? 'Approved' : 'Declined'}** by ${interaction.user} · ${yes} for · ${no} against`;
 
     // Append the decision to the message to preserve the original suggestion
