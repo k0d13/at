@@ -1,5 +1,7 @@
-import type { ChannelType } from 'discord-api-types/v10';
+import { Collection } from '@discordjs/collection';
+import type { ChannelType, Snowflake } from 'discord-api-types/v10';
 import { Mixin } from '#/utils/mixin.js';
+import type { VoiceState } from '../voice-state.js';
 import { GuildChildChannel } from './guild-child-channel.js';
 import { TextChannel } from './text-channel.js';
 
@@ -9,6 +11,15 @@ export class GuildVoicedChannel<
     | ChannelType.GuildVoice
     | ChannelType.GuildStageVoice,
 > extends Mixin(GuildChildChannel, TextChannel)<Type> {
+  /**
+   * Cached voice states of everyone in the channel, including the bot, keyed by user ID. Empty
+   * unless `guilds` and `voiceStates` are cached.
+   */
+  get voiceStates(): Collection<Snowflake, VoiceState> {
+    const states = this.guild?.voiceStates.cache;
+    return states?.filter((state) => state.channelId === this.id) ?? new Collection();
+  }
+
   /** Audio bitrate in bits per second. */
   get bitrate() {
     return this['~data'].bitrate;

@@ -19,6 +19,7 @@ import type { Guild, PartialGuild } from './guild.js';
 import type { Presence } from './presence.js';
 import type { PartialRole } from './role.js';
 import { PartialUser, User } from './user.js';
+import type { VoiceState } from './voice-state.js';
 
 export namespace PartialGuildMember {
   /** Partial member payload with the user ID included, even when Discord provides it separately. */
@@ -101,6 +102,11 @@ export class PartialGuildMember<
   /** Cached presence, or `undefined` if the member is offline or presences are not cached. */
   get presence(): Presence | undefined {
     return this.guild.presences.cache.get(this.id);
+  }
+
+  /** Cached voice state, or `undefined` if the member is not in voice or voice states are not cached. */
+  get voice(): VoiceState | undefined {
+    return this.guild.voiceStates.cache.get(this.id);
   }
 
   /** Whether the guild has muted the member in voice channels. */

@@ -15,9 +15,14 @@ export class VoiceState extends Base<VoiceState.Data> {
     return this['~data'].user_id;
   }
 
+  /** ID of the current voice channel, or `undefined` after the user disconnects. */
+  get channelId() {
+    return this['~data'].channel_id ?? undefined;
+  }
+
   /** Current voice channel, or `undefined` after the user disconnects. */
   get channel() {
-    const id = this['~data'].channel_id;
+    const id = this.channelId;
     if (!id) return undefined;
     return this.client.channels['~getVoice']({ id, guild_id: this.guild.id });
   }
@@ -101,7 +106,7 @@ export class VoiceState extends Base<VoiceState.Data> {
     await this.client.api.voice.editUserVoiceState(
       this.guild.id,
       this.id,
-      { channel_id: this['~data'].channel_id ?? undefined, suppress: suppressed },
+      { channel_id: this.channelId, suppress: suppressed },
       { reason },
     );
   }

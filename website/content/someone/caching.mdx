@@ -48,7 +48,7 @@ client.on(Gateway.Events.GuildMemberUpdate, (member, old) => {
 });
 ```
 
-Previous values are available for servers, channels, threads, roles, members, messages, emojis, stickers, voice states, presences and the bot user. For `VoiceStateUpdate`, compare `old?.channel?.id` with `state.channel?.id` to distinguish joins, moves and departures.
+Previous values are available for servers, channels, threads, roles, members, messages, emojis, stickers, voice states, presences and the bot user. For `VoiceStateUpdate`, compare `old?.channelId` with `state.channelId` to distinguish joins, moves and departures.
 
 ## Edits made by the bot
 

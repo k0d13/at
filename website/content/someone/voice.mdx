@@ -84,12 +84,12 @@ Inform participants before recording audio.
 
 ## Member voice states
 
-With `guilds` and `voiceStates` [cached](/someone/caching), the gateway tracks each member's current voice channel.
+With `guilds` and `voiceStates` [cached](/someone/caching), the gateway tracks each member's current voice channel. `channel.voiceStates` has everyone in a channel, including the bot.
 
 ```ts
-const guild = interaction.guild;
-const state = guild?.complete() ? guild.voiceStates.cache.get(interaction.user.id) : undefined;
-await state?.channel?.join();
+await interaction.member?.voice?.channel?.join();
+
+const isAlone = channel.voiceStates.size === 1; // Only the bot is left
 ```
 
 <WithEveryone title="See it in a bot made with @everyone">
