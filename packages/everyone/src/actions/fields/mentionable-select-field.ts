@@ -1,4 +1,4 @@
-import type { ModalInteraction, PartialRole, User } from 'atsomeone';
+import type { ModalSubmitInteraction, PartialRole, User } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -6,7 +6,10 @@ import { BaseField } from './base-field.js';
 export class MentionableSelectField extends BaseField<ComponentType.MentionableSelect> {
   readonly type = ComponentType.MentionableSelect;
 
-  '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): (User | PartialRole)[] {
+  '~read'(
+    value: ModalSubmitInteraction.Value,
+    { resolved }: ModalSubmitInteraction,
+  ): (User | PartialRole)[] {
     const ids = (value ?? []) as string[];
     return ids
       .map((id) => resolved.user(id) ?? resolved.role(id))

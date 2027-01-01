@@ -1,4 +1,4 @@
-import type { Channel, ModalInteraction } from 'atsomeone';
+import type { Channel, ModalSubmitInteraction } from 'atsomeone';
 import { type ChannelType, ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -11,7 +11,10 @@ export class ChannelSelectField<const Type extends ChannelType = ChannelType> ex
 > {
   readonly type = ComponentType.ChannelSelect;
 
-  '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): Channel.Of<Type>[] {
+  '~read'(
+    value: ModalSubmitInteraction.Value,
+    { resolved }: ModalSubmitInteraction,
+  ): Channel.Of<Type>[] {
     const ids = (value ?? []) as string[];
     return ids
       .map((id) => resolved.channel(id) as Channel.Of<Type> | undefined)

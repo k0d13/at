@@ -1,4 +1,4 @@
-import type { ComponentInteraction, PartialRole, Role } from 'atsomeone';
+import type { MessageComponentInteraction, PartialRole, Role } from 'atsomeone';
 import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-types/v10';
 import { SelectMenu } from './select-menu.js';
 
@@ -17,7 +17,7 @@ export abstract class RoleSelect extends SelectMenu<
 > {
   readonly type = ComponentType.RoleSelect;
 
-  '~values'({ values, resolved }: ComponentInteraction) {
+  '~values'({ values, resolved }: MessageComponentInteraction) {
     return values.map((id) => resolved.role(id)).filter((role) => role !== undefined);
   }
 }

@@ -1,4 +1,4 @@
-import type { ModalInteraction } from 'atsomeone';
+import type { ModalSubmitInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -6,7 +6,7 @@ import { BaseField } from './base-field.js';
 export class FileField extends BaseField<ComponentType.FileUpload> {
   readonly type = ComponentType.FileUpload;
 
-  '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction) {
+  '~read'(value: ModalSubmitInteraction.Value, { resolved }: ModalSubmitInteraction) {
     const ids = (value ?? []) as string[];
 
     return ids

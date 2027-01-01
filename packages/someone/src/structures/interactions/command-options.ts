@@ -12,7 +12,7 @@ import type { User } from '../user.js';
 import type { Resolved } from './resolved.js';
 
 export namespace CommandOptions {
-  /** Maps slash command option types to their resolved values. */
+  /** Maps chat input command option types to their resolved values. */
   export interface Types {
     [ApplicationCommandOptionType.String]: string;
     [ApplicationCommandOptionType.Integer]: number;
@@ -26,7 +26,7 @@ export namespace CommandOptions {
   }
 }
 
-/** Slash command options scoped to the selected subcommand, if any. */
+/** Chat input command options scoped to the selected subcommand, if any. */
 export class CommandOptions {
   readonly group: string | undefined;
   readonly subcommand: string | undefined;

@@ -9,13 +9,13 @@ import { type GuildMember, PartialGuildMember } from '../guild-member.js';
 import { type Guild, PartialGuild } from '../guild.js';
 import type { User } from '../user.js';
 import type { AutocompleteInteraction } from './autocomplete-interaction.js';
+import type { ChatInputCommandInteraction } from './chat-input-command-interaction.js';
 import type { CommandInteraction } from './command-interaction.js';
-import type { ComponentInteraction } from './component-interaction.js';
 import type { Interaction } from './interaction.js';
 import type { MessageCommandInteraction } from './message-command-interaction.js';
-import type { ModalInteraction } from './modal-interaction.js';
+import type { MessageComponentInteraction } from './message-component-interaction.js';
+import type { ModalSubmitInteraction } from './modal-submit-interaction.js';
 import type { RepliableInteraction } from './repliable-interaction.js';
-import type { SlashCommandInteraction } from './slash-command-interaction.js';
 import type { UserCommandInteraction } from './user-command-interaction.js';
 
 export namespace BaseInteraction {
@@ -115,13 +115,13 @@ export abstract class BaseInteraction<
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
-  /** Narrows the interaction to a slash or context menu command. */
+  /** Narrows the interaction to a chat input or context menu command. */
   isCommand(): this is CommandInteraction {
     return this.type === InteractionType.ApplicationCommand;
   }
 
-  /** Narrows the interaction to a slash command. */
-  isSlashCommand(): this is SlashCommandInteraction {
+  /** Narrows the interaction to a chat input command. */
+  isChatInputCommand(): this is ChatInputCommandInteraction {
     return this.isCommand() && this.commandType === ApplicationCommandType.ChatInput;
   }
 
@@ -141,12 +141,12 @@ export abstract class BaseInteraction<
   }
 
   /** Narrows the interaction to a button, select menu or other message component. */
-  isComponent(): this is ComponentInteraction {
+  isMessageComponent(): this is MessageComponentInteraction {
     return this.type === InteractionType.MessageComponent;
   }
 
   /** Narrows the interaction to a modal submission. */
-  isModal(): this is ModalInteraction {
+  isModalSubmit(): this is ModalSubmitInteraction {
     return this.type === InteractionType.ModalSubmit;
   }
 

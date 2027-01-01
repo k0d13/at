@@ -5,7 +5,7 @@ import type {
 import { Payload } from '#/utils/payload.js';
 import { RepliableInteraction } from './repliable-interaction.js';
 
-/** Properties shared by slash and context menu command interactions. */
+/** Properties shared by chat input and context menu command interactions. */
 export abstract class CommandInteraction<
   Data extends APIApplicationCommandInteraction = APIApplicationCommandInteraction,
 > extends RepliableInteraction<Data> {

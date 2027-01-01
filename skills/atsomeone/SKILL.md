@@ -78,7 +78,7 @@ export default {
     });
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
-      if (interaction.isSlashCommand() && interaction.commandName === 'hug') {
+      if (interaction.isChatInputCommand() && interaction.commandName === 'hug') {
         const who = interaction.options.get('who', ApplicationCommandOptionType.User, true);
         await interaction.reply(`${interaction.user} hugs ${who}`);
       }
@@ -132,15 +132,15 @@ await client.connect();
 
 Narrow `InteractionCreate` with a type guard before accessing interaction-specific fields.
 
-| Type guard           | Interaction                | Available members               |
-| -------------------- | -------------------------- | ------------------------------- |
-| `isCommand()`        | Any command                | `commandName`, `showModal()`    |
-| `isSlashCommand()`   | Slash commands             | `options`                       |
-| `isUserCommand()`    | User context menu          | `targetUser`, `targetMember`    |
-| `isMessageCommand()` | Message context menu       | `targetMessage`                 |
-| `isComponent()`      | Buttons and select menus   | `customId`, `values`, `message` |
-| `isModal()`          | Modals that were submitted | `customId`, `fields`            |
-| `isAutocomplete()`   | Someone typing an option   | `options.focused`, `respond()`  |
+| Type guard             | Interaction                | Available members               |
+| ---------------------- | -------------------------- | ------------------------------- |
+| `isCommand()`          | Any command                | `commandName`, `showModal()`    |
+| `isChatInputCommand()` | Slash commands             | `options`                       |
+| `isUserCommand()`      | User context menu          | `targetUser`, `targetMember`    |
+| `isMessageCommand()`   | Message context menu       | `targetMessage`                 |
+| `isMessageComponent()` | Buttons and select menus   | `customId`, `values`, `message` |
+| `isModalSubmit()`      | Modals that were submitted | `customId`, `fields`            |
+| `isAutocomplete()`     | Someone typing an option   | `options.focused`, `respond()`  |
 
 Respond once within three seconds. Use `reply` or `deferReply` for a message, `showModal` to open a form, and `update` or `deferUpdate` to edit the originating message. Autocomplete uses `respond`. After a reply or deferral, `editReply`, `deleteReply` and `followUp` remain available for up to 15 minutes.
 
@@ -221,7 +221,7 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins` for gateway delivery                  |
 | `client.login(token)`                                 | `env: { token }` and `client.connect()` for connection-based plugins          |
-| `isChatInputCommand()`, `isButton()`                  | `isSlashCommand()`, `isComponent()`                                           |
+| `isChatInputCommand()`, `isButton()`                  | `isChatInputCommand()`, `isMessageComponent()`                                |
 | `options.getString('name')`                           | `options.get('name', ApplicationCommandOptionType.String)`                    |
 | `fields.getTextInputValue('name')`                    | `fields.get('name')`                                                          |
 | `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                               |

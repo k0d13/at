@@ -12,7 +12,7 @@ import { homeImage } from '@/lib/source';
 const SOMEONE_EXAMPLE = `const { InteractionCreate } = Interactions.Events;
 
 client.on(InteractionCreate, async (interaction) => {
-  if (!interaction.isSlashCommand()) return;
+  if (!interaction.isChatInputCommand()) return;
 
   if (interaction.commandName === 'hug') {
     const who = interaction.options.get(

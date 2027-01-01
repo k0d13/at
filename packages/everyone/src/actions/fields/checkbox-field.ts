@@ -1,4 +1,4 @@
-import type { ModalInteraction } from 'atsomeone';
+import type { ModalSubmitInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -6,7 +6,7 @@ import { BaseField } from './base-field.js';
 export class CheckboxField extends BaseField<ComponentType.Checkbox> {
   readonly type = ComponentType.Checkbox;
 
-  '~read'(value: ModalInteraction.Value) {
+  '~read'(value: ModalSubmitInteraction.Value) {
     return value === true;
   }
 }

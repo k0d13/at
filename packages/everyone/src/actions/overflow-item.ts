@@ -1,4 +1,4 @@
-import type { ComponentInteraction, Payload } from 'atsomeone';
+import type { MessageComponentInteraction, Payload } from 'atsomeone';
 import {
   type APIMenuActionItemComponentWithCustomId,
   type APIMessageComponentEmoji,
@@ -9,7 +9,7 @@ import { BaseAction } from './base-action.js';
 
 export namespace OverflowItem {
   /** Interaction passed to `run`, including properties guaranteed by middleware. */
-  export type Interaction<Self extends OverflowItem> = ComponentInteraction &
+  export type Interaction<Self extends OverflowItem> = MessageComponentInteraction &
     BaseAction.Proof<Self>;
 
   /** State passed to `run`, inferred from the action's `state` declaration. */
@@ -61,9 +61,9 @@ export abstract class OverflowItem extends BaseAction {
   }
 
   /** Handles selection with the state encoded in the item. */
-  abstract run(interaction: ComponentInteraction, state: Record<string, unknown>): unknown;
+  abstract run(interaction: MessageComponentInteraction, state: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: ComponentInteraction) {
+  async '~handle'(interaction: MessageComponentInteraction) {
     await this.run(interaction, this['~state'](interaction.customId));
   }
 }

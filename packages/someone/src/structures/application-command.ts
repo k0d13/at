@@ -30,7 +30,7 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
     this.#manager = manager;
   }
 
-  // Only slash commands support mentions. Commands with subcommands require a subcommand path
+  // Only chat input commands support mentions. Commands with subcommands require a subcommand path
   override toString() {
     return `</${this.name}:${this.id}>`;
   }

@@ -1,4 +1,4 @@
-import type { ComponentInteraction, User } from 'atsomeone';
+import type { MessageComponentInteraction, User } from 'atsomeone';
 import { ComponentType, type SelectMenuDefaultValueType } from 'discord-api-types/v10';
 import { SelectMenu } from './select-menu.js';
 
@@ -31,7 +31,7 @@ export abstract class UserSelect extends SelectMenu<
 > {
   readonly type = ComponentType.UserSelect;
 
-  '~values'({ values, resolved }: ComponentInteraction) {
+  '~values'({ values, resolved }: MessageComponentInteraction) {
     return values.map((id) => resolved.user(id)).filter((user) => user !== undefined);
   }
 }

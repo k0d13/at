@@ -6,7 +6,7 @@ import type {
 } from 'discord-api-types/v10';
 
 export namespace BaseOption {
-  /** Supported slash command option types. */
+  /** Supported chat input command option types. */
   export type Type = keyof CommandOptions.Types;
 
   type Suggestable =
@@ -59,7 +59,7 @@ export namespace BaseOption {
       : never;
 }
 
-/** Base class for slash command options. */
+/** Base class for chat input command options. */
 export abstract class BaseOption<
   Kind extends BaseOption.Type = BaseOption.Type,
   IsRequired extends boolean = boolean,

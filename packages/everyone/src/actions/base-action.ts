@@ -1,4 +1,4 @@
-import { type ComponentInteraction, type ModalInteraction, Payload } from 'atsomeone';
+import { type MessageComponentInteraction, type ModalSubmitInteraction, Payload } from 'atsomeone';
 import { CustomIdTooLongError } from '#/errors/custom-id-too-long-error.js';
 import { WrongActionStateError } from '#/errors/wrong-action-state-error.js';
 import type { Middleware } from '#/middlewares/middleware.js';
@@ -59,7 +59,9 @@ export abstract class BaseAction {
   /** Other action classes this action can send or open. */
   readonly actions: readonly BaseAction.Type[] = [];
 
-  abstract '~handle'(interaction: ComponentInteraction | ModalInteraction): Promise<void>;
+  abstract '~handle'(
+    interaction: MessageComponentInteraction | ModalSubmitInteraction,
+  ): Promise<void>;
 
   // Action-specific values precede the state, for example a button index
   '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {

@@ -9,7 +9,7 @@ import { Resolved } from './resolved.js';
 import { UpdatableInteraction } from './updatable-interaction.js';
 
 /** A click or selection on a message component. */
-export class ComponentInteraction extends UpdatableInteraction<APIMessageComponentInteraction> {
+export class MessageComponentInteraction extends UpdatableInteraction<APIMessageComponentInteraction> {
   readonly message: Message;
   readonly resolved: Resolved;
 

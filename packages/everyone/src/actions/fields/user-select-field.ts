@@ -1,4 +1,4 @@
-import type { ModalInteraction, User } from 'atsomeone';
+import type { ModalSubmitInteraction, User } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -9,7 +9,7 @@ export class UserSelectField extends BaseField<
 > {
   readonly type = ComponentType.UserSelect;
 
-  '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): User[] {
+  '~read'(value: ModalSubmitInteraction.Value, { resolved }: ModalSubmitInteraction): User[] {
     const ids = (value ?? []) as string[];
     return ids.map((id) => resolved.user(id)).filter((user) => user !== undefined);
   }

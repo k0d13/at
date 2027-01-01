@@ -1,4 +1,4 @@
-import type { ModalInteraction, Payload } from 'atsomeone';
+import type { ModalSubmitInteraction, Payload } from 'atsomeone';
 import {
   type APIComponentInLabel,
   type APILabelComponent,
@@ -64,7 +64,10 @@ export abstract class BaseField<
     this['~data'] = data;
   }
 
-  abstract '~read'(value: ModalInteraction.Value, interaction: ModalInteraction): unknown;
+  abstract '~read'(
+    value: ModalSubmitInteraction.Value,
+    interaction: ModalSubmitInteraction,
+  ): unknown;
 
   '~write'(customId: string, overrides: Partial<Data> = {}) {
     const { label, description, choices, selected, ...data } = {

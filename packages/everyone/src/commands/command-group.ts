@@ -7,7 +7,7 @@ import { BaseCommand } from './base-command.js';
 import type { Command } from './command.js';
 
 export namespace CommandGroup {
-  /** Slash command or nested group class accepted by a command group. */
+  /** Chat input command or nested group class accepted by a command group. */
   export type Child = new () => Command | CommandGroup;
 }
 

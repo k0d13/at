@@ -5,15 +5,15 @@ import { Message } from '../message.js';
 import { Resolved } from './resolved.js';
 import { UpdatableInteraction } from './updatable-interaction.js';
 
-export namespace ModalInteraction {
+export namespace ModalSubmitInteraction {
   /** Submitted value of one modal field. */
   export type Value = string | number | boolean | string[] | null;
 }
 
 /** A submitted modal form. */
-export class ModalInteraction extends UpdatableInteraction<APIModalSubmitInteraction> {
+export class ModalSubmitInteraction extends UpdatableInteraction<APIModalSubmitInteraction> {
   /** Submitted field values keyed by custom ID. Use `resolved` to look up IDs. */
-  readonly fields = new Collection<string, ModalInteraction.Value>();
+  readonly fields = new Collection<string, ModalSubmitInteraction.Value>();
 
   /**
    * Message whose component opened the modal, if any. Only submissions with a source message

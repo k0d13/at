@@ -1,11 +1,11 @@
-import type { ModalInteraction } from 'atsomeone';
+import type { ModalSubmitInteraction } from 'atsomeone';
 import type { APIModalInteractionResponseCallbackData } from 'discord-api-types/v10';
 import { BaseAction } from './base-action.js';
 import type { BaseField } from './fields/base-field.js';
 
 export namespace Modal {
   /** Interaction passed to `run`, including properties guaranteed by middleware. */
-  export type Interaction<Self extends Modal> = ModalInteraction & BaseAction.Proof<Self>;
+  export type Interaction<Self extends Modal> = ModalSubmitInteraction & BaseAction.Proof<Self>;
 
   /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends Modal> = BaseAction.State<Self>;
@@ -76,12 +76,12 @@ export abstract class Modal extends BaseAction {
 
   /** Handles a submission with the entered values and the modal's original state. */
   abstract run(
-    interaction: ModalInteraction,
+    interaction: ModalSubmitInteraction,
     fields: Record<string, unknown>,
     state: Record<string, unknown>,
   ): unknown;
 
-  async '~handle'(interaction: ModalInteraction) {
+  async '~handle'(interaction: ModalSubmitInteraction) {
     const fields = Object.entries(this.fields).map(([name, field]) => [
       name,
       field['~read'](interaction.fields.get(name) ?? null, interaction),

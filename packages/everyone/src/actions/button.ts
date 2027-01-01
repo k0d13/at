@@ -1,4 +1,4 @@
-import type { ComponentInteraction, Payload } from 'atsomeone';
+import type { MessageComponentInteraction, Payload } from 'atsomeone';
 import {
   type APIButtonComponentWithCustomId,
   type APIMessageComponentEmoji,
@@ -9,7 +9,8 @@ import { BaseAction } from './base-action.js';
 
 export namespace Button {
   /** Interaction passed to `run`, including properties guaranteed by middleware. */
-  export type Interaction<Self extends Button> = ComponentInteraction & BaseAction.Proof<Self>;
+  export type Interaction<Self extends Button> = MessageComponentInteraction &
+    BaseAction.Proof<Self>;
 
   /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends Button> = BaseAction.State<Self>;
@@ -75,9 +76,9 @@ export abstract class Button extends BaseAction {
   }
 
   /** Handles a click with the state encoded in the button. */
-  abstract run(interaction: ComponentInteraction, state: Record<string, unknown>): unknown;
+  abstract run(interaction: MessageComponentInteraction, state: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: ComponentInteraction) {
+  async '~handle'(interaction: MessageComponentInteraction) {
     await this.run(interaction, this['~state'](interaction.customId));
   }
 }

@@ -1,8 +1,8 @@
 import type {
   AutocompleteInteraction,
-  ComponentInteraction,
+  MessageComponentInteraction,
   Interaction,
-  ModalInteraction,
+  ModalSubmitInteraction,
 } from 'atsomeone';
 import { ApplicationCommandType } from 'discord-api-types/v10';
 import { DuplicateActionError } from '#/errors/duplicate-action-error.js';
@@ -45,9 +45,9 @@ export class Registry {
     return this.#commands.get(path.filter(Boolean).join(' '));
   }
 
-  findAction(interaction: ComponentInteraction | ModalInteraction) {
+  findAction(interaction: MessageComponentInteraction | ModalSubmitInteraction) {
     const action = this.#actions.get(interaction.customId.split(':', 1)[0]!);
-    return action instanceof Modal === interaction.isModal() ? action : undefined;
+    return action instanceof Modal === interaction.isModalSubmit() ? action : undefined;
   }
 
   // Several handlers can send the same action, so registration is idempotent

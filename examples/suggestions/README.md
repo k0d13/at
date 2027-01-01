@@ -17,13 +17,13 @@ Wrangler prints a new tunnel URL on each start. Set it as the **Interactions End
 
 ## Source guide
 
-| Feature                            | Implementation                         |
-| ---------------------------------- | -------------------------------------- |
-| Per-request Worker client          | [`src/index.ts`](./src/index.ts)       |
-| Command registration               | [`src/register.ts`](./src/register.ts) |
-| Suggestion form                    | `isCommand`                            |
-| Posting and initial reactions      | `isModal` for `suggestion`             |
-| Moderator access and decision form | `isComponent`                          |
-| Vote count and final message       | `isModal` for `approve` and `decline`  |
+| Feature                            | Implementation                              |
+| ---------------------------------- | ------------------------------------------- |
+| Per-request Worker client          | [`src/index.ts`](./src/index.ts)            |
+| Command registration               | [`src/register.ts`](./src/register.ts)      |
+| Suggestion form                    | `isCommand`                                 |
+| Posting and initial reactions      | `isModalSubmit` for `suggestion`            |
+| Moderator access and decision form | `isMessageComponent`                        |
+| Vote count and final message       | `isModalSubmit` for `approve` and `decline` |
 
 Related guides · [`@atsomeone/http`](../../packages/someone-http) and [payloads](https://at.js.org/someone/messages).

@@ -1,6 +1,6 @@
 import {
   type Client,
-  type ComponentInteraction,
+  type MessageComponentInteraction,
   type Message,
   MessageFlagsBitField,
   PartialMessage,
@@ -180,7 +180,7 @@ export abstract class View extends BaseAction {
     interaction: RepliableInteraction,
   ): View.Rendered | undefined | Promise<View.Rendered | undefined>;
 
-  async '~handle'(interaction: ComponentInteraction) {
+  async '~handle'(interaction: MessageComponentInteraction) {
     const state = this['~state'](interaction.customId, 1);
     // Recreate the view so its text uses the current user's locale
     const view = new (this.constructor as new () => this)();

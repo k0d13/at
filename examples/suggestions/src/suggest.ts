@@ -60,7 +60,7 @@ export async function onInteraction(interaction: Interaction) {
     );
   }
 
-  if (interaction.isModal() && interaction.customId === 'suggestion') {
+  if (interaction.isModalSubmit() && interaction.customId === 'suggestion') {
     const card = new ContainerBuilder()
       .setAccentColor(0x5865f2)
       .addTextDisplayComponents((text) => text.setContent(`### ${interaction.fields.get('title')}`))
@@ -87,7 +87,7 @@ export async function onInteraction(interaction: Interaction) {
     await message.react('👎');
   }
 
-  if (interaction.isComponent()) {
+  if (interaction.isMessageComponent()) {
     // The buttons are public, so check the moderator's permissions on each click
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       await interaction.reply({
@@ -111,7 +111,7 @@ export async function onInteraction(interaction: Interaction) {
     );
   }
 
-  if (interaction.isModal() && ['approve', 'decline'].includes(interaction.customId)) {
+  if (interaction.isModalSubmit() && ['approve', 'decline'].includes(interaction.customId)) {
     // Refresh the vote totals and check for decisions made while the form was open
     const message = await interaction.message?.fetch();
     const [suggestion, buttons] = message?.components ?? [];

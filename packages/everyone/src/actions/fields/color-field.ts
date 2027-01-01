@@ -1,4 +1,4 @@
-import type { ModalInteraction } from 'atsomeone';
+import type { ModalSubmitInteraction } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -12,7 +12,7 @@ export class ColorField<const IsRequired extends boolean = true> extends BaseFie
 > {
   readonly type = ComponentType.ColorPicker;
 
-  '~read'(value: ModalInteraction.Value) {
+  '~read'(value: ModalSubmitInteraction.Value) {
     return (value ?? undefined) as IsRequired extends true ? number : number | undefined;
   }
 }

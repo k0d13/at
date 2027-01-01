@@ -1,4 +1,4 @@
-import { type AutocompleteInteraction, type SlashCommandInteraction, Payload } from 'atsomeone';
+import { type AutocompleteInteraction, type ChatInputCommandInteraction, Payload } from 'atsomeone';
 import {
   ApplicationCommandType,
   type RESTPostAPIChatInputApplicationCommandsJSONBody,
@@ -8,7 +8,8 @@ import type { BaseOption } from './options/base-option.js';
 
 export namespace Command {
   /** Interaction passed to `run`, including properties guaranteed by middleware and `contexts`. */
-  export type Interaction<Self extends Command> = SlashCommandInteraction & BaseCommand.Proof<Self>;
+  export type Interaction<Self extends Command> = ChatInputCommandInteraction &
+    BaseCommand.Proof<Self>;
 
   /** Values passed to `run`, keyed by the command's `options` declaration. */
   export type Options<Self extends Command> = {
@@ -17,7 +18,7 @@ export namespace Command {
 }
 
 /**
- * A slash command with typed options.
+ * A chat input command with typed options.
  *
  * @example
  * ```ts
@@ -37,7 +38,7 @@ export abstract class Command extends BaseCommand {
   abstract readonly description: string;
 
   /**
-   * Slash command options. Each key supplies the default option name. Registration places required
+   * Chat input command options. Each key supplies the default option name. Registration places required
    * options before optional ones.
    */
   readonly options: Record<string, BaseOption> = {};
@@ -56,10 +57,10 @@ export abstract class Command extends BaseCommand {
     });
   }
 
-  /** Handles a slash command with the submitted option values. */
-  abstract run(interaction: SlashCommandInteraction, options: Record<string, unknown>): unknown;
+  /** Handles a chat input command with the submitted option values. */
+  abstract run(interaction: ChatInputCommandInteraction, options: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: SlashCommandInteraction) {
+  async '~handle'(interaction: ChatInputCommandInteraction) {
     const options = Object.entries(this.options).map(([key, { name = key, type, required }]) => [
       key,
       interaction.options.get(name, type, required),

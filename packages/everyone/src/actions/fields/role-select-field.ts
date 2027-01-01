@@ -1,4 +1,4 @@
-import type { ModalInteraction, PartialRole, Role } from 'atsomeone';
+import type { ModalSubmitInteraction, PartialRole, Role } from 'atsomeone';
 import { ComponentType } from 'discord-api-types/v10';
 import { BaseField } from './base-field.js';
 
@@ -9,7 +9,10 @@ export class RoleSelectField extends BaseField<
 > {
   readonly type = ComponentType.RoleSelect;
 
-  '~read'(value: ModalInteraction.Value, { resolved }: ModalInteraction): PartialRole[] {
+  '~read'(
+    value: ModalSubmitInteraction.Value,
+    { resolved }: ModalSubmitInteraction,
+  ): PartialRole[] {
     const ids = (value ?? []) as string[];
     return ids.map((id) => resolved.role(id)).filter((role) => role !== undefined);
   }

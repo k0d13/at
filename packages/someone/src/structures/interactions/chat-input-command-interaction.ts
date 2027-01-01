@@ -4,8 +4,8 @@ import { CommandInteraction } from './command-interaction.js';
 import { CommandOptions } from './command-options.js';
 import { Resolved } from './resolved.js';
 
-/** Invocation of a slash command. */
-export class SlashCommandInteraction extends CommandInteraction<APIChatInputApplicationCommandInteraction> {
+/** Invocation of a chat input command. */
+export class ChatInputCommandInteraction extends CommandInteraction<APIChatInputApplicationCommandInteraction> {
   readonly resolved: Resolved;
 
   constructor(client: Client, data: APIChatInputApplicationCommandInteraction) {

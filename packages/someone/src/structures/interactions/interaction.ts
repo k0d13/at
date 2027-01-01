@@ -12,11 +12,11 @@ import type { Client } from '#/client/client.js';
 import { UnknownCommandError } from '#/errors/unknown-command-error.js';
 import { UnknownInteractionError } from '#/errors/unknown-interaction-error.js';
 import { AutocompleteInteraction } from './autocomplete-interaction.js';
-import { ComponentInteraction } from './component-interaction.js';
+import { ChatInputCommandInteraction } from './chat-input-command-interaction.js';
 import { MessageCommandInteraction } from './message-command-interaction.js';
-import { ModalInteraction } from './modal-interaction.js';
+import { MessageComponentInteraction } from './message-component-interaction.js';
+import { ModalSubmitInteraction } from './modal-submit-interaction.js';
 import type { RepliableInteraction } from './repliable-interaction.js';
-import { SlashCommandInteraction } from './slash-command-interaction.js';
 import { UserCommandInteraction } from './user-command-interaction.js';
 
 /** Union of interaction classes. Check the interaction type to narrow the result. */
@@ -26,9 +26,9 @@ export namespace Interaction {
   /** Discord interaction payload excluding endpoint verification pings. */
   export type Data = Exclude<APIInteraction, APIPingInteraction>;
 
-  /** Slash or context menu command interaction. */
+  /** Chat input or context menu command interaction. */
   export type Command =
-    | SlashCommandInteraction
+    | ChatInputCommandInteraction
     | UserCommandInteraction
     | MessageCommandInteraction;
 
@@ -36,8 +36,8 @@ export namespace Interaction {
   export interface Types {
     [InteractionType.ApplicationCommand]: Command;
     [InteractionType.ApplicationCommandAutocomplete]: AutocompleteInteraction;
-    [InteractionType.MessageComponent]: ComponentInteraction;
-    [InteractionType.ModalSubmit]: ModalInteraction;
+    [InteractionType.MessageComponent]: MessageComponentInteraction;
+    [InteractionType.ModalSubmit]: ModalSubmitInteraction;
   }
 
   /** Interaction class or union of classes matching the supplied payload. */
@@ -59,9 +59,9 @@ export namespace Interaction {
       case InteractionType.ApplicationCommandAutocomplete:
         return new AutocompleteInteraction(client, data);
       case InteractionType.MessageComponent:
-        return new ComponentInteraction(client, data);
+        return new MessageComponentInteraction(client, data);
       case InteractionType.ModalSubmit:
-        return new ModalInteraction(client, data);
+        return new ModalSubmitInteraction(client, data);
       // Unknown interaction types have no supported response
       default:
         throw new UnknownInteractionError({
@@ -75,7 +75,7 @@ export namespace Interaction {
   function createCommand(client: Client, data: APIApplicationCommandInteraction): Command {
     switch (data.data.type) {
       case ApplicationCommandType.ChatInput:
-        return new SlashCommandInteraction(
+        return new ChatInputCommandInteraction(
           client,
           data as APIChatInputApplicationCommandInteraction,
         );

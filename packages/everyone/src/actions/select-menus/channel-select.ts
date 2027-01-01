@@ -1,4 +1,4 @@
-import type { Channel, ComponentInteraction, Payload } from 'atsomeone';
+import type { Channel, MessageComponentInteraction, Payload } from 'atsomeone';
 import {
   type APISelectMenuComponent,
   type ChannelType,
@@ -33,7 +33,7 @@ export abstract class ChannelSelect extends SelectMenu<
    */
   readonly channelTypes: readonly ChannelType[] | undefined;
 
-  '~values'({ values, resolved }: ComponentInteraction) {
+  '~values'({ values, resolved }: MessageComponentInteraction) {
     return values.map((id) => resolved.channel(id)).filter((channel) => channel !== undefined);
   }
 

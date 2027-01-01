@@ -42,7 +42,7 @@ export class Runner {
       if (!(command instanceof Command)) return;
 
       await this.run({ interaction }, () => command['~autocomplete'](interaction));
-    } else if (interaction.isComponent() || interaction.isModal()) {
+    } else if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
       const action = this.#registry.findAction(interaction);
       if (!action) return;
 

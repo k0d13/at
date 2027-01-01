@@ -1,4 +1,4 @@
-import type { ComponentInteraction, Payload } from 'atsomeone';
+import type { MessageComponentInteraction, Payload } from 'atsomeone';
 import type {
   APISelectMenuComponent,
   APISelectMenuDefaultValue,
@@ -10,7 +10,8 @@ import { Selected } from '../selected.js';
 
 export namespace SelectMenu {
   /** Interaction passed to `run`, including properties guaranteed by middleware. */
-  export type Interaction<Self extends SelectMenu> = ComponentInteraction & BaseAction.Proof<Self>;
+  export type Interaction<Self extends SelectMenu> = MessageComponentInteraction &
+    BaseAction.Proof<Self>;
 
   /** State passed to `run`, inferred from the action's `state` declaration. */
   export type State<Self extends SelectMenu> = BaseAction.State<Self>;
@@ -97,17 +98,17 @@ export abstract class SelectMenu<
 
   /** Handles the selected values and the state encoded in the menu. */
   abstract run(
-    interaction: ComponentInteraction,
+    interaction: MessageComponentInteraction,
     values: Value[],
     state: Record<string, unknown>,
   ): unknown;
 
-  async '~handle'(interaction: ComponentInteraction) {
+  async '~handle'(interaction: MessageComponentInteraction) {
     const state = this['~state'](interaction.customId);
     await this.run(interaction, this['~values'](interaction), state);
   }
 
-  abstract '~values'(interaction: ComponentInteraction): Value[];
+  abstract '~values'(interaction: MessageComponentInteraction): Value[];
 
   '~write'(customId: string, options: Options) {
     const { type, placeholder, minValues, maxValues } = this;

@@ -5,26 +5,26 @@ metaTitle: 'Answer slash commands, buttons and modals'
 metaDescription: 'Answer Discord slash commands, buttons, select menus, modals and autocomplete in TypeScript, with deferred replies, follow-ups and ephemeral messages.'
 ---
 
-Discord sends commands, component clicks, modal submissions and autocomplete requests through the same `InteractionCreate` event. Type guards such as `isSlashCommand()` narrow the interaction and expose the fields available for that type.
+Discord sends commands, component clicks, modal submissions and autocomplete requests through the same `InteractionCreate` event. Type guards such as `isChatInputCommand()` narrow the interaction and expose the fields available for that type.
 
 ```ts
 client.on(Interactions.Events.InteractionCreate, async (interaction) => {
-  if (interaction.isSlashCommand() && interaction.commandName === 'colour') {
+  if (interaction.isChatInputCommand() && interaction.commandName === 'colour') {
     const name = interaction.options.get('name', ApplicationCommandOptionType.String, true);
     await interaction.reply(`You picked ${name}`);
   }
 });
 ```
 
-| Type guard           | Interaction              | Available fields and methods    |
-| -------------------- | ------------------------ | ------------------------------- |
-| `isCommand()`        | Any command              | `commandName`, `showModal()`    |
-| `isSlashCommand()`   | Slash commands           | `options`                       |
-| `isUserCommand()`    | User context menu        | `targetUser`, `targetMember`    |
-| `isMessageCommand()` | Message context menu     | `targetMessage`                 |
-| `isComponent()`      | Buttons and select menus | `customId`, `values`, `message` |
-| `isModal()`          | Modal submissions        | `customId`, `fields`            |
-| `isAutocomplete()`   | Option suggestions       | `options.focused`, `respond()`  |
+| Type guard             | Interaction              | Available fields and methods    |
+| ---------------------- | ------------------------ | ------------------------------- |
+| `isCommand()`          | Any command              | `commandName`, `showModal()`    |
+| `isChatInputCommand()` | Slash commands           | `options`                       |
+| `isUserCommand()`      | User context menu        | `targetUser`, `targetMember`    |
+| `isMessageCommand()`   | Message context menu     | `targetMessage`                 |
+| `isMessageComponent()` | Buttons and select menus | `customId`, `values`, `message` |
+| `isModalSubmit()`      | Modal submissions        | `customId`, `fields`            |
+| `isAutocomplete()`     | Option suggestions       | `options.focused`, `respond()`  |
 
 <WithEveryone title="More than a few to check for? Let @everyone do it">
 

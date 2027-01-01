@@ -135,14 +135,14 @@ Other classes cover attachments, presences, activities, teams, interaction metad
 
 See [interaction responses](/someone/interactions#answering) for initial replies, deferrals and follow-ups.
 
-| Class                       | Methods                                                             |
-| --------------------------- | ------------------------------------------------------------------- |
-| `SlashCommandInteraction`   | `reply`, `deferReply`, `showModal`, `options.get`, `options.member` |
-| `UserCommandInteraction`    | `reply`, `deferReply`, `showModal`                                  |
-| `MessageCommandInteraction` | `reply`, `deferReply`, `showModal`                                  |
-| `ComponentInteraction`      | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal`         |
-| `ModalInteraction`          | `reply`, `deferReply`, `update`, `deferUpdate`                      |
-| `AutocompleteInteraction`   | `respond`                                                           |
+| Class                         | Methods                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `ChatInputCommandInteraction` | `reply`, `deferReply`, `showModal`, `options.get`, `options.member` |
+| `UserCommandInteraction`      | `reply`, `deferReply`, `showModal`                                  |
+| `MessageCommandInteraction`   | `reply`, `deferReply`, `showModal`                                  |
+| `MessageComponentInteraction` | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal`         |
+| `ModalSubmitInteraction`      | `reply`, `deferReply`, `update`, `deferUpdate`                      |
+| `AutocompleteInteraction`     | `respond`                                                           |
 
 All but `AutocompleteInteraction` have `editReply`, `deleteReply`, `fetchReply` and `followUp`.
 

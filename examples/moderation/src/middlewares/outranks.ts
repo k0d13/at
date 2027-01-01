@@ -8,7 +8,7 @@ export class Outranks extends Middleware {
     // Both context menu and slash commands can target users who have left the server
     let target: GuildMember | PartialGuildMember | undefined;
     if (interaction.isUserCommand()) target = interaction.targetMember;
-    if (interaction.isSlashCommand()) target = interaction.options.member('who');
+    if (interaction.isChatInputCommand()) target = interaction.options.member('who');
 
     const { member } = interaction;
     if (!member || !target) return next();
