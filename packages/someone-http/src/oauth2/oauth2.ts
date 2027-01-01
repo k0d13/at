@@ -1,5 +1,6 @@
-import { Authorization, Client, DetachedPluginError, Plugin, type User } from 'atsomeone';
+import { Client, DetachedPluginError, MissingCredentialError, Plugin, type User } from 'atsomeone';
 import { OAuth2Scopes } from 'discord-api-types/v10';
+import { Authorization } from './authorization.js';
 
 const Events = {
   /** The user approved the requested scopes. */
@@ -14,6 +15,10 @@ export namespace OAuth2 {
 
   /** OAuth2 sign-in and redirect options. */
   export interface Options {
+    /** Client ID from **OAuth2** in the developer portal. */
+    clientId: string | undefined;
+    /** Client secret from **OAuth2** in the developer portal. */
+    clientSecret: string | undefined;
     /** Sign-in and callback path, such as `/login`. Defaults to all paths. */
     path?: `/${string}`;
     /** Additional OAuth2 scopes. The plugin always requests `identify`. */
@@ -32,8 +37,8 @@ export namespace OAuth2 {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token, clientId, clientSecret },
- *   plugins: [new OAuth2({ scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
+ *   token,
+ *   plugins: [new OAuth2({ clientId, clientSecret, scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
  * });
  *
  * client.on(OAuth2.Events.Authorize, async (user, authorization) => {
@@ -43,20 +48,28 @@ export namespace OAuth2 {
  * return client.handle(request, ctx);
  * ```
  */
-export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
+export class OAuth2 extends Plugin<OAuth2.Events> {
   /** Event names available to `client.on` through this plugin. */
   static readonly Events = Events;
 
   readonly #options: OAuth2.Options;
-  #client?: Client<readonly Plugin<OAuth2.Events, 'clientId' | 'clientSecret'>[]>;
+  #client?: Client<readonly Plugin<OAuth2.Events>[]>;
 
-  constructor(options: OAuth2.Options = {}) {
+  constructor(options: OAuth2.Options) {
     super();
     this.#options = options;
   }
 
-  setup(client: Client<readonly Plugin<OAuth2.Events, 'clientId' | 'clientSecret'>[]>) {
+  setup(client: Client<readonly Plugin<OAuth2.Events>[]>) {
     this.#client = client;
+  }
+
+  get '~credentials'() {
+    const { clientId, clientSecret } = this.#options;
+    if (!clientId) throw new MissingCredentialError({ feature: 'OAuth2', credential: 'clientId' });
+    if (!clientSecret)
+      throw new MissingCredentialError({ feature: 'OAuth2', credential: 'clientSecret' });
+    return { client_id: clientId, client_secret: clientSecret };
   }
 
   override accepts(_data: object, request: Request) {
@@ -93,15 +106,12 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
     return this.#redirect(request, redirect, '', 0);
   }
 
-  #start(
-    client: Client<readonly Plugin<OAuth2.Events, 'clientId' | 'clientSecret'>[]>,
-    request: Request,
-  ) {
+  #start(client: Client<readonly Plugin<OAuth2.Events>[]>, request: Request) {
     const state = crypto.randomUUID();
     const scopes = new Set([OAuth2Scopes.Identify, ...(this.#options.scopes ?? [])]);
     const url = client.api.oauth2.generateAuthorizationURL({
       response_type: 'code',
-      client_id: client.env.get('clientId', true),
+      client_id: this['~credentials'].client_id,
       scope: [...scopes].join(' '),
       redirect_uri: this.#redirectUri(request),
       state,
@@ -111,7 +121,7 @@ export class OAuth2 extends Plugin<OAuth2.Events, 'clientId' | 'clientSecret'> {
   }
 
   async #authorize(
-    client: Client<readonly Plugin<OAuth2.Events, 'clientId' | 'clientSecret'>[]>,
+    client: Client<readonly Plugin<OAuth2.Events>[]>,
     request: Request,
     code: string,
   ) {

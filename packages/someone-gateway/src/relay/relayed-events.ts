@@ -1,4 +1,4 @@
-import { Client, DetachedPluginError, Payload, Plugin } from 'atsomeone';
+import { Client, DetachedPluginError, MissingCredentialError, Payload, Plugin } from 'atsomeone';
 import { GatewayDispatchEvents } from 'discord-api-types/v10';
 import { handlers, type RawEvents } from '#/gateway/events.js';
 import type { Gateway } from '#/gateway/gateway.js';
@@ -8,8 +8,10 @@ export namespace RelayedEvents {
   /** Listener arguments for relayed events, matching the gateway. */
   export type Events = Pick<Gateway.Events, keyof RawEvents>;
 
-  /** HTTP endpoint configuration. */
+  /** Shared secret and HTTP endpoint configuration. */
   export interface Options {
+    /** Long random secret shared with `Relay`. */
+    secret: string | undefined;
     /** Request path to match, such as `/relay`. Defaults to all paths. */
     path?: `/${string}`;
   }
@@ -21,8 +23,8 @@ export namespace RelayedEvents {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: env.DISCORD_TOKEN, relaySecret: env.RELAY_SECRET },
- *   plugins: [new RelayedEvents()],
+ *   token: env.DISCORD_TOKEN,
+ *   plugins: [new RelayedEvents({ secret: env.RELAY_SECRET })],
  * });
  *
  * client.on(RelayedEvents.Events.GuildMemberAdd, (member) => console.log(`${member.user} joined`));
@@ -30,7 +32,7 @@ export namespace RelayedEvents {
  * return client.handle(request, ctx);
  * ```
  */
-export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
+export class RelayedEvents extends Plugin<RelayedEvents.Events> {
   /** Gateway event names available through the relay, excluding `Raw` and those about shards. */
   static readonly Events = GatewayDispatchEvents;
 
@@ -38,7 +40,7 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
   #client?: Client<[RelayedEvents]>;
   #signer?: Signer;
 
-  constructor(options: RelayedEvents.Options = {}) {
+  constructor(options: RelayedEvents.Options) {
     super();
     this.#options = options;
   }
@@ -57,7 +59,11 @@ export class RelayedEvents extends Plugin<RelayedEvents.Events, 'relaySecret'> {
     const client = this.#client;
     if (!client) throw new DetachedPluginError({ plugin: 'RelayedEvents' });
 
-    this.#signer ??= new Signer(client.env.get('relaySecret', true));
+    const { secret } = this.#options;
+    if (!secret)
+      throw new MissingCredentialError({ feature: 'RelayedEvents', credential: 'secret' });
+
+    this.#signer ??= new Signer(secret);
     const body = await request.text();
     if (!(await this.#signer.verify(request.headers, body)))
       return new Response(null, { status: 401 });

@@ -28,20 +28,16 @@ export namespace Plugin {
     : never;
 
   /** Combined event map for the installed plugins. */
-  export type EventsOf<Plugins extends readonly Plugin<any, any>[]> =
+  export type EventsOf<Plugins extends readonly Plugin<any>[]> =
     Intersect<Plugins[number]['~events']> extends infer Events extends EventEmitter.Events
       ? Events
       : {};
-
-  /** Environment keys required by the installed plugins. */
-  export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = Plugins[number]['~env'];
 }
 
 /** Extends the client with an event source or additional functionality. */
-export abstract class Plugin<Events extends EventEmitter.Events = {}, Name extends string = never> {
-  // Type-only declarations for the plugin's events and required environment variables
+export abstract class Plugin<Events extends EventEmitter.Events = {}> {
+  // Type-only declaration for the plugin's events
   declare readonly '~events': Events;
-  declare readonly '~env': Name;
 
   /**
    * Replaces IDs, tokens, emoji and codes in a request's `fullRoute` with placeholders, such as
@@ -95,7 +91,7 @@ export abstract class Plugin<Events extends EventEmitter.Events = {}, Name exten
   }
 
   /** Attaches the plugin during client construction. */
-  abstract setup(client: Client<readonly Plugin<Events, Name>[]>): void;
+  abstract setup(client: Client<readonly Plugin<Events>[]>): void;
 
   /**
    * Tests whether this plugin handles the request. The client uses the first match.

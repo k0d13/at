@@ -15,12 +15,12 @@ const { TASKS } = env as unknown as { TASKS: D1Database };
 export const app = new App({
   client: () =>
     new Client({
-      env: {
-        token: process.env.DISCORD_TOKEN,
-        publicKey: process.env.DISCORD_PUBLIC_KEY,
-        relaySecret: process.env.RELAY_SECRET,
-      },
-      plugins: [new Interactions(), new WebhookEvents(), new RelayedEvents()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [
+        new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY }),
+        new WebhookEvents({ publicKey: process.env.DISCORD_PUBLIC_KEY }),
+        new RelayedEvents({ secret: process.env.RELAY_SECRET }),
+      ],
     }),
   commands: [RemindMe],
   events: [Installed, Welcome],

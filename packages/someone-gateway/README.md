@@ -28,9 +28,12 @@ import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
-    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent,
+    }),
   ],
 });
 

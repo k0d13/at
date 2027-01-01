@@ -17,9 +17,12 @@ import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
-    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent,
+    }),
   ],
 });
 
@@ -46,7 +49,7 @@ Intents select the event categories Discord sends. `GuildMembers`, `GuildPresenc
 Combine the intents your bot needs with the bitwise OR operator (`|`).
 
 ```ts
-new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers });
+new Gateway({ token, intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers });
 ```
 
 ## Status
@@ -55,9 +58,10 @@ The `presence` option sets the bot's initial status and activity in member lists
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
     new Gateway({
+      token: process.env.DISCORD_TOKEN,
       intents: GatewayIntentBits.Guilds,
       presence: { activity: { type: ActivityType.Playing, name: 'with a biscuit' } },
     }),
@@ -79,8 +83,13 @@ client.user.setPresence({
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildPresences })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildPresences,
+    }),
+  ],
   cache: { guilds: Infinity, presences: Infinity },
 });
 
@@ -192,7 +201,7 @@ const store: Gateway.Store = {
   delete: (key) => redis.del(key),
 };
 
-new Gateway({ intents: GatewayIntentBits.GuildMessages, store });
+new Gateway({ token, intents: GatewayIntentBits.GuildMessages, store });
 ```
 
 Discord keeps a session available for only a few minutes. After a crash, the last 30 seconds of events can replay, so handlers may receive duplicates.
@@ -209,6 +218,7 @@ The `shards` option distributes those connections across processes.
 
 ```ts
 new Gateway({
+  token,
   intents: GatewayIntentBits.Guilds,
   shards: { count: 4, ids: [0, 1] }, // The other process runs shards 2 and 3
 });

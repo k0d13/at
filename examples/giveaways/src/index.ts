@@ -10,8 +10,8 @@ import { Draw } from './draw.ts';
 import { database } from './giveaways.ts';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [new Gateway({ token: process.env.DISCORD_TOKEN, intents: GatewayIntentBits.Guilds })],
 });
 client.on(Client.Events.Error, console.error);
 

@@ -10,7 +10,7 @@ A `Client` sends authenticated requests to Discord. A bot token is enough for sc
 ```ts
 import { Client } from 'atsomeone';
 
-const client = new Client({ env: { token: process.env.DISCORD_TOKEN } });
+const client = new Client({ token: process.env.DISCORD_TOKEN });
 
 const application = await client.fetchApplication();
 const guilds = await client.guilds.fetch();
@@ -94,15 +94,15 @@ await client.api.channels.edit(channelId, { rate_limit_per_user: 5 });
 
 Requests use the bot's identity. [OAuth2](/someone/oauth2) handles requests on behalf of a user.
 
-## Environment variables
+## Credentials
 
-The `env` option holds the bot token and any credentials required by installed plugins. The client keeps these fields private so they stay out of client logs.
+The client takes the bot token. Plugins take the other credentials they need as their own options. All of them are kept private so they stay out of client logs.
 
-| In `env`                   | From                                                  | Needed by                       |
+| Option                     | From                                                  | Passed to                       |
 | -------------------------- | ----------------------------------------------------- | ------------------------------- |
-| `token`                    | **Bot** in the developer portal                       | Everything                      |
+| `token`                    | **Bot** in the developer portal                       | `Client`, `Gateway`             |
 | `publicKey`                | **General Information** in the portal                 | `Interactions`, `WebhookEvents` |
 | `clientId`, `clientSecret` | **OAuth2** in the portal                              | `OAuth2`                        |
-| `relaySecret`              | A long random secret shared by both ends of the relay | `Relay`, `RelayedEvents`        |
+| `secret`                   | A long random secret shared by both ends of the relay | `Relay`, `RelayedEvents`        |
 
-TypeScript checks for required keys. If a value is missing at runtime, the error identifies the key.
+TypeScript checks for required keys. If a value is missing at runtime, the error names the credential and the class that needs it.

@@ -1,4 +1,4 @@
-import { type Client, MissingPluginError, Plugin } from 'atsomeone';
+import { type Client, MissingCredentialError, MissingPluginError, Plugin } from 'atsomeone';
 import { RelayError } from '#/errors/relay-error.js';
 import { Gateway } from '#/gateway/gateway.js';
 import type { RelayedEvents } from './relayed-events.js';
@@ -9,6 +9,8 @@ export namespace Relay {
   export interface Options {
     /** HTTP endpoint running the `RelayedEvents` plugin. */
     url: string | URL;
+    /** Long random secret shared with `RelayedEvents`. */
+    secret: string | undefined;
     /** Event names to forward. Each event generates one HTTP request. */
     events: readonly (keyof RelayedEvents.Events)[];
   }
@@ -22,10 +24,14 @@ export namespace Relay {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
+ *   token: process.env.DISCORD_TOKEN,
  *   plugins: [
- *     new Gateway({ intents: GatewayIntentBits.GuildMembers }),
- *     new Relay({ url: 'https://bot.example.com', events: [Gateway.Events.GuildMemberAdd] }),
+ *     new Gateway({ token: process.env.DISCORD_TOKEN, intents: GatewayIntentBits.GuildMembers }),
+ *     new Relay({
+ *       url: 'https://bot.example.com',
+ *       secret: process.env.RELAY_SECRET,
+ *       events: [Gateway.Events.GuildMemberAdd],
+ *     }),
  *   ],
  * });
  *
@@ -33,7 +39,7 @@ export namespace Relay {
  * await client.connect();
  * ```
  */
-export class Relay extends Plugin<{}, 'relaySecret'> {
+export class Relay extends Plugin {
   readonly #options: Relay.Options;
 
   constructor(options: Relay.Options) {
@@ -44,7 +50,7 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
   /**
    * Starts forwarding events from the client's gateway.
    *
-   * @throws If the client lacks `Gateway` or `relaySecret`.
+   * @throws If `secret` is missing or the client lacks `Gateway`.
    */
   setup(client: Client<[Gateway, Relay]>) {
     const gateway = client.plugins.find((plugin) => plugin instanceof Gateway);
@@ -55,7 +61,10 @@ export class Relay extends Plugin<{}, 'relaySecret'> {
         installed: client.plugins.map((plugin) => plugin.constructor.name),
       });
 
-    const signer = new Signer(client.env.get('relaySecret', true));
+    const { secret } = this.#options;
+    if (!secret) throw new MissingCredentialError({ feature: 'Relay', credential: 'secret' });
+
+    const signer = new Signer(secret);
     const events = new Set<string>(this.#options.events);
     client.on(Gateway.Events.Raw, async (payload) => {
       if (!events.has(payload.t) || gateway['~isLoading'](payload)) return;

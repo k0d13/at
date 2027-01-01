@@ -12,10 +12,14 @@ const database = new DatabaseSync(`${import.meta.dirname}/../tasks.db`);
 const store = new SqlStore((sql, ...values) => database.prepare(sql.join('?')).all(...values));
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
     // Persist the gateway session so the bot can resume after a restart
-    new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers, store }),
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
+      store,
+    }),
   ],
 });
 client.on(Client.Events.Error, console.error);

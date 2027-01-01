@@ -18,10 +18,14 @@ import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
-    new Gateway({ intents: GatewayIntentBits.GuildMembers }),
-    new Relay({ url: 'https://bot.example.com', events: [Gateway.Events.GuildMemberAdd] }),
+    new Gateway({ token: process.env.DISCORD_TOKEN, intents: GatewayIntentBits.GuildMembers }),
+    new Relay({
+      url: 'https://bot.example.com',
+      secret: process.env.RELAY_SECRET,
+      events: [Gateway.Events.GuildMemberAdd],
+    }),
   ],
 });
 
@@ -31,7 +35,7 @@ await client.connect();
 
 ## HTTP endpoint
 
-`RelayedEvents` receives the forwarded events through `client.handle`. Both clients must use the same long, random `relaySecret`.
+`RelayedEvents` receives the forwarded events through `client.handle`. Both plugins must use the same long, random `secret`.
 
 ```ts
 import { RelayedEvents } from '@atsomeone/gateway/relay';
@@ -40,8 +44,8 @@ import { Client, type Plugin } from 'atsomeone';
 export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
     const client = new Client({
-      env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
-      plugins: [new RelayedEvents()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [new RelayedEvents({ secret: process.env.RELAY_SECRET })],
     });
 
     client.on(RelayedEvents.Events.GuildMemberAdd, async (member) => {

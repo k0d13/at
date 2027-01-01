@@ -70,8 +70,8 @@ import { Hug } from './hug.ts';
 export const app = new App({
   client: () =>
     new Client({
-      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-      plugins: [new Interactions()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY })],
     }),
   commands: [Hug],
 });
@@ -366,8 +366,13 @@ A gateway process shares one client. `app.register()` is optional when registrat
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
+    }),
+  ],
 });
 client.on(Client.Events.Error, console.error); // Handle listener errors
 

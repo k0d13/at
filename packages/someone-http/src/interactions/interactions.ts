@@ -19,8 +19,8 @@ export namespace Interactions {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: env.DISCORD_TOKEN, publicKey: env.DISCORD_PUBLIC_KEY },
- *   plugins: [new Interactions()],
+ *   token: env.DISCORD_TOKEN,
+ *   plugins: [new Interactions({ publicKey: env.DISCORD_PUBLIC_KEY })],
  * });
  *
  * client.on(Interactions.Events.InteractionCreate, async (interaction) => {

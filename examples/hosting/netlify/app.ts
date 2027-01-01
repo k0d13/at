@@ -11,8 +11,11 @@ import { Remind, RemindMe } from '../bot/remind.ts';
 export const app = new App({
   client: () =>
     new Client({
-      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-      plugins: [new Interactions(), new WebhookEvents()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [
+        new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY }),
+        new WebhookEvents({ publicKey: process.env.DISCORD_PUBLIC_KEY }),
+      ],
     }),
   commands: [RemindMe],
   events: [Installed],

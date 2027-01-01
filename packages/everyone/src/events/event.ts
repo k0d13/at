@@ -24,7 +24,7 @@ export namespace Event {
  * }
  * ```
  */
-export abstract class Event<Source extends Plugin<any, any>> {
+export abstract class Event<Source extends Plugin<any>> {
   // Carries the plugin type without adding a runtime field
   declare readonly '~plugin': Source;
 

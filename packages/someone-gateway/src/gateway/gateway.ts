@@ -7,6 +7,7 @@ import {
   type GuildMember,
   GuildMemberManager,
   type GuildVoiceChannel,
+  MissingCredentialError,
   MissingPluginError,
   PartialClientUser,
   PartialGuild,
@@ -28,7 +29,7 @@ import { MemberRequest } from './member-request.js';
 import { Shard } from './shard.js';
 
 declare module 'atsomeone' {
-  interface Client<Plugins extends readonly Plugin<any, any>[]> {
+  interface Client<Plugins extends readonly Plugin<any>[]> {
     /**
      * Installed `Gateway` plugin.
      *
@@ -127,6 +128,8 @@ export namespace Gateway {
 
   /** Gateway connection options. */
   export interface Options {
+    /** Bot token, the same as the client's. */
+    token: string | undefined;
     /** Bit field selecting the event categories Discord sends. */
     intents: GatewayIntentBits | 0;
     /**
@@ -164,14 +167,19 @@ export namespace Gateway {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: process.env.DISCORD_TOKEN },
- *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+ *   token: process.env.DISCORD_TOKEN,
+ *   plugins: [
+ *     new Gateway({
+ *       token: process.env.DISCORD_TOKEN,
+ *       intents: GatewayIntentBits.GuildMessages,
+ *     }),
+ *   ],
  * });
  *
  * await client.connect();
  * ```
  */
-export class Gateway extends Plugin<Gateway.Events, 'token'> {
+export class Gateway extends Plugin<Gateway.Events> {
   /** Event names available to `client.on` through the gateway. */
   static readonly Events = Events;
 
@@ -318,6 +326,9 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
   }
 
   async #start(client: Client<[Gateway]>) {
+    const { token } = this.#options;
+    if (!token) throw new MissingCredentialError({ feature: 'Gateway', credential: 'token' });
+
     const info = new GatewayInfo(client);
     const { count, ids } = this.#options.shards ?? (await this.#findShards(client, info));
     const sessions = await Promise.all(ids.map((id) => this.#restore(client, id, count)));
@@ -329,9 +340,10 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
       }, 30_000);
 
     return ids.map((id, index) => {
-      const shard: Shard = new Shard(client, {
+      const shard: Shard = new Shard({
         id,
         count,
+        token,
         info,
         intents: this.#options.intents,
         session: sessions[index],

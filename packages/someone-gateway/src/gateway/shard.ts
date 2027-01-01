@@ -1,4 +1,3 @@
-import type { Client } from 'atsomeone';
 import {
   GatewayCloseCodes,
   GatewayDispatchEvents,
@@ -23,6 +22,7 @@ export namespace Shard {
   export interface Options {
     id: number;
     count: number;
+    token: string;
     intents: number;
     info: GatewayInfo;
     // Previous session to resume, if available
@@ -50,7 +50,6 @@ export class Shard {
     GatewayCloseCodes.DisallowedIntents,
   ]);
 
-  readonly #client: Client;
   readonly #options: Shard.Options;
   readonly #started = Promise.withResolvers<void>();
   #session: Shard.Session | undefined;
@@ -67,8 +66,7 @@ export class Shard {
   #timeout: ReturnType<typeof setTimeout> | undefined;
   #reopen: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(client: Client, options: Shard.Options) {
-    this.#client = client;
+  constructor(options: Shard.Options) {
     this.#options = options;
     this.#session = options.session;
   }
@@ -204,15 +202,14 @@ export class Shard {
   }
 
   #identify() {
-    const token = this.#client.env.get('token', true);
+    const { id, count, token, intents } = this.#options;
 
     if (this.#session) {
-      const { id, sequence } = this.#session;
-      this.#send({ op: GatewayOpcodes.Resume, d: { token, session_id: id, seq: sequence } });
+      const { id: session_id, sequence: seq } = this.#session;
+      this.#send({ op: GatewayOpcodes.Resume, d: { token, session_id, seq } });
       return;
     }
 
-    const { id, count, intents } = this.#options;
     const properties = { os: 'unknown', browser: 'atsomeone', device: 'atsomeone' };
     this.#send({
       op: GatewayOpcodes.Identify,

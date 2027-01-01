@@ -174,8 +174,8 @@ By default, plugins can share a URL. `app.handle` routes incoming requests to th
 
 ```ts
 plugins: [
-  new Interactions({ path: '/discord/interactions' }),
-  new OAuth2({ path: '/discord/login' }),
+  new Interactions({ publicKey, path: '/discord/interactions' }),
+  new OAuth2({ clientId, clientSecret, path: '/discord/login' }),
 ],
 ```
 

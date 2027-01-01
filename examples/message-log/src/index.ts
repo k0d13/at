@@ -6,9 +6,10 @@ import { onMessageDelete } from './events/message-delete.ts';
 import { onMessageUpdate } from './events/message-update.ts';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
     new Gateway({
+      token: process.env.DISCORD_TOKEN,
       intents:
         GatewayIntentBits.Guilds |
         GatewayIntentBits.GuildMessages |

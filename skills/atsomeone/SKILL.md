@@ -20,14 +20,14 @@ A script that only makes API requests needs a bot token. It can run without plug
 ```ts
 import { Client } from 'atsomeone';
 
-const client = new Client({ env: { token: process.env.DISCORD_TOKEN } });
+const client = new Client({ token: process.env.DISCORD_TOKEN });
 
 const guild = await client.guilds.fetch(guildId);
 const member = await guild.members.fetch(userId);
 await member.roles.add(roleId, 'Asked nicely');
 ```
 
-Supply credentials through `env`. Every client needs `token`. Add `publicKey` for `Interactions` or `WebhookEvents`, `clientId` and `clientSecret` for `OAuth2`, and a shared `relaySecret` for `Relay` and `RelayedEvents`.
+Every client needs `token`. Plugins take their own credentials: the same `token` for `Gateway`, `publicKey` for `Interactions` and `WebhookEvents`, `clientId` and `clientSecret` for `OAuth2`, and a shared `secret` for `Relay` and `RelayedEvents`.
 
 | To get                      | Use                                                                                 |
 | --------------------------- | ----------------------------------------------------------------------------------- |
@@ -72,8 +72,8 @@ import { Client, type Plugin } from 'atsomeone';
 export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
     const client = new Client({
-      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-      plugins: [new Interactions()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY })],
     });
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
@@ -105,9 +105,12 @@ import { Client } from 'atsomeone';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
-    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent,
+    }),
   ],
 });
 
@@ -203,8 +206,13 @@ Configure cache limits only for resources the bot uses. Gateway intents determin
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages,
+    }),
+  ],
   cache: { guilds: Infinity, roles: Infinity, messages: 1000 },
 });
 ```
@@ -221,8 +229,8 @@ Managers match discord.js where both have one, such as `member.roles.add(role)`,
 
 | discord.js pattern                                 | @someone equivalent                                                                                            |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `new Client({ intents })`                          | `new Gateway({ intents })` in `plugins` for gateway delivery                                                   |
-| `client.login(token)`                              | `env: { token }` and `client.connect()` for connection-based plugins                                           |
+| `new Client({ intents })`                          | `new Gateway({ token, intents })` in `plugins` for gateway delivery                                            |
+| `client.login(token)`                              | `new Client({ token })` and `client.connect()` for connection-based plugins                                    |
 | `isButton()`, `isStringSelectMenu()`               | `isMessageComponent()`, then `componentType`                                                                   |
 | `options.getSubcommand()`, `options.getFocused()`  | `options.subcommand`, `options.focused`                                                                        |
 | `null` for an omitted option or empty selection    | `undefined`, or an empty collection for selections                                                             |

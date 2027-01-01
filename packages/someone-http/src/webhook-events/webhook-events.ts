@@ -15,8 +15,8 @@ export namespace WebhookEvents {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: env.DISCORD_TOKEN, publicKey: env.DISCORD_PUBLIC_KEY },
- *   plugins: [new WebhookEvents()],
+ *   token: env.DISCORD_TOKEN,
+ *   plugins: [new WebhookEvents({ publicKey: env.DISCORD_PUBLIC_KEY })],
  * });
  *
  * client.on(WebhookEvents.Events.EntitlementCreate, (entitlement) => console.log(entitlement.id));

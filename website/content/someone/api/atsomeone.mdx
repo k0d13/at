@@ -15,9 +15,9 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 <TypeTable
   type={{
-    env: {
-      description: 'Bot token and any credentials required by installed plugins.',
-      type: 'Env.Variables',
+    token: {
+      description: 'Bot token.',
+      type: 'string | undefined',
       required: true,
     },
     plugins: {
@@ -39,7 +39,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 | `guilds`, `channels`, `users`                 | [Managers](#managers), each with `fetch` and `cache`                                                                           |
 | `api`                                         | Discord API methods using snake_case fields                                                                                    |
 | `rest`                                        | The REST client behind `api`                                                                                                   |
-| `env.get(name, required?)`                    | Reads a configured environment value                                                                                           |
 | `connect()`, `destroy()`                      | Start and stop connection-based plugins                                                                                        |
 | `handle(request, context)`                    | Routes HTTP requests to the first matching plugin. Returns 400 for unmatched requests. Throws if no HTTP handler is installed. |
 | `plugin(Class)`                               | Returns the installed instance or throws if absent                                                                             |
@@ -61,7 +60,7 @@ Limits for `guilds`, `channels`, `messages` and `users` apply across the client.
 
 ## `Plugin`
 
-[Custom plugins](/someone/custom-plugins) extend `Plugin<Events, EnvNames>`. The type arguments describe the plugin's event signatures and required environment keys.
+[Custom plugins](/someone/custom-plugins) extend `Plugin<Events>`. The type argument describes the plugin's event signatures.
 
 | Method                      | When it is called                                                |
 | --------------------------- | ---------------------------------------------------------------- |
@@ -127,7 +126,6 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | `Invite`              | `delete`, `setTargetUsers`, `addTargetUsers`, `removeTargetUsers`, `fetchTargetUserIds`, `fetchTargetUsersStatus`                                                                                                            |
 | `GuildTemplate`       | `edit`, `sync`, `delete`                                                                                                                                                                                                     |
 | `Application`         | `edit`, `commandsIn`, `fetchProducts`, `fetchRoleConnectionMetadata`, `setRoleConnectionMetadata`, `iconUrl`, `coverImageUrl`                                                                                                |
-| `Authorization`       | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                               |
 | `ApplicationCommand`  | `edit`, `delete`                                                                                                                                                                                                             |
 
 Other classes cover attachments, presences, activities, teams, interaction metadata, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.

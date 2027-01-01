@@ -7,11 +7,11 @@ metaDescription: 'API reference for @atsomeone/http, the plugins for Discord int
 
 ```ts
 import { Interactions } from '@atsomeone/http/interactions';
-import { OAuth2 } from '@atsomeone/http/oauth2';
+import { Authorization, OAuth2 } from '@atsomeone/http/oauth2';
 import { WebhookEvents } from '@atsomeone/http/webhook-events';
 ```
 
-`Interactions` and `WebhookEvents` verify requests with `env.publicKey`. `OAuth2` uses `env.clientId` and `env.clientSecret`.
+`Interactions` and `WebhookEvents` require a `publicKey` to verify requests. `OAuth2` requires `clientId` and `clientSecret`.
 
 The optional `path` restricts a plugin to a specific [endpoint](/everyone/hosting#paths).
 
@@ -37,6 +37,20 @@ The optional `path` restricts a plugin to a specific [endpoint](/everyone/hostin
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `OAuth2.Events`   | `Authorize` supplies the user and their `Authorization`                                                                       |
 | `handle(request)` | Starts sign-in or processes the callback. Waits for authorisation listeners before redirecting. Rejects if a listener throws. |
+
+## `Authorization`
+
+Access granted by a user. Requires a client with `OAuth2`. See [reusing an authorisation](/someone/oauth2#acting-for-them-later).
+
+| Member                                                                             | Description                               |
+| ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| `new Authorization(client, tokens)`                                                | Restores a saved authorisation            |
+| `api`                                                                              | Discord API methods on behalf of the user |
+| `scopes`, `expiresAt`, `expired`                                                   | Granted scopes and access token expiry    |
+| `refresh()`, `revoke()`                                                            | Renews or revokes the tokens              |
+| `fetchUser()`                                                                      | The user who granted access               |
+| `fetchRoleConnection()`, `setRoleConnection(connection)`, `deleteRoleConnection()` | The user's linked role data               |
+| `toJSON()`                                                                         | Tokens for secure storage                 |
 
 ## Request context
 

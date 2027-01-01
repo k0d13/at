@@ -66,8 +66,14 @@ export namespace Voice {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: process.env.DISCORD_TOKEN },
- *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildVoiceStates }), new Voice()],
+ *   token: process.env.DISCORD_TOKEN,
+ *   plugins: [
+ *     new Gateway({
+ *       token: process.env.DISCORD_TOKEN,
+ *       intents: GatewayIntentBits.GuildVoiceStates,
+ *     }),
+ *     new Voice(),
+ *   ],
  * });
  *
  * const connection = await channel.join();

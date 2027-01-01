@@ -13,12 +13,14 @@ import { Client } from 'atsomeone';
 import { OAuth2Scopes } from 'discord-api-types/v10';
 
 const client = new Client({
-  env: {
-    token: process.env.DISCORD_TOKEN,
-    clientId: process.env.DISCORD_CLIENT_ID,
-    clientSecret: process.env.DISCORD_CLIENT_SECRET,
-  },
-  plugins: [new OAuth2({ scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [
+    new OAuth2({
+      clientId: process.env.DISCORD_CLIENT_ID,
+      clientSecret: process.env.DISCORD_CLIENT_SECRET,
+      scopes: [OAuth2Scopes.RoleConnectionsWrite],
+    }),
+  ],
 });
 
 client.on(OAuth2.Events.Authorize, async (user, authorization) => {
@@ -32,11 +34,12 @@ const response = await client.handle(request, ctx);
 
 The same URL starts sign-in and receives the callback from Discord. Register that URL under **OAuth2 > Redirects** in the developer portal, for example `https://example.com/login`. For a domain without a path, omit the trailing slash.
 
-| Option     | Description                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| `path`     | Restricts the plugin to a path such as `/login`. By default it accepts GET requests on any path. |
-| `scopes`   | Additional permissions to request. The plugin always includes `identify`.                        |
-| `redirect` | Final destination after approval or denial. Defaults to Discord.                                 |
+| Option                     | Description                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `clientId`, `clientSecret` | Required. Both are under **OAuth2** in the developer portal.                                     |
+| `path`                     | Restricts the plugin to a path such as `/login`. By default it accepts GET requests on any path. |
+| `scopes`                   | Additional permissions to request. The plugin always includes `identify`.                        |
+| `redirect`                 | Final destination after approval or denial. Defaults to Discord.                                 |
 
 After approval, the plugin waits for all `Authorize` listeners before redirecting. A denial redirects without emitting an event.
 
@@ -50,10 +53,10 @@ The plugin derives the callback URL from the request. A reverse proxy must prese
 
 ## Reusing an authorisation [#acting-for-them-later]
 
-`authorization.toJSON()` includes credentials that grant access on the user's behalf. Store the result securely. Reconstructing an `Authorization` lets a later request use those credentials.
+`authorization.toJSON()` includes credentials that grant access on the user's behalf. Store the result securely. Reconstructing an `Authorization` lets a later request use those credentials. Its client needs the `OAuth2` plugin, which supplies the client ID and secret.
 
 ```ts
-import { Authorization } from 'atsomeone';
+import { Authorization } from '@atsomeone/http/oauth2';
 
 const authorization = new Authorization(client, await db.get(userId));
 

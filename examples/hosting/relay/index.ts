@@ -5,10 +5,14 @@ import { GatewayIntentBits } from 'discord-api-types/v10';
 
 /** Forwards gateway events from a persistent process to the serverless bot in worker.ts. */
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN, relaySecret: process.env.RELAY_SECRET },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
-    new Gateway({ intents: GatewayIntentBits.GuildMembers }),
-    new Relay({ url: process.env.BOT_URL!, events: [Gateway.Events.GuildMemberAdd] }),
+    new Gateway({ token: process.env.DISCORD_TOKEN, intents: GatewayIntentBits.GuildMembers }),
+    new Relay({
+      url: process.env.BOT_URL!,
+      secret: process.env.RELAY_SECRET,
+      events: [Gateway.Events.GuildMemberAdd],
+    }),
   ],
 });
 client.on(Client.Events.Error, console.error);

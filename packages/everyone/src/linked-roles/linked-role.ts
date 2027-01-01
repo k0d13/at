@@ -1,10 +1,19 @@
-import { type Authorization, Payload } from 'atsomeone';
+import { Payload } from 'atsomeone';
 import type { APIApplicationRoleConnectionMetadata } from 'discord-api-types/v10';
 import type { BaseRequirement } from './requirements/base-requirement.js';
 
 export namespace LinkedRole {
   /** Class accepted by the app's `linkedRole` option. */
   export type Type = new () => LinkedRole;
+
+  /** User access to update, such as an `Authorization` from `@atsomeone/http/oauth2`. */
+  export interface Authorization {
+    setRoleConnection(connection: {
+      platformName?: string;
+      platformUsername?: string | undefined;
+      metadata?: Record<string, number | boolean | Date | undefined>;
+    }): Promise<unknown>;
+  }
 
   /** User values keyed by `requirements`. Use `undefined` for missing values. */
   export type Values<Self extends LinkedRole> = {
@@ -61,12 +70,12 @@ export abstract class LinkedRole {
    */
   static async set<Self extends LinkedRole>(
     this: new () => Self,
-    authorization: Authorization,
+    authorization: LinkedRole.Authorization,
     values: LinkedRole.Values<Self>,
     username?: string,
   ) {
     const role = new this();
-    const metadata = Object.entries<Authorization.RoleConnectionValue | undefined>(values);
+    const metadata = Object.entries<number | boolean | Date | undefined>(values);
     await authorization.setRoleConnection({
       platformName: role.platform,
       platformUsername: username,

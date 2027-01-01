@@ -17,6 +17,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table';
 
 <TypeTable
   type={{
+    token: {
+      description: "Bot token, the same as the client's.",
+      type: 'string | undefined',
+      required: true,
+    },
     intents: {
       description: 'Bit field selecting the event categories Discord sends.',
       type: 'GatewayIntentBits | 0',
@@ -73,13 +78,18 @@ A store implements `get(key)`, `put(key, value)` and `delete(key)`. Methods can 
 
 ## `Relay`
 
-`Relay` requires `Gateway` on the same client and a shared secret in `env.relaySecret`.
+`Relay` requires `Gateway` on the same client.
 
 <TypeTable
   type={{
     url: {
       description: 'HTTP endpoint running RelayedEvents.',
       type: 'string | URL',
+      required: true,
+    },
+    secret: {
+      description: 'Long random secret shared with RelayedEvents.',
+      type: 'string | undefined',
       required: true,
     },
     events: {
@@ -92,7 +102,7 @@ A store implements `get(key)`, `put(key, value)` and `delete(key)`. Methods can 
 
 ## `RelayedEvents`
 
-The receiver must use the same `env.relaySecret` as the sender. The optional `path` restricts it to a [specific endpoint](/everyone/hosting#paths).
+Its `secret` must match the sender's. The optional `path` restricts it to a [specific endpoint](/everyone/hosting#paths).
 
 | Member                     | Description                                                              |
 | -------------------------- | ------------------------------------------------------------------------ |

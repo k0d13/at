@@ -1,13 +1,10 @@
-import { API } from '@discordjs/core/http-only';
-import type { REST } from '@discordjs/rest';
+import type { Client } from 'atsomeone';
 import type {
   APIApplicationRoleConnection,
   OAuth2Scopes,
   RESTPostOAuth2AccessTokenResult,
 } from 'discord-api-types/v10';
-import type { Client } from '#/client/client.js';
-import type { Env } from '#/client/env.js';
-import { PluginRest } from '#/client/plugin-rest.js';
+import { OAuth2 } from './oauth2.js';
 
 export namespace Authorization {
   /**
@@ -38,8 +35,8 @@ export namespace Authorization {
 }
 
 /**
- * OAuth2 access granted by a user. Requires `clientId` and `clientSecret` in the client's `env`, as
- * configured for the `OAuth2` plugin from `@atsomeone/http`.
+ * OAuth2 access granted by a user. Requires a client with the `OAuth2` plugin, which holds the
+ * client ID and secret.
  *
  * @example
  * ```ts
@@ -59,8 +56,7 @@ export class Authorization {
    * Discord API access on behalf of the user, limited to the granted scopes. Uses snake_case
    * fields.
    */
-  readonly api: API;
-  readonly #rest: REST;
+  readonly api: Client['api'];
   // Keep tokens private so logging the authorisation cannot expose them
   #tokens: Authorization.Tokens;
 
@@ -68,8 +64,7 @@ export class Authorization {
     this.client = client;
     this.#tokens = tokens;
     // Isolate OAuth credentials from the client's bot token
-    this.#rest = new PluginRest(client, { authPrefix: 'Bearer' }).setToken(tokens.accessToken);
-    this.api = new API(this.#rest);
+    this.api = client['~userApi'](tokens.accessToken);
   }
 
   get scopes() {
@@ -98,16 +93,16 @@ export class Authorization {
     const data = await this.client.api.oauth2.refreshToken({
       grant_type: 'refresh_token',
       refresh_token: this.#tokens.refreshToken,
-      ...Authorization.#credentials(this.client),
+      ...this.client.plugin(OAuth2)['~credentials'],
     });
     this.#tokens = Authorization.#read(data);
-    this.#rest.setToken(this.#tokens.accessToken);
+    this.api.rest.setToken(this.#tokens.accessToken);
     return this;
   }
 
   /** Revokes the user's tokens for this application. */
   async revoke() {
-    const { client_id: id, client_secret: secret } = Authorization.#credentials(this.client);
+    const { client_id: id, client_secret: secret } = this.client.plugin(OAuth2)['~credentials'];
     await this.client.api.oauth2.revokeToken(id, secret, { token: this.#tokens.refreshToken });
   }
 
@@ -118,7 +113,7 @@ export class Authorization {
 
   /** Fetches the user's linked role data. Requires the `role_connections.write` scope. */
   async fetchRoleConnection() {
-    const { client_id: id } = Authorization.#credentials(this.client);
+    const { client_id: id } = this.client.plugin(OAuth2)['~credentials'];
     return this.#readConnection(await this.api.users.getApplicationRoleConnection(id));
   }
 
@@ -127,7 +122,7 @@ export class Authorization {
    * `role_connections.write` scope.
    */
   async setRoleConnection(connection: Authorization.RoleConnection) {
-    const { client_id: id } = Authorization.#credentials(this.client);
+    const { client_id: id } = this.client.plugin(OAuth2)['~credentials'];
     // Preserve metadata keys exactly as registered with the application
     const metadata = Object.entries(connection.metadata ?? {}).map(([key, value]) => {
       if (value instanceof Date) return [key, value.toISOString()];
@@ -144,7 +139,7 @@ export class Authorization {
 
   /** Removes the user's role connection. Requires the `role_connections.write` scope. */
   async deleteRoleConnection() {
-    const { client_id: id } = Authorization.#credentials(this.client);
+    const { client_id: id } = this.client.plugin(OAuth2)['~credentials'];
     await this.api.users.deleteApplicationRoleConnection(id);
   }
 
@@ -166,7 +161,7 @@ export class Authorization {
       grant_type: 'authorization_code',
       code,
       redirect_uri: redirectUri,
-      ...this.#credentials(client),
+      ...client.plugin(OAuth2)['~credentials'],
     });
     return new Authorization(client, this.#read(data));
   }
@@ -178,11 +173,5 @@ export class Authorization {
       expiresAt: Date.now() + data.expires_in * 1000,
       scopes: data.scope.split(' ') as OAuth2Scopes[],
     };
-  }
-
-  // Clients obtained from interactions may lack type information for environment variables
-  static #credentials(client: Client) {
-    const env: Env<string> = client.env;
-    return { client_id: env.get('clientId', true), client_secret: env.get('clientSecret', true) };
   }
 }

@@ -9,8 +9,8 @@ Caching is off by default. The `cache` option sets a limit per resource type. At
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [new Gateway({ token: process.env.DISCORD_TOKEN, intents: GatewayIntentBits.Guilds })],
   cache: { guilds: Infinity, channels: Infinity, roles: Infinity, members: 200, users: 1000 },
 });
 ```
@@ -37,8 +37,13 @@ Update listeners receive the previous value as their last argument. It is `undef
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
-  plugins: [new Gateway({ intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
+    }),
+  ],
   cache: { guilds: Infinity, members: Infinity },
 });
 
@@ -67,9 +72,12 @@ A deletion event identifies the message but omits its content. Enabling `message
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [
-    new Gateway({ intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent }),
+    new Gateway({
+      token: process.env.DISCORD_TOKEN,
+      intents: GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent,
+    }),
   ],
   cache: { messages: 1000 },
 });

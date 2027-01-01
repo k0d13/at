@@ -16,9 +16,10 @@ export class Bot extends DurableObject {
 
   readonly #app = new App({
     client: new Client({
-      env: { token: process.env.DISCORD_TOKEN },
+      token: process.env.DISCORD_TOKEN,
       plugins: [
         new Gateway({
+          token: process.env.DISCORD_TOKEN,
           intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
           // Persist the gateway session so the bot can resume after a restart
           store: this.#store,

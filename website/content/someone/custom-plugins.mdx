@@ -2,10 +2,10 @@
 title: Custom plugins
 description: Extend the client with typed events, HTTP handlers and resource methods
 metaTitle: 'Write a plugin for a Discord client'
-metaDescription: 'Write a plugin that adds its own typed events, environment variables, request handling and methods to an @someone Discord client.'
+metaDescription: 'Write a plugin that adds its own typed events, options, request handling and methods to an @someone Discord client.'
 ---
 
-A `Plugin` declares the events it emits and the environment variables it requires. The client calls `setup` during construction. In this timer plugin, the `tick` event carries a single `Date` argument.
+A `Plugin` declares the events it emits. The client calls `setup` during construction. In this timer plugin, the `tick` event carries a single `Date` argument.
 
 ```ts
 import { type Client, Plugin } from 'atsomeone';
@@ -38,7 +38,7 @@ Registering `Ticker` adds `tick` to the client's event names. TypeScript infers 
 
 ```ts
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN },
+  token: process.env.DISCORD_TOKEN,
   plugins: [new Ticker()],
 });
 
@@ -46,12 +46,24 @@ client.on('tick', (at) => console.log(at.toISOString()));
 await client.connect();
 ```
 
-## Required environment variables
+## Credentials
 
-The second type parameter declares required `env` keys. A client using `Votes` must supply `env.votesSecret`.
+A plugin takes its credentials through its constructor. A private field keeps them out of logs.
 
 ```ts
-export class Votes extends Plugin<{ vote: [userId: string] }, 'votesSecret'> {}
+import { MissingCredentialError, Plugin } from 'atsomeone';
+
+export class Votes extends Plugin<{ vote: [userId: string] }> {
+  readonly #secret: string;
+
+  constructor({ secret }: { secret: string | undefined }) {
+    super();
+    if (!secret) throw new MissingCredentialError({ feature: 'Votes', credential: 'secret' });
+    this.#secret = secret;
+  }
+
+  setup() {}
+}
 ```
 
 ## HTTP routing

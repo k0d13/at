@@ -6,8 +6,8 @@ export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
     // Create a separate client for each Worker request
     const client = new Client({
-      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-      plugins: [new Interactions()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY })],
     });
 
     client.on(Interactions.Events.InteractionCreate, onInteraction);

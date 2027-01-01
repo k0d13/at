@@ -9,8 +9,8 @@ import { Shop } from './commands/shop.ts';
 export const app = new App({
   client: () =>
     new Client({
-      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-      plugins: [new Interactions()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY })],
     }),
   commands: [Shop, Daily, Bag, Give],
 });

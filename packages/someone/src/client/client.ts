@@ -3,6 +3,7 @@ import { API } from '@discordjs/core/http-only';
 import { DefaultRestOptions, type REST } from '@discordjs/rest';
 import type { APIUser, Snowflake } from 'discord-api-types/v10';
 import { MissingCacheError } from '#/errors/missing-cache-error.js';
+import { MissingCredentialError } from '#/errors/missing-credential-error.js';
 import { MissingPluginError } from '#/errors/missing-plugin-error.js';
 import { ChannelManager } from '#/managers/channel-manager.js';
 import { GuildManager } from '#/managers/guild-manager.js';
@@ -19,7 +20,6 @@ import { Webhook } from '#/structures/webhook.js';
 import { Cache } from '#/utils/cache.js';
 import { EventEmitter } from '#/utils/event-emitter.js';
 import { Payload } from '#/utils/payload.js';
-import { Env } from './env.js';
 import { PluginRest } from './plugin-rest.js';
 import type { Plugin } from './plugin.js';
 
@@ -31,9 +31,6 @@ const Events = {
 export namespace Client {
   /** Listener arguments for the client's own events, available with any plugins. */
   export type Events = { [Events.Error]: [error: unknown] };
-
-  /** Environment variables required by the client and its plugins. */
-  export type EnvOf<Plugins extends readonly Plugin<any, any>[]> = 'token' | Plugin.EnvOf<Plugins>;
 
   /**
    * Opt-in cache limits by resource type. Roles, members, voice states and presences are cached per
@@ -59,9 +56,9 @@ export namespace Client {
   }
 
   /** Client configuration. */
-  export interface Options<Plugins extends readonly Plugin<any, any>[] = []> {
-    /** Bot token and any credentials required by installed plugins. */
-    env: Env.Variables<EnvOf<Plugins>>;
+  export interface Options<Plugins extends readonly Plugin<any>[] = []> {
+    /** Bot token. */
+    token: string | undefined;
     /** Event sources and other extensions installed on the client. */
     plugins?: Plugins;
     /** Cache limits by resource type. Caching is disabled by default. */
@@ -75,8 +72,13 @@ export namespace Client {
  * @example
  * ```ts
  * const client = new Client({
- *   env: { token: process.env.DISCORD_TOKEN },
- *   plugins: [new Gateway({ intents: GatewayIntentBits.GuildMessages })],
+ *   token: process.env.DISCORD_TOKEN,
+ *   plugins: [
+ *     new Gateway({
+ *       token: process.env.DISCORD_TOKEN,
+ *       intents: GatewayIntentBits.GuildMessages,
+ *     }),
+ *   ],
  * });
  *
  * client.on(Client.Events.Error, console.error);
@@ -87,13 +89,12 @@ export namespace Client {
  * await client.connect();
  * ```
  */
-export class Client<const Plugins extends readonly Plugin<any, any>[] = []> extends EventEmitter<
+export class Client<const Plugins extends readonly Plugin<any>[] = []> extends EventEmitter<
   Plugin.EventsOf<Plugins> & Client.Events
 > {
   /** Event names available on every client. Plugins have their own. */
   static readonly Events = Events;
 
-  readonly env: Env<Client.EnvOf<Plugins>>;
   readonly rest: REST;
 
   /**
@@ -104,27 +105,30 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   readonly guilds: GuildManager;
   readonly channels: ChannelManager;
   readonly users: UserManager;
-  readonly plugins: readonly Plugin<any, any>[];
+  readonly plugins: readonly Plugin<any>[];
   readonly '~limits': Client.CacheLimits;
   readonly '~messages': Cache<Message>;
+  // Keep the token private so logging the client cannot expose it
+  readonly #token: string;
   #requests = 0;
   #user?: ClientUser | PartialClientUser;
 
   /**
-   * @throws If `env.token` is missing, plugin setup fails or a per-guild cache is enabled without
+   * @throws If `token` is missing, plugin setup fails or a per-guild cache is enabled without
    *   `guilds`.
    */
-  constructor(options: Client.Options<Plugins>) {
+  constructor({ token, plugins, cache = {} }: Client.Options<Plugins>) {
     super();
-    this.env = new Env(options.env);
+    if (!token) throw new MissingCredentialError({ feature: 'Client', credential: 'token' });
+    this.#token = token;
     this.rest = new PluginRest(this, {
       makeRequest: (...request) => {
         if (++this.#requests % 1000 === 0) this.#sweep();
         return DefaultRestOptions.makeRequest(...request);
       },
-    }).setToken(this.env.get('token', true));
+    }).setToken(token);
     this.api = new API(this.rest);
-    this['~limits'] = Client.#check(options.cache ?? {});
+    this['~limits'] = Client.#check(cache);
     this.guilds = new GuildManager(this);
     this.channels = new ChannelManager(this);
     // Read through each channel's manager. Kept here so messages share one limit and stay cached
@@ -136,7 +140,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
       groupOf: (message) => message.channelId,
     });
     this.users = new UserManager(this);
-    this.plugins = options.plugins ?? [];
+    this.plugins = plugins ?? [];
     for (const plugin of this.plugins) plugin.setup(this);
   }
 
@@ -161,9 +165,14 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
   get user(): ClientUser | PartialClientUser {
     // Defer token decoding so clients with placeholder tokens can still be constructed
     this.#user ??= new PartialClientUser(this, {
-      id: atob(this.env.get('token', true).split('.', 1)[0]!),
+      id: atob(this.#token.split('.', 1)[0]!),
     });
     return this.#user;
+  }
+
+  // API access with a user's OAuth2 token, through the same plugin hooks as the bot's requests
+  '~userApi'(accessToken: string) {
+    return new API(new PluginRest(this, { authPrefix: 'Bearer' }).setToken(accessToken));
   }
 
   // Patch the existing user so callers holding a reference see the full data
@@ -180,7 +189,7 @@ export class Client<const Plugins extends readonly Plugin<any, any>[] = []> exte
    *
    * @throws If the plugin is missing.
    */
-  plugin<Kind extends (Plugins extends readonly [] ? Plugin<any, any> : Plugins[number])>(
+  plugin<Kind extends (Plugins extends readonly [] ? Plugin<any> : Plugins[number])>(
     type: new (...args: any[]) => Kind,
   ): Kind {
     const plugin = this.plugins.find((plugin) => plugin instanceof type);

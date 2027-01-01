@@ -20,7 +20,7 @@ Run a Discord bot on demand without a gateway connection. `client.handle(request
 pnpm add atsomeone @atsomeone/http discord-api-types
 ```
 
-`Interactions` and `WebhookEvents` verify requests with `env.publicKey` from **General Information** in the [developer portal](https://discord.com/developers/applications). Invalid signatures, and those over 15 minutes old, receive HTTP 401. `OAuth2` uses `env.clientId` and `env.clientSecret`.
+`Interactions` and `WebhookEvents` verify requests with the `publicKey` from **General Information** in the [developer portal](https://discord.com/developers/applications). Invalid signatures, and those over 15 minutes old, receive HTTP 401. `OAuth2` uses `clientId` and `clientSecret`.
 
 ## Interactions
 
@@ -31,8 +31,8 @@ import { Client, type Plugin } from 'atsomeone';
 export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
     const client = new Client({
-      env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-      plugins: [new Interactions()],
+      token: process.env.DISCORD_TOKEN,
+      plugins: [new Interactions({ publicKey: process.env.DISCORD_PUBLIC_KEY })],
     });
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
@@ -55,8 +55,8 @@ import { WebhookEvents } from '@atsomeone/http/webhook-events';
 import { Client } from 'atsomeone';
 
 const client = new Client({
-  env: { token: process.env.DISCORD_TOKEN, publicKey: process.env.DISCORD_PUBLIC_KEY },
-  plugins: [new WebhookEvents()],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [new WebhookEvents({ publicKey: process.env.DISCORD_PUBLIC_KEY })],
 });
 
 client.on(WebhookEvents.Events.ApplicationAuthorized, (user, guild) => {
@@ -78,12 +78,14 @@ import { Client } from 'atsomeone';
 import { OAuth2Scopes } from 'discord-api-types/v10';
 
 const client = new Client({
-  env: {
-    token: process.env.DISCORD_TOKEN,
-    clientId: process.env.DISCORD_CLIENT_ID,
-    clientSecret: process.env.DISCORD_CLIENT_SECRET,
-  },
-  plugins: [new OAuth2({ scopes: [OAuth2Scopes.RoleConnectionsWrite] })],
+  token: process.env.DISCORD_TOKEN,
+  plugins: [
+    new OAuth2({
+      clientId: process.env.DISCORD_CLIENT_ID,
+      clientSecret: process.env.DISCORD_CLIENT_SECRET,
+      scopes: [OAuth2Scopes.RoleConnectionsWrite],
+    }),
+  ],
 });
 
 client.on(OAuth2.Events.Authorize, async (user, authorization) => {
