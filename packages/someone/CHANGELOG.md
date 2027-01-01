@@ -1,5 +1,18 @@
 # atsomeone
 
+## 0.2.0
+
+### Minor Changes
+
+- b1eb311: Add `channel.voiceStates`, `member.voice` and `state.channelId` to see who is in which voice channel
+- aed719a: Add `message.findComponent` to search nested components with a function
+- 85e7a8a: Read the bot's bio in a server from the member that `editMe` returns
+- 7a3d6bb: Add `member.roles.has` to check for a role without the role cache, including `@everyone`
+
+### Patch Changes
+
+- c681a6f: Accept emoji objects in buttons, menus and choices
+
 ## 0.1.0
 
 ### Minor Changes
