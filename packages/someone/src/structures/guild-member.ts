@@ -291,20 +291,23 @@ export namespace GuildMember {
   /** Guild member or the member's user ID. */
   export type Resolvable = Snowflake | PartialGuildMember;
 
+  /** Guild member payload. Discord includes the bio only after the bot edits its own profile. */
+  export type Data = APIGuildMember & { bio?: string | null };
+
   /** Editable guild member properties. */
   export type EditOptions = Payload.Write<RESTPatchAPIGuildMemberJSONBody>;
 }
 
 /** A user's membership in one guild. */
-export class GuildMember extends PartialGuildMember<APIGuildMember> {
+export class GuildMember extends PartialGuildMember<GuildMember.Data> {
   declare readonly user: User;
 
-  constructor(client: Client, data: APIGuildMember, guild: PartialGuild) {
+  constructor(client: Client, data: GuildMember.Data, guild: PartialGuild) {
     super(client, data, guild);
     this.user = client.users['~cache'].add(data.user);
   }
 
-  override '~patch'(data: Partial<APIGuildMember>) {
+  override '~patch'(data: Partial<GuildMember.Data>) {
     if (data.user) this.user['~patch'](data.user);
     return super['~patch'](data);
   }
@@ -320,6 +323,15 @@ export class GuildMember extends PartialGuildMember<APIGuildMember> {
   override displayAvatarUrl(options?: ImageURLOptions) {
     return super.displayAvatarUrl(options)!;
   }
+
+  /**
+   * Bot's bio in this guild. Only available on the member that `guild.members.editMe` returns, as
+   * Discord leaves it out everywhere else.
+   */
+  get bio() {
+    return this['~data'].bio ?? undefined;
+  }
+
   get flags() {
     return new GuildMemberFlagsBitField(this['~data'].flags);
   }

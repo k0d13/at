@@ -136,6 +136,8 @@ export class GuildMemberManager extends BaseManager {
   /**
    * Updates the bot's guild profile. Supply images as data URIs such as
    * `data:image/png;base64,...`.
+   *
+   * @returns A new member object, which includes the current `bio`. Existing objects are unchanged.
    */
   async editMe(options: GuildMemberManager.EditMeOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPICurrentGuildMemberJSONBody>(options);
