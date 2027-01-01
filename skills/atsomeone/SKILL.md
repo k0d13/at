@@ -68,7 +68,6 @@ A bot that only handles commands and buttons can use HTTP. Register listeners wi
 ```ts title="src/index.ts"
 import { Interactions } from '@atsomeone/http/interactions';
 import { Client, type Plugin } from 'atsomeone';
-import { ApplicationCommandOptionType } from 'discord-api-types/v10';
 
 export default {
   fetch(request: Request, _env: unknown, ctx: Plugin.RequestContext) {
@@ -79,7 +78,7 @@ export default {
 
     client.on(Interactions.Events.InteractionCreate, async (interaction) => {
       if (interaction.isChatInputCommand() && interaction.commandName === 'hug') {
-        const who = interaction.options.get('who', ApplicationCommandOptionType.User, true);
+        const who = interaction.options.getUser('who', true);
         await interaction.reply(`${interaction.user} hugs ${who}`);
       }
     });
@@ -132,15 +131,17 @@ await client.connect();
 
 Narrow `InteractionCreate` with a type guard before accessing interaction-specific fields.
 
-| Type guard             | Interaction                | Available members               |
-| ---------------------- | -------------------------- | ------------------------------- |
-| `isCommand()`          | Any command                | `commandName`, `showModal()`    |
-| `isChatInputCommand()` | Slash commands             | `options`                       |
-| `isUserCommand()`      | User context menu          | `targetUser`, `targetMember`    |
-| `isMessageCommand()`   | Message context menu       | `targetMessage`                 |
-| `isMessageComponent()` | Buttons and select menus   | `customId`, `values`, `message` |
-| `isModalSubmit()`      | Modals that were submitted | `customId`, `fields`            |
-| `isAutocomplete()`     | Someone typing an option   | `options.focused`, `respond()`  |
+| Type guard             | Interaction                 | Available members               |
+| ---------------------- | --------------------------- | ------------------------------- |
+| `isCommand()`          | Any command                 | `commandName`, `showModal()`    |
+| `isChatInputCommand()` | Chat input (slash) commands | `options`                       |
+| `isUserCommand()`      | User context menu           | `targetUser`, `targetMember`    |
+| `isMessageCommand()`   | Message context menu        | `targetMessage`                 |
+| `isMessageComponent()` | Buttons and select menus    | `customId`, `values`, `message` |
+| `isModalSubmit()`      | Modals that were submitted  | `customId`, `fields`            |
+| `isAutocomplete()`     | Someone typing an option    | `options.focused`, `respond()`  |
+
+Read options by type, as in `options.getString('name', true)`, and modal fields with methods such as `fields.getTextInputValue('name')`. An omitted option is `undefined` unless `true` marks it as required. Empty selections are empty collections or arrays.
 
 Respond once within three seconds. Use `reply` or `deferReply` for a message, `showModal` to open a form, and `update` or `deferUpdate` to edit the originating message. Autocomplete uses `respond`. After a reply or deferral, `editReply`, `deleteReply` and `followUp` remain available for up to 15 minutes.
 
@@ -187,7 +188,7 @@ const message = await channel.send({
 await message.react('👋');
 ```
 
-For bulk deletion, pass an array of 2–100 messages or IDs to `channel.deleteMessages`. All messages must be less than two weeks old.
+For bulk deletion, pass an array of 2–100 messages or IDs to `channel.messages.bulkDelete`. All messages must be less than two weeks old.
 
 Message payloads accept plain objects and `@discordjs/builders`. With Components V2, set `MessageFlags.IsComponentsV2` and put all text in `components`. Omit `content` and `embeds`. For user-supplied text, restrict `allowedMentions` to prevent unintended mentions.
 
@@ -217,31 +218,30 @@ const client = new Client({
 
 Managers match discord.js where both have one, such as `member.roles.add(role)`, `guild.channels.create(options)`, `guild.bans.create(user)` and `channel.messages.fetch(id)`. An audit log reason is always the last argument rather than an option.
 
-| discord.js pattern                                    | @someone equivalent                                                           |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `new Client({ intents })`                             | `new Gateway({ intents })` in `plugins` for gateway delivery                  |
-| `client.login(token)`                                 | `env: { token }` and `client.connect()` for connection-based plugins          |
-| `isChatInputCommand()`, `isButton()`                  | `isChatInputCommand()`, `isMessageComponent()`                                |
-| `options.getString('name')`                           | `options.get('name', ApplicationCommandOptionType.String)`                    |
-| `fields.getTextInputValue('name')`                    | `fields.get('name')`                                                          |
-| `ephemeral: true`                                     | `flags: MessageFlags.Ephemeral`                                               |
-| `guild.members.cache.get(id)`                         | `await guild.members.fetch(id)`                                               |
-| `(oldMember, newMember) =>`                           | `(member, old) =>`                                                            |
-| `member.permissions`, `member.permissionsIn(channel)` | `await member.fetchPermissions()` or `await member.fetchPermissions(channel)` |
-| `role.comparePositionTo(other)`                       | `await member.outranks(memberOrRole)`                                         |
-| `client.user.setUsername(name)`                       | `client.user.edit({ username: name })`                                        |
-| `guild.members.fetch({ user: [...] })`                | `guild.members.fetch([...])`                                                  |
-| `guild.requestChannelInfo({ fields })`                | `guild.requestChannelInfo()`, with `Gateway`                                  |
-| `client.on('raw')`, `guild.shard.send(payload)`       | `client.on(Gateway.Events.Raw)`, `client.gateway.send(guildId, payload)`      |
-| `client.ws.ping`, `client.on('shardDisconnect')`      | `client.gateway.ping`, `client.on(Gateway.Events.ShardDisconnect)`            |
-| `client.user.setActivity(...)`                        | `client.user.setPresence({ activity })`, with `Gateway`                       |
-| `message.messageSnapshots.first()`                    | `message.reference`, when `message.forwarded`                                 |
-| `channel.bulkDelete(n)`                               | `channel.messages.fetch`, then `channel.deleteMessages`                       |
-| `member.timeout(ms)`                                  | `member.timeout(new Date(Date.now() + ms))`                                   |
-| `member.presence?.clientStatus`                       | `member.presence?.devices`                                                    |
-| `(oldPresence, newPresence) =>`                       | `(presence, old) =>`                                                          |
-| `(addedMembers, removedMembers, thread) =>`           | `(thread, added, removed) =>`, as arrays                                      |
-| Collectors                                            | A listener that matches the `customId`, or @everyone                          |
+| discord.js pattern                                 | @someone equivalent                                                                                            |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `new Client({ intents })`                          | `new Gateway({ intents })` in `plugins` for gateway delivery                                                   |
+| `client.login(token)`                              | `env: { token }` and `client.connect()` for connection-based plugins                                           |
+| `isButton()`, `isStringSelectMenu()`               | `isMessageComponent()`, then `componentType`                                                                   |
+| `options.getSubcommand()`, `options.getFocused()`  | `options.subcommand`, `options.focused`                                                                        |
+| `null` for an omitted option or empty selection    | `undefined`, or an empty collection for selections                                                             |
+| `ephemeral: true`                                  | `flags: MessageFlags.Ephemeral`                                                                                |
+| `guild.members.cache.get(id)`                      | `await guild.members.fetch(id)`                                                                                |
+| `(oldMember, newMember) =>`                        | `(member, old) =>`                                                                                             |
+| `member.permissions`                               | The same, but `undefined` if the server or roles are unknown. `await member.fetchPermissions()` always answers |
+| `member.permissionsIn(channel)`                    | `await member.permissionsIn(channel)`                                                                          |
+| `member.roles.highest.comparePositionTo(role) > 0` | `await member.outranks(memberOrRole)`, which also covers the owner                                             |
+| `client.user.setUsername(name)`                    | `client.user.edit({ username: name })`                                                                         |
+| `guild.members.fetch({ user: [...] })`             | `guild.members.fetch([...])`                                                                                   |
+| `guild.requestChannelInfo({ fields })`             | `guild.requestChannelInfo()`, with `Gateway`                                                                   |
+| `client.on('raw')`, `guild.shard.send(payload)`    | `client.on(Gateway.Events.Raw)`, `client.gateway.send(guildId, payload)`                                       |
+| `client.ws.ping`, `client.on('shardDisconnect')`   | `client.gateway.ping`, `client.on(Gateway.Events.ShardDisconnect)`                                             |
+| `client.user.setActivity(...)`                     | `client.user.setPresence({ activity })`, with `Gateway`                                                        |
+| `message.messageSnapshots.first()`                 | `message.reference`, when `message.forwarded`                                                                  |
+| `channel.bulkDelete(n)`                            | `channel.messages.fetch`, then `channel.messages.bulkDelete(messages)`                                         |
+| `(oldPresence, newPresence) =>`                    | `(presence, old) =>`                                                                                           |
+| `(addedMembers, removedMembers, thread) =>`        | `(thread, added, removed) =>`, as arrays                                                                       |
+| Collectors                                         | A listener that matches the `customId`, or @everyone                                                           |
 
 ## Related guides
 

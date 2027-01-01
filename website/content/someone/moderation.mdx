@@ -74,7 +74,7 @@ client.on(Gateway.Events.AutoModerationActionExecution, async (execution) => {
 
   const rule = await execution.rule.fetch();
   console.log(`${rule} blocked a message for ${execution.matchedKeyword}`);
-  await execution.member.timeout(new Date(Date.now() + 10 * 60 * 1000), `Set off ${rule}`);
+  await execution.member.timeout(10 * 60 * 1000, `Set off ${rule}`);
 });
 ```
 

@@ -1,6 +1,5 @@
 import type { ChannelType } from 'discord-api-types/v10';
 import { MessageManager } from '#/managers/message-manager.js';
-import { Base } from '../base.js';
 import { Message } from '../message.js';
 import { BaseChannel } from './base-channel.js';
 
@@ -31,15 +30,5 @@ export class TextChannel<
   /** Displays the bot's typing indicator in this channel. */
   async sendTyping() {
     await this.client.api.channels.showTyping(this.id);
-  }
-
-  /**
-   * Deletes 2 to 100 messages in one request. All messages must be less than two weeks old.
-   *
-   * @param reason Reason recorded in the audit log.
-   */
-  async deleteMessages(messages: readonly Message.Resolvable[], reason?: string) {
-    const ids = messages.map((message) => Base['~resolveId'](message));
-    await this.client.api.channels.bulkDeleteMessages(this.id, ids, { reason });
   }
 }

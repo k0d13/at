@@ -105,6 +105,16 @@ export class MessageManager extends BaseManager {
   }
 
   /**
+   * Deletes 2 to 100 messages in one request. All messages must be less than two weeks old.
+   *
+   * @param reason Reason recorded in the audit log.
+   */
+  async bulkDelete(messages: readonly Message.Resolvable[], reason?: string) {
+    const ids = messages.map((message) => Base['~resolveId'](message));
+    await this.client.api.channels.bulkDeleteMessages(this.#channel.id, ids, { reason });
+  }
+
+  /**
    * Pins a message.
    *
    * @param reason Reason recorded in the audit log.

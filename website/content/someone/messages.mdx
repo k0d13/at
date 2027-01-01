@@ -65,10 +65,10 @@ const latest = await channel.messages.fetch({ limit: 50 });
 const pins = await channel.messages.fetchPins();
 ```
 
-`channel.deleteMessages` accepts 2 to 100 messages or message IDs per request. All messages must be less than two weeks old.
+`channel.messages.bulkDelete` accepts 2 to 100 messages or message IDs per request. All messages must be less than two weeks old.
 
 ```ts
-await channel.deleteMessages(recentMessages, 'Clearing up');
+await channel.messages.bulkDelete(recentMessages, 'Clearing up');
 ```
 
 ## Replies and forwards

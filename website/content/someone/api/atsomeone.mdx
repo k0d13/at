@@ -93,7 +93,7 @@ A manager groups the methods for one kind of resource. `fetch(id)` returns one a
 | `guild.autoModerationRules`                                | `fetch`, `create`, `edit`, `delete`                                                                         |
 | `guild.invites`                                            | `fetch`, `create`, `delete`                                                                                 |
 | `member.roles`                                             | `has`, `add`, `set`, `remove`                                                                               |
-| `channel.messages`                                         | `fetch`, `fetchPins`, `edit`, `delete`, `react`, `pin`, `unpin`, `publish`                                  |
+| `channel.messages`                                         | `fetch`, `fetchPins`, `edit`, `delete`, `bulkDelete`, `react`, `pin`, `unpin`, `publish`                    |
 | `channel.threads`                                          | `create`, `fetch`, `fetchActive`, `fetchArchived`, `fetchJoinedArchived`                                    |
 | `channel.permissionOverwrites`                             | `create`, `delete`                                                                                          |
 | `message.reactions`                                        | `fetchUsers`, `remove`, `removeAll`                                                                         |
@@ -112,12 +112,13 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | Class                 | Methods                                                                                                                                                                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Guild`               | `edit`, `leave`, `editOnboarding`, `editWelcomeScreen`, `editWidgetSettings`, `editIncidentActions`, `createTemplate`, `searchMessages`, `widgetImageUrl`, plus fetch methods for the audit log, webhooks and other settings |
-| `GuildMember`         | `fetchPermissions`, `outranks`, `edit`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                                        |
+| `GuildMember`         | `fetchPermissions`, `permissionsIn`, `outranks`, `edit`, `timeout`, `kick`, `ban`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`                                                                       |
 | `User`                | `send`, `createDM`, `avatarUrl`, `displayAvatarUrl`, `bannerUrl`, `avatarDecorationUrl`, `guildTagBadgeUrl`                                                                                                                  |
 | `ClientUser`          | All `User` methods, plus `edit` and, with the [gateway](/someone/gateway#status), `setPresence`                                                                                                                              |
 | `Message`             | `reply`, `edit`, `delete`, `react`, `pin`, `unpin`, `publish`, `startThread`, `resolveComponent`, `findComponent`                                                                                                            |
-| `TextChannel`         | `send`, `sendTyping`, `deleteMessages`                                                                                                                                                                                       |
+| `TextChannel`         | `send`, `sendTyping`                                                                                                                                                                                                         |
 | `GuildChannel`        | `edit`, `delete`                                                                                                                                                                                                             |
+| `Role`                | `edit`, `delete`, `comparePositionTo`, `iconUrl`                                                                                                                                                                             |
 | `GuildVoiceChannel`   | `playSound`, `setStatus`                                                                                                                                                                                                     |
 | `ThreadChannel`       | `join`, `leave`                                                                                                                                                                                                              |
 | `Reaction`            | `fetchUsers`, `remove`, `removeAll`                                                                                                                                                                                          |
@@ -129,22 +130,29 @@ Resource objects expose their originating `client`. Objects with `fetch()` can r
 | `Authorization`       | `refresh`, `revoke`, `fetchUser`, `fetchRoleConnection`, `setRoleConnection`, `deleteRoleConnection`, `toJSON`                                                                                                               |
 | `ApplicationCommand`  | `edit`, `delete`                                                                                                                                                                                                             |
 
-Other classes cover attachments, presences, activities, teams, interaction metadata, roles, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
+Other classes cover attachments, presences, activities, teams, interaction metadata, emojis, stickers, sticker packs, polls, integrations, onboarding, welcome screens, bans, scheduled events, stages, soundboard sounds, voice states, audit log entries, Auto Moderation rules and actions, products, subscriptions, entitlements and message components.
 
 ## Interactions
 
 See [interaction responses](/someone/interactions#answering) for initial replies, deferrals and follow-ups.
 
-| Class                         | Methods                                                             |
-| ----------------------------- | ------------------------------------------------------------------- |
-| `ChatInputCommandInteraction` | `reply`, `deferReply`, `showModal`, `options.get`, `options.member` |
-| `UserCommandInteraction`      | `reply`, `deferReply`, `showModal`                                  |
-| `MessageCommandInteraction`   | `reply`, `deferReply`, `showModal`                                  |
-| `MessageComponentInteraction` | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal`         |
-| `ModalSubmitInteraction`      | `reply`, `deferReply`, `update`, `deferUpdate`                      |
-| `AutocompleteInteraction`     | `respond`                                                           |
+| Class                         | Methods                                                     |
+| ----------------------------- | ----------------------------------------------------------- |
+| `ChatInputCommandInteraction` | `reply`, `deferReply`, `showModal`                          |
+| `UserCommandInteraction`      | `reply`, `deferReply`, `showModal`                          |
+| `MessageCommandInteraction`   | `reply`, `deferReply`, `showModal`                          |
+| `MessageComponentInteraction` | `reply`, `deferReply`, `update`, `deferUpdate`, `showModal` |
+| `ModalSubmitInteraction`      | `reply`, `deferReply`, `update`, `deferUpdate`              |
+| `AutocompleteInteraction`     | `respond`                                                   |
 
 All but `AutocompleteInteraction` have `editReply`, `deleteReply`, `fetchReply` and `followUp`.
+
+### Options and fields [#options-and-fields]
+
+| Class               | Methods                                                                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CommandOptions`    | `getString`, `getInteger`, `getNumber`, `getBoolean`, `getUser`, `getMember`, `getRole`, `getChannel`, `getMentionable`, `getAttachment`, plus `group`, `subcommand` and `focused`                                                                     |
+| `ModalSubmitFields` | `getTextInputValue`, `getStringSelectValues`, `getSelectedUsers`, `getSelectedMembers`, `getSelectedRoles`, `getSelectedMentionables`, `getSelectedChannels`, `getUploadedFiles`, `getRadioGroup`, `getCheckboxGroup`, `getCheckbox`, `getPickedColor` |
 
 ## Bit fields
 

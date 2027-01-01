@@ -3,6 +3,10 @@ import { BitField } from './bit-field.js';
 
 /** Permission flags. With `Administrator`, `has` returns `true` for every permission. */
 export class PermissionsBitField extends BitField<bigint> {
+  static get '~all'() {
+    return new PermissionsBitField(Object.values(PermissionFlagsBits));
+  }
+
   override has(...bits: BitField.Resolvable<bigint>[]) {
     return super.has(PermissionFlagsBits.Administrator) || super.has(...bits);
   }

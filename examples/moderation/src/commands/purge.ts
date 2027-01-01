@@ -43,7 +43,7 @@ export class Purge extends Command {
 
     // Bulk deletion requires at least two messages
     if (found.length === 1) await found[0]!.delete();
-    else if (found.length) await channel.deleteMessages(found, `${user.username} used /purge`);
+    else if (found.length) await channel.messages.bulkDelete(found, `${user.username} used /purge`);
 
     await interaction.editReply(
       found.length

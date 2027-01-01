@@ -544,15 +544,17 @@ export class Guild extends PartialGuild<Guild.Data> {
     return id ? this.client.channels['~getText']({ id, guild_id: this.id }) : undefined;
   }
 
+  // For cached guilds, only the role manager tracks changes after the initial payload
+  get '~knownRoles'(): ReadonlyCollection<Snowflake, Role> {
+    if (this['~isCached']()) return this.roles.cache;
+    return new Collection(
+      this['~data'].roles.map((data) => [data.id, new Role(this.client, data, this)]),
+    );
+  }
+
   // Fetch missing roles only when needed and omit any that have been deleted
   async '~fetchRoles'(ids: readonly Snowflake[]): Promise<ReadonlyCollection<Snowflake, Role>> {
-    // For cached guilds, only the role manager tracks changes after the initial payload
-    const known = this['~isCached']()
-      ? this.roles.cache
-      : new Collection(
-          this['~data'].roles.map((data) => [data.id, new Role(this.client, data, this)]),
-        );
-
+    const known = this['~knownRoles'];
     return ids.every((id) => known.has(id)) ? known : this.roles.fetch();
   }
 

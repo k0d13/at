@@ -2,6 +2,7 @@ import { roleMention } from '@discordjs/formatters';
 import type { BaseImageURLOptions } from '@discordjs/rest';
 import type { APIRole, RESTPatchAPIGuildRoleJSONBody, Snowflake } from 'discord-api-types/v10';
 import type { Client } from '#/client/client.js';
+import { WrongGuildError } from '#/errors/wrong-guild-error.js';
 import type { BitField } from '#/utils/bit-fields/bit-field.js';
 import { PermissionsBitField } from '#/utils/bit-fields/permissions-bit-field.js';
 import { RoleFlagsBitField } from '#/utils/bit-fields/role-flags-bit-field.js';
@@ -140,6 +141,29 @@ export class Role extends PartialRole<APIRole> {
   }
   get flags() {
     return new RoleFlagsBitField(this['~data'].flags);
+  }
+
+  /**
+   * Compares the position of two roles, such as for sorting. Older roles win ties and `@everyone`
+   * always ranks last. To check what a member can moderate, use `member.outranks`.
+   *
+   * @returns A positive number if this role is higher, a negative number if it is lower, or 0 if both
+   *   are the same role.
+   * @throws If the role belongs to another guild.
+   */
+  comparePositionTo(role: Role) {
+    if (role.guild.id !== this.guild.id)
+      throw new WrongGuildError({
+        resource: 'role',
+        id: role.id,
+        expected: this.guild.id,
+        actual: role.guild.id,
+      });
+
+    if (role.id === this.id) return 0;
+    if (role.id === this.guild.id) return 1;
+    if (this.id === this.guild.id) return -1;
+    return this.position - role.position || Number(BigInt(role.id) - BigInt(this.id));
   }
 
   override async fetch() {

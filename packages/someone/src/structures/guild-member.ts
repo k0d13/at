@@ -1,7 +1,7 @@
+import type { ReadonlyCollection } from '@discordjs/collection';
 import type { ImageURLOptions } from '@discordjs/rest';
 import {
   type APIGuildMember,
-  type APIOverwrite,
   PermissionFlagsBits,
   type RESTPatchAPIGuildMemberJSONBody,
   type Snowflake,
@@ -17,7 +17,7 @@ import { Base } from './base.js';
 import type { Channel } from './channels/channel.js';
 import type { Guild, PartialGuild } from './guild.js';
 import type { Presence } from './presence.js';
-import type { PartialRole } from './role.js';
+import type { PartialRole, Role } from './role.js';
 import { PartialUser, User } from './user.js';
 import type { VoiceState } from './voice-state.js';
 
@@ -129,6 +129,21 @@ export class PartialGuildMember<
     return this['~data'].roles;
   }
 
+  /**
+   * Guild-wide permissions, or `undefined` if the guild or the member's roles are not known without a
+   * request. `fetchPermissions` always has an answer.
+   */
+  get permissions(): PermissionsBitField | undefined {
+    const { guild, roleIds, timedOutUntil } = this;
+    if (!roleIds || !guild.complete()) return undefined;
+    if (guild.ownerId === this.id) return PermissionsBitField['~all'];
+
+    const ids = [guild.id, ...roleIds];
+    const roles = guild['~knownRoles'];
+    if (!ids.every((id) => roles.has(id))) return undefined;
+    return this['~calculate'](ids, roles, timedOutUntil);
+  }
+
   get joinedAt() {
     const joined = this['~data'].joined_at;
     return joined ? new Date(joined) : undefined;
@@ -154,31 +169,53 @@ export class PartialGuildMember<
   }
 
   /**
-   * Calculates effective permissions in the guild or a specific channel. Fetches only missing data.
+   * Fetches the member's guild-wide permissions, requesting only missing data. `permissionsIn` also
+   * applies channel overrides.
+   */
+  async fetchPermissions() {
+    const { guild, roleIds, timedOutUntil } = await this['~withRoles']();
+    if (guild.ownerId === this.id) return PermissionsBitField['~all'];
+
+    const ids = [guild.id, ...roleIds];
+    return this['~calculate'](ids, await guild['~fetchRoles'](ids), timedOutUntil);
+  }
+
+  /**
+   * Calculates effective permissions in a channel. Fetches only missing data.
    *
    * Threads inherit channel overrides from their parent. Posting requires `SendMessagesInThreads`.
    * Private threads also require membership.
    *
    * @throws If the channel belongs to another guild.
    */
-  async fetchPermissions(channel?: Channel.Resolvable) {
-    // Check guild membership before the owner shortcut to reject channels from other guilds
-    const overwrites = channel === undefined ? undefined : await this['~fetchOverwrites'](channel);
+  async permissionsIn(channel: Channel.Resolvable) {
+    const { channels } = this.client;
+    const known = typeof channel === 'string' ? channels['~get']({ id: channel }) : channel;
+    const { id, guildId, '~data': data } = await known['~fetchPermitting']();
+    // Check the guild first, as owners and administrators skip the overwrites
+    if (guildId !== this.guild.id)
+      throw new WrongGuildError({
+        resource: 'channel',
+        id,
+        expected: this.guild.id,
+        actual: guildId,
+      });
 
-    const { guild, roleIds, timedOutUntil } = await this['~withRoles']();
-    const everything = new PermissionsBitField(Object.values(PermissionFlagsBits));
-    if (guild.ownerId === this.id) return everything;
+    const member = this.roleIds ? this : await this.fetch();
+    let permissions = await member.fetchPermissions();
+    if (permissions.has(PermissionFlagsBits.Administrator)) return permissions;
 
-    const ids = [guild.id, ...roleIds];
-    const roles = await guild['~fetchRoles'](ids);
-    let permissions = new PermissionsBitField(ids.map((id) => roles.get(id)?.permissions ?? 0n));
-    if (permissions.has(PermissionFlagsBits.Administrator)) return everything;
+    // In order: @everyone, then all matching roles together, then the member
+    for (const step of [[guildId], member.roleIds!, [this.id]]) {
+      const applied = data.permission_overwrites!.filter(({ id }) => step.includes(id));
+      permissions = permissions
+        .remove(applied.map(({ deny }) => BigInt(deny)))
+        .add(applied.map(({ allow }) => BigInt(allow)));
+    }
 
-    if (overwrites) permissions = this['~overwrite'](permissions, overwrites, ids);
-    if (!timedOutUntil) return permissions;
-
-    const { ViewChannel, ReadMessageHistory } = PermissionFlagsBits;
-    return new PermissionsBitField(permissions.valueOf() & (ViewChannel | ReadMessageHistory));
+    // Without ViewChannel, no channel permissions are effective
+    if (!permissions.has(PermissionFlagsBits.ViewChannel)) return new PermissionsBitField();
+    return member.timedOutUntil ? this['~restrict'](permissions) : permissions;
   }
 
   /**
@@ -206,10 +243,10 @@ export class PartialGuildMember<
     const theirs = isMember ? (target.roleIds ?? (await target.fetch()).roleIds) : [target.id];
     const roles = await guild['~fetchRoles']([guild.id, ...roleIds, ...theirs]);
 
-    // Older roles win ties. Skip @everyone because every member has it and it always ranks last
+    // Skip @everyone because every member has it
     const [highest] = [...roles.values()]
       .filter(({ id }) => id !== guild.id && (roleIds.includes(id) || theirs.includes(id)))
-      .sort((a, b) => b.position - a.position || Number(BigInt(a.id) - BigInt(b.id)));
+      .sort((a, b) => b.comparePositionTo(a));
     return highest !== undefined && !theirs.includes(highest.id);
   }
 
@@ -224,41 +261,20 @@ export class PartialGuildMember<
     return { guild, roleIds: roleIds!, timedOutUntil };
   }
 
-  async '~fetchOverwrites'(resolvable: Channel.Resolvable) {
-    const { channels } = this.client;
-    const known =
-      typeof resolvable === 'string' ? channels['~get']({ id: resolvable }) : resolvable;
-    const channel = await known['~fetchPermitting']();
-    if (channel.guildId !== this.guild.id)
-      throw new WrongGuildError({
-        resource: 'channel',
-        id: channel.id,
-        expected: this.guild.id,
-        actual: channel.guildId,
-      });
-
-    return channel['~data'].permission_overwrites!;
+  '~calculate'(
+    ids: readonly Snowflake[],
+    roles: ReadonlyCollection<Snowflake, Role>,
+    timedOutUntil: Date | undefined,
+  ) {
+    const permissions = new PermissionsBitField(ids.map((id) => roles.get(id)?.permissions ?? 0n));
+    if (permissions.has(PermissionFlagsBits.Administrator)) return PermissionsBitField['~all'];
+    return timedOutUntil ? this['~restrict'](permissions) : permissions;
   }
 
-  // Apply overwrites in order, starting with @everyone, then all matching roles together, then the
-  // member
-  '~overwrite'(
-    base: PermissionsBitField,
-    overwrites: readonly APIOverwrite[],
-    [everyone, ...roleIds]: Snowflake[],
-  ) {
-    let permissions = base;
-    for (const step of [[everyone], roleIds, [this.id]]) {
-      const applied = overwrites.filter(({ id }) => step.includes(id));
-      permissions = permissions
-        .remove(applied.map(({ deny }) => BigInt(deny)))
-        .add(applied.map(({ allow }) => BigInt(allow)));
-    }
-
-    // Without ViewChannel, no channel permissions are effective
-    return permissions.has(PermissionFlagsBits.ViewChannel)
-      ? permissions
-      : new PermissionsBitField();
+  // A timeout leaves only these, whatever the roles and overwrites allow
+  '~restrict'(permissions: PermissionsBitField) {
+    const { ViewChannel, ReadMessageHistory } = PermissionFlagsBits;
+    return new PermissionsBitField(permissions.valueOf() & (ViewChannel | ReadMessageHistory));
   }
 
   /**
@@ -271,9 +287,16 @@ export class PartialGuildMember<
     return this.guild.members.edit(this, options, reason);
   }
 
-  /** Sets a timeout ending within 28 days. Pass `null` to end it early. */
-  async timeout(until: Date | null, reason?: string) {
-    return this.edit({ communicationDisabledUntil: until?.toISOString() ?? null }, reason);
+  /**
+   * Times the member out for up to 28 days.
+   *
+   * @param duration Length in milliseconds from now. Pass `null` to end the timeout early.
+   * @param reason Reason recorded in the audit log.
+   * @returns A new member object. The original is unchanged.
+   */
+  async timeout(duration: number | null, reason?: string) {
+    const until = duration ? new Date(Date.now() + duration).toISOString() : null;
+    return this.edit({ communicationDisabledUntil: until }, reason);
   }
 
   /** Kicks the member from the guild. */

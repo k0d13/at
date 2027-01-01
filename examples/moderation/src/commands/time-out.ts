@@ -56,15 +56,17 @@ export class TimeOutForm extends Modal {
     { userId }: Modal.State<TimeOutForm>,
   ) {
     const length = Number(minutes[0]) * 60_000;
-    const until = length ? new Date(Date.now() + length) : null;
     const why = reason || 'No reason given';
 
     const member = await interaction.guild.members.fetch(userId);
-    await member.timeout(until, `${interaction.user.username}: ${why}`);
+    const { timedOutUntil } = await member.timeout(
+      length || null,
+      `${interaction.user.username}: ${why}`,
+    );
 
     await interaction.reply({
-      content: until
-        ? `Timed out **${member.user.username}** until <t:${Math.floor(Number(until) / 1000)}:f>. Reason: ${why}`
+      content: timedOutUntil
+        ? `Timed out **${member.user.username}** until <t:${Math.floor(Number(timedOutUntil) / 1000)}:f>. Reason: ${why}`
         : `Removed the timeout for **${member.user.username}**.`,
       allowedMentions: { parse: [] },
     });

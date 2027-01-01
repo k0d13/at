@@ -37,7 +37,7 @@ export class Presence extends Base<Presence.Data> {
   }
 
   /** Status on each kind of device. A device is `undefined` if the user is offline on it. */
-  get devices() {
+  get clientStatus() {
     const { desktop, mobile, web, vr } = this['~data'].client_status ?? {};
     return { desktop, mobile, web, vr };
   }

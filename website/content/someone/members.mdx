@@ -57,20 +57,22 @@ Commands can [take a user and a role](/everyone/commands#options) as options, an
 
 ## Effective permissions [#what-someone-can-do]
 
-`member.fetchPermissions(channel)` combines server roles with channel overrides. Without a channel, it returns server-wide permissions.
+`member.permissionsIn(channel)` combines server roles with channel overrides. `member.fetchPermissions()` returns server-wide permissions. Both request only what is missing.
 
 ```ts
-const permissions = await member.fetchPermissions(channel);
+const permissions = await member.permissionsIn(channel);
 if (permissions.has(PermissionFlagsBits.SendMessages)) console.log(`${member} can talk here`);
 
 const missing = (await member.fetchPermissions()).missing(PermissionFlagsBits.BanMembers);
 ```
 
+`member.permissions` gives the server-wide permissions without a request or `await`. It is `undefined` unless the whole server and the member's roles are already known, from `client.guilds.fetch` or a [cache](/someone/caching) of `guilds` and `roles`.
+
 `guild.members.fetchMe()` returns the bot's membership in this server. Its permissions determine whether it can perform the requested action.
 
 ```ts
 const me = await guild.members.fetchMe();
-const permissions = await me.fetchPermissions(channelId);
+const permissions = await me.permissionsIn(channelId);
 if (permissions.has(PermissionFlagsBits.SendMessages)) await channel.send('Hi');
 ```
 
@@ -89,10 +91,17 @@ if (await me.outranks(role)) await target.roles.add(role);
 
 The server owner outranks every other member. A member cannot outrank themselves or another member with the same highest role.
 
+`role.comparePositionTo` compares two roles, such as for sorting a list with the highest first.
+
+```ts
+const roles = await guild.roles.fetch();
+const sorted = [...roles.values()].sort((a, b) => b.comparePositionTo(a));
+```
+
 ## Timeouts, kicks and bans
 
 ```ts
-await member.timeout(new Date(Date.now() + 60_000), 'Calm down');
+await member.timeout(60_000, 'Calm down'); // One minute, in milliseconds
 await member.kick('Rule 3');
 await member.ban({}, 'Rule 3 again');
 ```
