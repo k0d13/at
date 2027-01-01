@@ -7,7 +7,7 @@ import { BaseCommand } from './base-command.js';
 import type { BaseOption } from './options/base-option.js';
 
 export namespace Command {
-  /** Interaction passed to `run`, including properties guaranteed by middleware. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware and `contexts`. */
   export type Interaction<Self extends Command> = SlashCommandInteraction & BaseCommand.Proof<Self>;
 
   /** Values passed to `run`, keyed by the command's `options` declaration. */

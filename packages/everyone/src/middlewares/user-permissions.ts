@@ -1,22 +1,10 @@
-import {
-  type BitField,
-  type Guild,
-  type GuildMember,
-  type PartialGuild,
-  type PartialGuildMember,
-  PermissionsBitField,
-  type RepliableInteraction,
-} from 'atsomeone';
+import { type BitField, PermissionsBitField, type RepliableInteraction } from 'atsomeone';
+import type { GuildOnly } from './guild-only.js';
 import { Middleware } from './middleware.js';
 
 export namespace UserPermissions {
   /** Interaction properties guaranteed by `UserPermissions`. */
-  export interface Proof {
-    /** Guild where the interaction occurred. */
-    guild: Guild | PartialGuild;
-    /** Guild member who triggered the interaction. */
-    member: GuildMember | PartialGuildMember;
-  }
+  export type Proof = GuildOnly.Proof;
 }
 
 /**

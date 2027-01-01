@@ -6,7 +6,7 @@ import {
 import { BaseCommand } from './base-command.js';
 
 export namespace MessageCommand {
-  /** Interaction passed to `run`, including properties guaranteed by middleware. */
+  /** Interaction passed to `run`, including properties guaranteed by middleware and `contexts`. */
   export type Interaction<Self extends MessageCommand> = MessageCommandInteraction &
     BaseCommand.Proof<Self>;
 }

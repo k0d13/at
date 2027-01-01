@@ -5,7 +5,7 @@ import {
   type ButtonBuilder,
   type StringSelectMenuBuilder,
 } from '@discordjs/builders';
-import { Command, StringSelect, View } from 'ateveryone';
+import { Command, GuildOnly, StringSelect, View } from 'ateveryone';
 import { InteractionContextType, MessageFlags } from 'discord-api-types/v10';
 import { InVoiceChat } from '../in-voice-chat.ts';
 import { queues } from '../queue.ts';
@@ -13,7 +13,7 @@ import { queues } from '../queue.ts';
 export class ShowQueue extends Command {
   name = 'queue';
   description = 'View the queue or remove a song';
-  override contexts = [InteractionContextType.Guild];
+  override contexts = [InteractionContextType.Guild] as const;
   override middlewares = [InVoiceChat];
   override actions = [QueueList];
 
@@ -25,10 +25,11 @@ export class ShowQueue extends Command {
 export class QueueList extends View {
   id = 'queue';
   override state = { page: Number };
+  override middlewares = [GuildOnly];
   override actions = [RemoveSong];
 
   async render(state: View.State<QueueList>, interaction: View.Interaction<QueueList>) {
-    const [playing, ...next] = queues.get(interaction.guild!.id)?.songs ?? [];
+    const [playing, ...next] = queues.get(interaction.guild.id)?.songs ?? [];
     const flags = MessageFlags.Ephemeral;
     if (!playing) return { content: 'Nothing is playing right now.', components: [], flags };
 

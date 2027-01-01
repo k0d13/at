@@ -6,11 +6,13 @@ import type {
   RESTPostAPIApplicationCommandsJSONBody,
 } from 'discord-api-types/v10';
 import type { BaseAction } from '#/actions/base-action.js';
+import type { GuildOnly } from '#/middlewares/guild-only.js';
 import type { Middleware } from '#/middlewares/middleware.js';
 
 export namespace BaseCommand {
-  /** Interaction properties guaranteed by the command's middleware. */
-  export type Proof<Self extends BaseCommand> = Middleware.Proof<Self['middlewares'][number]>;
+  /** Interaction properties guaranteed by the command's middleware and `contexts`. */
+  export type Proof<Self extends BaseCommand> = Middleware.Proof<Self['middlewares'][number]> &
+    (Self['contexts'] extends readonly [InteractionContextType.Guild] ? GuildOnly.Proof : unknown);
 }
 
 /**
@@ -29,7 +31,11 @@ export abstract class BaseCommand {
    */
   readonly defaultMemberPermissions: BitField.Resolvable<bigint> | undefined;
 
-  /** Contexts where this global command is available. */
+  /**
+   * Contexts where this global command is available. Declare `[InteractionContextType.Guild] as
+   * const` for `run` to always have a guild and member. A subcommand can repeat its group's contexts
+   * for the same types.
+   */
   readonly contexts: readonly InteractionContextType[] | undefined;
 
   /** Installation types supported by this global command, including user and server installs. */

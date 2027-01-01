@@ -51,6 +51,8 @@ const app = new App({ client, commands: [Ban], middlewares: [Timer] });
 
 ## Interaction types
 
-If a middleware checks that `interaction.guild` exists before calling `next()`, declare it as `Middleware<{ guild: Guild }>`. TypeScript then treats `interaction.guild` as a `Guild` inside commands that list the middleware. Your check must enforce that guarantee at runtime.
+`interaction.guild` and `interaction.member` may be `undefined`, as commands can run in direct messages. In a command limited to servers with `contexts = [InteractionContextType.Guild] as const`, TypeScript knows they exist. For its buttons, views and modals, list the `GuildOnly` middleware.
+
+Your own middleware can narrow types too. If it checks that `interaction.channel` is a voice channel before calling `next()`, declare it as `Middleware<{ channel: GuildVoiceChannel }>`. Your check must enforce that guarantee at runtime.
 
 [Permissions](/everyone/permissions) and [cooldowns](/everyone/cooldowns) are common uses of middleware.

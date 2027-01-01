@@ -1,10 +1,10 @@
-import { Middleware } from 'ateveryone';
-import { type Guild, GuildVoicedChannel, type RepliableInteraction } from 'atsomeone';
+import { type GuildOnly, Middleware } from 'ateveryone';
+import { GuildVoicedChannel, type RepliableInteraction } from 'atsomeone';
 import { MessageFlags } from 'discord-api-types/v10';
 import { queues } from './queue.ts';
 
 /** Requires the user to join this voice channel and the bot to be free or playing here. */
-export class InVoiceChat extends Middleware<{ guild: Guild; channel: GuildVoicedChannel }> {
+export class InVoiceChat extends Middleware<GuildOnly.Proof & { channel: GuildVoicedChannel }> {
   async run(interaction: RepliableInteraction, next: Middleware.Next) {
     const { guild, channel, member } = interaction;
     const playingIn = guild && queues.get(guild.id)?.channel;
