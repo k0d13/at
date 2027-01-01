@@ -246,12 +246,17 @@ export abstract class View extends BaseAction {
     return rendered && { ...rendered, components: rendered.components ?? [] };
   }
 
-  // Ephemeral and SuppressNotifications apply only when creating a message
-  #forEdit(message: View.Rendered) {
-    if (message.flags === undefined) return message;
-
-    const flags = new MessageFlagsBitField(message.flags) //
-      .remove(MessageFlags.Ephemeral, MessageFlags.SuppressNotifications);
-    return { ...message, flags };
+  #forEdit({ flags, ...message }: View.Rendered) {
+    return {
+      // Discord adds new files to the old ones unless this lists which to keep
+      attachments: message.files?.map(({ name }, id) => ({ id, filename: name })),
+      ...message,
+      // Ephemeral and SuppressNotifications apply only when creating a message
+      flags:
+        flags === undefined
+          ? undefined
+          : new MessageFlagsBitField(flags) //
+              .remove(MessageFlags.Ephemeral, MessageFlags.SuppressNotifications),
+    };
   }
 }

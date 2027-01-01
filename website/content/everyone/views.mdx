@@ -131,5 +131,5 @@ The client processes one edit per message at a time. If several updates arrive d
 
 `render` can return the same message fields as `reply`, synchronously (`View.Rendered`) or asynchronously (`Promise<View.Rendered>`).
 
-- **Standard messages** retain previous content and embeds if omitted on an edit. The view clears omitted components.
+- **Standard messages** retain previous content, embeds and files if omitted on an edit. The view clears omitted components.
 - **Components V2** requires `MessageFlags.IsComponentsV2` and puts all text in `components`. Omit `content` and `embeds`. For [Discord builders](/everyone/actions#in-a-builder), import `ateveryone/builders` once.
