@@ -37,7 +37,7 @@ await channel.send(`Welcome ${member}`);
 
 ```ts
 const role = await guild.roles.create({ name: 'Regulars', hoist: true });
-await member.roles.add(role);
+if (!member.roles.has(role)) await member.roles.add(role);
 await member.roles.remove(role);
 ```
 

@@ -21,6 +21,17 @@ export class GuildMemberRoleManager extends BaseManager {
   }
 
   /**
+   * Checks whether the member has a role, without needing the role cache. Everyone has `@everyone`,
+   * which `member.roleIds` leaves out.
+   *
+   * @returns `undefined` if Discord left the roles out of a partial member.
+   */
+  has(role: Role.Resolvable): boolean | undefined {
+    const id = Base['~resolveId'](role);
+    return id === this.#member.guild.id || this.#member.roleIds?.includes(id);
+  }
+
+  /**
    * Assigns a role to the member.
    *
    * @param reason Reason recorded in the audit log.
