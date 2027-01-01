@@ -17,7 +17,6 @@ import {
   type GatewayActivityUpdateData,
   type GatewayDispatchPayload,
   type GatewayIntentBits,
-  type GatewaySendPayload,
   PresenceUpdateStatus,
   type Snowflake,
 } from 'discord-api-types/v10';
@@ -68,6 +67,13 @@ declare module 'atsomeone' {
   }
 
   interface PartialGuild {
+    /**
+     * Shard that receives the guild's events, or `undefined` if it does not run in this process or
+     * the gateway has not connected yet.
+     *
+     * @throws If the client has no `Gateway` plugin.
+     */
+    readonly shard: Shard | undefined;
     /**
      * Requests the status and start time of the guild's active voice channels over the gateway.
      * Also updates cached channels.
@@ -178,11 +184,16 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
 
     Plugin.extend(PartialClientUser, {
       setPresence(presence) {
-        this.client.gateway['~setPresence'](presence);
+        const { gateway } = this.client;
+        gateway.#presence = presence;
+        for (const shard of gateway.#shards) shard['~sendPresence']();
       },
     });
 
     Plugin.extend(PartialGuild, {
+      get shard() {
+        return this.client.gateway['~shardOf'](this.id);
+      },
       async requestChannelInfo() {
         return this.client.gateway.#channelInfo.fetch(this);
       },
@@ -293,20 +304,8 @@ export class Gateway extends Plugin<Gateway.Events, 'token'> {
     this.#isConnected = false;
   }
 
-  /**
-   * Sends a payload through the shard connected to a guild, such as a voice state update from an
-   * audio library.
-   *
-   * @returns Whether the payload was sent. `false` if the guild's shard is not connected in this
-   *   process.
-   */
-  send(guildId: Snowflake, payload: GatewaySendPayload) {
-    return this.#shards.find((shard) => shard.has(guildId))?.['~send'](payload) ?? false;
-  }
-
-  '~setPresence'(presence: Gateway.Presence) {
-    this.#presence = presence;
-    for (const shard of this.#shards) shard['~sendPresence']();
+  '~shardOf'(guildId: Snowflake) {
+    return this.#shards.find((shard) => shard.has(guildId));
   }
 
   get '~intents'() {

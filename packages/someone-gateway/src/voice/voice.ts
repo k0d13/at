@@ -80,13 +80,13 @@ export class Voice extends Plugin {
   static {
     Plugin.extend(GuildVoicedChannel, {
       async join(options) {
-        return this.client.plugin(Voice)['~join'](this, options);
+        return this.client.plugin(Voice).#join(this, options);
       },
     });
 
     Plugin.extend(PartialGuild, {
       get voiceConnection() {
-        return this.client.plugin(Voice)['~connectionIn'](this.id);
+        return this.client.plugin(Voice).#connections.get(this.id);
       },
     });
   }
@@ -121,7 +121,7 @@ export class Voice extends Plugin {
     client.on(Gateway.Events.Raw, (payload) => this.#receive(payload));
   }
 
-  async '~join'(channel: GuildVoicedChannel<any>, options: Voice.JoinOptions = {}) {
+  async #join(channel: GuildVoicedChannel<any>, options: Voice.JoinOptions = {}) {
     const client = this.#client;
     if (!client) throw new DetachedPluginError({ plugin: 'Voice' });
     const { guildId } = channel;
@@ -165,15 +165,11 @@ export class Voice extends Plugin {
     }
   }
 
-  '~connectionIn'(guildId: Snowflake) {
-    return this.#connections.get(guildId);
-  }
-
   #adapt(guildId: Snowflake): DiscordGatewayAdapterCreator {
     return (methods) => {
       this.#adapters.set(guildId, methods);
       return {
-        sendPayload: (payload) => this.#gateway?.send(guildId, payload) ?? false,
+        sendPayload: (payload) => this.#gateway?.['~shardOf'](guildId)?.send(payload) ?? false,
         destroy: () => {
           this.#adapters.delete(guildId);
           this.#connections.delete(guildId);

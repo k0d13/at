@@ -35,7 +35,7 @@ export abstract class GatewayRequest {
     receive: GatewayRequest.Receive,
   ) {
     const request = GatewayOpcodes[payload.op];
-    if (!this.gateway.send(guildId, payload))
+    if (!this.gateway['~shardOf'](guildId)?.send(payload))
       throw new GuildNotConnectedError({ guildId, request });
 
     const { promise, resolve, reject } = Promise.withResolvers<void>();

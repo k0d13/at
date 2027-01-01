@@ -126,17 +126,23 @@ for (const channel of channels.values()) console.log(channel.status, channel.voi
 
 ## Raw payloads
 
-`Gateway.Events.Raw` fires for every event with the payload as Discord sent it, before the cache updates. `client.gateway.send` passes a payload to the shard connected to a server, and returns `false` if that shard is not connected in this process.
+`Gateway.Events.Raw` fires for every event with the payload as Discord sent it, before the cache updates. `guild.shard` is the shard a server is on, and its `send` method passes a payload to Discord. `send` returns `false` while the shard is not connected, and `shard` is `undefined` if it is not in this process.
 
 ```ts
 client.on(Gateway.Events.Raw, (payload) => {
   if (payload.t === GatewayDispatchEvents.VoiceServerUpdate) console.log(payload.d.endpoint);
 });
 
-client.gateway.send(guildId, {
+guild.shard?.send({
   op: GatewayOpcodes.VoiceStateUpdate,
-  d: { guild_id: guildId, channel_id: channelId, self_mute: false, self_deaf: true },
+  d: { guild_id: guild.id, channel_id: channelId, self_mute: false, self_deaf: true },
 });
+```
+
+With only a server ID, such as from an audio library, find the shard yourself.
+
+```ts
+client.gateway.shards.find((shard) => shard.has(guildId))?.send(payload);
 ```
 
 Listeners share the payload with the client, so avoid changing it. `Raw` also includes the `GuildCreate` events that load servers on startup.
@@ -149,7 +155,7 @@ Listeners share the payload with the client, so avoid changing it. `Raw` also in
 const { shards } = client.gateway;
 const isHealthy = shards.length > 0 && shards.every((shard) => shard.connected);
 
-const shard = shards.find((shard) => shard.has(guild.id)); // The one a server is on
+const ping = guild.shard?.ping; // The shard a server is on
 ```
 
 A shard updates its ping about every 40 seconds. `ping` is `undefined` while nothing is connected, and for a moment after connecting. For a ping command, [time a reply](/someone/interactions#ping-command) as well, which also works without a gateway.

@@ -104,6 +104,18 @@ export class Shard {
     return (BigInt(guildId) >> 22n) % BigInt(this.count) === BigInt(this.id);
   }
 
+  /**
+   * Sends a payload to Discord, such as a voice state update from an audio library.
+   *
+   * @returns Whether the payload was sent. `false` while the shard is not connected.
+   */
+  send(payload: GatewaySendPayload) {
+    // Discord accepts payloads only once the shard is ready
+    if (!this.#isConnected) return false;
+    this.#send(payload);
+    return true;
+  }
+
   // Resolves when the shard first becomes ready or closes
   async '~open'() {
     if (!this.#socket && !this.#isClosed) {
@@ -123,16 +135,9 @@ export class Shard {
     this.#drop(keepSession, code);
   }
 
-  // Discord accepts payloads only once the shard is ready
-  '~send'(payload: GatewaySendPayload) {
-    if (!this.#isConnected) return false;
-    this.#send(payload);
-    return true;
-  }
-
   '~sendPresence'() {
     const presence = this.#options.presence();
-    if (presence) this['~send']({ op: GatewayOpcodes.PresenceUpdate, d: presence });
+    if (presence) this.send({ op: GatewayOpcodes.PresenceUpdate, d: presence });
   }
 
   async #connect() {
