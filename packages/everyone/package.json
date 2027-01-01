@@ -1,6 +1,6 @@
 {
   "name": "ateveryone",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "@everyone, a Discord bot framework for commands, actions and middlewares, built on @someone",
   "keywords": [
     "bot",

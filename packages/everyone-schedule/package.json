@@ -1,6 +1,6 @@
 {
   "name": "@ateveryone/schedule",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Run @everyone tasks on a schedule, or once at a set time",
   "keywords": [
     "ateveryone",

@@ -1,5 +1,13 @@
 # @atsomeone/gateway
 
+## 0.3.0
+
+### Minor Changes
+
+- c3b558d: Take `token` directly in the client options and other credentials in the plugins that use them, such as `new Interactions({ publicKey })` and `new Gateway({ token, intents })`, rather than in `env`. `relaySecret` is now `secret` on `Relay` and `RelayedEvents`, `Authorization` is now in `@atsomeone/http/oauth2` and needs the `OAuth2` plugin, `MissingEnvError` is now `MissingCredentialError`, and `client.env` is gone
+- 6abc8f6: Rename `Product` to `SKU` across both libraries. Add Discord fields, options and reaction details. Pins, thread lists, scheduled event users, audit logs and searches now return structured results.
+- cb01b04: Add `guild.shard` to get the shard a server is on, and replace `client.gateway.send` with `shard.send`
+
 ## 0.2.0
 
 No changes in this release.

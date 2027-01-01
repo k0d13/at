@@ -1,5 +1,20 @@
 # atsomeone
 
+## 0.3.0
+
+### Minor Changes
+
+- 32af86e: Move `channel.deleteMessages` to `channel.messages.bulkDelete`
+- c9d6b8c: Rename `SlashCommandInteraction` to `ChatInputCommandInteraction` and `isSlashCommand` to `isChatInputCommand`, as in Discord's docs
+- c3b558d: Take `token` directly in the client options and other credentials in the plugins that use them, such as `new Interactions({ publicKey })` and `new Gateway({ token, intents })`, rather than in `env`. `relaySecret` is now `secret` on `Relay` and `RelayedEvents`, `Authorization` is now in `@atsomeone/http/oauth2` and needs the `OAuth2` plugin, `MissingEnvError` is now `MissingCredentialError`, and `client.env` is gone
+- 32af86e: Rename `presence.devices` to `presence.clientStatus`, as in Discord's docs
+- 32af86e: Add `role.comparePositionTo` to compare and sort roles
+- 6abc8f6: Rename `Product` to `SKU` across both libraries. Add Discord fields, options and reaction details. Pins, thread lists, scheduled event users, audit logs and searches now return structured results.
+- c9d6b8c: Rename `isComponent` and `ComponentInteraction` to `isMessageComponent` and `MessageComponentInteraction`, and `isModal` and `ModalInteraction` to `isModalSubmit` and `ModalSubmitInteraction`, as in Discord's docs
+- 32af86e: Add `member.permissions` for permissions known without a request, and move channel permissions from `member.fetchPermissions` to `member.permissionsIn`
+- 32af86e: Take a duration in milliseconds in `member.timeout`, rather than a date
+- cdc86fd: Replace `options.get` with a method for each type, such as `options.getString`, and `fields.get` with ones such as `fields.getTextInputValue`. `options.member` is now `options.getMember`
+
 ## 0.2.0
 
 ### Minor Changes
