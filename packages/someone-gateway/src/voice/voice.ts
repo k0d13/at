@@ -20,6 +20,7 @@ import {
   GatewayDispatchEvents,
   type GatewayDispatchPayload,
   GatewayIntentBits,
+  GatewayOpcodes,
   type Snowflake,
 } from 'discord-api-types/v10';
 import { MissingIntentError } from '#/errors/missing-intent-error.js';
@@ -135,6 +136,13 @@ export class Voice extends Plugin {
       throw new MissingGuildError({
         feature: 'Joining a voice channel',
         id: channel.id,
+      });
+
+    // After a restart, Discord may still have the bot in the channel and not answer a second join
+    if (!this.#connections.has(guildId))
+      this.#gateway?.['~shardOf'](guildId)?.send({
+        op: GatewayOpcodes.VoiceStateUpdate,
+        d: { guild_id: guildId, channel_id: null, self_mute: false, self_deaf: false },
       });
 
     const connection = joinVoiceChannel({
