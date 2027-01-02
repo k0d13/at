@@ -1,6 +1,6 @@
 {
   "name": "atsomeone",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "@someone, a Discord API framework built on the discord.js core packages",
   "keywords": [
     "api",

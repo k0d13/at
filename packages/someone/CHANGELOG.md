@@ -1,5 +1,12 @@
 # atsomeone
 
+## 0.4.0
+
+### Minor Changes
+
+- a4eb994: Accept the contents of a file, such as a `Buffer` or `ArrayBuffer`, for avatars, banners, icons, emojis, event covers and soundboard sounds, as well as a data URI
+- f7bcff1: Add `channel.permissionOverwrites.edit()` to change single permissions and keep the rest, and accept IDs in `create` and `edit`. `overwrite.edit()` now works the same way, rather than replacing each list, so clear permissions with `inherit`
+
 ## 0.3.0
 
 ### Minor Changes

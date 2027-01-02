@@ -1,6 +1,6 @@
 {
   "name": "@atsomeone/gateway",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Gateway, voice and relay plugins for @someone",
   "keywords": [
     "bot",

@@ -1,5 +1,15 @@
 # @atsomeone/gateway
 
+## 0.4.0
+
+### Minor Changes
+
+- 3543498: Make `client.gateway.shards` a collection by shard ID, so `shards.get(0)` works. Use `shards.size` instead of `shards.length`
+
+### Patch Changes
+
+- b58f860: Fix `channel.join()` timing out after a restart that resumes the session, when the bot was already in the channel
+
 ## 0.3.0
 
 ### Minor Changes
