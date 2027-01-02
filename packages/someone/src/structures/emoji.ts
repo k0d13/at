@@ -112,14 +112,11 @@ export namespace Emoji {
   /** Emoji instance or reaction identifier accepted by Discord. */
   export type Resolvable = string | PartialEmoji;
 
-  /**
-   * Guild emoji creation options. Supply the image as a data URI such as
-   * `data:image/png;base64,...`.
-   */
-  export type Options = Payload.Body<RESTPostAPIGuildEmojiJSONBody>;
+  /** Guild emoji creation options. Supply the image as its contents or a data URI. */
+  export type Options = Payload.Body<RESTPostAPIGuildEmojiJSONBody, 'image'>;
 
-  /** Application emoji creation options. */
-  export type ApplicationOptions = Payload.Body<RESTPostAPIApplicationEmojiJSONBody>;
+  /** Application emoji creation options. Supply the image as its contents or a data URI. */
+  export type ApplicationOptions = Payload.Body<RESTPostAPIApplicationEmojiJSONBody, 'image'>;
 
   /** Editable application emoji properties. */
   export type ApplicationEditOptions = Payload.Body<RESTPatchAPIApplicationEmojiJSONBody>;

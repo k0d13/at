@@ -17,8 +17,11 @@ import { SKU } from './sku.js';
 import { Team } from './team.js';
 
 export namespace Application {
-  /** Editable application properties. */
-  export type EditOptions = Payload.Body<RESTPatchCurrentApplicationJSONBody>;
+  /** Editable application properties. Supply images as their contents or data URIs. */
+  export type EditOptions = Payload.Body<
+    RESTPatchCurrentApplicationJSONBody,
+    'icon' | 'coverImage'
+  >;
 
   /** A requirement that guild admins can apply to a linked role. */
   export type RoleConnectionMetadata =

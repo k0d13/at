@@ -76,8 +76,8 @@ export namespace ScheduledEvent {
   /** Scheduled event or event ID. */
   export type Resolvable = Snowflake | PartialScheduledEvent;
 
-  /** Options for creating a scheduled event. */
-  export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody>;
+  /** Options for creating a scheduled event. Supply the image as its contents or a data URI. */
+  export type Options = Payload.Body<RESTPostAPIGuildScheduledEventJSONBody, 'image'>;
 
   /** Pagination options for users interested in the event. */
   export interface UsersOptions extends Omit<
@@ -89,7 +89,7 @@ export namespace ScheduledEvent {
   }
 
   /** Changes to an existing scheduled event. */
-  export type EditOptions = Payload.Body<RESTPatchAPIGuildScheduledEventJSONBody>;
+  export type EditOptions = Payload.Body<RESTPatchAPIGuildScheduledEventJSONBody, 'image'>;
 }
 
 /** A scheduled event with the full data supplied by Discord. */

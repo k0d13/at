@@ -84,6 +84,19 @@ guild.iconUrl({ size: 256 });
 user.displayAvatarUrl({ extension: 'png' });
 ```
 
+## Uploading images and sounds
+
+Anything that sets an image or sound takes the contents of a file, such as a `Buffer`, `Uint8Array` or `ArrayBuffer`. That covers avatars, banners, icons, emojis, event covers and soundboard sounds. A data URI works too.
+
+```ts
+await client.user.edit({ avatar: await readFile('biscuit.png') });
+
+const response = await fetch('https://example.com/biscuit.webp');
+await guild.emojis.create({ name: 'biscuit', image: await response.arrayBuffer() });
+```
+
+The type is read from the file itself, and can be PNG, JPEG, GIF, WebP, AVIF, MP3 or Ogg. Anything else throws an `UnknownFileTypeError`. Discord accepts fewer types in some places.
+
 ## Direct API access
 
 `client.api` exposes `@discordjs/core` for endpoints without a dedicated method. Its parameters and responses use Discord's snake_case field names.

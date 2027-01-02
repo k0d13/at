@@ -454,8 +454,11 @@ export namespace Guild {
     withCounts?: boolean;
   }
 
-  /** Editable guild settings. */
-  export type EditOptions = Payload.Write<RESTPatchAPIGuildJSONBody>;
+  /** Editable guild settings. Supply images as their contents or data URIs. */
+  export type EditOptions = Payload.Write<
+    RESTPatchAPIGuildJSONBody,
+    'icon' | 'splash' | 'discoverySplash' | 'banner'
+  >;
 
   /** Audit log filters and pagination. */
   export interface AuditLogOptions {

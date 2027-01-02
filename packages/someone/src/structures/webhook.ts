@@ -173,11 +173,11 @@ export class PartialWebhook<
 }
 
 export namespace Webhook {
-  /** Options for creating a webhook. */
-  export type Options = Payload.Body<RESTPostAPIChannelWebhookJSONBody>;
+  /** Options for creating a webhook. Supply the avatar as its contents or a data URI. */
+  export type Options = Payload.Body<RESTPostAPIChannelWebhookJSONBody, 'avatar'>;
 
   /** Changes to an existing webhook. */
-  export type EditOptions = Payload.Body<RESTPatchAPIWebhookJSONBody>;
+  export type EditOptions = Payload.Body<RESTPatchAPIWebhookJSONBody, 'avatar'>;
 
   /** Options for sending a webhook message. */
   export type MessageOptions = Message.With<Omit<CreateWebhookMessageOptions, 'wait'>>;

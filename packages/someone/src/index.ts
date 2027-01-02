@@ -16,6 +16,7 @@ export * from './errors/someone-error.js';
 export * from './errors/standard-sticker-error.js';
 export * from './errors/unknown-command-error.js';
 export * from './errors/unknown-emoji-owner-error.js';
+export * from './errors/unknown-file-type-error.js';
 export * from './errors/unknown-interaction-error.js';
 export * from './errors/wrong-channel-error.js';
 export * from './errors/wrong-field-type-error.js';

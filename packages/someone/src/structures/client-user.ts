@@ -17,7 +17,7 @@ export class PartialClientUser<
   }
 
   /**
-   * Updates the bot profile. Supply images as data URIs such as `data:image/png;base64,...`.
+   * Updates the bot profile. Supply images as their contents or data URIs.
    *
    * @returns A new user object. The original is unchanged.
    */
@@ -29,7 +29,7 @@ export class PartialClientUser<
 
 export namespace ClientUser {
   /** Editable bot profile properties. */
-  export type EditOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody>;
+  export type EditOptions = Payload.Body<RESTPatchAPICurrentUserJSONBody, 'avatar' | 'banner'>;
 }
 
 /** Bot account kept current by the gateway. */

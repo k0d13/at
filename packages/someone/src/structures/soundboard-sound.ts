@@ -95,11 +95,8 @@ export namespace SoundboardSound {
   /** Soundboard sound or sound ID. */
   export type Resolvable = Snowflake | PartialSoundboardSound;
 
-  /**
-   * Options for creating a guild sound. The audio must be a data URI such as
-   * `data:audio/ogg;base64,...`.
-   */
-  export type Options = Payload.Body<RESTPostAPIGuildSoundboardSoundJSONBody>;
+  /** Options for creating a guild sound. Supply the audio as its contents or a data URI. */
+  export type Options = Payload.Body<RESTPostAPIGuildSoundboardSoundJSONBody, 'sound'>;
 
   /** Changes to an existing soundboard sound. */
   export type EditOptions = Payload.Body<RESTPatchAPIGuildSoundboardSoundJSONBody>;

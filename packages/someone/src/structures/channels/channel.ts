@@ -85,7 +85,7 @@ export namespace Channel {
   export type Resolvable = Snowflake | BaseChannel;
 
   /** Editable channel properties. */
-  export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody>;
+  export type EditOptions = Payload.Write<RESTPatchAPIChannelJSONBody, 'icon'>;
 
   /** Maps each channel type to its class. */
   export interface Types {

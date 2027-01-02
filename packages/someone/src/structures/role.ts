@@ -125,8 +125,8 @@ export namespace Role {
   /** Role or role ID. */
   export type Resolvable = Snowflake | PartialRole;
 
-  /** Options for creating or editing a role. */
-  export type Options = Payload.Body<Omit<RESTPatchAPIGuildRoleJSONBody, 'permissions'>> & {
+  /** Options for creating or editing a role. Supply the icon as its contents or a data URI. */
+  export type Options = Payload.Body<Omit<RESTPatchAPIGuildRoleJSONBody, 'permissions'>, 'icon'> & {
     permissions?: BitField.Resolvable<bigint>;
   };
 }

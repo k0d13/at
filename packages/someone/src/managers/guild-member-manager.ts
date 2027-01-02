@@ -24,7 +24,10 @@ export namespace GuildMemberManager {
   }
 
   /** Guild-specific profile settings for the bot. */
-  export type EditMeOptions = Payload.Body<RESTPatchAPICurrentGuildMemberJSONBody>;
+  export type EditMeOptions = Payload.Body<
+    RESTPatchAPICurrentGuildMemberJSONBody,
+    'avatar' | 'banner'
+  >;
 
   /** Criteria for pruning inactive guild members. */
   export interface PruneOptions {
@@ -150,8 +153,7 @@ export class GuildMemberManager extends BaseManager {
   }
 
   /**
-   * Updates the bot's guild profile. Supply images as data URIs such as
-   * `data:image/png;base64,...`.
+   * Updates the bot's guild profile. Supply images as their contents or data URIs.
    *
    * @returns A new member object, which includes the current `bio`. Existing objects are unchanged.
    */
