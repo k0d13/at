@@ -125,9 +125,9 @@ await client.connect();
 
 - Enable privileged intents in the developer portal as well as in code. These include `GuildMembers`, `GuildPresences` and `MessageContent`. Without `MessageContent`, most messages omit their text.
 - `await client.connect()` resolves when the bot is ready. Register an error listener before connecting. Clear the **Interactions Endpoint URL** if the gateway should receive interactions.
-- `client.gateway.ping` and `client.gateway.shards` report connection health. Listen to `Gateway.Events.ShardConnect` and `ShardDisconnect` for changes. For a ping command, subtract `interaction.createdAt` from the `createdAt` of the reply for the reply time, and time `await interaction.reply()` for the HTTP ping. Both also work without a gateway.
+- `client.gateway.ping` and `client.gateway.shards`, a collection by shard ID, report connection health. Listen to `Gateway.Events.ShardConnect` and `ShardDisconnect` for changes. For a ping command, subtract `interaction.createdAt` from the `createdAt` of the reply for the reply time, and time `await interaction.reply()` for the HTTP ping. Both also work without a gateway.
 - `guild.members.fetch([id, id])` and `guild.members.fetch()` use the gateway when it is connected and HTTP otherwise. `presences: true` works only over the gateway, and needs the `GuildPresences` intent and a `presences` cache limit.
-- `guild.shard` is the shard a server is on, or `undefined` if it is not in this process. `guild.shard?.send(payload)` sends a raw payload. With only an ID, find the shard in `client.gateway.shards` with `shard.has(guildId)`.
+- `guild.shard` is the shard a server is on, or `undefined` if it is not in this process. `guild.shard?.send(payload)` sends a raw payload. With only a server ID, find the shard in `client.gateway.shards` with `shard.has(guildId)`.
 - `guild.requestChannelInfo()` asks for the status and start time of active voice channels. It throws if the shard is not connected in this process or no answer arrives within 10 seconds.
 - A [Durable Object](https://at.js.org/someone/durable-objects.mdx) can host a gateway connection. Voice requires a host with UDP support.
 

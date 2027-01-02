@@ -158,12 +158,13 @@ Listeners share the payload with the client, so avoid changing it. `Raw` also in
 
 ## Connection status
 
-`client.gateway.ping` is how many milliseconds Discord took to answer the last heartbeat, averaged over the connected shards. Each entry in `client.gateway.shards` has a `ping` of its own, and `connected` for whether events are arriving.
+`client.gateway.ping` is how many milliseconds Discord took to answer the last heartbeat, averaged over the connected shards. `client.gateway.shards` is a collection of the shards in this process by ID. Each has a `ping` of its own, and `connected` for whether events are arriving.
 
 ```ts
 const { shards } = client.gateway;
-const isHealthy = shards.length > 0 && shards.every((shard) => shard.connected);
+const isHealthy = shards.size > 0 && shards.every((shard) => shard.connected);
 
+const first = shards.get(0)?.ping; // By shard ID
 const ping = guild.shard?.ping; // The shard a server is on
 ```
 

@@ -1,4 +1,4 @@
-import type { Collection } from '@discordjs/collection';
+import { Collection, type ReadonlyCollection } from '@discordjs/collection';
 import {
   type BaseManager,
   Client,
@@ -194,7 +194,7 @@ export class Gateway extends Plugin<Gateway.Events> {
       setPresence(presence) {
         const { gateway } = this.client;
         gateway.#presence = presence;
-        for (const shard of gateway.#shards) shard['~sendPresence']();
+        for (const shard of gateway.#shards.values()) shard['~sendPresence']();
       },
     });
 
@@ -237,7 +237,7 @@ export class Gateway extends Plugin<Gateway.Events> {
   readonly #members = new MemberRequest(this);
   readonly #channelInfo = new ChannelInfoRequest(this);
   #client?: Client<[Gateway]>;
-  #shards: readonly Shard[] = [];
+  #shards: ReadonlyCollection<number, Shard> = new Collection();
   #starting: Promise<readonly Shard[]> | undefined;
   #saving: ReturnType<typeof setInterval> | undefined;
   // Serialise saves so an older snapshot cannot overwrite a newer one
@@ -268,8 +268,8 @@ export class Gateway extends Plugin<Gateway.Events> {
     this.#client = client;
   }
 
-  /** Shards running in this process. Empty until `connect` is called. */
-  get shards(): readonly Shard[] {
+  /** Shards running in this process by ID. Empty until `connect` is called. */
+  get shards() {
     return this.#shards;
   }
 
@@ -288,9 +288,10 @@ export class Gateway extends Plugin<Gateway.Events> {
     if (!this.#client) throw new DetachedPluginError({ plugin: 'Gateway' });
     if (this.#refusal) throw this.#refusal;
 
-    if (!this.#shards.length) {
+    if (!this.#shards.size) {
       this.#starting ??= this.#start(this.#client).finally(() => (this.#starting = undefined));
-      this.#shards = await this.#starting;
+      const shards = await this.#starting;
+      this.#shards = new Collection(shards.map((shard) => [shard.id, shard]));
     }
 
     await Promise.all(this.#shards.map((shard) => shard['~open']()));
@@ -305,10 +306,10 @@ export class Gateway extends Plugin<Gateway.Events> {
   override async destroy() {
     await this.#starting?.catch(() => {});
     clearInterval(this.#saving);
-    for (const shard of this.#shards) shard['~close'](this.#options.store !== undefined);
+    for (const shard of this.#shards.values()) shard['~close'](this.#options.store !== undefined);
 
     await this.#save();
-    this.#shards = [];
+    this.#shards = new Collection();
     this.#isConnected = false;
   }
 
@@ -374,8 +375,8 @@ export class Gateway extends Plugin<Gateway.Events> {
   async #refuse(client: Client<[Gateway]>, error: Error) {
     this.#refusal = error;
     clearInterval(this.#saving);
-    const shards = this.#shards;
-    this.#shards = [];
+    const shards = [...this.#shards.values()];
+    this.#shards = new Collection();
     for (const shard of shards) shard['~close']();
 
     const { store } = this.#options;
@@ -447,7 +448,7 @@ export class Gateway extends Plugin<Gateway.Events> {
     return session;
   }
 
-  async #save(shards = this.#shards) {
+  async #save(shards: readonly Shard[] = [...this.#shards.values()]) {
     const { store } = this.#options;
     const client = this.#client;
     if (!store || !client) return;
