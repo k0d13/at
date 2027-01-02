@@ -13,6 +13,12 @@ export namespace PermissionOverwrite {
     /** Permissions this overwrite denies. */
     deny?: BitField.Resolvable<bigint>;
   }
+
+  /** Permissions to change in an existing overwrite. */
+  export interface EditOptions extends Options {
+    /** Permissions to neither grant nor deny. */
+    inherit?: BitField.Resolvable<bigint>;
+  }
 }
 
 /** Channel-specific permissions for one role or member. */
@@ -41,17 +47,14 @@ export class PermissionOverwrite extends Base<APIOverwrite> {
   }
 
   /**
-   * Replaces the allowed permissions, denied permissions or both. An omitted list keeps its current
-   * permissions.
+   * Changes only the given permissions and keeps the rest. Fetches the channel first, as this object
+   * may be out of date.
    *
    * @param reason Reason recorded in the audit log.
    * @returns A new overwrite object. The original is unchanged.
    */
-  async edit(
-    { allow = this.allow, deny = this.deny }: PermissionOverwrite.Options,
-    reason?: string,
-  ) {
-    return this.channel.permissionOverwrites.create(this, { allow, deny }, reason);
+  async edit(options: PermissionOverwrite.EditOptions, reason?: string) {
+    return this.channel.permissionOverwrites.edit(this, options, reason);
   }
 
   /** Removes the overwrite. */

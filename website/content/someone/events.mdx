@@ -120,6 +120,7 @@ Import an error from the package that throws it.
 | `atsomeone`                    | `MissingFieldError`, `WrongFieldTypeError`   | A modal field is absent or was read as another type          |
 | `atsomeone`                    | `MissingPluginError`, `MissingCacheError`    | A feature needs a plugin or [cache](/someone/caching)        |
 | `atsomeone`                    | `MissingGuildError`, `WrongGuildError`       | A resource has no server, or belongs to another one          |
+| `atsomeone`                    | `MissingOverwriteTypeError`                  | A channel permission was given an ID without a `type`        |
 | `@atsomeone/http/interactions` | `NoResponseError`                            | No listener answered an interaction                          |
 | `@atsomeone/gateway`           | `MissingIntentError`                         | A feature needs a gateway [intent](/someone/gateway#intents) |
 | `@atsomeone/gateway`           | `GatewayRefusedError`                        | Discord refused the connection, such as for an invalid token |

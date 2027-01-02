@@ -75,15 +75,27 @@ client.on(Gateway.Events.ThreadMembersUpdate, (thread, added, removed) => {
 
 ## Channel permissions
 
-`permissionOverwrites.create` replaces the channel override for a role or member. Permissions omitted from both `allow` and `deny` inherit from the remaining permission rules. `permissionOverwrites.delete` removes the override. To change only one of the lists, edit the existing override from `permissionOverwrites.cache`.
+`permissionOverwrites.create` replaces the channel override for a role or member. Permissions omitted from both `allow` and `deny` inherit from the remaining permission rules. `permissionOverwrites.edit` changes only the permissions you give it and keeps the rest, with `inherit` for those to neither allow nor deny. `permissionOverwrites.delete` removes the override.
 
 ```ts
 await channel.permissionOverwrites.create(role, {
   allow: PermissionFlagsBits.ViewChannel,
   deny: [PermissionFlagsBits.SendMessages, PermissionFlagsBits.AddReactions],
 });
-await channel.permissionOverwrites.cache.get(role.id)?.edit({ deny: [] }); // Keeps `allow`
+await channel.permissionOverwrites.edit(role, {
+  allow: PermissionFlagsBits.AddReactions,
+  inherit: PermissionFlagsBits.SendMessages,
+}); // Keeps `ViewChannel`
 await channel.permissionOverwrites.delete(role);
+```
+
+Each takes an ID too. `create` and `edit` need a `type` with it, unless it is for `@everyone` or `edit` finds an existing override:
+
+```ts
+await channel.permissionOverwrites.edit(userId, {
+  type: OverwriteType.Member,
+  deny: PermissionFlagsBits.Speak,
+});
 ```
 
 To ask Discord for the effective permissions, use `guild.channels.fetchMemberPermissions(channel, member)` or `guild.channels.fetchRolePermissions(channel, role)`. Pass `{ implicit: false }` as the third argument to skip masking based on **View Channel** and **Connect**.

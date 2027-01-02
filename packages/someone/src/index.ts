@@ -9,6 +9,7 @@ export * from './errors/missing-credential-error.js';
 export * from './errors/missing-field-error.js';
 export * from './errors/missing-guild-error.js';
 export * from './errors/missing-option-error.js';
+export * from './errors/missing-overwrite-type-error.js';
 export * from './errors/missing-plugin-error.js';
 export * from './errors/missing-webhook-token-error.js';
 export * from './errors/someone-error.js';
