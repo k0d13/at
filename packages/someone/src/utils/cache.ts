@@ -17,7 +17,7 @@ export namespace Cache {
 }
 
 // Storage behind managers. At capacity, evicts the entry least recently received from Discord
-export class Cache<Structure extends Base<Data>, Data extends object = Structure['~data']> {
+export class Cache<Structure extends Base<Data>, Data extends object = Structure[' data']> {
   readonly #options: Cache.Options<Structure, Data>;
   // Created on first use because most caches stay empty
   #entries?: Collection<string, Structure>;
@@ -41,7 +41,7 @@ export class Cache<Structure extends Base<Data>, Data extends object = Structure
     const known = this.#patchable(data);
     if (!known && this.#entries?.has(id)) this.remove(id);
 
-    const structure = known?.['~patch'](data) ?? create(data);
+    const structure = known?.[' patch'](data) ?? create(data);
     if (limit <= 0) return structure;
 
     this.#entries ??= new Collection();
@@ -62,13 +62,13 @@ export class Cache<Structure extends Base<Data>, Data extends object = Structure
 
   // Snapshot the cached value before applying the update
   update(data: Data): [now: Structure, old?: Structure] {
-    const old = this.#entries?.get(this.#options.idOf(data))?.['~copy']();
+    const old = this.#entries?.get(this.#options.idOf(data))?.[' copy']();
     return [this.add(data), old];
   }
 
   // Return client edits separately so the next gateway event still has the previous cached value
   make(data: Data): Structure {
-    return this.#patchable(data)?.['~copy']()['~patch'](data) ?? this.#options.create(data);
+    return this.#patchable(data)?.[' copy']()[' patch'](data) ?? this.#options.create(data);
   }
 
   remove(id: string) {

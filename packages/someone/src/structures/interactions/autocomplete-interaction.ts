@@ -18,19 +18,19 @@ export class AutocompleteInteraction extends BaseInteraction<APIApplicationComma
   }
 
   get commandId() {
-    return this['~data'].data.id;
+    return this[' data'].data.id;
   }
   get commandName() {
-    return this['~data'].data.name;
+    return this[' data'].data.name;
   }
 
   get options() {
-    return new CommandOptions(this['~data'].data.options ?? [], this.#resolved);
+    return new CommandOptions(this[' data'].data.options ?? [], this.#resolved);
   }
 
   /** Sends suggestions for the focused command option. */
   async respond(choices: readonly Payload.Write<APIApplicationCommandOptionChoice>[]) {
-    await this['~respond'](() =>
+    await this[' respond'](() =>
       this.client.api.interactions //
         .createAutocompleteResponse(this.id, this.token, {
           choices: choices.map((choice) => Payload.write(choice)),

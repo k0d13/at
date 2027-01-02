@@ -26,7 +26,7 @@ export class ApplicationEmojiManager extends BaseManager {
   async fetch(emoji?: Snowflake | PartialEmoji) {
     const { applications } = this.client.api;
     if (emoji !== undefined) {
-      const data = await applications.getEmoji(this.#application.id, Base['~resolveId'](emoji));
+      const data = await applications.getEmoji(this.#application.id, Base[' resolveId'](emoji));
       return new Emoji(this.client, data, this.#application);
     }
 
@@ -51,14 +51,14 @@ export class ApplicationEmojiManager extends BaseManager {
   async edit(emoji: Snowflake | PartialEmoji, options: Emoji.ApplicationEditOptions) {
     const body = Payload.write<RESTPatchAPIApplicationEmojiJSONBody>(options);
     const data = await this.client.api.applications //
-      .editEmoji(this.#application.id, Base['~resolveId'](emoji), body);
-    const known = Base['~resolveData'](emoji);
+      .editEmoji(this.#application.id, Base[' resolveId'](emoji), body);
+    const known = Base[' resolveData'](emoji);
     return new Emoji(this.client, { ...known, ...data }, this.#application);
   }
 
   /** Deletes an application emoji. */
   async delete(emoji: Snowflake | PartialEmoji) {
     await this.client.api.applications //
-      .deleteEmoji(this.#application.id, Base['~resolveId'](emoji));
+      .deleteEmoji(this.#application.id, Base[' resolveId'](emoji));
   }
 }

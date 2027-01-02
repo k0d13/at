@@ -23,19 +23,19 @@ export class PartialThreadMember<
   }
 
   get id() {
-    return this['~data'].user_id;
+    return this[' data'].user_id;
   }
   override toString() {
     return this.user.toString();
   }
 
   get user() {
-    return this.client.users['~get'](this['~data'].member?.user ?? { id: this.id });
+    return this.client.users[' get'](this[' data'].member?.user ?? { id: this.id });
   }
 
   /** When the user joined the thread, if known. */
   get joinedAt() {
-    const joined = this['~data'].join_timestamp;
+    const joined = this[' data'].join_timestamp;
     return joined ? new Date(joined) : undefined;
   }
 
@@ -45,7 +45,7 @@ export class PartialThreadMember<
     const { guild } = this.thread;
     if (!guild) return undefined;
 
-    const { member } = this['~data'];
+    const { member } = this[' data'];
     if (member) return new GuildMember(this.client, member, guild);
     return (
       guild.members.cache.get(id) ?? new PartialGuildMember(this.client, { user: { id } }, guild)
@@ -80,12 +80,12 @@ export class ThreadMember extends PartialThreadMember<ThreadMember.Data> {
 
   /** Thread member flags, such as the notification setting. */
   get flags() {
-    return new ThreadMemberFlagsBitField(this['~data'].flags);
+    return new ThreadMemberFlagsBitField(this[' data'].flags);
   }
 
   override async fetch(options?: ThreadMemberManager.FetchOptions) {
     const member = await super.fetch(options);
-    this['~patch']({ member: undefined, ...member['~data'] });
+    this[' patch']({ member: undefined, ...member[' data'] });
     return this;
   }
 }

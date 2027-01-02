@@ -27,7 +27,7 @@ export class GuildMemberRoleManager extends BaseManager {
    * @returns `undefined` if Discord left the roles out of a partial member.
    */
   has(role: Role.Resolvable): boolean | undefined {
-    const id = Base['~resolveId'](role);
+    const id = Base[' resolveId'](role);
     return id === this.#member.guild.id || this.#member.roleIds?.includes(id);
   }
 
@@ -46,7 +46,7 @@ export class GuildMemberRoleManager extends BaseManager {
    * @returns A new member object. The original is unchanged.
    */
   async set(roles: readonly Role.Resolvable[], reason?: string) {
-    return this.#member.edit({ roles: roles.map((role) => Base['~resolveId'](role)) }, reason);
+    return this.#member.edit({ roles: roles.map((role) => Base[' resolveId'](role)) }, reason);
   }
 
   /** Removes a role from the member. */

@@ -66,7 +66,7 @@ export abstract class BaseOption<
   Value = CommandOptions.Types[Kind],
 > {
   // Carries the narrowed value type without adding a runtime field
-  declare readonly '~value': Value;
+  declare readonly ' value': Value;
   abstract readonly type: Kind;
 
   /** Name displayed in Discord. Defaults to the property key in `options`. */
@@ -74,7 +74,7 @@ export abstract class BaseOption<
 
   /** Whether the option is required. Defaults to `false`. */
   readonly required: IsRequired;
-  readonly '~data': BaseOption.Data<Kind, IsRequired> & {
+  readonly ' data': BaseOption.Data<Kind, IsRequired> & {
     autocomplete?: BaseOption.Suggest<any> | undefined;
     choices?: readonly BaseOption.Choice<any>[] | undefined;
   };
@@ -83,11 +83,11 @@ export abstract class BaseOption<
     this.name = data.name;
     this.required = (data.required ?? false) as IsRequired;
     // Only the choices are typed more narrowly here
-    this['~data'] = data as BaseOption<Kind, IsRequired>['~data'];
+    this[' data'] = data as BaseOption<Kind, IsRequired>[' data'];
   }
 
-  '~write'(key: string) {
-    const { autocomplete, choices, ...data } = this['~data'];
+  ' write'(key: string) {
+    const { autocomplete, choices, ...data } = this[' data'];
 
     return {
       ...data,
@@ -98,8 +98,8 @@ export abstract class BaseOption<
     };
   }
 
-  async '~autocomplete'(interaction: AutocompleteInteraction, typed: string) {
-    const choices = (await this['~data'].autocomplete?.(interaction, typed)) ?? [];
+  async ' autocomplete'(interaction: AutocompleteInteraction, typed: string) {
+    const choices = (await this[' data'].autocomplete?.(interaction, typed)) ?? [];
     // Discord accepts at most 25 autocomplete results
     await interaction.respond(choices.slice(0, 25).map((choice) => this.#writeChoice(choice)));
   }

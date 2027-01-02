@@ -26,7 +26,7 @@ export class SoundboardSoundManager extends BaseManager {
   async fetch(sound?: SoundboardSound.Resolvable) {
     const { guilds } = this.client.api;
     if (sound !== undefined) {
-      const data = await guilds.getSoundboardSound(this.#guild.id, Base['~resolveId'](sound));
+      const data = await guilds.getSoundboardSound(this.#guild.id, Base[' resolveId'](sound));
       return new SoundboardSound(this.client, data);
     }
 
@@ -60,13 +60,13 @@ export class SoundboardSoundManager extends BaseManager {
   ) {
     const body = Payload.write<RESTPatchAPIGuildSoundboardSoundJSONBody>(options);
     const data = await this.client.api.guilds //
-      .editSoundboardSound(this.#guild.id, Base['~resolveId'](sound), body, { reason });
-    return new SoundboardSound(this.client, { ...Base['~resolveData'](sound), ...data });
+      .editSoundboardSound(this.#guild.id, Base[' resolveId'](sound), body, { reason });
+    return new SoundboardSound(this.client, { ...Base[' resolveData'](sound), ...data });
   }
 
   /** Deletes a soundboard sound. */
   async delete(sound: SoundboardSound.Resolvable, reason?: string) {
     await this.client.api.guilds //
-      .deleteSoundboardSound(this.#guild.id, Base['~resolveId'](sound), { reason });
+      .deleteSoundboardSound(this.#guild.id, Base[' resolveId'](sound), { reason });
   }
 }

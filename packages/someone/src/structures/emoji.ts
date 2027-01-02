@@ -33,36 +33,36 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
 
   /** Discord ID for a custom emoji or the character itself for a Unicode emoji. */
   get id(): string {
-    return this['~data'].id ?? this['~data'].name ?? '';
+    return this[' data'].id ?? this[' data'].name ?? '';
   }
 
   override toString(): string {
-    const { id, name, animated } = this['~data'];
+    const { id, name, animated } = this[' data'];
     if (!id) return name ?? '';
     return formatEmoji({ id, name: name ?? '_', animated: animated ?? false });
   }
 
   /** Returns the emoji as buttons, menus and polls accept it. */
   toJSON(): APIMessageComponentEmoji {
-    const { id, name, animated } = this['~data'];
+    const { id, name, animated } = this[' data'];
     return { id: id ?? undefined, name: name ?? undefined, animated };
   }
 
   get custom() {
-    return this['~data'].id !== null;
+    return this[' data'].id !== null;
   }
 
   /** Emoji name, or `null` for a deleted custom emoji. */
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   /** Whether the emoji must be wrapped in colons. */
   get requireColons() {
-    return this['~data'].require_colons;
+    return this[' data'].require_colons;
   }
 
   get animated() {
-    return this['~data'].animated ?? false;
+    return this[' data'].animated ?? false;
   }
 
   /**
@@ -100,7 +100,7 @@ export class PartialEmoji<Data extends PartialEmoji.Data = PartialEmoji.Data> ex
       : this.owner.emojis.fetch(this, { force: true });
   }
 
-  static '~resolveIdentifier'(emoji: Emoji.Resolvable) {
+  static ' resolveIdentifier'(emoji: Emoji.Resolvable) {
     return typeof emoji === 'string' ? emoji : emoji.identifier;
   }
 }
@@ -137,18 +137,18 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
   }
 
   get roleIds() {
-    return this['~data'].roles ?? [];
+    return this[' data'].roles ?? [];
   }
   get managed() {
-    return this['~data'].managed ?? false;
+    return this[' data'].managed ?? false;
   }
   get available() {
-    return this['~data'].available ?? true;
+    return this[' data'].available ?? true;
   }
 
   get creator() {
-    const { user } = this['~data'];
-    return user && this.client.users['~get'](user);
+    const { user } = this[' data'];
+    return user && this.client.users[' get'](user);
   }
 
   override async fetch() {
@@ -157,7 +157,7 @@ export class Emoji extends PartialEmoji<Emoji.Data> {
       this.owner instanceof Application
         ? await api.applications.getEmoji(this.owner.id, this.id)
         : await api.guilds.getEmoji(this.owner.id, this.id);
-    this['~patch'](data as Emoji.Data);
+    this[' patch'](data as Emoji.Data);
     return this;
   }
 

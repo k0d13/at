@@ -14,6 +14,6 @@ export class ChatInputCommandInteraction extends CommandInteraction<APIChatInput
   }
 
   get options() {
-    return new CommandOptions(this['~data'].data.options ?? [], this.resolved);
+    return new CommandOptions(this[' data'].data.options ?? [], this.resolved);
   }
 }

@@ -6,18 +6,18 @@ export abstract class SelectComponent<
   Data extends APISelectMenuComponent = APISelectMenuComponent,
 > extends BaseComponent<Data> {
   get customId() {
-    return this['~data'].custom_id;
+    return this[' data'].custom_id;
   }
   get placeholder() {
-    return this['~data'].placeholder;
+    return this[' data'].placeholder;
   }
   get minValues() {
-    return this['~data'].min_values ?? 1;
+    return this[' data'].min_values ?? 1;
   }
   get maxValues() {
-    return this['~data'].max_values ?? 1;
+    return this[' data'].max_values ?? 1;
   }
   get disabled() {
-    return this['~data'].disabled ?? false;
+    return this[' data'].disabled ?? false;
   }
 }

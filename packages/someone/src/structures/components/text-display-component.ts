@@ -8,6 +8,6 @@ export class TextDisplayComponent extends BaseComponent<APITextDisplayComponent>
   }
 
   get content() {
-    return this['~data'].content;
+    return this[' data'].content;
   }
 }

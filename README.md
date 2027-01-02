@@ -186,8 +186,6 @@ pnpm format     # oxfmt
 
 Build the workspace before running checks or examples. Packages import one another through `dist`.
 
-Members prefixed with `~` are internal APIs shared between packages. TypeScript exposes them publicly, but they can change without notice.
-
 [Turborepo](https://turbo.build/) runs workspace tasks. The repository includes [logos](./assets) and the [documentation site](./website).
 
 ```sh

@@ -6,7 +6,7 @@ export namespace Event {
   export type Type = new (client: any) => Event<any>;
 
   /** Arguments passed to `run`, inferred from the source plugin and event name. */
-  export type Args<Self extends Event<any>> = (Self['~plugin']['~events'] &
+  export type Args<Self extends Event<any>> = (Self[' plugin'][' events'] &
     Client.Events)[Self['name']];
 }
 
@@ -26,7 +26,7 @@ export namespace Event {
  */
 export abstract class Event<Source extends Plugin<any>> {
   // Carries the plugin type without adding a runtime field
-  declare readonly '~plugin': Source;
+  declare readonly ' plugin': Source;
 
   /** Client that emitted the event. */
   readonly client: Client<[Source]>;
@@ -35,7 +35,7 @@ export abstract class Event<Source extends Plugin<any>> {
    * Event name from the source plugin or `Client.Events`. Declare it `readonly` to preserve argument
    * inference for `run`.
    */
-  abstract readonly name: keyof (Source['~events'] & Client.Events) & string;
+  abstract readonly name: keyof (Source[' events'] & Client.Events) & string;
 
   /** Action classes for the buttons, menus and views this handler sends. */
   readonly actions: readonly BaseAction.Type[] = [];

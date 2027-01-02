@@ -32,10 +32,10 @@ export class PartialRole<
   }
 
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get color(): Data['color'] {
-    return this['~data'].color;
+    return this[' data'].color;
   }
 
   get hexColor(): string | undefined {
@@ -45,44 +45,44 @@ export class PartialRole<
 
   /** Primary colour, plus the secondary and tertiary colours of a gradient or holographic role. */
   get colors(): Payload.Read<Data['colors']> {
-    return Payload.read<Data['colors']>(this['~data'].colors);
+    return Payload.read<Data['colors']>(this[' data'].colors);
   }
 
   get permissions(): PermissionsBitField | undefined {
-    const { permissions } = this['~data'];
+    const { permissions } = this[' data'];
     return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
   }
 
   get icon(): Data['icon'] {
-    return this['~data'].icon;
+    return this[' data'].icon;
   }
 
   /** Returns the role's icon URL, if available. */
   iconUrl(options?: BaseImageURLOptions) {
-    const hash = this['~data'].icon;
+    const hash = this[' data'].icon;
     return hash ? this.client.rest.cdn.roleIcon(this.id, hash, options) : undefined;
   }
 
   /** Unicode emoji used as the role icon, if any. */
   get unicodeEmoji(): Data['unicode_emoji'] {
-    return this['~data'].unicode_emoji;
+    return this[' data'].unicode_emoji;
   }
   get position(): Data['position'] {
-    return this['~data'].position;
+    return this[' data'].position;
   }
   get hoisted(): Data['hoist'] {
-    return this['~data'].hoist;
+    return this[' data'].hoist;
   }
   get managed(): Data['managed'] {
-    return this['~data'].managed;
+    return this[' data'].managed;
   }
   get mentionable(): Data['mentionable'] {
-    return this['~data'].mentionable;
+    return this[' data'].mentionable;
   }
 
   /** What the role belongs to, or `undefined` for an ordinary role. */
   get tags() {
-    const { tags } = this['~data'];
+    const { tags } = this[' data'];
     if (!tags) return undefined;
 
     // Discord sends these flags as null when set and omits them otherwise
@@ -140,7 +140,7 @@ export class Role extends PartialRole<APIRole> {
     return super.permissions!;
   }
   get flags() {
-    return new RoleFlagsBitField(this['~data'].flags);
+    return new RoleFlagsBitField(this[' data'].flags);
   }
 
   /**
@@ -169,11 +169,11 @@ export class Role extends PartialRole<APIRole> {
   override async fetch() {
     const data = await this.client.api.guilds //
       .getRole(this.guild.id, this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
-  static '~body'({ permissions, ...options }: Role.Options): RESTPatchAPIGuildRoleJSONBody {
+  static ' body'({ permissions, ...options }: Role.Options): RESTPatchAPIGuildRoleJSONBody {
     return {
       ...Payload.write<RESTPatchAPIGuildRoleJSONBody>(options),
       permissions:

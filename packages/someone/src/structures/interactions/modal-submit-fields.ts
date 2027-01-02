@@ -10,7 +10,7 @@ import type { Resolved } from './resolved.js';
  * it is of another type.
  */
 export class ModalSubmitFields {
-  readonly '~data' = new Map<
+  readonly ' data' = new Map<
     string,
     { type: ComponentType; value: ModalSubmitInteraction.Value }
   >();
@@ -22,12 +22,12 @@ export class ModalSubmitFields {
     for (const row of rows) {
       if (row.type === ComponentType.ActionRow)
         for (const { custom_id, type, value } of row.components)
-          this['~data'].set(custom_id, { type, value });
+          this[' data'].set(custom_id, { type, value });
 
       if (row.type === ComponentType.Label) {
         const field = row.component;
         const value = 'values' in field ? field.values : field.value;
-        this['~data'].set(field.custom_id, { type: field.type, value });
+        this[' data'].set(field.custom_id, { type: field.type, value });
       }
     }
   }
@@ -105,8 +105,8 @@ export class ModalSubmitFields {
   }
 
   #get(customId: string, ...types: ComponentType[]) {
-    const field = this['~data'].get(customId);
-    if (!field) throw new MissingFieldError({ field: customId, given: [...this['~data'].keys()] });
+    const field = this[' data'].get(customId);
+    if (!field) throw new MissingFieldError({ field: customId, given: [...this[' data'].keys()] });
 
     if (!types.includes(field.type))
       throw new WrongFieldTypeError({

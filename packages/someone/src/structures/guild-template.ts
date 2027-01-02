@@ -24,51 +24,51 @@ export class GuildTemplate extends Base<APITemplate> {
   }
 
   get code() {
-    return this['~data'].code;
+    return this[' data'].code;
   }
   get url() {
     return `https://discord.new/${this.code}`;
   }
   get name() {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get description() {
-    return this['~data'].description ?? undefined;
+    return this[' data'].description ?? undefined;
   }
 
   /** Number of guilds created from this template. */
   get uses() {
-    return this['~data'].usage_count;
+    return this[' data'].usage_count;
   }
 
   /** Whether the guild has changed since the last template sync. */
   get outdated() {
-    return this['~data'].is_dirty ?? false;
+    return this[' data'].is_dirty ?? false;
   }
 
   /** Guild snapshot captured at the last sync. */
   get snapshot() {
-    return Payload.read(this['~data'].serialized_source_guild);
+    return Payload.read(this[' data'].serialized_source_guild);
   }
 
   get createdAt() {
-    return new Date(this['~data'].created_at);
+    return new Date(this[' data'].created_at);
   }
   get syncedAt() {
-    return new Date(this['~data'].updated_at);
+    return new Date(this[' data'].updated_at);
   }
 
   get guild() {
-    return this.client.guilds['~get']({ id: this['~data'].source_guild_id });
+    return this.client.guilds[' get']({ id: this[' data'].source_guild_id });
   }
   get creator() {
-    return this.client.users['~get'](this['~data'].creator);
+    return this.client.users[' get'](this[' data'].creator);
   }
 
   /** Fetches the latest template data. */
   async fetch() {
     const data = await this.client.api.guilds.getTemplate(this.code);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
@@ -81,7 +81,7 @@ export class GuildTemplate extends Base<APITemplate> {
     const body = Payload.write<RESTPatchAPIGuildTemplateJSONBody>(options);
     const data = await this.client.api.guilds //
       .editTemplate(this.guild.id, this.code, body);
-    return this['~copy']()['~patch'](data);
+    return this[' copy']()[' patch'](data);
   }
 
   /**
@@ -91,7 +91,7 @@ export class GuildTemplate extends Base<APITemplate> {
    */
   async sync() {
     const data = await this.client.api.guilds.syncTemplate(this.guild.id, this.code);
-    return this['~copy']()['~patch'](data);
+    return this[' copy']()[' patch'](data);
   }
 
   /** Deletes the template. */

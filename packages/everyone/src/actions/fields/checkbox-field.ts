@@ -6,7 +6,7 @@ import { BaseField } from './base-field.js';
 export class CheckboxField extends BaseField<ComponentType.Checkbox> {
   readonly type = ComponentType.Checkbox;
 
-  '~read'(value: ModalSubmitInteraction.Value) {
+  ' read'(value: ModalSubmitInteraction.Value) {
     return value === true;
   }
 }

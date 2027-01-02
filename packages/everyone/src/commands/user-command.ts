@@ -16,13 +16,13 @@ export abstract class UserCommand extends BaseCommand {
   readonly type = ApplicationCommandType.User;
 
   toJSON(): RESTPostAPIContextMenuApplicationCommandsJSONBody {
-    return { type: this.type, name: this.name, ...this['~settings'] };
+    return { type: this.type, name: this.name, ...this[' settings'] };
   }
 
   /** Handles the command with the selected user. */
   abstract run(interaction: UserCommandInteraction, user: User): unknown;
 
-  async '~handle'(interaction: UserCommandInteraction) {
+  async ' handle'(interaction: UserCommandInteraction) {
     await this.run(interaction, interaction.targetUser);
   }
 }

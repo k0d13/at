@@ -36,7 +36,7 @@ export class SubscriptionManager extends BaseManager {
   async fetch(target: Subscription.Resolvable | SubscriptionManager.FetchOptions) {
     const { monetization } = this.client.api;
     if (typeof target === 'string' || target instanceof Subscription) {
-      const id = Base['~resolveId'](target);
+      const id = Base[' resolveId'](target);
       const data = await monetization.getSKUSubscription(this.#sku.id, id);
       return new Subscription(this.client, data);
     }
@@ -44,7 +44,7 @@ export class SubscriptionManager extends BaseManager {
     const { user, ...page } = target;
     const subscriptions = await monetization.getSKUSubscriptions(this.#sku.id, {
       ...page,
-      user_id: Base['~resolveId'](user),
+      user_id: Base[' resolveId'](user),
     });
 
     return new Collection(

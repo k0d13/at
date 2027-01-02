@@ -46,7 +46,7 @@ export class EntitlementManager extends BaseManager {
   async fetch(target: Entitlement.Resolvable | EntitlementManager.FetchOptions = {}) {
     const { monetization } = this.client.api;
     if (typeof target === 'string' || target instanceof Entitlement) {
-      const id = Base['~resolveId'](target);
+      const id = Base[' resolveId'](target);
       const data = await monetization.getEntitlement(this.#application.id, id);
       return new Entitlement(this.client, data);
     }
@@ -54,9 +54,9 @@ export class EntitlementManager extends BaseManager {
     const { user, guild, skus, excludeEnded, excludeDeleted, ...page } = target;
     const entitlements = await monetization.getEntitlements(this.#application.id, {
       ...page,
-      user_id: user && Base['~resolveId'](user),
-      guild_id: guild && Base['~resolveId'](guild),
-      sku_ids: skus?.map((sku) => Base['~resolveId'](sku)).join(','),
+      user_id: user && Base[' resolveId'](user),
+      guild_id: guild && Base[' resolveId'](guild),
+      sku_ids: skus?.map((sku) => Base[' resolveId'](sku)).join(','),
       exclude_ended: excludeEnded,
       exclude_deleted: excludeDeleted,
     });
@@ -70,7 +70,7 @@ export class EntitlementManager extends BaseManager {
   async createTest(sku: SKU.Resolvable, owner: PartialUser | PartialGuild) {
     const isGuild = owner instanceof PartialGuild;
     const data = await this.client.api.monetization.createTestEntitlement(this.#application.id, {
-      sku_id: Base['~resolveId'](sku),
+      sku_id: Base[' resolveId'](sku),
       owner_id: owner.id,
       owner_type: isGuild ? EntitlementOwnerType.Guild : EntitlementOwnerType.User,
     });
@@ -80,12 +80,12 @@ export class EntitlementManager extends BaseManager {
   /** Deletes a test entitlement created with `createTest`. */
   async deleteTest(entitlement: Entitlement.Resolvable) {
     await this.client.api.monetization //
-      .deleteTestEntitlement(this.#application.id, Base['~resolveId'](entitlement));
+      .deleteTestEntitlement(this.#application.id, Base[' resolveId'](entitlement));
   }
 
   /** Marks a consumable entitlement as used. */
   async consume(entitlement: Entitlement.Resolvable) {
     await this.client.api.monetization //
-      .consumeEntitlement(this.#application.id, Base['~resolveId'](entitlement));
+      .consumeEntitlement(this.#application.id, Base[' resolveId'](entitlement));
   }
 }

@@ -64,7 +64,7 @@ export class Authorization {
     this.client = client;
     this.#tokens = tokens;
     // Isolate OAuth credentials from the client's bot token
-    this.api = client['~userApi'](tokens.accessToken);
+    this.api = client[' userApi'](tokens.accessToken);
   }
 
   get scopes() {
@@ -93,7 +93,7 @@ export class Authorization {
     const data = await this.client.api.oauth2.refreshToken({
       grant_type: 'refresh_token',
       refresh_token: this.#tokens.refreshToken,
-      ...this.client.plugin(OAuth2)['~credentials'],
+      ...this.client.plugin(OAuth2)[' credentials'],
     });
     this.#tokens = Authorization.#read(data);
     this.api.rest.setToken(this.#tokens.accessToken);
@@ -102,18 +102,18 @@ export class Authorization {
 
   /** Revokes the user's tokens for this application. */
   async revoke() {
-    const { client_id: id, client_secret: secret } = this.client.plugin(OAuth2)['~credentials'];
+    const { client_id: id, client_secret: secret } = this.client.plugin(OAuth2)[' credentials'];
     await this.client.api.oauth2.revokeToken(id, secret, { token: this.#tokens.refreshToken });
   }
 
   /** Fetches the authorising user. Requires the `identify` scope. */
   async fetchUser() {
-    return this.client.users['~cache'].add(await this.api.users.getCurrent());
+    return this.client.users[' cache'].add(await this.api.users.getCurrent());
   }
 
   /** Fetches the user's linked role data. Requires the `role_connections.write` scope. */
   async fetchRoleConnection() {
-    const { client_id: id } = this.client.plugin(OAuth2)['~credentials'];
+    const { client_id: id } = this.client.plugin(OAuth2)[' credentials'];
     return this.#readConnection(await this.api.users.getApplicationRoleConnection(id));
   }
 
@@ -122,7 +122,7 @@ export class Authorization {
    * `role_connections.write` scope.
    */
   async setRoleConnection(connection: Authorization.RoleConnection) {
-    const { client_id: id } = this.client.plugin(OAuth2)['~credentials'];
+    const { client_id: id } = this.client.plugin(OAuth2)[' credentials'];
     // Preserve metadata keys exactly as registered with the application
     const metadata = Object.entries(connection.metadata ?? {}).map(([key, value]) => {
       if (value instanceof Date) return [key, value.toISOString()];
@@ -139,7 +139,7 @@ export class Authorization {
 
   /** Removes the user's role connection. Requires the `role_connections.write` scope. */
   async deleteRoleConnection() {
-    const { client_id: id } = this.client.plugin(OAuth2)['~credentials'];
+    const { client_id: id } = this.client.plugin(OAuth2)[' credentials'];
     await this.api.users.deleteApplicationRoleConnection(id);
   }
 
@@ -161,7 +161,7 @@ export class Authorization {
       grant_type: 'authorization_code',
       code,
       redirect_uri: redirectUri,
-      ...client.plugin(OAuth2)['~credentials'],
+      ...client.plugin(OAuth2)[' credentials'],
     });
     return new Authorization(client, this.#read(data));
   }

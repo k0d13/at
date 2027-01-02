@@ -36,60 +36,60 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
   }
 
   get applicationId() {
-    return this['~data'].application_id;
+    return this[' data'].application_id;
   }
 
   /** Changes when Discord makes a substantial update to the command. */
   get version() {
-    return this['~data'].version;
+    return this[' data'].version;
   }
 
   /** How a primary entry point command launches its Activity. */
   get handler() {
-    return this['~data'].handler;
+    return this[' data'].handler;
   }
 
   get type() {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get name() {
-    return this['~data'].name;
+    return this[' data'].name;
   }
 
   /** Localised command names keyed by locale. */
   get nameLocalizations() {
-    return this['~data'].name_localizations ?? {};
+    return this[' data'].name_localizations ?? {};
   }
 
   /** Command description. Empty for user and message context menus. */
   get description() {
-    return this['~data'].description;
+    return this[' data'].description;
   }
 
   /** Localised command descriptions keyed by locale. */
   get descriptionLocalizations() {
-    return this['~data'].description_localizations ?? {};
+    return this[' data'].description_localizations ?? {};
   }
 
   get nameLocalized() {
-    return this['~data'].name_localized;
+    return this[' data'].name_localized;
   }
 
   get descriptionLocalized() {
-    return this['~data'].description_localized;
+    return this[' data'].description_localized;
   }
 
   get options() {
-    return Payload.read(this['~data'].options ?? []);
+    return Payload.read(this[' data'].options ?? []);
   }
 
   /** Guild ID for a guild command, or `undefined` for a global command. */
   get guildId() {
-    return this['~data'].guild_id;
+    return this[' data'].guild_id;
   }
 
   get defaultMemberPermissions() {
-    const permissions = this['~data'].default_member_permissions;
+    const permissions = this[' data'].default_member_permissions;
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
@@ -97,17 +97,17 @@ export class ApplicationCommand extends BaseSnowflake<APIApplicationCommand> {
    * Available interaction contexts. Undefined for guild commands and unrestricted global commands.
    */
   get contexts() {
-    return this['~data'].contexts ?? undefined;
+    return this[' data'].contexts ?? undefined;
   }
 
   /** Supported installation types for a global command, including guild and user installs. */
   get integrationTypes() {
-    return this['~data'].integration_types ?? [];
+    return this[' data'].integration_types ?? [];
   }
 
   /** Whether the command is age-restricted. */
   get nsfw() {
-    return this['~data'].nsfw ?? false;
+    return this[' data'].nsfw ?? false;
   }
 
   /** Fetches the current command definition from Discord. */

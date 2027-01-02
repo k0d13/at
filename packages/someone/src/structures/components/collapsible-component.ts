@@ -19,7 +19,7 @@ export namespace CollapsibleComponent {
 /** A list of independently expandable items. */
 export class CollapsibleComponent extends BaseComponent<APICollapsibleComponent> {
   get items(): CollapsibleComponent.Item[] {
-    return this['~data'].items.map(({ label, description, expanded, components }) => ({
+    return this[' data'].items.map(({ label, description, expanded, components }) => ({
       label,
       description,
       expanded: expanded ?? false,

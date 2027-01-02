@@ -7,20 +7,20 @@ export abstract class GuildThreadedChannel<
   Type extends ChannelType = ChannelType,
 > extends GuildChildChannel<Type> {
   get topic() {
-    return this['~data'].topic ?? undefined;
+    return this[' data'].topic ?? undefined;
   }
 
   /** Minutes of inactivity before new threads are archived, unless they set their own. */
   get defaultAutoArchiveDuration() {
-    return this['~data'].default_auto_archive_duration;
+    return this[' data'].default_auto_archive_duration;
   }
 
   /** Slowmode interval in seconds given to new threads. */
   get defaultThreadSlowmode() {
-    return this['~data'].default_thread_rate_limit_per_user;
+    return this[' data'].default_thread_rate_limit_per_user;
   }
 
   get threads(): ThreadManager<Type> {
-    return this['~keep']('threads', new ThreadManager(this));
+    return this[' keep']('threads', new ThreadManager(this));
   }
 }

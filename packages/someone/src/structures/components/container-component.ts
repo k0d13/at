@@ -5,12 +5,12 @@ import { Component } from './component.js';
 /** Groups components in a container with an optional accent colour. */
 export class ContainerComponent extends BaseComponent<APIContainerComponent> {
   get components(): Component.Of<APIComponentInContainer>[] {
-    return this['~data'].components.map((data) => Component.create(this.client, data));
+    return this[' data'].components.map((data) => Component.create(this.client, data));
   }
   get accentColor() {
-    return this['~data'].accent_color ?? undefined;
+    return this[' data'].accent_color ?? undefined;
   }
   get spoiler() {
-    return this['~data'].spoiler ?? false;
+    return this[' data'].spoiler ?? false;
   }
 }

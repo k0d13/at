@@ -39,11 +39,11 @@ export class MessageManager extends BaseManager {
    * the limit.
    */
   get cache(): ReadonlyCollection<Snowflake, Message> {
-    return this.client['~messages'].in(this.#channel.id);
+    return this.client[' messages'].in(this.#channel.id);
   }
 
   // Prefer the cached message and fall back to a partial message
-  '~get'(id: Snowflake): Message | PartialMessage {
+  ' get'(id: Snowflake): Message | PartialMessage {
     const { id: channel_id, guildId: guild_id } = this.#channel;
     return this.cache.get(id) ?? new PartialMessage(this.client, { id, channel_id, guild_id });
   }
@@ -57,10 +57,10 @@ export class MessageManager extends BaseManager {
     { force }: BaseManager.FetchOptions = {},
   ) {
     const { id: channelId, guildId: guild_id } = this.#channel;
-    const { api, '~messages': cache } = this.client;
+    const { api, ' messages': cache } = this.client;
 
     if (typeof target === 'string' || target instanceof PartialMessage) {
-      const id = Base['~resolveId'](target);
+      const id = Base[' resolveId'](target);
       const cached = force ? undefined : this.cache.get(id);
       if (cached) return cached;
 
@@ -82,7 +82,7 @@ export class MessageManager extends BaseManager {
 
     return {
       items: items.map(({ message, pinned_at }) => ({
-        message: this.client['~messages'].add({ ...message, guild_id }),
+        message: this.client[' messages'].add({ ...message, guild_id }),
         pinnedAt: new Date(pinned_at),
       })),
       hasMore: has_more,
@@ -97,14 +97,14 @@ export class MessageManager extends BaseManager {
   async edit(message: Message.Resolvable, options: Message.EditOptions) {
     const { id, guildId: guild_id } = this.#channel;
     const data = await this.client.api.channels //
-      .editMessage(id, Base['~resolveId'](message), Message['~body'](options));
-    return this.client['~messages'].make({ ...data, guild_id });
+      .editMessage(id, Base[' resolveId'](message), Message[' body'](options));
+    return this.client[' messages'].make({ ...data, guild_id });
   }
 
   /** Deletes a message. */
   async delete(message: Message.Resolvable) {
     await this.client.api.channels //
-      .deleteMessage(this.#channel.id, Base['~resolveId'](message));
+      .deleteMessage(this.#channel.id, Base[' resolveId'](message));
   }
 
   /**
@@ -113,7 +113,7 @@ export class MessageManager extends BaseManager {
    * @param reason Reason recorded in the audit log.
    */
   async bulkDelete(messages: readonly Message.Resolvable[], reason?: string) {
-    const ids = messages.map((message) => Base['~resolveId'](message));
+    const ids = messages.map((message) => Base[' resolveId'](message));
     await this.client.api.channels.bulkDeleteMessages(this.#channel.id, ids, { reason });
   }
 
@@ -124,25 +124,25 @@ export class MessageManager extends BaseManager {
    */
   async pin(message: Message.Resolvable, reason?: string) {
     await this.client.api.channels //
-      .pinMessage(this.#channel.id, Base['~resolveId'](message), { reason });
+      .pinMessage(this.#channel.id, Base[' resolveId'](message), { reason });
   }
 
   /** Unpins a message. */
   async unpin(message: Message.Resolvable, reason?: string) {
     await this.client.api.channels //
-      .unpinMessage(this.#channel.id, Base['~resolveId'](message), { reason });
+      .unpinMessage(this.#channel.id, Base[' resolveId'](message), { reason });
   }
 
   /** Publishes an announcement to all channels following this one. */
   async publish(message: Message.Resolvable) {
     await this.client.api.channels //
-      .crosspostMessage(this.#channel.id, Base['~resolveId'](message));
+      .crosspostMessage(this.#channel.id, Base[' resolveId'](message));
   }
 
   /** Adds a reaction to a message as the bot. */
   async react(message: Message.Resolvable, emoji: Emoji.Resolvable) {
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
+    const identifier = PartialEmoji[' resolveIdentifier'](emoji);
     await this.client.api.channels //
-      .addMessageReaction(this.#channel.id, Base['~resolveId'](message), identifier);
+      .addMessageReaction(this.#channel.id, Base[' resolveId'](message), identifier);
   }
 }

@@ -25,7 +25,7 @@ export class PermissionOverwriteManager extends BaseManager {
 
   /** Overwrites from the latest channel data. Empty if Discord omitted them. */
   get cache(): ReadonlyCollection<Snowflake, PermissionOverwrite> {
-    const { permission_overwrites: overwrites = [] } = this.#channel['~data'];
+    const { permission_overwrites: overwrites = [] } = this.#channel[' data'];
     return new Collection(
       overwrites.map((data) => [
         data.id,
@@ -60,7 +60,7 @@ export class PermissionOverwriteManager extends BaseManager {
   /** Removes the overwrite for a role or member. */
   async delete(target: Snowflake | PermissionOverwriteManager.Target, reason?: string) {
     await this.client.api.channels //
-      .deletePermissionOverwrite(this.#channel.id, Base['~resolveId'](target), { reason });
+      .deletePermissionOverwrite(this.#channel.id, Base[' resolveId'](target), { reason });
   }
 
   #typeOf(target: PermissionOverwriteManager.Target) {

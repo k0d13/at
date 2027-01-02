@@ -129,7 +129,7 @@ export class Schedule extends Plugin {
   }
 
   // Use the latest registration because hosts can recreate a bot in the same process
-  static '~of'(type: Function) {
+  static ' of'(type: Function) {
     const schedule = this.#all.get(type);
     if (!schedule) throw new UnknownTaskError({ task: type.name });
     return schedule;
@@ -154,7 +154,7 @@ export class Schedule extends Plugin {
     await Promise.allSettled(runs);
   }
 
-  async '~put'(type: Function, when: Date, state: Record<string, unknown>, id?: string) {
+  async ' put'(type: Function, when: Date, state: Record<string, unknown>, id?: string) {
     const task = this.#find(type);
     const due = when.getTime();
     if (Number.isNaN(due)) throw new InvalidTaskDateError({ taskId: task.id });
@@ -165,7 +165,7 @@ export class Schedule extends Plugin {
     this.#wakeBy(due);
   }
 
-  async '~cancel'(type: Function, id: string) {
+  async ' cancel'(type: Function, id: string) {
     await this.#store.delete(this.#keyOf(this.#find(type), id));
   }
 
@@ -213,7 +213,7 @@ export class Schedule extends Plugin {
   // Ignore fields stored before the task's state schema changed
   #read(task: Task, state: Record<string, unknown>) {
     return Object.fromEntries(
-      StateField['~all'](task.state).map(({ name, type, isOptional }) => {
+      StateField[' all'](task.state).map(({ name, type, isOptional }) => {
         const given = state[name];
         if (given === undefined && isOptional) return [name, undefined];
         if (given === undefined)
@@ -222,7 +222,7 @@ export class Schedule extends Plugin {
             field: name,
             given: Object.keys(state),
           });
-        const value = StateField['~read'](type, StateField['~write'](given));
+        const value = StateField[' read'](type, StateField[' write'](given));
         if (value === undefined)
           throw new InvalidTaskStateError({ taskId: task.id, field: name, value: given });
         return [name, value];

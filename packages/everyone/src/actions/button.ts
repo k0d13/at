@@ -65,20 +65,20 @@ export abstract class Button extends BaseAction {
     const button = new this();
     const { label, emoji, style } = button;
 
-    return button['~send']<APIButtonComponentWithCustomId>({
+    return button[' send']<APIButtonComponentWithCustomId>({
       type: ComponentType.Button,
       style: style as APIButtonComponentWithCustomId['style'],
       label,
       emoji,
       ...(options as object),
-      customId: button['~customId'](state),
+      customId: button[' customId'](state),
     });
   }
 
   /** Handles a click with the state encoded in the button. */
   abstract run(interaction: MessageComponentInteraction, state: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: MessageComponentInteraction) {
-    await this.run(interaction, this['~state'](interaction.customId));
+  async ' handle'(interaction: MessageComponentInteraction) {
+    await this.run(interaction, this[' state'](interaction.customId));
   }
 }

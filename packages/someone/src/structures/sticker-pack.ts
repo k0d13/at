@@ -11,36 +11,36 @@ export class StickerPack extends BaseSnowflake<APIStickerPack> {
   }
 
   get name() {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get description() {
-    return this['~data'].description;
+    return this[' data'].description;
   }
 
   get skuId() {
-    return this['~data'].sku_id;
+    return this[' data'].sku_id;
   }
 
   get stickers() {
-    const { stickers } = this['~data'];
+    const { stickers } = this[' data'];
     return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
   }
 
   /** ID of the sticker used as the pack icon. */
   get coverStickerId() {
-    return this['~data'].cover_sticker_id;
+    return this[' data'].cover_sticker_id;
   }
 
   /** Returns the pack's banner URL, if available. */
   bannerUrl(options?: BaseImageURLOptions) {
-    const id = this['~data'].banner_asset_id;
+    const id = this[' data'].banner_asset_id;
     return id ? this.client.rest.cdn.stickerPackBanner(id, options) : undefined;
   }
 
   /** Fetches the latest sticker pack data. */
   async fetch() {
     const data = await this.client.api.stickers.getStickerPack(this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 }

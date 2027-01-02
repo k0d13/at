@@ -93,7 +93,7 @@ export class Shard {
     return this.#ping;
   }
 
-  get '~session'() {
+  get ' session'() {
     return this.#session;
   }
 
@@ -115,7 +115,7 @@ export class Shard {
   }
 
   // Resolves when the shard first becomes ready or closes
-  async '~open'() {
+  async ' open'() {
     if (!this.#socket && !this.#isClosed) {
       clearTimeout(this.#reopen);
       this.#opening ??= this.#connect().finally(() => (this.#opening = undefined));
@@ -126,14 +126,14 @@ export class Shard {
   }
 
   // Close permanently. Ending the session also marks the bot offline
-  '~close'(keepSession = false, code?: number) {
+  ' close'(keepSession = false, code?: number) {
     this.#isClosed = true;
     this.#started.resolve();
     clearTimeout(this.#reopen);
     this.#drop(keepSession, code);
   }
 
-  '~sendPresence'() {
+  ' sendPresence'() {
     const presence = this.#options.presence();
     if (presence) this.send({ op: GatewayOpcodes.PresenceUpdate, d: presence });
   }
@@ -228,7 +228,7 @@ export class Shard {
     if (payload.t === GatewayDispatchEvents.Resumed) {
       this.#onReady();
       // Presence may have changed since the session started
-      this['~sendPresence']();
+      this[' sendPresence']();
     }
 
     this.#options.onDispatch(payload);
@@ -249,7 +249,7 @@ export class Shard {
 
   #onClose(code?: number) {
     if (Shard.#refusals.has(code)) {
-      this['~close'](false, code);
+      this[' close'](false, code);
       this.#options.onRefused(
         new GatewayRefusedError({
           shardId: this.id,
@@ -276,7 +276,7 @@ export class Shard {
 
     const seconds = Math.min(2 ** this.#attempts++, 30);
     this.#reopen = setTimeout(() => {
-      this['~open']().catch((error) => {
+      this[' open']().catch((error) => {
         this.#options.onError(error);
         this.#restart();
       });

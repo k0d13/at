@@ -12,7 +12,7 @@ export class ColorField<const IsRequired extends boolean = true> extends BaseFie
 > {
   readonly type = ComponentType.ColorPicker;
 
-  '~read'(value: ModalSubmitInteraction.Value) {
+  ' read'(value: ModalSubmitInteraction.Value) {
     return (value ?? undefined) as IsRequired extends true ? number : number | undefined;
   }
 }

@@ -22,21 +22,21 @@ export class GuildVoicedChannel<
 
   /** Audio bitrate in bits per second. */
   get bitrate() {
-    return this['~data'].bitrate;
+    return this[' data'].bitrate;
   }
 
   /** Maximum number of users. Zero means unlimited. */
   get userLimit() {
-    return this['~data'].user_limit;
+    return this[' data'].user_limit;
   }
 
   /** Voice region ID, or `undefined` when Discord chooses the region automatically. */
   get rtcRegion() {
-    return this['~data'].rtc_region ?? undefined;
+    return this[' data'].rtc_region ?? undefined;
   }
 
   /** Camera video quality, or `undefined` when Discord chooses it automatically. */
   get videoQualityMode() {
-    return this['~data'].video_quality_mode;
+    return this[' data'].video_quality_mode;
   }
 }

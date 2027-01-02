@@ -26,18 +26,18 @@ export class PermissionOverwrite extends Base<APIOverwrite> {
 
   /** Role or user ID. */
   get id() {
-    return this['~data'].id;
+    return this[' data'].id;
   }
 
   /** Whether this overwrite applies to a role or a member. */
   get type() {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get allow() {
-    return new PermissionsBitField(BigInt(this['~data'].allow));
+    return new PermissionsBitField(BigInt(this[' data'].allow));
   }
   get deny() {
-    return new PermissionsBitField(BigInt(this['~data'].deny));
+    return new PermissionsBitField(BigInt(this[' data'].deny));
   }
 
   /**

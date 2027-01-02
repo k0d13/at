@@ -43,13 +43,13 @@ export namespace BaseField {
 
   /** Configuration that `Modal.with` can override. An empty list of choices accepts any. */
   export type Overrides<Self extends BaseField> = Partial<
-    Self['~data'] extends { choices: readonly Choice.Data<never>[] }
-      ? Omit<Self['~data'], 'choices'> & { choices: readonly Choice.Data[] }
-      : Self['~data']
+    Self[' data'] extends { choices: readonly Choice.Data<never>[] }
+      ? Omit<Self[' data'], 'choices'> & { choices: readonly Choice.Data[] }
+      : Self[' data']
   >;
 
   /** Submitted value inferred from a modal field. */
-  export type Value<Self extends BaseField> = ReturnType<Self['~read']>;
+  export type Value<Self extends BaseField> = ReturnType<Self[' read']>;
 }
 
 /** Base class for modal inputs. Fields are required by default. */
@@ -58,20 +58,20 @@ export abstract class BaseField<
   Data extends BaseField.Data<any> = BaseField.Data<Kind>,
 > {
   abstract readonly type: Kind;
-  readonly '~data': Data;
+  readonly ' data': Data;
 
   constructor(data: Data) {
-    this['~data'] = data;
+    this[' data'] = data;
   }
 
-  abstract '~read'(
+  abstract ' read'(
     value: ModalSubmitInteraction.Value,
     interaction: ModalSubmitInteraction,
   ): unknown;
 
-  '~write'(customId: string, overrides: Partial<Data> = {}) {
+  ' write'(customId: string, overrides: Partial<Data> = {}) {
     const { label, description, choices, selected, ...data } = {
-      ...this['~data'],
+      ...this[' data'],
       ...overrides,
     } as Data & {
       choices?: readonly Choice.Data[];
@@ -87,8 +87,8 @@ export abstract class BaseField<
         type: this.type,
         customId,
         ...(choices
-          ? { options: Choice['~write'](choices, selected) }
-          : selected !== undefined && { defaultValues: Selected['~write'](this.type, selected) }),
+          ? { options: Choice[' write'](choices, selected) }
+          : selected !== undefined && { defaultValues: Selected[' write'](this.type, selected) }),
       },
     } as Payload.Body<APILabelComponent>;
   }

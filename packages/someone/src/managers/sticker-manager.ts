@@ -17,7 +17,7 @@ export class StickerManager extends BaseManager {
 
   /** Stickers from the latest guild data. Empty if Discord omitted them. */
   get cache(): ReadonlyCollection<Snowflake, Sticker> {
-    const { stickers = [] } = this.#guild['~data'];
+    const { stickers = [] } = this.#guild[' data'];
     return new Collection(stickers.map((data) => [data.id, new Sticker(this.client, data)]));
   }
 
@@ -28,8 +28,8 @@ export class StickerManager extends BaseManager {
   async fetch(sticker?: Snowflake | PartialSticker, { force }: BaseManager.FetchOptions = {}) {
     const { guilds } = this.client.api;
     if (sticker !== undefined) {
-      const id = Base['~resolveId'](sticker);
-      const cached = !force && this.#guild['~isCached']() ? this.cache.get(id) : undefined;
+      const id = Base[' resolveId'](sticker);
+      const cached = !force && this.#guild[' isCached']() ? this.cache.get(id) : undefined;
       return cached ?? new Sticker(this.client, await guilds.getSticker(this.#guild.id, id));
     }
 
@@ -55,13 +55,13 @@ export class StickerManager extends BaseManager {
   async edit(sticker: Snowflake | PartialSticker, options: Sticker.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildStickerJSONBody>(options);
     const data = await this.client.api.guilds //
-      .editSticker(this.#guild.id, Base['~resolveId'](sticker), body, { reason });
-    return new Sticker(this.client, { ...Base['~resolveData'](sticker), ...data });
+      .editSticker(this.#guild.id, Base[' resolveId'](sticker), body, { reason });
+    return new Sticker(this.client, { ...Base[' resolveData'](sticker), ...data });
   }
 
   /** Deletes a sticker. */
   async delete(sticker: Snowflake | PartialSticker, reason?: string) {
     await this.client.api.guilds //
-      .deleteSticker(this.#guild.id, Base['~resolveId'](sticker), { reason });
+      .deleteSticker(this.#guild.id, Base[' resolveId'](sticker), { reason });
   }
 }

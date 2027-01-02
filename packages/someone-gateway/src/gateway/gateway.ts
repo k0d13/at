@@ -194,13 +194,13 @@ export class Gateway extends Plugin<Gateway.Events> {
       setPresence(presence) {
         const { gateway } = this.client;
         gateway.#presence = presence;
-        for (const shard of gateway.#shards.values()) shard['~sendPresence']();
+        for (const shard of gateway.#shards.values()) shard[' sendPresence']();
       },
     });
 
     Plugin.extend(PartialGuild, {
       get shard() {
-        return this.client.gateway['~shardOf'](this.id);
+        return this.client.gateway[' shardOf'](this.id);
       },
       async requestChannelInfo() {
         return this.client.gateway.#channelInfo.fetch(this);
@@ -294,7 +294,7 @@ export class Gateway extends Plugin<Gateway.Events> {
       this.#shards = new Collection(shards.map((shard) => [shard.id, shard]));
     }
 
-    await Promise.all(this.#shards.map((shard) => shard['~open']()));
+    await Promise.all(this.#shards.map((shard) => shard[' open']()));
     if (this.#refusal) throw this.#refusal;
     this.#isConnected = true;
   }
@@ -306,23 +306,23 @@ export class Gateway extends Plugin<Gateway.Events> {
   override async destroy() {
     await this.#starting?.catch(() => {});
     clearInterval(this.#saving);
-    for (const shard of this.#shards.values()) shard['~close'](this.#options.store !== undefined);
+    for (const shard of this.#shards.values()) shard[' close'](this.#options.store !== undefined);
 
     await this.#save();
     this.#shards = new Collection();
     this.#isConnected = false;
   }
 
-  '~shardOf'(guildId: Snowflake) {
+  ' shardOf'(guildId: Snowflake) {
     return this.#shards.find((shard) => shard.has(guildId));
   }
 
-  get '~intents'() {
+  get ' intents'() {
     return this.#options.intents;
   }
 
   // Initial GuildCreate events populate the cache on each connection. True until handled
-  '~isLoading'(payload: GatewayDispatchPayload) {
+  ' isLoading'(payload: GatewayDispatchPayload) {
     return payload.t === Events.GuildCreate && this.#loading.has(payload.d.id);
   }
 
@@ -377,7 +377,7 @@ export class Gateway extends Plugin<Gateway.Events> {
     clearInterval(this.#saving);
     const shards = [...this.#shards.values()];
     this.#shards = new Collection();
-    for (const shard of shards) shard['~close']();
+    for (const shard of shards) shard[' close']();
 
     const { store } = this.#options;
     if (store) {
@@ -409,7 +409,7 @@ export class Gateway extends Plugin<Gateway.Events> {
 
   // Discord sends no message history on startup, and member data already includes users
   #cachedBy(client: Client<[Gateway]>) {
-    const { messages: _messages, users: _users, ...limits } = client['~limits'];
+    const { messages: _messages, users: _users, ...limits } = client[' limits'];
     return Object.entries(limits)
       .filter(([, limit]) => limit > 0)
       .map(([name, limit]) => `${name}:${limit}`)
@@ -443,7 +443,7 @@ export class Gateway extends Plugin<Gateway.Events> {
     // data
     if (!guilds.every((guild) => guild)) return undefined;
 
-    for (const guild of guilds) client.guilds['~load'](guild!);
+    for (const guild of guilds) client.guilds[' load'](guild!);
     for (const guildId of loading) this.#loading.add(guildId);
     return session;
   }
@@ -463,20 +463,20 @@ export class Gateway extends Plugin<Gateway.Events> {
   async #saveShard(client: Client<[Gateway]>, store: Gateway.Store, shard: Shard) {
     // Capture a consistent snapshot before the first await
     const stored = this.#stored.get(shard.id) ?? new Set();
-    const guildIds = new Set([...client.guilds['~knownIds']()].filter((id) => shard.has(id)));
+    const guildIds = new Set([...client.guilds[' knownIds']()].filter((id) => shard.has(id)));
     const changed = new Set([...this.#changed].filter((id) => shard.has(id)));
     for (const id of changed) this.#changed.delete(id);
 
     const guilds = [...guildIds]
       .filter((id) => changed.has(id) || !stored.has(id))
-      .map((id) => ({ key: this.#keyOfGuild(id), guild: client.guilds['~save'](id) }));
+      .map((id) => ({ key: this.#keyOfGuild(id), guild: client.guilds[' save'](id) }));
     const saved: Gateway.Saved = {
       intents: this.#options.intents,
       count: shard.count,
       cached: this.#cachedBy(client),
       guildIds: [...guildIds],
       loading: [...this.#loading].filter((id) => shard.has(id)),
-      session: shard['~session'] && { ...shard['~session'] },
+      session: shard[' session'] && { ...shard[' session'] },
     };
 
     try {
@@ -498,7 +498,7 @@ export class Gateway extends Plugin<Gateway.Events> {
   #markChanged(payload: GatewayDispatchPayload) {
     if (!this.#options.store) return;
     // Presences change constantly, so they count only when the snapshot includes them
-    const hasPresences = (this.#client?.['~limits'].presences ?? 0) > 0;
+    const hasPresences = (this.#client?.[' limits'].presences ?? 0) > 0;
     const isPresence = payload.t === Events.PresenceUpdate && hasPresences;
     if (!isPresence && !/^(GUILD|CHANNEL|THREAD|VOICE)_/.test(payload.t)) return;
 

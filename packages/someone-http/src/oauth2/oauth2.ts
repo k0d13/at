@@ -64,7 +64,7 @@ export class OAuth2 extends Plugin<OAuth2.Events> {
     this.#client = client;
   }
 
-  get '~credentials'() {
+  get ' credentials'() {
     const { clientId, clientSecret } = this.#options;
     if (!clientId) throw new MissingCredentialError({ feature: 'OAuth2', credential: 'clientId' });
     if (!clientSecret)
@@ -111,7 +111,7 @@ export class OAuth2 extends Plugin<OAuth2.Events> {
     const scopes = new Set([OAuth2Scopes.Identify, ...(this.#options.scopes ?? [])]);
     const url = client.api.oauth2.generateAuthorizationURL({
       response_type: 'code',
-      client_id: this['~credentials'].client_id,
+      client_id: this[' credentials'].client_id,
       scope: [...scopes].join(' '),
       redirect_uri: this.#redirectUri(request),
       state,

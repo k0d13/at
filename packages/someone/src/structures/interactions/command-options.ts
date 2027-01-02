@@ -67,27 +67,27 @@ export class CommandOptions {
 
   /** Returns the text of a string option. */
   getString<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.String, required);
+    return this[' get'](name, ApplicationCommandOptionType.String, required);
   }
 
   /** Returns the value of an integer option. */
   getInteger<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Integer, required);
+    return this[' get'](name, ApplicationCommandOptionType.Integer, required);
   }
 
   /** Returns the value of a number option. */
   getNumber<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Number, required);
+    return this[' get'](name, ApplicationCommandOptionType.Number, required);
   }
 
   /** Returns the value of a boolean option. */
   getBoolean<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Boolean, required);
+    return this[' get'](name, ApplicationCommandOptionType.Boolean, required);
   }
 
   /** Returns the user from a user option. */
   getUser<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.User, required);
+    return this[' get'](name, ApplicationCommandOptionType.User, required);
   }
 
   /**
@@ -101,30 +101,30 @@ export class CommandOptions {
 
   /** Returns the role from a role option. */
   getRole<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Role, required);
+    return this[' get'](name, ApplicationCommandOptionType.Role, required);
   }
 
   /** Returns the channel from a channel option. */
   getChannel<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Channel, required);
+    return this[' get'](name, ApplicationCommandOptionType.Channel, required);
   }
 
   /** Returns the user or role from a mentionable option. */
   getMentionable<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Mentionable, required);
+    return this[' get'](name, ApplicationCommandOptionType.Mentionable, required);
   }
 
   /** Returns the file from an attachment option. */
   getAttachment<IsRequired extends boolean = false>(name: string, required?: IsRequired) {
-    return this['~get'](name, ApplicationCommandOptionType.Attachment, required);
+    return this[' get'](name, ApplicationCommandOptionType.Attachment, required);
   }
 
-  '~get'<Type extends keyof CommandOptions.Types, IsRequired extends boolean>(
+  ' get'<Type extends keyof CommandOptions.Types, IsRequired extends boolean>(
     name: string,
     type: Type,
     required?: IsRequired,
   ): CommandOptions.Value<Type, IsRequired>;
-  '~get'(name: string, type: keyof CommandOptions.Types, required = false) {
+  ' get'(name: string, type: keyof CommandOptions.Types, required = false) {
     const option = this.#data.find((option) => option.name === name);
     if (!option) {
       if (required)

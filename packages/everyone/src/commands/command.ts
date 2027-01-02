@@ -46,34 +46,34 @@ export abstract class Command extends BaseCommand {
   toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody {
     const options = Object.entries(this.options)
       .sort(([, a], [, b]) => Number(b.required) - Number(a.required))
-      .map(([name, option]) => option['~write'](name));
+      .map(([name, option]) => option[' write'](name));
 
     return Payload.write<any>({
       type: this.type,
       name: this.name,
       description: this.description,
       options,
-      ...this['~settings'],
+      ...this[' settings'],
     });
   }
 
   /** Handles a chat input command with the submitted option values. */
   abstract run(interaction: ChatInputCommandInteraction, options: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: ChatInputCommandInteraction) {
+  async ' handle'(interaction: ChatInputCommandInteraction) {
     const options = Object.entries(this.options).map(([key, { name = key, type, required }]) => [
       key,
-      interaction.options['~get'](name, type, required),
+      interaction.options[' get'](name, type, required),
     ]);
     await this.run(interaction, Object.fromEntries(options));
   }
 
-  async '~autocomplete'(interaction: AutocompleteInteraction) {
+  async ' autocomplete'(interaction: AutocompleteInteraction) {
     const { focused } = interaction.options;
     if (!focused) return;
 
     const [, option] =
       Object.entries(this.options).find(([key, { name = key }]) => name === focused.name) ?? [];
-    await option?.['~autocomplete'](interaction, String(focused.value));
+    await option?.[' autocomplete'](interaction, String(focused.value));
   }
 }

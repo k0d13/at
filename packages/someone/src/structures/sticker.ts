@@ -18,14 +18,14 @@ export class PartialSticker<
   Data extends PartialSticker.Data = PartialSticker.Data,
 > extends BaseSnowflake<Data> {
   override toString() {
-    return this['~data'].name ?? this.id;
+    return this[' data'].name ?? this.id;
   }
 
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get format(): Data['format_type'] {
-    return this['~data'].format_type;
+    return this[' data'].format_type;
   }
 
   /** Returns the sticker image URL. For Lottie stickers, the URL points to the animation JSON. */
@@ -66,41 +66,41 @@ export namespace Sticker {
 /** A sticker with the full data supplied by Discord. */
 export class Sticker extends PartialSticker<APISticker> {
   get type() {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get description() {
-    return this['~data'].description ?? undefined;
+    return this[' data'].description ?? undefined;
   }
   get tags() {
-    return this['~data'].tags;
+    return this[' data'].tags;
   }
   /** Position of a standard sticker within its pack. */
   get sortValue() {
-    return this['~data'].sort_value;
+    return this[' data'].sort_value;
   }
 
   get packId() {
-    return this['~data'].pack_id;
+    return this[' data'].pack_id;
   }
   get available() {
-    return this['~data'].available ?? true;
+    return this[' data'].available ?? true;
   }
 
   /** Guild that owns the sticker, or `undefined` for a standard sticker. */
   get guild() {
-    const id = this['~data'].guild_id;
+    const id = this[' data'].guild_id;
     if (!id) return undefined;
-    return this.client.guilds['~get']({ id });
+    return this.client.guilds[' get']({ id });
   }
 
   get creator() {
-    const { user } = this['~data'];
-    return user && this.client.users['~get'](user);
+    const { user } = this[' data'];
+    return user && this.client.users[' get'](user);
   }
 
   override async fetch() {
     const data = await this.client.api.stickers.get(this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 

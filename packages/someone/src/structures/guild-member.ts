@@ -40,7 +40,7 @@ export class PartialGuildMember<
   }
 
   get roles(): GuildMemberRoleManager {
-    return this['~keep']('roles', new GuildMemberRoleManager(this));
+    return this[' keep']('roles', new GuildMemberRoleManager(this));
   }
 
   get id() {
@@ -51,18 +51,18 @@ export class PartialGuildMember<
   }
 
   get nickname(): Data['nick'] {
-    return this['~data'].nick;
+    return this[' data'].nick;
   }
   get displayName(): string | undefined {
     return this.nickname ?? this.user.displayName;
   }
   get avatar(): Data['avatar'] {
-    return this['~data'].avatar;
+    return this[' data'].avatar;
   }
 
   /** Returns the member's guild-specific avatar URL, if available. */
   avatarUrl(options?: ImageURLOptions) {
-    const hash = this['~data'].avatar;
+    const hash = this[' data'].avatar;
     return hash
       ? this.client.rest.cdn.guildMemberAvatar(this.guild.id, this.id, hash, options)
       : undefined;
@@ -73,30 +73,30 @@ export class PartialGuildMember<
     return this.avatarUrl(options) ?? this.user.displayAvatarUrl(options);
   }
   get banner(): Data['banner'] {
-    return this['~data'].banner;
+    return this[' data'].banner;
   }
 
   /** Returns the member's guild-specific banner URL, if available. */
   bannerUrl(options?: ImageURLOptions) {
-    const hash = this['~data'].banner;
+    const hash = this[' data'].banner;
     return hash
       ? this.client.rest.cdn.guildMemberBanner(this.guild.id, this.id, hash, options)
       : undefined;
   }
 
   get avatarDecoration(): Payload.Read<Data['avatar_decoration_data']> {
-    return Payload.read<Data['avatar_decoration_data']>(this['~data'].avatar_decoration_data);
+    return Payload.read<Data['avatar_decoration_data']>(this[' data'].avatar_decoration_data);
   }
 
   /** Returns the member's guild-specific avatar decoration URL, if available. */
   avatarDecorationUrl() {
-    const asset = this['~data'].avatar_decoration_data?.asset;
+    const asset = this[' data'].avatar_decoration_data?.asset;
     return asset ? this.client.rest.cdn.avatarDecoration(asset) : undefined;
   }
 
   /** Collectibles the member displays in this guild, such as a nameplate. */
   get collectibles(): Payload.Read<Data['collectibles']> {
-    return Payload.read<Data['collectibles']>(this['~data'].collectibles);
+    return Payload.read<Data['collectibles']>(this[' data'].collectibles);
   }
 
   /** Cached presence, or `undefined` if the member is offline or presences are not cached. */
@@ -111,22 +111,22 @@ export class PartialGuildMember<
 
   /** Whether the guild has muted the member in voice channels. */
   get serverMuted(): Data['mute'] {
-    return this['~data'].mute;
+    return this[' data'].mute;
   }
 
   /** Whether the guild has deafened the member in voice channels. */
   get serverDeafened(): Data['deaf'] {
-    return this['~data'].deaf;
+    return this[' data'].deaf;
   }
 
   /** End time of the current timeout, or `undefined` if the member is free to participate. */
   get timedOutUntil() {
-    const until = this['~data'].communication_disabled_until;
+    const until = this[' data'].communication_disabled_until;
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
   }
 
   get roleIds(): Data['roles'] {
-    return this['~data'].roles;
+    return this[' data'].roles;
   }
 
   /**
@@ -136,28 +136,28 @@ export class PartialGuildMember<
   get permissions(): PermissionsBitField | undefined {
     const { guild, roleIds, timedOutUntil } = this;
     if (!roleIds || !guild.complete()) return undefined;
-    if (guild.ownerId === this.id) return PermissionsBitField['~all'];
+    if (guild.ownerId === this.id) return PermissionsBitField[' all'];
 
     const ids = [guild.id, ...roleIds];
-    const roles = guild['~knownRoles'];
+    const roles = guild[' knownRoles'];
     if (!ids.every((id) => roles.has(id))) return undefined;
-    return this['~calculate'](ids, roles, timedOutUntil);
+    return this[' calculate'](ids, roles, timedOutUntil);
   }
 
   /** When the user joined the guild, if known. */
   get joinedAt() {
-    const joined = this['~data'].joined_at;
+    const joined = this[' data'].joined_at;
     return joined ? new Date(joined) : undefined;
   }
 
   get boostingSince() {
-    const since = this['~data'].premium_since;
+    const since = this[' data'].premium_since;
     return since ? new Date(since) : undefined;
   }
 
   /** Whether the member still needs to pass the guild's membership screening. */
   get pending(): Data['pending'] {
-    return this['~data'].pending;
+    return this[' data'].pending;
   }
 
   override complete(): this is GuildMember {
@@ -174,11 +174,11 @@ export class PartialGuildMember<
    * applies channel overrides.
    */
   async fetchPermissions() {
-    const { guild, roleIds, timedOutUntil } = await this['~withRoles']();
-    if (guild.ownerId === this.id) return PermissionsBitField['~all'];
+    const { guild, roleIds, timedOutUntil } = await this[' withRoles']();
+    if (guild.ownerId === this.id) return PermissionsBitField[' all'];
 
     const ids = [guild.id, ...roleIds];
-    return this['~calculate'](ids, await guild['~fetchRoles'](ids), timedOutUntil);
+    return this[' calculate'](ids, await guild[' fetchRoles'](ids), timedOutUntil);
   }
 
   /**
@@ -191,8 +191,8 @@ export class PartialGuildMember<
    */
   async permissionsIn(channel: Channel.Resolvable) {
     const { channels } = this.client;
-    const known = typeof channel === 'string' ? channels['~get']({ id: channel }) : channel;
-    const { id, guildId, '~data': data } = await known['~fetchPermitting']();
+    const known = typeof channel === 'string' ? channels[' get']({ id: channel }) : channel;
+    const { id, guildId, ' data': data } = await known[' fetchPermitting']();
     // Check the guild first, as owners and administrators skip the overwrites
     if (guildId !== this.guild.id)
       throw new WrongGuildError({
@@ -216,7 +216,7 @@ export class PartialGuildMember<
 
     // Without ViewChannel, no channel permissions are effective
     if (!permissions.has(PermissionFlagsBits.ViewChannel)) return new PermissionsBitField();
-    return member.timedOutUntil ? this['~restrict'](permissions) : permissions;
+    return member.timedOutUntil ? this[' restrict'](permissions) : permissions;
   }
 
   /**
@@ -237,12 +237,12 @@ export class PartialGuildMember<
         actual: target.guild.id,
       });
 
-    const { guild, roleIds } = await this['~withRoles']();
+    const { guild, roleIds } = await this[' withRoles']();
     if (isMember && (target.id === this.id || target.id === guild.ownerId)) return false;
     if (guild.ownerId === this.id) return true;
 
     const theirs = isMember ? (target.roleIds ?? (await target.fetch()).roleIds) : [target.id];
-    const roles = await guild['~fetchRoles']([guild.id, ...roleIds, ...theirs]);
+    const roles = await guild[' fetchRoles']([guild.id, ...roleIds, ...theirs]);
 
     // Skip @everyone because every member has it
     const [highest] = [...roles.values()]
@@ -252,7 +252,7 @@ export class PartialGuildMember<
   }
 
   // Discord can omit member roles. Identifying the owner also requires a full guild
-  async '~withRoles'(): Promise<{
+  async ' withRoles'(): Promise<{
     guild: Guild;
     roleIds: readonly Snowflake[];
     timedOutUntil: Date | undefined;
@@ -262,18 +262,18 @@ export class PartialGuildMember<
     return { guild, roleIds: roleIds!, timedOutUntil };
   }
 
-  '~calculate'(
+  ' calculate'(
     ids: readonly Snowflake[],
     roles: ReadonlyCollection<Snowflake, Role>,
     timedOutUntil: Date | undefined,
   ) {
     const permissions = new PermissionsBitField(ids.map((id) => roles.get(id)?.permissions ?? 0n));
-    if (permissions.has(PermissionFlagsBits.Administrator)) return PermissionsBitField['~all'];
-    return timedOutUntil ? this['~restrict'](permissions) : permissions;
+    if (permissions.has(PermissionFlagsBits.Administrator)) return PermissionsBitField[' all'];
+    return timedOutUntil ? this[' restrict'](permissions) : permissions;
   }
 
   // A timeout leaves only these, whatever the roles and overwrites allow
-  '~restrict'(permissions: PermissionsBitField) {
+  ' restrict'(permissions: PermissionsBitField) {
     const { ViewChannel, ReadMessageHistory } = PermissionFlagsBits;
     return new PermissionsBitField(permissions.valueOf() & (ViewChannel | ReadMessageHistory));
   }
@@ -328,17 +328,17 @@ export class GuildMember extends PartialGuildMember<GuildMember.Data> {
 
   constructor(client: Client, data: GuildMember.Data, guild: PartialGuild) {
     super(client, data, guild);
-    this.user = client.users['~cache'].add(data.user);
+    this.user = client.users[' cache'].add(data.user);
   }
 
-  override '~patch'(data: Partial<GuildMember.Data>) {
-    if (data.user) this.user['~patch'](data.user);
-    return super['~patch'](data);
+  override ' patch'(data: Partial<GuildMember.Data>) {
+    if (data.user) this.user[' patch'](data.user);
+    return super[' patch'](data);
   }
   // Copy both objects because member patches also update the user. Use the member's original user
   // data because another guild may already have updated the cached user
-  override '~copy'() {
-    return Object.assign(super['~copy'](), { user: new User(this.client, this['~data'].user) });
+  override ' copy'() {
+    return Object.assign(super[' copy'](), { user: new User(this.client, this[' data'].user) });
   }
 
   override get displayName() {
@@ -353,17 +353,17 @@ export class GuildMember extends PartialGuildMember<GuildMember.Data> {
    * Discord leaves it out everywhere else.
    */
   get bio() {
-    return this['~data'].bio ?? undefined;
+    return this[' data'].bio ?? undefined;
   }
 
   get flags() {
-    return new GuildMemberFlagsBitField(this['~data'].flags);
+    return new GuildMemberFlagsBitField(this[' data'].flags);
   }
 
   override async fetch() {
     const data = await this.client.api.guilds //
       .getMember(this.guild.id, this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 }

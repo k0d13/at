@@ -5,7 +5,7 @@ import { MenuActionItemComponent } from './menu-action-item-component.js';
 /** An overflow menu with grouped actions. */
 export class OverflowMenuComponent extends BaseComponent<APIOverflowMenuComponent> {
   get groups() {
-    return this['~data'].groups.map(({ label, components }) => ({
+    return this[' data'].groups.map(({ label, components }) => ({
       label,
       components: components.map((data) => new MenuActionItemComponent(this.client, data)),
     }));

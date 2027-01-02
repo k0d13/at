@@ -70,7 +70,7 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
   /** Cached threads in this channel. Threads count towards the `channels` cache limit. */
   get cache() {
     const { id, guildId } = this.#channel;
-    const siblings = this.client.channels['~cache'].in(guildId ?? '') as ReadonlyCollection<
+    const siblings = this.client.channels[' cache'].in(guildId ?? '') as ReadonlyCollection<
       Snowflake,
       ThreadChannel
     >;
@@ -94,12 +94,12 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
   }
 
   // Discord returns the bot's memberships separately from the threads in list responses
-  static '~list'(client: Client, data: APIThreadList, guildId?: Snowflake): ThreadManager.List {
+  static ' list'(client: Client, data: APIThreadList, guildId?: Snowflake): ThreadManager.List {
     const threads = new Collection<Snowflake, ThreadChannel>();
     const members = new Collection<Snowflake, ThreadMember>();
     for (const item of data.threads) {
       const channel = item as Channel.Data;
-      const thread = client.channels['~cache'].add({
+      const thread = client.channels[' cache'].add({
         ...channel,
         guild_id: guildId ?? channel.guild_id,
       }) as ThreadChannel;
@@ -134,7 +134,7 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
       });
 
     return {
-      ...ThreadManager['~list'](this.client, result, this.#channel.guildId),
+      ...ThreadManager[' list'](this.client, result, this.#channel.guildId),
       hasMore: result.has_more,
     };
   }
@@ -148,7 +148,7 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
       .getJoinedPrivateArchivedThreads(this.#channel.id, options);
 
     return {
-      ...ThreadManager['~list'](this.client, result, this.#channel.guildId),
+      ...ThreadManager[' list'](this.client, result, this.#channel.guildId),
       hasMore: result.has_more,
     };
   }
@@ -170,13 +170,13 @@ export class ThreadManager<Type extends ChannelType = ChannelType> extends BaseM
           undefined,
           { reason },
         ));
-    return this.client.channels['~cache'].add(data) as ThreadChannel;
+    return this.client.channels[' cache'].add(data) as ThreadChannel;
   }
 
   async #createPost({ message, ...options }: ThreadManager.PostOptions, reason?: string) {
     const body = {
       ...Payload.write<Omit<StartForumThreadOptions, 'message'>>(options),
-      message: Message['~body']<StartForumThreadOptions['message']>(message),
+      message: Message[' body']<StartForumThreadOptions['message']>(message),
     };
     return this.client.api.channels.createForumThread(this.#channel.id, body, { reason });
   }

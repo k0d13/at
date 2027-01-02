@@ -41,7 +41,7 @@ export class PartialMessage<
   readonly author: User | undefined;
 
   // Referenced message supplied with the reply, if available
-  '~referenced': Message | undefined;
+  ' referenced': Message | undefined;
 
   constructor(client: Client, data: Data) {
     super(client, data);
@@ -50,7 +50,7 @@ export class PartialMessage<
     // read
     const { referenced_message, guild_id } = data;
     if (referenced_message)
-      this['~referenced'] = new Message(client, { ...referenced_message, guild_id });
+      this[' referenced'] = new Message(client, { ...referenced_message, guild_id });
 
     // Capture the author's details as they were when the message was sent
     if (!data.author) return;
@@ -58,73 +58,73 @@ export class PartialMessage<
     // Webhook authors can represent arbitrary identities. Keep them out of the user cache
     this.author = data.webhook_id
       ? new User(client, data.author)
-      : client.users['~cache'].add(data.author);
+      : client.users[' cache'].add(data.author);
   }
 
   /** User who triggered the message if not the author, such as whoever added the bot. */
   get actor() {
-    const { actor } = this['~data'];
-    return actor && this.client.users['~get'](actor);
+    const { actor } = this[' data'];
+    return actor && this.client.users[' get'](actor);
   }
 
   get type(): Data['type'] {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get content(): Data['content'] {
-    return this['~data'].content;
+    return this[' data'].content;
   }
 
   get embeds(): Embed[] | Extract<Data['embeds'], undefined> {
-    const embeds = this['~data'].embeds?.map((data) => new Embed(this.client, data));
+    const embeds = this[' data'].embeds?.map((data) => new Embed(this.client, data));
     return embeds as Embed[] | Extract<Data['embeds'], undefined>;
   }
 
   get components(): Component.Of<APIMessageTopLevelComponent>[] | undefined {
-    return this['~data'].components?.map((data) => Component.create(this.client, data));
+    return this[' data'].components?.map((data) => Component.create(this.client, data));
   }
 
   get attachments(): Attachment[] | Extract<Data['attachments'], undefined> {
-    const attachments = this['~data'].attachments?.map((data) => new Attachment(this.client, data));
+    const attachments = this[' data'].attachments?.map((data) => new Attachment(this.client, data));
     return attachments as Attachment[] | Extract<Data['attachments'], undefined>;
   }
 
   get stickers() {
-    return this['~data'].sticker_items?.map((data) => new PartialSticker(this.client, data));
+    return this[' data'].sticker_items?.map((data) => new PartialSticker(this.client, data));
   }
 
   get reactions(): ReactionManager {
-    return this['~keep']('reactions', new ReactionManager(this));
+    return this[' keep']('reactions', new ReactionManager(this));
   }
 
   get poll() {
-    const { poll } = this['~data'];
+    const { poll } = this[' data'];
     return poll && new Poll(this.client, poll, this);
   }
 
   get mentionedUsers() {
-    return (this['~data'].mentions ?? []).map((user) => this.client.users['~get'](user));
+    return (this[' data'].mentions ?? []).map((user) => this.client.users[' get'](user));
   }
 
   get mentionedRoleIds() {
-    return this['~data'].mention_roles ?? [];
+    return this[' data'].mention_roles ?? [];
   }
   get mentionsEveryone(): Data['mention_everyone'] {
-    return this['~data'].mention_everyone;
+    return this[' data'].mention_everyone;
   }
 
   /** Public channels mentioned in a message published from a followed channel. */
   get mentionedChannels() {
-    return (this['~data'].mention_channels ?? []).map((data) => this.client.channels['~get'](data));
+    return (this[' data'].mention_channels ?? []).map((data) => this.client.channels[' get'](data));
   }
 
   /** Data for users, members, roles and channels that the message's select menus refer to. */
   get resolved(): Payload.Read<Data['resolved']> {
-    return Payload.read<Data['resolved']>(this['~data'].resolved);
+    return Payload.read<Data['resolved']>(this[' data'].resolved);
   }
 
   /** Whether the message is a forward. Its content is on `reference`, not on the message itself. */
   get forwarded() {
-    return this['~data'].message_reference?.type === MessageReferenceType.Forward;
+    return this[' data'].message_reference?.type === MessageReferenceType.Forward;
   }
 
   /**
@@ -132,9 +132,9 @@ export class PartialMessage<
    * include the content as it was when forwarded, without the author.
    */
   get reference(): PartialMessage | undefined {
-    if (this['~referenced']) return this['~referenced'];
+    if (this[' referenced']) return this[' referenced'];
 
-    const { message_reference: reference, message_snapshots: snapshots } = this['~data'];
+    const { message_reference: reference, message_snapshots: snapshots } = this[' data'];
     if (!reference?.message_id) return undefined;
 
     const { message_id, channel_id: id, guild_id } = reference;
@@ -145,18 +145,18 @@ export class PartialMessage<
       return new PartialMessage(this.client, data);
     }
 
-    return this.client.channels['~getText']({ id, guild_id }).messages['~get'](message_id);
+    return this.client.channels[' getText']({ id, guild_id }).messages[' get'](message_id);
   }
 
   /** Interaction that the message responds to, including who triggered it. */
   get interactionMetadata() {
-    const metadata = this['~data'].interaction_metadata;
+    const metadata = this[' data'].interaction_metadata;
     return metadata && new InteractionMetadata(this.client, metadata);
   }
 
   /** Participants and end time of the call that this message announces in a direct message. */
   get call() {
-    const { call } = this['~data'];
+    const { call } = this[' data'];
     if (!call) return undefined;
 
     const { participants: participantIds, ended_timestamp: ended } = call;
@@ -165,29 +165,29 @@ export class PartialMessage<
 
   /** Purchase or renewal that this message announces for a role subscription. */
   get roleSubscriptionData(): Payload.Read<Data['role_subscription_data']> {
-    return Payload.read<Data['role_subscription_data']>(this['~data'].role_subscription_data);
+    return Payload.read<Data['role_subscription_data']>(this[' data'].role_subscription_data);
   }
 
   /** Rich Presence activity that the message invites people to. */
   get activity(): Payload.Read<Data['activity']> {
-    return Payload.read<Data['activity']>(this['~data'].activity);
+    return Payload.read<Data['activity']>(this[' data'].activity);
   }
 
   /** Client theme shared in the message. */
   get sharedClientTheme(): Payload.Read<Data['shared_client_theme']> {
-    return Payload.read<Data['shared_client_theme']>(this['~data'].shared_client_theme);
+    return Payload.read<Data['shared_client_theme']>(this[' data'].shared_client_theme);
   }
 
   /** Partial application data included with Rich Presence embeds. */
   get application(): Payload.Read<Data['application']> {
-    return Payload.read<Data['application']>(this['~data'].application);
+    return Payload.read<Data['application']>(this[' data'].application);
   }
 
   /** Thread started from this message, if included by Discord. */
   get thread() {
-    const { thread } = this['~data'];
+    const { thread } = this[' data'];
     if (!thread) return undefined;
-    return this.client.channels['~cache'].make({
+    return this.client.channels[' cache'].make({
       guild_id: this.guildId,
       ...thread,
     }) as ThreadChannel;
@@ -195,67 +195,67 @@ export class PartialMessage<
 
   /** Application whose interaction the message responds to. */
   get applicationId(): Data['application_id'] {
-    return this['~data'].application_id;
+    return this[' data'].application_id;
   }
 
   /**
    * Webhook that sent the message. For interaction replies, the webhook ID is the application ID.
    */
   get webhook() {
-    const id = this['~data'].webhook_id;
+    const id = this[' data'].webhook_id;
     return id ? new PartialWebhook(this.client, { id }) : undefined;
   }
 
   get pinned(): Data['pinned'] {
-    return this['~data'].pinned;
+    return this[' data'].pinned;
   }
 
   /** Whether Discord read the message aloud. */
   get tts(): Data['tts'] {
-    return this['~data'].tts;
+    return this[' data'].tts;
   }
 
   /** Value supplied when sending the message. Only available when the message first arrives. */
   get nonce(): Data['nonce'] {
-    return this['~data'].nonce;
+    return this[' data'].nonce;
   }
 
   /** Approximate position in a thread. There can be gaps and duplicates. */
   get position(): Data['position'] {
-    return this['~data'].position;
+    return this[' data'].position;
   }
 
   get channelId() {
-    return this['~data'].channel_id;
+    return this[' data'].channel_id;
   }
 
   /** Guild ID, if known from the message or its source. */
   get guildId(): Data['guild_id'] {
-    return this['~data'].guild_id;
+    return this[' data'].guild_id;
   }
 
   /** Cached channel or a partial text channel that still supports sending messages. */
   get channel(): Channel.Text | TextChannel<undefined> {
-    return this.client.channels['~getText']({
+    return this.client.channels[' getText']({
       id: this.channelId,
       guild_id: this.guildId,
     });
   }
 
   get guild() {
-    const id = this['~data'].guild_id;
+    const id = this[' data'].guild_id;
     if (!id) return undefined;
-    return this.client.guilds['~get']({ id });
+    return this.client.guilds[' get']({ id });
   }
 
   /** Time supplied by Discord, including the original send time on a forwarded snapshot. */
   get timestamp() {
-    const { timestamp } = this['~data'];
+    const { timestamp } = this[' data'];
     return timestamp ? new Date(timestamp) : undefined;
   }
 
   get editedAt() {
-    const edited = this['~data'].edited_timestamp;
+    const edited = this[' data'].edited_timestamp;
     return edited ? new Date(edited) : undefined;
   }
 
@@ -292,18 +292,18 @@ export class PartialMessage<
   async fetch(): Promise<Message> {
     const data = await this.client.api.channels //
       .getMessage(this.channelId, this.id);
-    return this.client['~messages'].add({ ...data, guild_id: this.guildId });
+    return this.client[' messages'].add({ ...data, guild_id: this.guildId });
   }
 
   /** Sends a reply to this message. */
   async reply(options: Message.Options) {
-    const body = Message['~body']<CreateMessageOptions>(options);
+    const body = Message[' body']<CreateMessageOptions>(options);
     const data = await this.client.api.channels.createMessage(this.channelId, {
       ...body,
       message_reference: { ...body.message_reference, message_id: this.id },
     });
 
-    return this.client['~messages'].add({ ...data, guild_id: this.guildId });
+    return this.client[' messages'].add({ ...data, guild_id: this.guildId });
   }
 
   /**
@@ -353,7 +353,7 @@ export class PartialMessage<
       this.id,
       { reason },
     );
-    return this.client.channels['~cache'].add(data) as ThreadChannel;
+    return this.client.channels[' cache'].add(data) as ThreadChannel;
   }
 
   /** Adds a reaction as the bot. */
@@ -391,20 +391,20 @@ export namespace Message {
 export class Message extends PartialMessage<Message.Data> {
   declare readonly author: User;
 
-  override '~patch'(data: Partial<Message.Data>) {
+  override ' patch'(data: Partial<Message.Data>) {
     const { referenced_message, guild_id = this.guildId } = data;
     if (referenced_message)
-      this['~referenced'] = new Message(this.client, { ...referenced_message, guild_id });
+      this[' referenced'] = new Message(this.client, { ...referenced_message, guild_id });
     // An explicit null means the referenced message was deleted
-    if (referenced_message === null) this['~referenced'] = undefined;
+    if (referenced_message === null) this[' referenced'] = undefined;
 
-    if (data.author) this.author['~patch'](data.author);
+    if (data.author) this.author[' patch'](data.author);
     // Preserve the guild ID because only gateway payloads include it
-    return super['~patch']({ ...data, guild_id });
+    return super[' patch']({ ...data, guild_id });
   }
   // Copy the author because message patches update both objects
-  override '~copy'() {
-    return Object.assign(super['~copy'](), { author: this.author['~copy']() });
+  override ' copy'() {
+    return Object.assign(super[' copy'](), { author: this.author[' copy']() });
   }
 
   override toString() {
@@ -419,19 +419,19 @@ export class Message extends PartialMessage<Message.Data> {
     return super.components ?? [];
   }
   get flags() {
-    return new MessageFlagsBitField(this['~data'].flags);
+    return new MessageFlagsBitField(this[' data'].flags);
   }
 
   override async fetch() {
     const data = await this.client.api.channels //
       .getMessage(this.channelId, this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
-  static '~body'<Body extends object>(options: Message.With<Body>): Body;
+  static ' body'<Body extends object>(options: Message.With<Body>): Body;
 
-  static '~body'(options: Message.With<object>) {
+  static ' body'(options: Message.With<object>) {
     if (typeof options === 'string') return { content: options };
     const { flags, files, ...body } = options;
     return {

@@ -45,7 +45,7 @@ export namespace Middleware {
 export abstract class Middleware<Proven = unknown> {
   // Using Proven as both input and output keeps distinct middleware types from collapsing in a
   // list
-  declare readonly '~proof': (proof: Proven) => Proven;
+  declare readonly ' proof': (proof: Proven) => Proven;
 
   /** Calls `next` to continue. Returning without calling `next` stops the chain. */
   abstract run(

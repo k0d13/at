@@ -12,26 +12,26 @@ export namespace Onboarding {
 export class Onboarding extends Base<APIGuildOnboarding> {
   /** ID of the guild these settings apply to. */
   get id() {
-    return this['~data'].guild_id;
+    return this[' data'].guild_id;
   }
 
   get enabled() {
-    return this['~data'].enabled;
+    return this[' data'].enabled;
   }
 
   /** Determines which channels count towards Discord's minimum channel requirements. */
   get mode() {
-    return this['~data'].mode;
+    return this[' data'].mode;
   }
 
   /** IDs of the channels new members start with. */
   get defaultChannelIds() {
-    return this['~data'].default_channel_ids;
+    return this[' data'].default_channel_ids;
   }
 
   /** Onboarding questions, available answers and the roles or channels each answer grants. */
   get prompts() {
-    return this['~data'].prompts.map(({ options, ...prompt }) => ({
+    return this[' data'].prompts.map(({ options, ...prompt }) => ({
       ...Payload.read(prompt),
       options: options.map(({ emoji, ...option }) => ({
         ...Payload.read(option),
@@ -41,13 +41,13 @@ export class Onboarding extends Base<APIGuildOnboarding> {
   }
 
   get guild() {
-    return this.client.guilds['~get']({ id: this.id });
+    return this.client.guilds[' get']({ id: this.id });
   }
 
   /** Fetches the guild's current onboarding settings. */
   async fetch() {
     const data = await this.client.api.guilds.getOnboarding(this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
@@ -60,6 +60,6 @@ export class Onboarding extends Base<APIGuildOnboarding> {
   async edit(options: Onboarding.EditOptions, reason?: string) {
     const body = Payload.write<RESTPutAPIGuildOnboardingJSONBody>(options);
     const data = await this.client.api.guilds.editOnboarding(this.id, body, { reason });
-    return this['~copy']()['~patch'](data);
+    return this[' copy']()[' patch'](data);
   }
 }

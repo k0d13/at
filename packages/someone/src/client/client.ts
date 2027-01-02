@@ -107,8 +107,8 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
   readonly channels: ChannelManager;
   readonly users: UserManager;
   readonly plugins: readonly Plugin<any>[];
-  readonly '~limits': Client.CacheLimits;
-  readonly '~messages': Cache<Message>;
+  readonly ' limits': Client.CacheLimits;
+  readonly ' messages': Cache<Message>;
   // Keep the token private so logging the client cannot expose it
   readonly #token: string;
   #requests = 0;
@@ -129,13 +129,13 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
       },
     }).setToken(token);
     this.api = new API(this.rest);
-    this['~limits'] = Client.#check(cache);
+    this[' limits'] = Client.#check(cache);
     this.guilds = new GuildManager(this);
     this.channels = new ChannelManager(this);
     // Read through each channel's manager. Kept here so messages share one limit and stay cached
     // when their channel is not
-    this['~messages'] = new Cache({
-      limit: this['~limits'].messages,
+    this[' messages'] = new Cache({
+      limit: this[' limits'].messages,
       idOf: (data) => data.id,
       create: (data) => new Message(this, data),
       groupOf: (message) => message.channelId,
@@ -172,14 +172,14 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
   }
 
   // API access with a user's OAuth2 token, through the same plugin hooks as the bot's requests
-  '~userApi'(accessToken: string) {
+  ' userApi'(accessToken: string) {
     return new API(new ClientREST(this, { authPrefix: 'Bearer' }).setToken(accessToken));
   }
 
   // Patch the existing user so callers holding a reference see the full data
-  '~setUser'(data: APIUser) {
-    this.users['~cache'].add(data);
-    const user = this.#user?.complete() ? this.#user['~patch'](data) : new ClientUser(this, data);
+  ' setUser'(data: APIUser) {
+    this.users[' cache'].add(data);
+    const user = this.#user?.complete() ? this.#user[' patch'](data) : new ClientUser(this, data);
     this.#user = user;
     return user;
   }
@@ -267,7 +267,7 @@ export class Client<const Plugins extends readonly Plugin<any>[] = []> extends E
   async fetchInvite(code: string, { scheduledEvent, withCounts = true }: Invite.FetchOptions = {}) {
     const data = await this.api.invites.get(code, {
       with_counts: withCounts,
-      guild_scheduled_event_id: scheduledEvent && Base['~resolveId'](scheduledEvent),
+      guild_scheduled_event_id: scheduledEvent && Base[' resolveId'](scheduledEvent),
     });
     return new Invite(this, data);
   }

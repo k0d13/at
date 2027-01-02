@@ -22,7 +22,7 @@ export abstract class Purchases extends Middleware {
 
   /** Continues for a qualifying purchase. Otherwise calls `denied`. */
   run(interaction: RepliableInteraction, next: Middleware.Next, target: Middleware.Target) {
-    const ids = this.skus.map((sku) => Base['~resolveId'](sku));
+    const ids = this.skus.map((sku) => Base[' resolveId'](sku));
     const isBought = interaction.entitlements.some(
       ({ active, skuId }) => active && ids.includes(skuId),
     );
@@ -38,7 +38,7 @@ export abstract class Purchases extends Middleware {
   denied(_interaction: RepliableInteraction, target: Middleware.Target): unknown {
     throw new MissingPurchaseError({
       target: target.constructor.name,
-      skuIds: this.skus.map((sku) => Base['~resolveId'](sku)),
+      skuIds: this.skus.map((sku) => Base[' resolveId'](sku)),
     });
   }
 }

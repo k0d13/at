@@ -44,7 +44,7 @@ export class ThreadMemberManager extends BaseManager {
   ) {
     const { id } = this.#thread;
     if (typeof target === 'string' || target instanceof PartialUser) {
-      const user_id = Base['~resolveId'](target);
+      const user_id = Base[' resolveId'](target);
       const data = await this.client.api.threads.getMember(id, user_id, {
         with_member: withMember,
       });
@@ -71,11 +71,11 @@ export class ThreadMemberManager extends BaseManager {
 
   /** Adds a user to the thread. Use `thread.join` for the bot. */
   async add(user: User.Resolvable) {
-    await this.client.api.threads.addMember(this.#thread.id, Base['~resolveId'](user));
+    await this.client.api.threads.addMember(this.#thread.id, Base[' resolveId'](user));
   }
 
   /** Removes a user from the thread. Use `thread.leave` for the bot. */
   async remove(user: User.Resolvable) {
-    await this.client.api.threads.removeMember(this.#thread.id, Base['~resolveId'](user));
+    await this.client.api.threads.removeMember(this.#thread.id, Base[' resolveId'](user));
   }
 }

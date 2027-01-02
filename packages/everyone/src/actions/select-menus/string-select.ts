@@ -24,13 +24,13 @@ export abstract class StringSelect extends SelectMenu<string, SelectMenu.StringO
    */
   abstract readonly choices: readonly Choice.Data[];
 
-  override '~write'(
+  override ' write'(
     customId: string,
     { choices = this.choices, selected, ...options }: SelectMenu.StringOptions,
   ) {
     return {
-      ...super['~write'](customId, options),
-      options: Choice['~write'](choices, selected),
+      ...super[' write'](customId, options),
+      options: Choice[' write'](choices, selected),
     } as Payload.Body<APISelectMenuComponent>;
   }
 }

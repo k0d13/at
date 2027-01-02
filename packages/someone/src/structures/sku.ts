@@ -11,7 +11,7 @@ export namespace SKU {
 /** An item or subscription sold by an application. */
 export class SKU extends BaseSnowflake<APISKU> {
   get subscriptions(): SubscriptionManager {
-    return this['~keep']('subscriptions', new SubscriptionManager(this));
+    return this[' keep']('subscriptions', new SubscriptionManager(this));
   }
 
   override toString() {
@@ -19,18 +19,18 @@ export class SKU extends BaseSnowflake<APISKU> {
   }
 
   get name() {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get type() {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get slug() {
-    return this['~data'].slug;
+    return this[' data'].slug;
   }
   get applicationId() {
-    return this['~data'].application_id;
+    return this[' data'].application_id;
   }
   get flags() {
-    return new SKUFlagsBitField(this['~data'].flags);
+    return new SKUFlagsBitField(this[' data'].flags);
   }
 }

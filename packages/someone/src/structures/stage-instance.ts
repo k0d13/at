@@ -23,27 +23,27 @@ export class StageInstance extends BaseSnowflake<APIStageInstance> {
   }
 
   get topic() {
-    return this['~data'].topic;
+    return this[' data'].topic;
   }
   get privacyLevel() {
-    return this['~data'].privacy_level;
+    return this[' data'].privacy_level;
   }
   get scheduledEventId() {
-    return this['~data'].guild_scheduled_event_id ?? undefined;
+    return this[' data'].guild_scheduled_event_id ?? undefined;
   }
 
   get channel(): GuildStageChannel {
-    const { channel_id: id, guild_id } = this['~data'];
-    return this.client.channels['~get']({ id, guild_id, type: ChannelType.GuildStageVoice });
+    const { channel_id: id, guild_id } = this[' data'];
+    return this.client.channels[' get']({ id, guild_id, type: ChannelType.GuildStageVoice });
   }
   get guild() {
-    return this.client.guilds['~get']({ id: this['~data'].guild_id });
+    return this.client.guilds[' get']({ id: this[' data'].guild_id });
   }
 
   /** Fetches the current stage instance. */
   async fetch() {
     const data = await this.client.api.stageInstances.get(this.channel.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
@@ -56,7 +56,7 @@ export class StageInstance extends BaseSnowflake<APIStageInstance> {
   async edit(options: StageInstance.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIStageInstanceJSONBody>(options);
     const data = await this.client.api.stageInstances.edit(this.channel.id, body, { reason });
-    return this['~copy']()['~patch'](data);
+    return this[' copy']()[' patch'](data);
   }
 
   /** Ends the live session and leaves the stage channel intact. */

@@ -6,7 +6,7 @@ import { GuildVoicedChannel } from './guild-voiced-channel.js';
 /** A stage channel. */
 export class GuildStageChannel extends GuildVoicedChannel<ChannelType.GuildStageVoice> {
   get topic() {
-    return this['~data'].topic ?? undefined;
+    return this[' data'].topic ?? undefined;
   }
 
   /** Fetches the stage instance for a live stage channel. */

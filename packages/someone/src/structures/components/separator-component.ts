@@ -5,9 +5,9 @@ import { BaseComponent } from './base-component.js';
 export class SeparatorComponent extends BaseComponent<APISeparatorComponent> {
   /** Whether the separator includes a visible line. */
   get divider() {
-    return this['~data'].divider ?? true;
+    return this[' data'].divider ?? true;
   }
   get spacing() {
-    return this['~data'].spacing ?? SeparatorSpacingSize.Small;
+    return this[' data'].spacing ?? SeparatorSpacingSize.Small;
   }
 }

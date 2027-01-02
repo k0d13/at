@@ -18,20 +18,20 @@ export class PartialAutoModerationRule<
   Data extends PartialAutoModerationRule.Data = PartialAutoModerationRule.Data,
 > extends BaseSnowflake<Data> {
   override toString() {
-    return this['~data'].name ?? this.id;
+    return this[' data'].name ?? this.id;
   }
 
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
 
   /** Trigger type for the rule. */
   get triggerType() {
-    return this['~data'].trigger_type;
+    return this[' data'].trigger_type;
   }
 
   get guild() {
-    return this.client.guilds['~get']({ id: this['~data'].guild_id });
+    return this.client.guilds[' get']({ id: this[' data'].guild_id });
   }
 
   override complete(): this is AutoModerationRule {
@@ -76,38 +76,38 @@ export namespace AutoModerationRule {
 /** An Auto Moderation rule enforced by Discord in a guild. */
 export class AutoModerationRule extends PartialAutoModerationRule<APIAutoModerationRule> {
   get enabled() {
-    return this['~data'].enabled;
+    return this[' data'].enabled;
   }
   get eventType() {
-    return this['~data'].event_type;
+    return this[' data'].event_type;
   }
 
   /** Trigger settings specific to the rule's trigger type. */
   get trigger() {
-    return Payload.read(this['~data'].trigger_metadata);
+    return Payload.read(this[' data'].trigger_metadata);
   }
 
   /** Actions Discord takes when the rule matches. */
   get actions() {
-    return Payload.read(this['~data'].actions);
+    return Payload.read(this[' data'].actions);
   }
 
   get exemptRoleIds() {
-    return this['~data'].exempt_roles;
+    return this[' data'].exempt_roles;
   }
   get exemptChannelIds() {
-    return this['~data'].exempt_channels;
+    return this[' data'].exempt_channels;
   }
 
   get creator() {
-    return this.client.users['~get']({ id: this['~data'].creator_id });
+    return this.client.users[' get']({ id: this[' data'].creator_id });
   }
 
   /** Fetches the latest rule data. */
   override async fetch() {
     const data = await this.client.api.guilds //
       .getAutoModerationRule(this.guild.id, this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 }

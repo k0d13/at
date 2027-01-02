@@ -13,7 +13,7 @@ export class PartialClientUser<
 
   /** Fetches the complete bot profile and updates `client.user`. */
   override async fetch(): Promise<ClientUser> {
-    return this.client['~setUser'](await this.client.api.users.getCurrent());
+    return this.client[' setUser'](await this.client.api.users.getCurrent());
   }
 
   /**
@@ -35,7 +35,7 @@ export namespace ClientUser {
 /** Bot account kept current by the gateway. */
 export class ClientUser extends Mixin(PartialClientUser, User)<APIUser> {
   override async fetch() {
-    this.client['~setUser'](await this.client.api.users.getCurrent());
+    this.client[' setUser'](await this.client.api.users.getCurrent());
     return this;
   }
 }

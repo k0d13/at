@@ -33,12 +33,12 @@ export abstract class ChannelSelect extends SelectMenu<
    */
   readonly channelTypes: readonly ChannelType[] | undefined;
 
-  override '~write'(
+  override ' write'(
     customId: string,
     options: SelectMenu.ResourceOptions<SelectMenuDefaultValueType.Channel, Channel.Resolvable>,
   ) {
     return {
-      ...super['~write'](customId, options),
+      ...super[' write'](customId, options),
       channelTypes: this.channelTypes,
     } as Payload.Body<APISelectMenuComponent>;
   }

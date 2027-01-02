@@ -51,11 +51,11 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
     const interaction = Interaction.create(client, data);
     const listeners = client
       .emit(Interactions.Events.InteractionCreate, interaction)
-      .then(() => interaction['~response'])
+      .then(() => interaction[' response'])
       .then(() => {
         if (!interaction.responded)
           throw new NoResponseError({
-            interaction: interaction['~summary'],
+            interaction: interaction[' summary'],
           });
       })
       .catch((error) => client.emit(Client.Events.Error, error));
@@ -66,7 +66,7 @@ export class Interactions extends HttpPlugin<Interactions.Events> {
       }),
     );
 
-    await Promise.race([interaction['~responded'].promise, listeners]);
+    await Promise.race([interaction[' responded'].promise, listeners]);
     // HTTP 202 tells Discord the initial response went through the API
     return new Response(null, { status: interaction.responded ? 202 : 500 });
   }

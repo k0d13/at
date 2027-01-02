@@ -28,12 +28,12 @@ export const handlers = {
     guild: Guild | undefined,
     data: Payload.Read<RawEvents[ApplicationWebhookEventType.ApplicationAuthorized]>,
   ] {
-    const guild = data.guild && client.guilds['~cache'].add(data.guild);
-    return [client.users['~cache'].add(data.user), guild, Payload.read(data)];
+    const guild = data.guild && client.guilds[' cache'].add(data.guild);
+    return [client.users[' cache'].add(data.user), guild, Payload.read(data)];
   },
 
   [Events.ApplicationDeauthorized](client, data): [user: User] {
-    return [client.users['~cache'].add(data.user)];
+    return [client.users[' cache'].add(data.user)];
   },
 
   [Events.EntitlementCreate](client, data): [entitlement: Entitlement] {

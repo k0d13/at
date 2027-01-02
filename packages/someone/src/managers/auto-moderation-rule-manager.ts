@@ -26,7 +26,7 @@ export class AutoModerationRuleManager extends BaseManager {
   async fetch(rule?: AutoModerationRule.Resolvable) {
     const { guilds } = this.client.api;
     if (rule !== undefined) {
-      const data = await guilds.getAutoModerationRule(this.#guild.id, Base['~resolveId'](rule));
+      const data = await guilds.getAutoModerationRule(this.#guild.id, Base[' resolveId'](rule));
       return new AutoModerationRule(this.client, data);
     }
 
@@ -60,13 +60,13 @@ export class AutoModerationRuleManager extends BaseManager {
   ) {
     const body = Payload.write<RESTPatchAPIAutoModerationRuleJSONBody>(options);
     const data = await this.client.api.guilds //
-      .editAutoModerationRule(this.#guild.id, Base['~resolveId'](rule), body, { reason });
+      .editAutoModerationRule(this.#guild.id, Base[' resolveId'](rule), body, { reason });
     return new AutoModerationRule(this.client, data);
   }
 
   /** Deletes a rule. */
   async delete(rule: AutoModerationRule.Resolvable, reason?: string) {
     await this.client.api.guilds //
-      .deleteAutoModerationRule(this.#guild.id, Base['~resolveId'](rule), { reason });
+      .deleteAutoModerationRule(this.#guild.id, Base[' resolveId'](rule), { reason });
   }
 }

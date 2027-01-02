@@ -63,7 +63,7 @@ export class GuildChannelManager extends BaseManager {
    * share the limit.
    */
   get cache() {
-    return this.client.channels['~cache'].in(this.#guild.id) as ReadonlyCollection<
+    return this.client.channels[' cache'].in(this.#guild.id) as ReadonlyCollection<
       Snowflake,
       Channel.Guild | ThreadChannel
     >;
@@ -96,7 +96,7 @@ export class GuildChannelManager extends BaseManager {
     const channels = await this.client.api.guilds.getChannels(this.#guild.id);
     return new Collection(
       channels.map((data) => {
-        const channel = this.client.channels['~cache'].add({ ...data, guild_id: this.#guild.id });
+        const channel = this.client.channels[' cache'].add({ ...data, guild_id: this.#guild.id });
         return [data.id, channel as Channel.Guild];
       }),
     );
@@ -109,7 +109,7 @@ export class GuildChannelManager extends BaseManager {
     options: GuildChannelManager.PermissionOptions = {},
   ) {
     const result = (await this.client.rest.get(
-      `${Routes.channel(Base['~resolveId'](channel))}/permissions/member/${Base['~resolveId'](member)}`,
+      `${Routes.channel(Base[' resolveId'](channel))}/permissions/member/${Base[' resolveId'](member)}`,
       { query: makeURLSearchParams(options) },
     )) as RESTGetAPIChannelMemberPermissionsResult;
     return new PermissionsBitField(BigInt(result.permissions));
@@ -122,7 +122,7 @@ export class GuildChannelManager extends BaseManager {
     options: GuildChannelManager.PermissionOptions = {},
   ) {
     const result = (await this.client.rest.get(
-      `${Routes.channel(Base['~resolveId'](channel))}/permissions/role/${Base['~resolveId'](role)}`,
+      `${Routes.channel(Base[' resolveId'](channel))}/permissions/role/${Base[' resolveId'](role)}`,
       { query: makeURLSearchParams(options) },
     )) as RESTGetAPIChannelRolePermissionsResult;
     return new PermissionsBitField(BigInt(result.permissions));
@@ -131,7 +131,7 @@ export class GuildChannelManager extends BaseManager {
   /** Fetches all active threads in the guild. */
   async fetchActiveThreads() {
     const result = await this.client.api.guilds.getActiveThreads(this.#guild.id);
-    return ThreadManager['~list'](this.client, result, this.#guild.id);
+    return ThreadManager[' list'](this.client, result, this.#guild.id);
   }
 
   /**
@@ -145,7 +145,7 @@ export class GuildChannelManager extends BaseManager {
   ) {
     const data = await this.client.api.guilds //
       .createChannel(this.#guild.id, Payload.write(options), { reason });
-    return this.client.channels['~cache'].add(data) as Channel.Types[Type];
+    return this.client.channels[' cache'].add(data) as Channel.Types[Type];
   }
 
   /**
@@ -160,9 +160,9 @@ export class GuildChannelManager extends BaseManager {
   /** Reorders or moves channels. Only include the channels that need to move. */
   async setPositions(moves: readonly GuildChannelManager.Move[], reason?: string) {
     const body = moves.map(({ channel, position, parent, syncPermissions }) => ({
-      id: Base['~resolveId'](channel),
+      id: Base[' resolveId'](channel),
       position,
-      parent_id: parent && Base['~resolveId'](parent),
+      parent_id: parent && Base[' resolveId'](parent),
       lock_permissions: syncPermissions,
     }));
     await this.client.api.guilds.setChannelPositions(this.#guild.id, body, { reason });

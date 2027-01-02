@@ -67,7 +67,7 @@ export class Relay extends Plugin {
     const signer = new Signer(secret);
     const events = new Set<string>(this.#options.events);
     client.on(Gateway.Events.Raw, async (payload) => {
-      if (!events.has(payload.t) || gateway['~isLoading'](payload)) return;
+      if (!events.has(payload.t) || gateway[' isLoading'](payload)) return;
       await this.#send(signer, payload.t, payload.d);
     });
   }

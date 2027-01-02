@@ -13,7 +13,7 @@ export class GuildAnnouncementChannel extends GuildTextChannel<ChannelType.Guild
    * @returns The webhook created in the destination channel.
    */
   async follow(into: Channel.Resolvable, reason?: string) {
-    const target = Base['~resolveId'](into);
+    const target = Base[' resolveId'](into);
     const { webhook_id: id } = await this.client.api.channels //
       .followAnnouncements(this.id, target, { reason });
     return new PartialWebhook(this.client, { id });

@@ -59,24 +59,24 @@ export abstract class BaseAction {
   /** Other action classes this action can send or open. */
   readonly actions: readonly BaseAction.Type[] = [];
 
-  abstract '~handle'(
+  abstract ' handle'(
     interaction: MessageComponentInteraction | ModalSubmitInteraction,
   ): Promise<void>;
 
   // Action-specific values precede the state, for example a button index
-  '~customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
-    const fields = StateField['~all'](this.state).map(({ name }) => state[name]);
+  ' customId'(state: Record<string, unknown> = {}, before: readonly unknown[] = []) {
+    const fields = StateField[' all'](this.state).map(({ name }) => state[name]);
     const values = [...before, ...fields].map((value) =>
-      value === undefined ? undefined : StateField['~write'](value),
+      value === undefined ? undefined : StateField[' write'](value),
     );
     // Fields left out at the end take no space
     while (values.length && values.at(-1) === undefined) values.pop();
-    const customId = values.length ? `${this.id}:${PackedState['~write'](values)}` : this.id;
+    const customId = values.length ? `${this.id}:${PackedState[' write'](values)}` : this.id;
     if (customId.length > 100) throw new CustomIdTooLongError({ actionId: this.id, customId });
     return customId;
   }
 
-  '~send'<Body extends object>(data: Payload.Write<Body>): BaseAction.Sent<Body> {
+  ' send'<Body extends object>(data: Payload.Write<Body>): BaseAction.Sent<Body> {
     const body = Payload.write<Body>(data);
     // Keep toJSON non-enumerable so spreading the object cannot copy a closure over the old data
     return Object.defineProperty(body, 'toJSON', {
@@ -84,10 +84,10 @@ export abstract class BaseAction {
     }) as BaseAction.Sent<Body>;
   }
 
-  '~state'(customId: string, skip = 0): Record<string, unknown> {
+  ' state'(customId: string, skip = 0): Record<string, unknown> {
     const packed = customId.slice(this.id.length + 1);
-    const values = (PackedState['~read'](packed) ?? []).slice(skip);
-    const declared = StateField['~all'](this.state);
+    const values = (PackedState[' read'](packed) ?? []).slice(skip);
+    const declared = StateField[' all'](this.state);
     const fields = declared.map(({ name }) => name);
     const wrong = (field?: string) =>
       new WrongActionStateError({ actionId: this.id, customId, fields, values, field });
@@ -99,7 +99,7 @@ export abstract class BaseAction {
         const text = values[index];
         if (text === undefined && isOptional) return [name, undefined];
 
-        const value = text === undefined ? undefined : StateField['~read'](type, text);
+        const value = text === undefined ? undefined : StateField[' read'](type, text);
         if (value === undefined) throw wrong(name);
         return [name, value];
       }),

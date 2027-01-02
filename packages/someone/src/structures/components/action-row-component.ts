@@ -7,6 +7,6 @@ export class ActionRowComponent extends BaseComponent<
   APIActionRowComponent<APIComponentInMessageActionRow>
 > {
   get components(): Component.Of<APIComponentInMessageActionRow>[] {
-    return this['~data'].components.map((data) => Component.create(this.client, data));
+    return this[' data'].components.map((data) => Component.create(this.client, data));
   }
 }

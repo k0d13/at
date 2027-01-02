@@ -53,7 +53,7 @@ export const deploy = new Command('deploy')
       const requirement = ({ name }: { name: string }) => `${name} (linked role requirement)`;
 
       // Commands inherit the application's installation types by default
-      const installs = application['~data'].integration_types_config;
+      const installs = application[' data'].integration_types_config;
       const integration_types = installs
         ? Object.keys(installs).map(Number)
         : [ApplicationIntegrationType.GuildInstall];
@@ -70,7 +70,7 @@ export const deploy = new Command('deploy')
       for (const command of (await manager.fetch()).values()) {
         // Bulk registration preserves the primary entry point
         if (command.type === ApplicationCommandType.PrimaryEntryPoint) continue;
-        before.set(label(command), { ...command['~data'], ...ignored });
+        before.set(label(command), { ...command[' data'], ...ignored });
       }
 
       if (hasLinkedRole) {

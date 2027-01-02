@@ -33,12 +33,12 @@ export class InviteManager extends BaseManager {
   async create(channel: Channel.Resolvable, options: Invite.Options = {}, reason?: string) {
     const body = Payload.write<RESTPostAPIChannelInviteJSONBody>(options);
     const data = await this.client.api.channels //
-      .createInvite(Base['~resolveId'](channel), body, { reason });
+      .createInvite(Base[' resolveId'](channel), body, { reason });
     return new Invite(this.client, data);
   }
 
   /** Deletes an invite. */
   async delete(invite: string | PartialInvite, reason?: string) {
-    await this.client.api.invites.delete(Base['~resolveId'](invite), { reason });
+    await this.client.api.invites.delete(Base[' resolveId'](invite), { reason });
   }
 }

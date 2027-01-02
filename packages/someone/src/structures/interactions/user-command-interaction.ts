@@ -14,11 +14,11 @@ export class UserCommandInteraction extends CommandInteraction<APIUserApplicatio
 
   /** User targeted by the command. */
   get targetUser() {
-    return this.resolved.user(this['~data'].data.target_id)!;
+    return this.resolved.user(this[' data'].data.target_id)!;
   }
 
   /** Target member, or `undefined` outside a guild or if the user is not a member. */
   get targetMember() {
-    return this.resolved.member(this['~data'].data.target_id);
+    return this.resolved.member(this[' data'].data.target_id);
   }
 }

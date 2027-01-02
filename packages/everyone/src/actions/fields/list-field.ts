@@ -8,7 +8,7 @@ export abstract class ListField<
   Item,
   Data extends BaseField.Data<any> = BaseField.Data<Kind>,
 > extends BaseField<Kind, Data> {
-  '~read'(value: ModalSubmitInteraction.Value, { resolved }: ModalSubmitInteraction) {
-    return Selected['~read'](this.type, (value ?? []) as string[], resolved) as Item[];
+  ' read'(value: ModalSubmitInteraction.Value, { resolved }: ModalSubmitInteraction) {
+    return Selected[' read'](this.type, (value ?? []) as string[], resolved) as Item[];
   }
 }

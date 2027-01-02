@@ -54,7 +54,7 @@ export abstract class CommandGroup extends BaseCommand {
       name: this.name,
       description: this.description,
       options: options as RESTPostAPIChatInputApplicationCommandsJSONBody['options'],
-      ...this['~settings'],
+      ...this[' settings'],
     };
   }
 }

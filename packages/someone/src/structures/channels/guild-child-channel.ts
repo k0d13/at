@@ -15,21 +15,21 @@ export abstract class GuildChildChannel<
   Type extends ChannelType | undefined = ChannelType,
 > extends GuildChannel<Type> {
   get nsfw() {
-    return this['~data'].nsfw;
+    return this[' data'].nsfw;
   }
 
   /** Slowmode interval in seconds between messages from the same user. */
   get slowmode() {
-    return this['~data'].rate_limit_per_user;
+    return this[' data'].rate_limit_per_user;
   }
 
   get parentId() {
-    return this['~data'].parent_id ?? undefined;
+    return this[' data'].parent_id ?? undefined;
   }
   get parent(): GuildCategoryChannel | undefined {
     const { parentId: id, guildId: guild_id } = this;
     if (!id) return undefined;
-    return this.client.channels['~get']({ id, guild_id, type: ChannelType.GuildCategory });
+    return this.client.channels[' get']({ id, guild_id, type: ChannelType.GuildCategory });
   }
 
   /** Fetches invites for this channel, keyed by code. */

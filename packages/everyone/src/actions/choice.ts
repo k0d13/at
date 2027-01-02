@@ -24,7 +24,7 @@ export namespace Choice {
 /** Converts choices to Discord's payload format. */
 export class Choice extends null {
   // Without `selected`, choices keep their own defaults
-  static '~write'(
+  static ' write'(
     choices: readonly Choice.Data[],
     selected?: Selected.Some<string>,
   ): Payload.Body<APISelectMenuOption>[] {

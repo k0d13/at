@@ -9,28 +9,28 @@ export namespace Entitlement {
 /** Access to a SKU granted to a user or guild. */
 export class Entitlement extends BaseSnowflake<APIEntitlement> {
   get type() {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get skuId() {
-    return this['~data'].sku_id;
+    return this[' data'].sku_id;
   }
   get applicationId() {
-    return this['~data'].application_id;
+    return this[' data'].application_id;
   }
   get consumed() {
-    return this['~data'].consumed ?? false;
+    return this[' data'].consumed ?? false;
   }
   get deleted() {
-    return this['~data'].deleted;
+    return this[' data'].deleted;
   }
 
   get startsAt() {
-    const starts = this['~data'].starts_at;
+    const starts = this[' data'].starts_at;
     return starts ? new Date(starts) : undefined;
   }
 
   get endsAt() {
-    const ends = this['~data'].ends_at;
+    const ends = this[' data'].ends_at;
     return ends ? new Date(ends) : undefined;
   }
 
@@ -43,22 +43,22 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
   }
 
   get user() {
-    const id = this['~data'].user_id;
+    const id = this[' data'].user_id;
     if (!id) return undefined;
-    return this.client.users['~get']({ id });
+    return this.client.users[' get']({ id });
   }
 
   get guild() {
-    const id = this['~data'].guild_id;
+    const id = this[' data'].guild_id;
     if (!id) return undefined;
-    return this.client.guilds['~get']({ id });
+    return this.client.guilds[' get']({ id });
   }
 
   /** Fetches the latest entitlement data. */
   async fetch() {
     const data = await this.client.api.monetization //
       .getEntitlement(this.applicationId, this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
@@ -76,6 +76,6 @@ export class Entitlement extends BaseSnowflake<APIEntitlement> {
   async consume() {
     await this.client.api.monetization //
       .consumeEntitlement(this.applicationId, this.id);
-    return this['~copy']()['~patch']({ consumed: true });
+    return this[' copy']()[' patch']({ consumed: true });
   }
 }

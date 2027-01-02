@@ -13,7 +13,7 @@ export class RadioField<
 > {
   readonly type = ComponentType.RadioGroup;
 
-  '~read'(value: ModalSubmitInteraction.Value) {
+  ' read'(value: ModalSubmitInteraction.Value) {
     return (value ?? undefined) as IsRequired extends true
       ? Choice.Known<Value>
       : Choice.Known<Value> | undefined;

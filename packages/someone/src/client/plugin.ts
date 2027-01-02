@@ -29,7 +29,7 @@ export namespace Plugin {
 
   /** Combined event map for the installed plugins. */
   export type EventsOf<Plugins extends readonly Plugin<any>[]> =
-    Intersect<Plugins[number]['~events']> extends infer Events extends EventEmitter.Events
+    Intersect<Plugins[number][' events']> extends infer Events extends EventEmitter.Events
       ? Events
       : {};
 }
@@ -37,7 +37,7 @@ export namespace Plugin {
 /** Extends the client with an event source or additional functionality. */
 export abstract class Plugin<Events extends EventEmitter.Events = {}> {
   // Type-only declaration for the plugin's events
-  declare readonly '~events': Events;
+  declare readonly ' events': Events;
 
   /**
    * Replaces IDs, tokens, emoji and codes in a request's `fullRoute` with placeholders, such as

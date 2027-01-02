@@ -37,7 +37,7 @@ export class ApplicationCommandManager extends BaseManager {
     const { applicationCommands } = this.client.api;
 
     if (resolvable !== undefined) {
-      const commandId = Base['~resolveId'](resolvable);
+      const commandId = Base[' resolveId'](resolvable);
       const data = guildId
         ? await applicationCommands.getGuildCommand(id, guildId, commandId)
         : await applicationCommands.getGlobalCommand(id, commandId);
@@ -116,7 +116,7 @@ export class ApplicationCommandManager extends BaseManager {
     const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
-    const commandId = Base['~resolveId'](resolvable);
+    const commandId = Base[' resolveId'](resolvable);
     const body = Payload.write(options);
     const data = guildId
       ? await applicationCommands.editGuildCommand(id, guildId, commandId, body as GuildEdit)
@@ -131,7 +131,7 @@ export class ApplicationCommandManager extends BaseManager {
     const { id } = this.#application;
     const { applicationCommands } = this.client.api;
 
-    const commandId = Base['~resolveId'](resolvable);
+    const commandId = Base[' resolveId'](resolvable);
     if (guildId) await applicationCommands.deleteGuildCommand(id, guildId, commandId);
     else await applicationCommands.deleteGlobalCommand(id, commandId);
   }

@@ -21,7 +21,7 @@ export class EmojiManager extends BaseManager {
 
   /** Emojis from the latest guild data. Empty if Discord omitted them. */
   get cache(): ReadonlyCollection<Snowflake, Emoji> {
-    const emojis = (this.#guild['~data'].emojis ?? []) as Emoji.Data[];
+    const emojis = (this.#guild[' data'].emojis ?? []) as Emoji.Data[];
     return new Collection(
       emojis.map((data) => [data.id, new Emoji(this.client, data, this.#guild)]),
     );
@@ -34,8 +34,8 @@ export class EmojiManager extends BaseManager {
   async fetch(emoji?: Snowflake | PartialEmoji, { force }: BaseManager.FetchOptions = {}) {
     const { guilds } = this.client.api;
     if (emoji !== undefined) {
-      const id = Base['~resolveId'](emoji);
-      const cached = !force && this.#guild['~isCached']() ? this.cache.get(id) : undefined;
+      const id = Base[' resolveId'](emoji);
+      const cached = !force && this.#guild[' isCached']() ? this.cache.get(id) : undefined;
       if (cached) return cached;
 
       const data = await guilds.getEmoji(this.#guild.id, id);
@@ -67,10 +67,10 @@ export class EmojiManager extends BaseManager {
   async edit(emoji: Snowflake | PartialEmoji, options: Emoji.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildEmojiJSONBody>(options);
     const data = await this.client.api.guilds //
-      .editEmoji(this.#guild.id, Base['~resolveId'](emoji), body, { reason });
+      .editEmoji(this.#guild.id, Base[' resolveId'](emoji), body, { reason });
     return new Emoji(
       this.client,
-      { ...Base['~resolveData'](emoji), ...(data as Emoji.Data) },
+      { ...Base[' resolveData'](emoji), ...(data as Emoji.Data) },
       this.#guild,
     );
   }
@@ -78,6 +78,6 @@ export class EmojiManager extends BaseManager {
   /** Deletes an emoji. */
   async delete(emoji: Snowflake | PartialEmoji, reason?: string) {
     await this.client.api.guilds //
-      .deleteEmoji(this.#guild.id, Base['~resolveId'](emoji), { reason });
+      .deleteEmoji(this.#guild.id, Base[' resolveId'](emoji), { reason });
   }
 }

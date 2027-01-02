@@ -76,27 +76,27 @@ export class MemberRequest extends GatewayRequest {
   }
 
   async #request(
-    { client, '~guild': guild }: GuildMemberManager,
+    { client, ' guild': guild }: GuildMemberManager,
     ids: readonly Snowflake[] | undefined,
     presences: boolean | undefined,
   ) {
-    if (!ids && !(this.gateway['~intents'] & GatewayIntentBits.GuildMembers))
+    if (!ids && !(this.gateway[' intents'] & GatewayIntentBits.GuildMembers))
       throw new MissingIntentError({
         feature: 'Fetching every member',
         intent: 'GuildMembers',
-        intents: this.gateway['~intents'],
+        intents: this.gateway[' intents'],
       });
-    if (presences && !(this.gateway['~intents'] & GatewayIntentBits.GuildPresences))
+    if (presences && !(this.gateway[' intents'] & GatewayIntentBits.GuildPresences))
       throw new MissingIntentError({
         feature: 'Fetching presences',
         intent: 'GuildPresences',
-        intents: this.gateway['~intents'],
+        intents: this.gateway[' intents'],
       });
-    if (presences && !client['~limits'].presences)
+    if (presences && !client[' limits'].presences)
       throw new MissingCacheError({
         feature: 'Fetching presences',
         limit: 'presences',
-        limits: client['~limits'],
+        limits: client[' limits'],
       });
 
     const members = new Collection<Snowflake, GuildMember>();

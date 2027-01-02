@@ -32,7 +32,7 @@ export class BanManager extends BaseManager {
   async fetch(target: User.Resolvable | BanManager.FetchOptions = {}) {
     const { guilds } = this.client.api;
     if (typeof target === 'string' || target instanceof PartialUser) {
-      const data = await guilds.getMemberBan(this.#guild.id, Base['~resolveId'](target));
+      const data = await guilds.getMemberBan(this.#guild.id, Base[' resolveId'](target));
       return new Ban(this.client, data, this.#guild);
     }
 
@@ -50,7 +50,7 @@ export class BanManager extends BaseManager {
   async create(user: User.Resolvable, options: Ban.Options = {}, reason?: string) {
     const body = Payload.write<RESTPutAPIGuildBanJSONBody>(options);
     await this.client.api.guilds //
-      .banUser(this.#guild.id, Base['~resolveId'](user), body, { reason });
+      .banUser(this.#guild.id, Base[' resolveId'](user), body, { reason });
   }
 
   /**
@@ -62,7 +62,7 @@ export class BanManager extends BaseManager {
   async bulkCreate(users: readonly User.Resolvable[], options: Ban.Options = {}, reason?: string) {
     const body = {
       ...Payload.write<RESTPutAPIGuildBanJSONBody>(options),
-      user_ids: users.map((user) => Base['~resolveId'](user)),
+      user_ids: users.map((user) => Base[' resolveId'](user)),
     };
 
     const result = await this.client.api.guilds.bulkBanUsers(this.#guild.id, body, { reason });
@@ -72,6 +72,6 @@ export class BanManager extends BaseManager {
   /** Lifts a user's ban. */
   async remove(user: User.Resolvable, reason?: string) {
     await this.client.api.guilds //
-      .unbanUser(this.#guild.id, Base['~resolveId'](user), { reason });
+      .unbanUser(this.#guild.id, Base[' resolveId'](user), { reason });
   }
 }

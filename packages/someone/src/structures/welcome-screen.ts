@@ -28,13 +28,13 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
   }
 
   get description() {
-    return this['~data'].description ?? undefined;
+    return this[' data'].description ?? undefined;
   }
 
   get channels() {
-    return this['~data'].welcome_channels.map(
+    return this[' data'].welcome_channels.map(
       ({ channel_id, description, emoji_id: id, emoji_name: name }) => ({
-        channel: this.client.channels['~get']({ id: channel_id, guild_id: this.guild.id }),
+        channel: this.client.channels[' get']({ id: channel_id, guild_id: this.guild.id }),
         description,
         emoji: id || name ? new PartialEmoji(this.client, { id, name }) : undefined,
       }),
@@ -44,7 +44,7 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
   /** Fetches the guild's current welcome screen. */
   async fetch() {
     const data = await this.client.api.guilds.getWelcomeScreen(this.guild.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
@@ -57,6 +57,6 @@ export class WelcomeScreen extends Base<APIGuildWelcomeScreen> {
   async edit(options: WelcomeScreen.EditOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPIGuildWelcomeScreenJSONBody>(options);
     const data = await this.client.api.guilds.editWelcomeScreen(this.guild.id, body, { reason });
-    return this['~copy']()['~patch'](data);
+    return this[' copy']()[' patch'](data);
   }
 }

@@ -52,11 +52,11 @@ export class ReactionManager extends BaseManager {
   }
 
   get #data() {
-    return this.#message['~data'].reactions ?? [];
+    return this.#message[' data'].reactions ?? [];
   }
 
   // Gateway events describe a single change, so work out the new counts from the known ones
-  '~add'({ emoji, user_id, burst, burst_colors = [] }: ReactionManager.Added) {
+  ' add'({ emoji, user_id, burst, burst_colors = [] }: ReactionManager.Added) {
     const isMe = user_id === this.client.user.id;
     const known = this.#find(emoji);
     // The message can be fetched after the bot reacts but before the event arrives
@@ -82,11 +82,11 @@ export class ReactionManager extends BaseManager {
     );
   }
 
-  '~remove'({ emoji, user_id, burst }: ReactionManager.Removed) {
+  ' remove'({ emoji, user_id, burst }: ReactionManager.Removed) {
     const isMe = user_id === this.client.user.id;
     const known = this.#find(emoji);
     if (!known || (isMe && !(burst ? known.me_burst : known.me))) return;
-    if (known.count <= 1) return this['~removeAll'](emoji);
+    if (known.count <= 1) return this[' removeAll'](emoji);
 
     const { count_details: details } = known;
     const reaction: APIReaction = {
@@ -102,7 +102,7 @@ export class ReactionManager extends BaseManager {
     this.#replace(this.#data.map((data) => (data === known ? reaction : data)));
   }
 
-  '~removeAll'(emoji?: APIPartialEmoji) {
+  ' removeAll'(emoji?: APIPartialEmoji) {
     const known = emoji && this.#find(emoji);
     this.#replace(emoji ? this.#data.filter((data) => data !== known) : []);
   }
@@ -113,20 +113,20 @@ export class ReactionManager extends BaseManager {
    */
   async fetchUsers(emoji: Emoji.Resolvable, options: ReactionManager.UsersOptions = {}) {
     const { id, channelId } = this.#message;
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
+    const identifier = PartialEmoji[' resolveIdentifier'](emoji);
     const users = await this.client.api.channels //
       .getMessageReactions(channelId, id, identifier, options);
-    return new Collection(users.map((data) => [data.id, this.client.users['~cache'].add(data)]));
+    return new Collection(users.map((data) => [data.id, this.client.users[' cache'].add(data)]));
   }
 
   /** Removes the bot's reaction or the specified user's reaction. */
   async remove(emoji: Emoji.Resolvable, user?: User.Resolvable) {
     const { id, channelId } = this.#message;
     const { channels } = this.client.api;
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
+    const identifier = PartialEmoji[' resolveIdentifier'](emoji);
     if (!user) return channels.deleteOwnMessageReaction(channelId, id, identifier);
 
-    const userId = Base['~resolveId'](user);
+    const userId = Base[' resolveId'](user);
     await channels.deleteUserMessageReaction(channelId, id, identifier, userId);
   }
 
@@ -136,7 +136,7 @@ export class ReactionManager extends BaseManager {
     const { channels } = this.client.api;
     if (!emoji) return channels.deleteAllMessageReactions(channelId, id);
 
-    const identifier = PartialEmoji['~resolveIdentifier'](emoji);
+    const identifier = PartialEmoji[' resolveIdentifier'](emoji);
     await channels.deleteAllMessageReactionsForEmoji(channelId, id, identifier);
   }
 
@@ -149,6 +149,6 @@ export class ReactionManager extends BaseManager {
 
   // Always a new list, because older copies of the message share the current one
   #replace(reactions: APIReaction[]) {
-    this.#message['~patch']({ reactions });
+    this.#message[' patch']({ reactions });
   }
 }

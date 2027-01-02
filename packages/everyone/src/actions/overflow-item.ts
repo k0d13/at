@@ -49,21 +49,21 @@ export abstract class OverflowItem extends BaseAction {
     const item = new this();
     const { label, description, emoji, style } = item;
 
-    return item['~send']<APIMenuActionItemComponentWithCustomId>({
+    return item[' send']<APIMenuActionItemComponentWithCustomId>({
       type: ComponentType.MenuActionItem,
       style: style as APIMenuActionItemComponentWithCustomId['style'],
       label,
       description,
       emoji,
       ...(options as object),
-      customId: item['~customId'](state),
+      customId: item[' customId'](state),
     });
   }
 
   /** Handles selection with the state encoded in the item. */
   abstract run(interaction: MessageComponentInteraction, state: Record<string, unknown>): unknown;
 
-  async '~handle'(interaction: MessageComponentInteraction) {
-    await this.run(interaction, this['~state'](interaction.customId));
+  async ' handle'(interaction: MessageComponentInteraction) {
+    await this.run(interaction, this[' state'](interaction.customId));
   }
 }

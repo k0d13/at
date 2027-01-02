@@ -22,7 +22,7 @@ export class MessageComponentInteraction extends UpdatableInteraction<APIMessage
   }
 
   get componentType() {
-    return this['~data'].data.component_type;
+    return this[' data'].data.component_type;
   }
 
   /** Component that triggered this interaction, as represented on the original message. */
@@ -32,13 +32,13 @@ export class MessageComponentInteraction extends UpdatableInteraction<APIMessage
 
   /** Selected menu values. Use `resolved` to look up IDs. */
   get values() {
-    const { data } = this['~data'];
+    const { data } = this[' data'];
     return 'values' in data ? data.values : [];
   }
 
   /** Opens a modal as the initial response. */
   async showModal(modal: Payload.Write<APIModalInteractionResponseCallbackData>) {
-    await this['~respond'](() =>
+    await this[' respond'](() =>
       this.client.api.interactions.createModal(this.id, this.token, Payload.write(modal)),
     );
   }

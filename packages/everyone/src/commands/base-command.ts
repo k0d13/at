@@ -50,7 +50,7 @@ export abstract class BaseCommand {
   /** Action classes for the buttons, menus, views and modals this command sends. */
   readonly actions: readonly BaseAction.Type[] = [];
 
-  get '~settings'() {
+  get ' settings'() {
     const { defaultMemberPermissions: permissions, contexts, integrationTypes, nsfw } = this;
     const isRestricted = permissions !== undefined;
 

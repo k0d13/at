@@ -65,11 +65,11 @@ export abstract class Modal extends BaseAction {
     const modal = new this();
     const { title = modal.title, fields = {} } = (options ?? {}) as Modal.Options<Modal>;
 
-    return modal['~send']<APIModalInteractionResponseCallbackData>({
+    return modal[' send']<APIModalInteractionResponseCallbackData>({
       title,
-      customId: modal['~customId'](state),
+      customId: modal[' customId'](state),
       components: Object.entries(modal.fields).map(([name, field]) =>
-        field['~write'](name, fields[name]),
+        field[' write'](name, fields[name]),
       ),
     });
   }
@@ -81,12 +81,12 @@ export abstract class Modal extends BaseAction {
     state: Record<string, unknown>,
   ): unknown;
 
-  async '~handle'(interaction: ModalSubmitInteraction) {
+  async ' handle'(interaction: ModalSubmitInteraction) {
     const fields = Object.entries(this.fields).map(([name, field]) => [
       name,
-      field['~read'](interaction.fields['~data'].get(name)?.value ?? null, interaction),
+      field[' read'](interaction.fields[' data'].get(name)?.value ?? null, interaction),
     ]);
-    const state = this['~state'](interaction.customId);
+    const state = this[' state'](interaction.customId);
     await this.run(interaction, Object.fromEntries(fields), state);
   }
 }

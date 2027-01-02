@@ -13,22 +13,22 @@ export abstract class UpdatableInteraction<
     | APIModalSubmitInteraction,
 > extends RepliableInteraction<Data> {
   get customId() {
-    return this['~data'].data.custom_id;
+    return this[' data'].data.custom_id;
   }
 
   /** Edits the source message as the initial response. */
   async update(options: RepliableInteraction.EditOptions) {
-    const result = await this['~respond'](() =>
+    const result = await this[' respond'](() =>
       this.client.api.interactions //
         .updateMessage(this.id, this.token, {
-          ...Message['~body']<EditInteractionResponseOptions>(options),
+          ...Message[' body']<EditInteractionResponseOptions>(options),
           with_response: true,
         }),
     );
 
     return new Message(this.client, {
       ...result.resource!.message!,
-      guild_id: this['~data'].guild_id,
+      guild_id: this[' data'].guild_id,
     });
   }
 
@@ -37,7 +37,7 @@ export abstract class UpdatableInteraction<
    * message later.
    */
   async deferUpdate() {
-    await this['~respond'](() =>
+    await this[' respond'](() =>
       this.client.api.interactions.deferMessageUpdate(this.id, this.token),
     );
   }

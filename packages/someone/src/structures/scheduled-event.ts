@@ -28,12 +28,12 @@ export class PartialScheduledEvent<
     return `https://discord.com/events/${this.guild.id}/${this.id}`;
   }
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
 
   get guild() {
-    const id = this['~data'].guild_id;
-    return this.client.guilds['~get']({ id });
+    const id = this[' data'].guild_id;
+    return this.client.guilds[' get']({ id });
   }
 
   override complete(): this is ScheduledEvent {
@@ -95,25 +95,25 @@ export namespace ScheduledEvent {
 /** A scheduled event with the full data supplied by Discord. */
 export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
   get description() {
-    return this['~data'].description ?? undefined;
+    return this[' data'].description ?? undefined;
   }
   get privacyLevel() {
-    return this['~data'].privacy_level;
+    return this[' data'].privacy_level;
   }
 
   /** ID of the associated entity, when available. */
   get entityId() {
-    return this['~data'].entity_id;
+    return this[' data'].entity_id;
   }
 
   get status() {
-    return this['~data'].status;
+    return this[' data'].status;
   }
   get type() {
-    return this['~data'].entity_type;
+    return this[' data'].entity_type;
   }
   get image() {
-    return this['~data'].image ?? undefined;
+    return this[' data'].image ?? undefined;
   }
 
   /**
@@ -122,48 +122,48 @@ export class ScheduledEvent extends PartialScheduledEvent<ScheduledEvent.Data> {
    * @returns `undefined` if the event has no cover image.
    */
   imageUrl(options?: BaseImageURLOptions) {
-    const hash = this['~data'].image;
+    const hash = this[' data'].image;
     return hash ? this.client.rest.cdn.guildScheduledEventCover(this.id, hash, options) : undefined;
   }
 
   get interestedCount() {
-    return this['~data'].user_count;
+    return this[' data'].user_count;
   }
   get startsAt() {
-    return new Date(this['~data'].scheduled_start_time);
+    return new Date(this[' data'].scheduled_start_time);
   }
 
   get endsAt() {
-    const ends = this['~data'].scheduled_end_time;
+    const ends = this[' data'].scheduled_end_time;
     return ends ? new Date(ends) : undefined;
   }
 
   get recurrence() {
-    return Payload.read(this['~data'].recurrence_rule);
+    return Payload.read(this[' data'].recurrence_rule);
   }
 
   /** Location of an event held outside a Discord channel. */
   get location() {
-    return this['~data'].entity_metadata?.location;
+    return this[' data'].entity_metadata?.location;
   }
 
   get channel() {
-    const id = this['~data'].channel_id;
+    const id = this[' data'].channel_id;
     if (!id) return undefined;
-    return this.client.channels['~getVoice']({ id, guild_id: this.guild.id });
+    return this.client.channels[' getVoice']({ id, guild_id: this.guild.id });
   }
 
   get creator() {
-    const { creator, creator_id: id } = this['~data'];
-    if (creator) return this.client.users['~get'](creator);
+    const { creator, creator_id: id } = this[' data'];
+    if (creator) return this.client.users[' get'](creator);
     if (!id) return undefined;
-    return this.client.users['~get']({ id });
+    return this.client.users[' get']({ id });
   }
 
   override async fetch() {
     const data = await this.client.api.guilds //
       .getScheduledEvent(this.guild.id, this.id, { with_user_count: true });
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 }

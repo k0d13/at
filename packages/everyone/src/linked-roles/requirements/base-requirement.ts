@@ -23,16 +23,16 @@ export abstract class BaseRequirement<
   Value extends number | boolean | Date = number | boolean | Date,
 > {
   // Carries the value type without adding a runtime field
-  declare readonly '~value': Value;
+  declare readonly ' value': Value;
 
   abstract readonly type: Kind;
-  readonly '~data': BaseRequirement.Data<Kind>;
+  readonly ' data': BaseRequirement.Data<Kind>;
 
   constructor(data: BaseRequirement.Data<Kind>) {
-    this['~data'] = data;
+    this[' data'] = data;
   }
 
-  '~write'(key: string): Payload.Body<APIApplicationRoleConnectionMetadata> {
-    return { ...this['~data'], type: this.type, key };
+  ' write'(key: string): Payload.Body<APIApplicationRoleConnectionMetadata> {
+    return { ...this[' data'], type: this.type, key };
   }
 }

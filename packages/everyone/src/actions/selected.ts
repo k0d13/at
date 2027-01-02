@@ -21,7 +21,7 @@ const types: Partial<Record<ComponentType, SelectMenuDefaultValueType>> = {
 
 /** Converts selected entries to and from Discord's payload format. */
 export class Selected extends null {
-  static '~write'(component: ComponentType, selected: Selected.Some<Selected.Resolvable>) {
+  static ' write'(component: ComponentType, selected: Selected.Some<Selected.Resolvable>) {
     return [selected].flat().map((entry) => ({
       id: typeof entry === 'string' ? entry : entry.id,
       type: types[component],
@@ -29,7 +29,7 @@ export class Selected extends null {
   }
 
   // Leaves out anything Discord did not resolve
-  static '~read'(component: ComponentType, values: readonly string[], resolved: Resolved) {
+  static ' read'(component: ComponentType, values: readonly string[], resolved: Resolved) {
     return values
       .map((value) => this.#resolve(component, value, resolved))
       .filter((entry) => entry !== undefined);

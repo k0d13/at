@@ -9,7 +9,7 @@ export class PackedState extends null {
   // A custom ID cannot fit text long enough to need this prefix
   static readonly #missing = 255;
 
-  static '~write'(values: readonly (string | undefined)[]) {
+  static ' write'(values: readonly (string | undefined)[]) {
     let packed = '';
     let held = 0;
     let bits = 0;
@@ -27,7 +27,7 @@ export class PackedState extends null {
   }
 
   /** Returns the decoded values or `undefined` for invalid packed state. */
-  static '~read'(packed: string) {
+  static ' read'(packed: string) {
     const bytes: number[] = [];
     let held = 0;
     let bits = 0;

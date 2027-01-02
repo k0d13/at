@@ -94,11 +94,11 @@ export abstract class View extends BaseAction {
     // fewer than 256 buttons, so one byte is enough
     View.#made = (View.#made + 1) % 256;
 
-    return view['~send']<APIButtonComponentWithCustomId>({
+    return view[' send']<APIButtonComponentWithCustomId>({
       type: ComponentType.Button,
       style: ButtonStyle.Secondary,
       ...(options as object),
-      customId: view['~customId'](state, [View.#made]),
+      customId: view[' customId'](state, [View.#made]),
     });
   }
 
@@ -180,8 +180,8 @@ export abstract class View extends BaseAction {
     interaction: RepliableInteraction,
   ): View.Rendered | undefined | Promise<View.Rendered | undefined>;
 
-  async '~handle'(interaction: MessageComponentInteraction) {
-    const state = this['~state'](interaction.customId, 1);
+  async ' handle'(interaction: MessageComponentInteraction) {
+    const state = this[' state'](interaction.customId, 1);
     // Recreate the view so its text uses the current user's locale
     const view = new (this.constructor as new () => this)();
     await view.#update(interaction, state);

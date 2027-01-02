@@ -94,7 +94,7 @@ export abstract class Task {
     when: Date,
     ...[state, options]: BaseAction.With<Self, Task.AtOptions>
   ) {
-    await Schedule['~of'](this)['~put'](this, when, state ?? {}, options?.id);
+    await Schedule[' of'](this)[' put'](this, when, state ?? {}, options?.id);
   }
 
   /**
@@ -103,7 +103,7 @@ export abstract class Task {
    * @throws If no scheduler registered this task or storage is unavailable.
    */
   static async cancel(this: new (client?: any) => Pick<Task, 'state'>, id: string) {
-    await Schedule['~of'](this)['~cancel'](this, id);
+    await Schedule[' of'](this)[' cancel'](this, id);
   }
 
   /** Executes one run with the state supplied when it was scheduled. */

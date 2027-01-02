@@ -29,20 +29,20 @@ export namespace StateField {
 
 /** Reads state declarations, and converts values to text and back. */
 export class StateField extends null {
-  static '~all'(state: Record<string, StateField.Type>): StateField.Declared[] {
+  static ' all'(state: Record<string, StateField.Type>): StateField.Declared[] {
     return Object.entries(state).map(([key, type]) => {
       const isOptional = key.endsWith('?');
       return { name: isOptional ? key.slice(0, -1) : key, type, isOptional };
     });
   }
 
-  static '~write'(value: unknown) {
+  static ' write'(value: unknown) {
     // A digit packs smaller than "true" and "false"
     return String(typeof value === 'boolean' ? Number(value) : value);
   }
 
   /** Returns the value, or `undefined` if the field does not allow it. */
-  static '~read'(type: StateField.Type, text: string) {
+  static ' read'(type: StateField.Type, text: string) {
     if (typeof type !== 'function') return type.find((value) => String(value) === text);
     if (type === Boolean) return text === '0' || text === '1' ? text === '1' : undefined;
     return type(text);

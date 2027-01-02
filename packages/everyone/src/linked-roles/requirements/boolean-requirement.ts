@@ -10,5 +10,5 @@ export namespace BooleanRequirement {
 
 /** Requires `true` by default. Set `type` to `BooleanNotEqual` to require `false`. */
 export class BooleanRequirement extends BaseRequirement<BooleanRequirement.Type, boolean> {
-  readonly type = this['~data'].type ?? ApplicationRoleConnectionMetadataType.BooleanEqual;
+  readonly type = this[' data'].type ?? ApplicationRoleConnectionMetadataType.BooleanEqual;
 }

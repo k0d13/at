@@ -21,16 +21,16 @@ export class PartialIntegration<
   }
 
   override toString() {
-    return this['~data'].name ?? this.id;
+    return this[' data'].name ?? this.id;
   }
 
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
 
   /** Application ID for bot integrations, otherwise `undefined`. */
   get applicationId() {
-    return this['~data'].application?.id ?? this['~data'].application_id;
+    return this[' data'].application?.id ?? this[' data'].application_id;
   }
 
   override complete(): this is Integration {
@@ -56,64 +56,64 @@ export namespace Integration {
 export class Integration extends PartialIntegration<Integration.Data> {
   /** Service type, such as `discord` for bots or `twitch` for Twitch. */
   get type() {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get enabled() {
-    return this['~data'].enabled;
+    return this[' data'].enabled;
   }
 
   /** Account linked to the external service. */
   get account() {
-    return this['~data'].account;
+    return this[' data'].account;
   }
 
   /** Application associated with a bot integration, otherwise `undefined`. */
   get application() {
-    return Payload.read(this['~data'].application);
+    return Payload.read(this[' data'].application);
   }
   get scopes() {
-    return this['~data'].scopes ?? [];
+    return this[' data'].scopes ?? [];
   }
 
   /** Whether Discord has disconnected the integration. */
   get revoked() {
-    return this['~data'].revoked;
+    return this[' data'].revoked;
   }
 
   /** Role assigned to subscribers. */
   get roleId() {
-    return this['~data'].role_id;
+    return this[' data'].role_id;
   }
   get subscriberCount() {
-    return this['~data'].subscriber_count;
+    return this[' data'].subscriber_count;
   }
 
   /** What happens to members when their subscription expires. */
   get expireBehavior() {
-    return this['~data'].expire_behavior;
+    return this[' data'].expire_behavior;
   }
 
   /** Days between a subscription expiring and `expireBehavior` taking effect. */
   get expireGracePeriod() {
-    return this['~data'].expire_grace_period;
+    return this[' data'].expire_grace_period;
   }
 
   /** Whether the integration syncs emoticons. Only for Twitch. */
   get emoticonsEnabled() {
-    return this['~data'].enable_emoticons;
+    return this[' data'].enable_emoticons;
   }
   get syncing() {
-    return this['~data'].syncing;
+    return this[' data'].syncing;
   }
 
   get syncedAt() {
-    const synced = this['~data'].synced_at;
+    const synced = this[' data'].synced_at;
     return synced ? new Date(synced) : undefined;
   }
 
   /** User who added the integration. */
   get user() {
-    const { user } = this['~data'];
-    return user && this.client.users['~get'](user);
+    const { user } = this[' data'];
+    return user && this.client.users[' get'](user);
   }
 }

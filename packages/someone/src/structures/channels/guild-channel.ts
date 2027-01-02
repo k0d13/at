@@ -7,10 +7,10 @@ export abstract class GuildChannel<
   Type extends ChannelType | undefined = ChannelType,
 > extends BaseChannel<Type> {
   get position() {
-    return this['~data'].position;
+    return this[' data'].position;
   }
 
   get permissionOverwrites(): PermissionOverwriteManager {
-    return this['~keep']('permissionOverwrites', new PermissionOverwriteManager(this));
+    return this[' keep']('permissionOverwrites', new PermissionOverwriteManager(this));
   }
 }

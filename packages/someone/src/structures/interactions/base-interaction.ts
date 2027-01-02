@@ -47,72 +47,72 @@ export abstract class BaseInteraction<
   readonly guild: Guild | PartialGuild | undefined;
   readonly member: GuildMember | PartialGuildMember | undefined;
   // Resolves when Discord accepts the initial response
-  readonly '~responded' = Promise.withResolvers<void>();
+  readonly ' responded' = Promise.withResolvers<void>();
   #response?: Promise<unknown>;
 
   constructor(client: Client, data: Data) {
     super(client, data);
     // Guild interactions carry the user on the member. Direct messages carry the user directly
-    this.user = client.users['~cache'].add((data.member?.user ?? data.user)!);
+    this.user = client.users[' cache'].add((data.member?.user ?? data.user)!);
     if (!data.guild_id) return;
 
-    this.guild = client.guilds['~get']({ id: data.guild_id, features: data.guild?.features });
+    this.guild = client.guilds[' get']({ id: data.guild_id, features: data.guild?.features });
     if (!data.member) return;
 
     this.member = this.guild.complete()
-      ? this.guild.members['~cache'].add(data.member)
+      ? this.guild.members[' cache'].add(data.member)
       : new PartialGuildMember(client, data.member, this.guild);
   }
 
   get type(): Data['type'] {
-    return this['~data'].type;
+    return this[' data'].type;
   }
   get token() {
-    return this['~data'].token;
+    return this[' data'].token;
   }
   get applicationId() {
-    return this['~data'].application_id;
+    return this[' data'].application_id;
   }
   get locale() {
-    return this['~data'].locale;
+    return this[' data'].locale;
   }
   get guildLocale() {
-    return this['~data'].guild_locale;
+    return this[' data'].guild_locale;
   }
   get context() {
-    return this['~data'].context;
+    return this[' data'].context;
   }
 
   /** User or guild ID for each installation type that authorised the interaction. */
   get authorizingIntegrationOwners() {
-    return this['~data'].authorizing_integration_owners;
+    return this[' data'].authorizing_integration_owners;
   }
 
   /** Largest attachment the bot can upload in a response, in bytes. */
   get attachmentSizeLimit() {
-    return this['~data'].attachment_size_limit;
+    return this[' data'].attachment_size_limit;
   }
 
   /** Channel where the interaction occurred. */
   get channel() {
-    const data = this['~data'].channel;
+    const data = this[' data'].channel;
     if (!data) return undefined;
-    const channel = this.client.channels['~get']({ ...data, guild_id: this.guild?.id });
+    const channel = this.client.channels[' get']({ ...data, guild_id: this.guild?.id });
     return channel as Channel.Text;
   }
 
   get entitlements() {
-    return this['~data'].entitlements.map((data) => new Entitlement(this.client, data));
+    return this[' data'].entitlements.map((data) => new Entitlement(this.client, data));
   }
 
   /** Bot permissions in the interaction's channel. */
   get appPermissions() {
-    return new PermissionsBitField(BigInt(this['~data'].app_permissions));
+    return new PermissionsBitField(BigInt(this[' data'].app_permissions));
   }
 
   /** Caller's channel permissions, or `undefined` outside a guild. */
   get memberPermissions() {
-    const permissions = this['~data'].member?.permissions;
+    const permissions = this[' data'].member?.permissions;
     return permissions ? new PermissionsBitField(BigInt(permissions)) : undefined;
   }
 
@@ -162,8 +162,8 @@ export abstract class BaseInteraction<
   }
 
   // Carried by errors. Leaves out the token and anything the user typed
-  get '~summary'(): BaseInteraction.Summary {
-    const data = this['~data'].data as { name?: string; custom_id?: string } | undefined;
+  get ' summary'(): BaseInteraction.Summary {
+    const data = this[' data'].data as { name?: string; custom_id?: string } | undefined;
     return {
       id: this.id,
       type: InteractionType[this.type],
@@ -171,24 +171,24 @@ export abstract class BaseInteraction<
       customId: data?.custom_id,
       userId: this.user.id,
       guildId: this.guild?.id,
-      channelId: this['~data'].channel?.id,
+      channelId: this[' data'].channel?.id,
       age: Date.now() - this.createdAt.getTime(),
     };
   }
 
   // Track the in-flight response even when the handler does not await it
-  get '~response'() {
+  get ' response'() {
     return this.#response;
   }
 
-  async '~respond'<Result>(send: () => Promise<Result>) {
-    if (this.#response) throw new AlreadyRespondedError({ interaction: this['~summary'] });
+  async ' respond'<Result>(send: () => Promise<Result>) {
+    if (this.#response) throw new AlreadyRespondedError({ interaction: this[' summary'] });
 
     const response = send();
     this.#response = response;
     try {
       const result = await response;
-      this['~responded'].resolve();
+      this[' responded'].resolve();
       return result;
     } catch (error) {
       // Discord rejected the response, so another initial response is still possible

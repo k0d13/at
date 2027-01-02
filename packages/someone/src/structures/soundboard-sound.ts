@@ -19,32 +19,32 @@ export class PartialSoundboardSound<
   Data extends PartialSoundboardSound.Data = PartialSoundboardSound.Data,
 > extends Base<Data> {
   get id() {
-    return this['~data'].sound_id;
+    return this[' data'].sound_id;
   }
   override toString() {
-    return this['~data'].name ?? this.id;
+    return this[' data'].name ?? this.id;
   }
 
   get url() {
     return this.client.rest.cdn.soundboardSound(this.id);
   }
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get volume(): Data['volume'] {
-    return this['~data'].volume;
+    return this[' data'].volume;
   }
 
   get emoji() {
-    const { emoji_id: id = null, emoji_name: name = null } = this['~data'];
+    const { emoji_id: id = null, emoji_name: name = null } = this[' data'];
     return id || name ? new PartialEmoji(this.client, { id, name }) : undefined;
   }
 
   /** Guild that owns the sound, or `undefined` for a standard sound. */
   get guild() {
-    const id = this['~data'].guild_id;
+    const id = this[' data'].guild_id;
     if (!id) return undefined;
-    return this.client.guilds['~get']({ id });
+    return this.client.guilds[' get']({ id });
   }
 
   override complete(): this is SoundboardSound {
@@ -57,7 +57,7 @@ export class PartialSoundboardSound<
    * @throws If the sound has no guild, as with standard sounds.
    */
   async fetch(): Promise<SoundboardSound> {
-    return this['~requireGuild']().soundboardSounds.fetch(this);
+    return this[' requireGuild']().soundboardSounds.fetch(this);
   }
 
   /**
@@ -69,7 +69,7 @@ export class PartialSoundboardSound<
    * @throws If the sound has no guild, as with standard sounds.
    */
   async edit(options: SoundboardSound.EditOptions, reason?: string): Promise<SoundboardSound> {
-    return this['~requireGuild']().soundboardSounds.edit(this, options, reason);
+    return this[' requireGuild']().soundboardSounds.edit(this, options, reason);
   }
 
   /**
@@ -78,10 +78,10 @@ export class PartialSoundboardSound<
    * @throws If the sound has no guild, as with standard sounds.
    */
   async delete(reason?: string) {
-    await this['~requireGuild']().soundboardSounds.delete(this, reason);
+    await this[' requireGuild']().soundboardSounds.delete(this, reason);
   }
 
-  '~requireGuild'() {
+  ' requireGuild'() {
     if (!this.guild)
       throw new MissingGuildError({
         feature: 'Managing a soundboard sound',
@@ -109,18 +109,18 @@ export namespace SoundboardSound {
 export class SoundboardSound extends PartialSoundboardSound<APISoundboardSound> {
   /** Whether the sound is available. A guild can lose access if its boost level drops. */
   get available() {
-    return this['~data'].available;
+    return this[' data'].available;
   }
 
   get creator() {
-    const { user } = this['~data'];
-    return user && this.client.users['~get'](user);
+    const { user } = this[' data'];
+    return user && this.client.users[' get'](user);
   }
 
   override async fetch() {
     const data = await this.client.api.guilds //
-      .getSoundboardSound(this['~requireGuild']().id, this.id);
-    this['~patch'](data);
+      .getSoundboardSound(this[' requireGuild']().id, this.id);
+    this[' patch'](data);
     return this;
   }
 }

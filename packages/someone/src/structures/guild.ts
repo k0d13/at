@@ -54,44 +54,44 @@ export class PartialGuild<
   Data extends PartialGuild.Data = PartialGuild.Data,
 > extends BaseSnowflake<Data> {
   get autoModerationRules(): AutoModerationRuleManager {
-    return this['~keep']('autoModerationRules', new AutoModerationRuleManager(this));
+    return this[' keep']('autoModerationRules', new AutoModerationRuleManager(this));
   }
   get bans(): BanManager {
-    return this['~keep']('bans', new BanManager(this));
+    return this[' keep']('bans', new BanManager(this));
   }
   get channels(): GuildChannelManager {
-    return this['~keep']('channels', new GuildChannelManager(this));
+    return this[' keep']('channels', new GuildChannelManager(this));
   }
   get emojis(): EmojiManager {
-    return this['~keep']('emojis', new EmojiManager(this));
+    return this[' keep']('emojis', new EmojiManager(this));
   }
   get invites(): InviteManager {
-    return this['~keep']('invites', new InviteManager(this));
+    return this[' keep']('invites', new InviteManager(this));
   }
   get members(): GuildMemberManager {
-    return this['~keep']('members', new GuildMemberManager(this));
+    return this[' keep']('members', new GuildMemberManager(this));
   }
   get presences(): PresenceManager {
-    return this['~keep']('presences', new PresenceManager(this));
+    return this[' keep']('presences', new PresenceManager(this));
   }
   get roles(): RoleManager {
-    return this['~keep']('roles', new RoleManager(this));
+    return this[' keep']('roles', new RoleManager(this));
   }
   get scheduledEvents(): ScheduledEventManager {
-    return this['~keep']('scheduledEvents', new ScheduledEventManager(this));
+    return this[' keep']('scheduledEvents', new ScheduledEventManager(this));
   }
   get soundboardSounds(): SoundboardSoundManager {
-    return this['~keep']('soundboardSounds', new SoundboardSoundManager(this));
+    return this[' keep']('soundboardSounds', new SoundboardSoundManager(this));
   }
   get stickers(): StickerManager {
-    return this['~keep']('stickers', new StickerManager(this));
+    return this[' keep']('stickers', new StickerManager(this));
   }
   get voiceStates(): VoiceStateManager {
-    return this['~keep']('voiceStates', new VoiceStateManager(this));
+    return this[' keep']('voiceStates', new VoiceStateManager(this));
   }
 
   override toString() {
-    return this['~data'].name ?? this.id;
+    return this[' data'].name ?? this.id;
   }
 
   /**
@@ -99,109 +99,109 @@ export class PartialGuild<
    * outage.
    */
   get unavailable() {
-    return this['~data'].unavailable ?? false;
+    return this[' data'].unavailable ?? false;
   }
   get name(): Data['name'] {
-    return this['~data'].name;
+    return this[' data'].name;
   }
   get icon(): Data['icon'] {
-    return this['~data'].icon;
+    return this[' data'].icon;
   }
 
   /** Returns the guild icon URL, if available. */
   iconUrl(options?: ImageURLOptions) {
-    const hash = this['~data'].icon;
+    const hash = this[' data'].icon;
     return hash ? this.client.rest.cdn.icon(this.id, hash, options) : undefined;
   }
 
   get splash(): Data['splash'] {
-    return this['~data'].splash;
+    return this[' data'].splash;
   }
 
   /** Returns the invite splash image URL, if available. */
   splashUrl(options?: BaseImageURLOptions) {
-    const hash = this['~data'].splash;
+    const hash = this[' data'].splash;
     return hash ? this.client.rest.cdn.splash(this.id, hash, options) : undefined;
   }
 
   get discoverySplash(): Data['discovery_splash'] {
-    return this['~data'].discovery_splash;
+    return this[' data'].discovery_splash;
   }
 
   /** Returns the discovery splash image URL, if available. */
   discoverySplashUrl(options?: BaseImageURLOptions) {
-    const hash = this['~data'].discovery_splash;
+    const hash = this[' data'].discovery_splash;
     return hash ? this.client.rest.cdn.discoverySplash(this.id, hash, options) : undefined;
   }
 
   get banner(): Data['banner'] {
-    return this['~data'].banner;
+    return this[' data'].banner;
   }
 
   /** Returns the guild banner URL, if available. */
   bannerUrl(options?: ImageURLOptions) {
-    const hash = this['~data'].banner;
+    const hash = this[' data'].banner;
     return hash ? this.client.rest.cdn.banner(this.id, hash, options) : undefined;
   }
 
   get description(): Data['description'] {
-    return this['~data'].description;
+    return this[' data'].description;
   }
   get features(): Data['features'] {
-    return this['~data'].features;
+    return this[' data'].features;
   }
   get verificationLevel(): Data['verification_level'] {
-    return this['~data'].verification_level;
+    return this[' data'].verification_level;
   }
 
   get nsfwLevel(): Data['nsfw_level'] {
-    return this['~data'].nsfw_level;
+    return this[' data'].nsfw_level;
   }
 
   /** Preferred locale for a Community guild. */
   get preferredLocale(): Data['preferred_locale'] {
-    return this['~data'].preferred_locale;
+    return this[' data'].preferred_locale;
   }
   get boostTier(): Data['premium_tier'] {
-    return this['~data'].premium_tier;
+    return this[' data'].premium_tier;
   }
   get boostCount(): Data['premium_subscription_count'] {
-    return this['~data'].premium_subscription_count;
+    return this[' data'].premium_subscription_count;
   }
   get vanityUrlCode(): Data['vanity_url_code'] {
-    return this['~data'].vanity_url_code;
+    return this[' data'].vanity_url_code;
   }
 
   /** Whether the current user owns the guild, when supplied by Discord. */
   get owner() {
-    return this['~data'].owner;
+    return this[' data'].owner;
   }
 
   /** Guild permissions for the current user, as returned by the guild list. */
   get permissions() {
-    const { permissions } = this['~data'];
+    const { permissions } = this[' data'];
     return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
   }
 
   /** Application that created this guild, if any. */
   get applicationId() {
-    return this['~data'].application_id;
+    return this[' data'].application_id;
   }
 
   /** Welcome screen included with an invite. */
   get welcomeScreen() {
-    const { welcome_screen } = this['~data'];
+    const { welcome_screen } = this[' data'];
     return welcome_screen && new WelcomeScreen(this.client, welcome_screen, this);
   }
 
   /** Approximate member count, available on previews or when fetching with counts. */
   get memberCount(): Data['approximate_member_count'] {
-    return this['~data'].approximate_member_count;
+    return this[' data'].approximate_member_count;
   }
 
   /** Approximate online member count, available on previews or when fetching with counts. */
   get presenceCount(): Data['approximate_presence_count'] {
-    return this['~data'].approximate_presence_count;
+    return this[' data'].approximate_presence_count;
   }
 
   /** Returns the guild widget image URL. The widget must be enabled for the image to load. */
@@ -215,7 +215,7 @@ export class PartialGuild<
   }
 
   // The cache keeps this object current. Any other one is only a snapshot
-  '~isCached'(): boolean {
+  ' isCached'(): boolean {
     return this.client.guilds.cache.get(this.id) === (this as PartialGuild);
   }
 
@@ -227,7 +227,7 @@ export class PartialGuild<
   /** Fetches up to 100 audit log entries per request, newest first. */
   async fetchAuditLog({ user, type, before, after, limit }: Guild.AuditLogOptions = {}) {
     const log = await this.client.api.guilds.getAuditLogs(this.id, {
-      user_id: user && Base['~resolveId'](user),
+      user_id: user && Base[' resolveId'](user),
       action_type: type,
       before,
       after,
@@ -235,7 +235,7 @@ export class PartialGuild<
     });
 
     const users = new Collection(
-      log.users.map((data) => [data.id, this.client.users['~cache'].add(data)]),
+      log.users.map((data) => [data.id, this.client.users[' cache'].add(data)]),
     );
     const entries = new Collection(
       log.audit_log_entries.map((entry) => {
@@ -266,7 +266,7 @@ export class PartialGuild<
       threads: new Collection(
         log.threads.map((data) => [
           data.id,
-          this.client.channels['~cache'].make({ ...data, guild_id: this.id }) as ThreadChannel,
+          this.client.channels[' cache'].make({ ...data, guild_id: this.id }) as ThreadChannel,
         ]),
       ),
       webhooks: new Collection(
@@ -344,9 +344,9 @@ export class PartialGuild<
   }: Guild.SearchOptions = {}) {
     const result = await this.client.api.guilds.searchForMessages(this.id, {
       ...Payload.write<RESTGetAPIGuildMessagesSearchQuery>(options),
-      channel_id: channels?.map((channel) => Base['~resolveId'](channel)),
-      author_id: authors?.map((author) => Base['~resolveId'](author)),
-      mentions: mentions?.map((user) => Base['~resolveId'](user)),
+      channel_id: channels?.map((channel) => Base[' resolveId'](channel)),
+      author_id: authors?.map((author) => Base[' resolveId'](author)),
+      mentions: mentions?.map((user) => Base[' resolveId'](user)),
       max_id: before,
       min_id: after,
     });
@@ -360,7 +360,7 @@ export class PartialGuild<
       return [data.id, new Message(this.client, { ...data, guild_id: this.id })] as const;
     });
 
-    const threads = ThreadManager['~list'](
+    const threads = ThreadManager[' list'](
       this.client,
       {
         threads: result.threads ?? [],
@@ -387,7 +387,7 @@ export class PartialGuild<
   async edit(options: Guild.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
       .edit(this.id, Payload.write(options), { reason });
-    return this['~copy']()['~patch'](data as Partial<Data>);
+    return this[' copy']()[' patch'](data as Partial<Data>);
   }
 
   /** Updates onboarding settings. Supplying `prompts` replaces the entire prompt list. */
@@ -425,7 +425,7 @@ export class PartialGuild<
       invites_disabled_until: invitesDisabledUntil && invitesDisabledUntil.toISOString(),
       dms_disabled_until: dmsDisabledUntil && dmsDisabledUntil.toISOString(),
     });
-    return this['~copy']()['~patch']({ incidents_data: data } as Partial<Data>);
+    return this[' copy']()[' patch']({ incidents_data: data } as Partial<Data>);
   }
 
   /** Leaves the guild. */
@@ -508,136 +508,136 @@ export namespace Guild {
 /** A Discord guild, called a server in the Discord app. */
 export class Guild extends PartialGuild<Guild.Data> {
   // Old versions of a guild still share what is cached in it
-  override '~copy'() {
-    const copy = super['~copy']();
-    copy['~keep']('members', this.members);
-    copy['~keep']('presences', this.presences);
-    copy['~keep']('roles', this.roles);
-    copy['~keep']('voiceStates', this.voiceStates);
+  override ' copy'() {
+    const copy = super[' copy']();
+    copy[' keep']('members', this.members);
+    copy[' keep']('presences', this.presences);
+    copy[' keep']('roles', this.roles);
+    copy[' keep']('voiceStates', this.voiceStates);
     return copy;
   }
 
   get ownerId() {
-    return this['~data'].owner_id;
+    return this[' data'].owner_id;
   }
 
   /** Channel for welcome messages and boost notices, if set. */
   get systemChannel() {
-    return this.#textChannel(this['~data'].system_channel_id);
+    return this.#textChannel(this[' data'].system_channel_id);
   }
 
   /** Automatic messages turned off in the system channel. */
   get systemChannelFlags() {
-    return new SystemChannelFlagsBitField(this['~data'].system_channel_flags);
+    return new SystemChannelFlagsBitField(this[' data'].system_channel_flags);
   }
 
   /** Rules channel of a Community guild, if set. */
   get rulesChannel() {
-    return this.#textChannel(this['~data'].rules_channel_id);
+    return this.#textChannel(this[' data'].rules_channel_id);
   }
 
   /** Channel where moderators of a Community guild receive notices from Discord, if set. */
   get publicUpdatesChannel() {
-    return this.#textChannel(this['~data'].public_updates_channel_id);
+    return this.#textChannel(this[' data'].public_updates_channel_id);
   }
 
   /** Channel where moderators of a Community guild receive safety alerts, if set. */
   get safetyAlertsChannel() {
-    return this.#textChannel(this['~data'].safety_alerts_channel_id);
+    return this.#textChannel(this[' data'].safety_alerts_channel_id);
   }
 
   /** Voice channel for inactive members, if set. */
   get afkChannel() {
-    const id = this['~data'].afk_channel_id;
-    return id ? this.client.channels['~getVoice']({ id, guild_id: this.id }) : undefined;
+    const id = this[' data'].afk_channel_id;
+    return id ? this.client.channels[' getVoice']({ id, guild_id: this.id }) : undefined;
   }
 
   /** Seconds of inactivity before a member moves to the AFK channel. */
   get afkTimeout() {
-    return this['~data'].afk_timeout;
+    return this[' data'].afk_timeout;
   }
 
   get widgetEnabled() {
-    return this['~data'].widget_enabled ?? false;
+    return this[' data'].widget_enabled ?? false;
   }
 
   /** Channel that the widget invites people to, if set. */
   get widgetChannel() {
-    const id = this['~data'].widget_channel_id;
-    return id ? this.client.channels['~get']({ id, guild_id: this.id }) : undefined;
+    const id = this[' data'].widget_channel_id;
+    return id ? this.client.channels[' get']({ id, guild_id: this.id }) : undefined;
   }
 
   /** Whether moderators need two-factor authentication. */
   get mfaLevel() {
-    return this['~data'].mfa_level;
+    return this[' data'].mfa_level;
   }
   get defaultMessageNotifications() {
-    return this['~data'].default_message_notifications;
+    return this[' data'].default_message_notifications;
   }
 
   /** Whose media Discord scans for explicit content. */
   get explicitContentFilter() {
-    return this['~data'].explicit_content_filter;
+    return this[' data'].explicit_content_filter;
   }
 
   /** Whether the channel list shows progress towards the next boost tier. */
   get boostProgressBarEnabled() {
-    return this['~data'].premium_progress_bar_enabled;
+    return this[' data'].premium_progress_bar_enabled;
   }
 
   get maxMembers() {
-    return this['~data'].max_members;
+    return this[' data'].max_members;
   }
 
   /** Maximum number of online members. Discord sends it only for the largest guilds. */
   get maxPresences() {
-    return this['~data'].max_presences ?? undefined;
+    return this[' data'].max_presences ?? undefined;
   }
 
   /** Maximum number of people in a voice channel while someone shares video. */
   get maxVideoChannelUsers() {
-    return this['~data'].max_video_channel_users;
+    return this[' data'].max_video_channel_users;
   }
 
   /** Maximum number of people in a stage channel while someone shares video. */
   get maxStageVideoChannelUsers() {
-    return this['~data'].max_stage_video_channel_users;
+    return this[' data'].max_stage_video_channel_users;
   }
 
   /** Time when invites resume, or `undefined` if invites are active. */
   get invitesDisabledUntil() {
-    const until = this['~data'].incidents_data?.invites_disabled_until;
+    const until = this[' data'].incidents_data?.invites_disabled_until;
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
   }
 
   /** Time when member direct messages resume, or `undefined` if unrestricted. */
   get dmsDisabledUntil() {
-    const until = this['~data'].incidents_data?.dms_disabled_until;
+    const until = this[' data'].incidents_data?.dms_disabled_until;
     return until && Date.parse(until) > Date.now() ? new Date(until) : undefined;
   }
 
   override async fetch({ withCounts }: Guild.FetchOptions = {}) {
     const data = await this.client.api.guilds.get(this.id, { with_counts: withCounts });
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 
   // Cached channel or a partial one that still supports sending messages
   #textChannel(id: Snowflake | null | undefined) {
-    return id ? this.client.channels['~getText']({ id, guild_id: this.id }) : undefined;
+    return id ? this.client.channels[' getText']({ id, guild_id: this.id }) : undefined;
   }
 
   // For cached guilds, only the role manager tracks changes after the initial payload
-  get '~knownRoles'(): ReadonlyCollection<Snowflake, Role> {
-    if (this['~isCached']()) return this.roles.cache;
+  get ' knownRoles'(): ReadonlyCollection<Snowflake, Role> {
+    if (this[' isCached']()) return this.roles.cache;
     return new Collection(
-      this['~data'].roles.map((data) => [data.id, new Role(this.client, data, this)]),
+      this[' data'].roles.map((data) => [data.id, new Role(this.client, data, this)]),
     );
   }
 
   // Fetch missing roles only when needed and omit any that have been deleted
-  async '~fetchRoles'(ids: readonly Snowflake[]): Promise<ReadonlyCollection<Snowflake, Role>> {
-    const known = this['~knownRoles'];
+  async ' fetchRoles'(ids: readonly Snowflake[]): Promise<ReadonlyCollection<Snowflake, Role>> {
+    const known = this[' knownRoles'];
     return ids.every((id) => known.has(id)) ? known : this.roles.fetch();
   }
 

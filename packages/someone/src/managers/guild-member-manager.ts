@@ -42,14 +42,14 @@ export namespace GuildMemberManager {
 
 /** Manages the guild's members. */
 export class GuildMemberManager extends BaseManager {
-  readonly '~guild': PartialGuild;
-  readonly '~cache': Cache<GuildMember>;
+  readonly ' guild': PartialGuild;
+  readonly ' cache': Cache<GuildMember>;
 
   constructor(guild: PartialGuild) {
     super(guild.client);
-    this['~guild'] = guild;
-    this['~cache'] = new Cache({
-      limit: this.client['~limits'].members,
+    this[' guild'] = guild;
+    this[' cache'] = new Cache({
+      limit: this.client[' limits'].members,
       idOf: (data) => data.user.id,
       create: (data) => new GuildMember(this.client, data, guild),
     });
@@ -60,7 +60,7 @@ export class GuildMemberManager extends BaseManager {
    * entry least recently received from Discord.
    */
   get cache() {
-    return this['~cache'].entries;
+    return this[' cache'].entries;
   }
 
   /**
@@ -92,10 +92,10 @@ export class GuildMemberManager extends BaseManager {
     options: BaseManager.FetchOptions = {},
   ) {
     if (typeof target === 'string' || target instanceof PartialGuildMember) {
-      const id = Base['~resolveId'](target);
+      const id = Base[' resolveId'](target);
       const cached = options.force ? undefined : this.cache.get(id);
       return (
-        cached ?? this['~cache'].add(await this.client.api.guilds.getMember(this['~guild'].id, id))
+        cached ?? this[' cache'].add(await this.client.api.guilds.getMember(this[' guild'].id, id))
       );
     }
 
@@ -114,23 +114,23 @@ export class GuildMemberManager extends BaseManager {
    */
   async search(query: string, { limit }: GuildMemberManager.FetchOptions = {}) {
     const members = await this.client.api.guilds //
-      .searchForMembers(this['~guild'].id, { query, limit });
-    return new Collection(members.map((data) => [data.user.id, this['~cache'].add(data)]));
+      .searchForMembers(this[' guild'].id, { query, limit });
+    return new Collection(members.map((data) => [data.user.id, this[' cache'].add(data)]));
   }
 
   /** Fetches Discord's computed guild permissions for a member. */
   async fetchPermissions(member: GuildMember.Resolvable) {
     const result = (await this.client.rest.get(
-      `${Routes.guild(this['~guild'].id)}/permissions/member/${Base['~resolveId'](member)}`,
+      `${Routes.guild(this[' guild'].id)}/permissions/member/${Base[' resolveId'](member)}`,
     )) as RESTGetAPIGuildMemberPermissionsResult;
     return new PermissionsBitField(BigInt(result.permissions));
   }
 
   /** Estimates how many members `prune` would remove. */
   async fetchPruneCount({ days, roles }: GuildMemberManager.PruneOptions = {}) {
-    const { pruned } = await this.client.api.guilds.getPruneCount(this['~guild'].id, {
+    const { pruned } = await this.client.api.guilds.getPruneCount(this[' guild'].id, {
       days,
-      include_roles: roles?.map((role) => Base['~resolveId'](role)).join(','),
+      include_roles: roles?.map((role) => Base[' resolveId'](role)).join(','),
     });
     return pruned;
   }
@@ -143,10 +143,10 @@ export class GuildMemberManager extends BaseManager {
    */
   async edit(member: GuildMember.Resolvable, options: GuildMember.EditOptions, reason?: string) {
     const data = await this.client.api.guilds //
-      .editMember(this['~guild'].id, Base['~resolveId'](member), Payload.write(options), {
+      .editMember(this[' guild'].id, Base[' resolveId'](member), Payload.write(options), {
         reason,
       });
-    return this['~cache'].make(data);
+    return this[' cache'].make(data);
   }
 
   /**
@@ -158,28 +158,28 @@ export class GuildMemberManager extends BaseManager {
   async editMe(options: GuildMemberManager.EditMeOptions, reason?: string) {
     const body = Payload.write<RESTPatchAPICurrentGuildMemberJSONBody>(options);
     const data = await this.client.api.users //
-      .editCurrentGuildMember(this['~guild'].id, body, { reason });
-    return this['~cache'].make(data);
+      .editCurrentGuildMember(this[' guild'].id, body, { reason });
+    return this[' cache'].make(data);
   }
 
   /** Assigns a role to a member. */
   async addRole(member: GuildMember.Resolvable, role: Role.Resolvable, reason?: string) {
-    const [memberId, roleId] = [Base['~resolveId'](member), Base['~resolveId'](role)];
+    const [memberId, roleId] = [Base[' resolveId'](member), Base[' resolveId'](role)];
     await this.client.api.guilds //
-      .addRoleToMember(this['~guild'].id, memberId, roleId, { reason });
+      .addRoleToMember(this[' guild'].id, memberId, roleId, { reason });
   }
 
   /** Removes a role from a member. */
   async removeRole(member: GuildMember.Resolvable, role: Role.Resolvable, reason?: string) {
-    const [memberId, roleId] = [Base['~resolveId'](member), Base['~resolveId'](role)];
+    const [memberId, roleId] = [Base[' resolveId'](member), Base[' resolveId'](role)];
     await this.client.api.guilds //
-      .removeRoleFromMember(this['~guild'].id, memberId, roleId, { reason });
+      .removeRoleFromMember(this[' guild'].id, memberId, roleId, { reason });
   }
 
   /** Kicks a member from the guild. */
   async kick(member: GuildMember.Resolvable, reason?: string) {
     await this.client.api.guilds //
-      .removeMember(this['~guild'].id, Base['~resolveId'](member), { reason });
+      .removeMember(this[' guild'].id, Base[' resolveId'](member), { reason });
   }
 
   /**
@@ -192,10 +192,10 @@ export class GuildMemberManager extends BaseManager {
   ) {
     const body = {
       days,
-      include_roles: roles?.map((role) => Base['~resolveId'](role)),
+      include_roles: roles?.map((role) => Base[' resolveId'](role)),
       compute_prune_count: computePruneCount,
     };
-    const { pruned } = await this.client.api.guilds.beginPrune(this['~guild'].id, body, { reason });
+    const { pruned } = await this.client.api.guilds.beginPrune(this[' guild'].id, body, { reason });
     return pruned;
   }
 
@@ -203,7 +203,7 @@ export class GuildMemberManager extends BaseManager {
     resolvables: readonly GuildMember.Resolvable[],
     options: BaseManager.FetchOptions,
   ) {
-    const ids = new Set(resolvables.map((resolvable) => Base['~resolveId'](resolvable)));
+    const ids = new Set(resolvables.map((resolvable) => Base[' resolveId'](resolvable)));
     const found = await Promise.all([...ids].map((id) => this.#fetchIfPresent(id, options)));
     return new Collection(found.flatMap((member) => (member ? [[member.id, member]] : [])));
   }
@@ -224,12 +224,12 @@ export class GuildMemberManager extends BaseManager {
     while (members.size < limit) {
       // Discord returns at most 1,000 members per request
       const size = Math.min(limit - members.size, 1000);
-      const page = await this.client.api.guilds.getMembers(this['~guild'].id, {
+      const page = await this.client.api.guilds.getMembers(this[' guild'].id, {
         limit: size,
         after: members.lastKey(),
       });
 
-      for (const data of page) members.set(data.user.id, this['~cache'].add(data));
+      for (const data of page) members.set(data.user.id, this[' cache'].add(data));
       if (page.length < size) break;
     }
 

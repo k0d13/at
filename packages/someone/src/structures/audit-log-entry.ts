@@ -25,20 +25,20 @@ export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
     this.guild = guild;
 
     if (actor) this.user = actor;
-    else if (data.user) this.user = client.users['~cache'].add(data.user);
-    else if (data.user_id) this.user = client.users['~get']({ id: data.user_id });
+    else if (data.user) this.user = client.users[' cache'].add(data.user);
+    else if (data.user_id) this.user = client.users[' get']({ id: data.user_id });
   }
 
   get type() {
-    return this['~data'].action_type;
+    return this[' data'].action_type;
   }
 
   /** Target ID. The type of resource it identifies depends on the action. */
   get targetId() {
-    return this['~data'].target_id ?? undefined;
+    return this[' data'].target_id ?? undefined;
   }
   get reason() {
-    return this['~data'].reason;
+    return this[' data'].reason;
   }
 
   /**
@@ -46,9 +46,9 @@ export class AuditLogEntry extends BaseSnowflake<AuditLogEntry.Data> {
    * `rate_limit_per_user`.
    */
   get changes() {
-    return Payload.read(this['~data'].changes ?? []);
+    return Payload.read(this[' data'].changes ?? []);
   }
   get options() {
-    return Payload.read(this['~data'].options);
+    return Payload.read(this[' data'].options);
   }
 }

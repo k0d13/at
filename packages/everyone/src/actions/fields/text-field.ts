@@ -10,15 +10,15 @@ export class TextField<const IsRequired extends boolean = true> extends BaseFiel
   readonly type = ComponentType.TextInput;
 
   // Discord represents a blank text field as an empty string
-  '~read'(value: ModalSubmitInteraction.Value) {
+  ' read'(value: ModalSubmitInteraction.Value) {
     return (value || undefined) as IsRequired extends true ? string : string | undefined;
   }
 
-  override '~write'(
+  override ' write'(
     customId: string,
     overrides?: Partial<BaseField.TextData & { required?: IsRequired }>,
   ) {
-    const style = overrides?.style ?? this['~data'].style ?? TextInputStyle.Short;
-    return super['~write'](customId, { ...overrides, style } as typeof overrides);
+    const style = overrides?.style ?? this[' data'].style ?? TextInputStyle.Short;
+    return super[' write'](customId, { ...overrides, style } as typeof overrides);
   }
 }

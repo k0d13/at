@@ -15,11 +15,11 @@ import type { Channel } from './channel.js';
 export class BaseChannel<
   Type extends ChannelType | undefined = ChannelType | undefined,
 > extends BaseSnowflake<Channel.PartialData> {
-  readonly '~isComplete': boolean;
+  readonly ' isComplete': boolean;
 
   constructor(client: Client, data: Channel.PartialData, isComplete = true) {
     super(client, data);
-    this['~isComplete'] = isComplete;
+    this[' isComplete'] = isComplete;
   }
 
   override toString() {
@@ -27,16 +27,16 @@ export class BaseChannel<
   }
 
   get type() {
-    return this['~data'].type as Type;
+    return this[' data'].type as Type;
   }
 
   get name() {
-    return this['~data'].name ?? undefined;
+    return this[' data'].name ?? undefined;
   }
 
   /** Channel flags, or `undefined` if omitted by Discord. */
   get flags() {
-    const { flags } = this['~data'];
+    const { flags } = this[' data'];
     return flags === undefined ? undefined : new ChannelFlagsBitField(flags);
   }
 
@@ -45,28 +45,28 @@ export class BaseChannel<
    * such as in a channel option.
    */
   get permissions() {
-    const { permissions } = this['~data'];
+    const { permissions } = this[' data'];
     return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
   }
 
   /** Permissions the bot has in the channel. Only available on channels picked in an interaction. */
   get appPermissions() {
-    const { app_permissions: permissions } = this['~data'];
+    const { app_permissions: permissions } = this[' data'];
     return permissions === undefined ? undefined : new PermissionsBitField(BigInt(permissions));
   }
 
   /** Guild ID, or `undefined` for direct messages. */
   get guildId() {
-    return this['~data'].guild_id;
+    return this[' data'].guild_id;
   }
   get guild(): Guild | PartialGuild | undefined {
-    const id = this['~data'].guild_id;
+    const id = this[' data'].guild_id;
     if (!id) return undefined;
-    return this.client.guilds['~get']({ id });
+    return this.client.guilds[' get']({ id });
   }
 
   override complete() {
-    return this['~isComplete'] && this.type !== undefined;
+    return this[' isComplete'] && this.type !== undefined;
   }
 
   /**
@@ -78,7 +78,7 @@ export class BaseChannel<
     const data = await this.client.api.channels.get(this.id);
     // Converting between text and announcement channels changes the channel class
     const isSame = this.complete() && this.type === data.type;
-    const channel = isSame ? this['~patch'](data) : this.client.channels['~cache'].add(data);
+    const channel = isSame ? this[' patch'](data) : this.client.channels[' cache'].add(data);
     return channel as Channel.Of<Type>;
   }
 
@@ -99,8 +99,8 @@ export class BaseChannel<
   }
 
   // Threads inherit permission overwrites from their parent channel
-  async '~fetchPermitting'(): Promise<BaseChannel> {
-    if (this['~data'].permission_overwrites) return this;
+  async ' fetchPermitting'(): Promise<BaseChannel> {
+    if (this[' data'].permission_overwrites) return this;
     if (this.complete())
       throw new MissingGuildError({
         feature: 'Reading channel permissions',
@@ -108,6 +108,6 @@ export class BaseChannel<
       });
 
     const channel: BaseChannel = await this.fetch();
-    return channel['~fetchPermitting']();
+    return channel[' fetchPermitting']();
   }
 }

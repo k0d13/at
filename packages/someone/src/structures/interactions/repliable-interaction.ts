@@ -33,17 +33,17 @@ export abstract class RepliableInteraction<
 > extends BaseInteraction<Data> {
   /** Sends the initial response and returns the resulting message. */
   async reply(options: RepliableInteraction.ReplyOptions) {
-    const result = await this['~respond'](() =>
+    const result = await this[' respond'](() =>
       this.client.api.interactions //
         .reply(this.id, this.token, {
-          ...Message['~body']<CreateInteractionResponseOptions>(options),
+          ...Message[' body']<CreateInteractionResponseOptions>(options),
           with_response: true,
         }),
     );
 
     return new Message(this.client, {
       ...result.resource!.message!,
-      guild_id: this['~data'].guild_id,
+      guild_id: this[' data'].guild_id,
     });
   }
 
@@ -52,7 +52,7 @@ export abstract class RepliableInteraction<
    * later. Set ephemeral visibility when deferring.
    */
   async deferReply({ flags = [] }: RepliableInteraction.DeferOptions = {}) {
-    await this['~respond'](() =>
+    await this[' respond'](() =>
       this.client.api.interactions //
         .defer(this.id, this.token, { flags: Number(MessageFlagsBitField.resolve(flags)) }),
     );
@@ -65,14 +65,14 @@ export abstract class RepliableInteraction<
       this.token,
       id ?? '@original',
     );
-    return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
+    return new Message(this.client, { ...data, guild_id: this[' data'].guild_id });
   }
 
   /** Edits the original reply or, when `id` is supplied, the specified follow-up message. */
   async editReply(options: RepliableInteraction.EditOptions, id?: Snowflake) {
     const data = await this.client.api.interactions //
-      .editReply(this.applicationId, this.token, Message['~body'](options), id);
-    return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
+      .editReply(this.applicationId, this.token, Message[' body'](options), id);
+    return new Message(this.client, { ...data, guild_id: this[' data'].guild_id });
   }
 
   /** Deletes the original reply or, when `id` is supplied, the specified follow-up message. */
@@ -83,7 +83,7 @@ export abstract class RepliableInteraction<
   /** Sends a follow-up message after the initial response. */
   async followUp(options: RepliableInteraction.FollowUpOptions) {
     const data = await this.client.api.interactions //
-      .followUp(this.applicationId, this.token, Message['~body'](options));
-    return new Message(this.client, { ...data, guild_id: this['~data'].guild_id });
+      .followUp(this.applicationId, this.token, Message[' body'](options));
+    return new Message(this.client, { ...data, guild_id: this[' data'].guild_id });
   }
 }

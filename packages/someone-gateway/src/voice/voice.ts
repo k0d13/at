@@ -116,11 +116,11 @@ export class Voice extends Plugin {
         plugin: 'Gateway',
         installed: client.plugins.map((plugin) => plugin.constructor.name),
       });
-    if (!(gateway['~intents'] & GatewayIntentBits.GuildVoiceStates))
+    if (!(gateway[' intents'] & GatewayIntentBits.GuildVoiceStates))
       throw new MissingIntentError({
         feature: 'Voice',
         intent: 'GuildVoiceStates',
-        intents: gateway['~intents'],
+        intents: gateway[' intents'],
       });
 
     this.#client = client;
@@ -140,7 +140,7 @@ export class Voice extends Plugin {
 
     // After a restart, Discord may still have the bot in the channel and not answer a second join
     if (!this.#connections.has(guildId))
-      this.#gateway?.['~shardOf'](guildId)?.send({
+      this.#gateway?.[' shardOf'](guildId)?.send({
         op: GatewayOpcodes.VoiceStateUpdate,
         d: { guild_id: guildId, channel_id: null, self_mute: false, self_deaf: false },
       });
@@ -183,7 +183,7 @@ export class Voice extends Plugin {
     return (methods) => {
       this.#adapters.set(guildId, methods);
       return {
-        sendPayload: (payload) => this.#gateway?.['~shardOf'](guildId)?.send(payload) ?? false,
+        sendPayload: (payload) => this.#gateway?.[' shardOf'](guildId)?.send(payload) ?? false,
         destroy: () => {
           this.#adapters.delete(guildId);
           this.#connections.delete(guildId);

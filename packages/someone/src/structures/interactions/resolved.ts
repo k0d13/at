@@ -9,7 +9,7 @@ import type { User } from '../user.js';
 /** Resources Discord included with the interaction, available by ID without another request. */
 export class Resolved {
   readonly client: Client;
-  readonly '~data': APIInteractionDataResolved;
+  readonly ' data': APIInteractionDataResolved;
   readonly #guild: Guild | PartialGuild | undefined;
   readonly #users = new Map<Snowflake, User>();
   readonly #members = new Map<Snowflake, GuildMember | PartialGuildMember>();
@@ -18,12 +18,12 @@ export class Resolved {
   // Cache resolved data on receipt. A later read could overwrite a newer event
   constructor(client: Client, data: APIInteractionDataResolved = {}, guild?: Guild | PartialGuild) {
     this.client = client;
-    this['~data'] = data;
+    this[' data'] = data;
     this.#guild = guild;
 
     const { users = {}, members = {}, roles = {} } = data;
     for (const [id, user] of Object.entries(users))
-      this.#users.set(id, client.users['~cache'].add(user));
+      this.#users.set(id, client.users[' cache'].add(user));
     if (!guild) return;
 
     for (const [id, member] of Object.entries(members)) {
@@ -34,7 +34,7 @@ export class Resolved {
       const whole = { ...member, user };
       this.#members.set(
         id,
-        cached?.['~patch'](whole) ?? new PartialGuildMember(client, whole, guild),
+        cached?.[' patch'](whole) ?? new PartialGuildMember(client, whole, guild),
       );
     }
 
@@ -42,7 +42,7 @@ export class Resolved {
       const isWhole = guild.complete();
       this.#roles.set(
         id,
-        isWhole ? guild.roles['~cache'].add(role) : new PartialRole(client, role, guild),
+        isWhole ? guild.roles[' cache'].add(role) : new PartialRole(client, role, guild),
       );
     }
   }
@@ -64,18 +64,18 @@ export class Resolved {
 
   /** Returns the resolved channel or `undefined` if absent. */
   channel(id: Snowflake) {
-    const data = this['~data'].channels?.[id];
+    const data = this[' data'].channels?.[id];
     if (!data) return undefined;
 
-    const channel = this.client.channels['~get']({ ...data, guild_id: this.#guild?.id });
+    const channel = this.client.channels[' get']({ ...data, guild_id: this.#guild?.id });
     // The permissions belong to this interaction's caller, so keep them off the cached channel
     const { permissions, app_permissions } = data;
-    return channel['~copy']()['~patch']({ permissions, app_permissions });
+    return channel[' copy']()[' patch']({ permissions, app_permissions });
   }
 
   /** Returns the resolved attachment or `undefined` if absent. */
   attachment(id: Snowflake) {
-    const data = this['~data'].attachments?.[id];
+    const data = this[' data'].attachments?.[id];
     return data && new Attachment(this.client, data);
   }
 }

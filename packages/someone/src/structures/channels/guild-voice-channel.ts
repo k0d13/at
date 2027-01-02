@@ -10,12 +10,12 @@ import { GuildVoicedChannel } from './guild-voiced-channel.js';
 export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice> {
   /** Channel status supplied by the gateway. */
   get status() {
-    return this['~data'].status ?? undefined;
+    return this[' data'].status ?? undefined;
   }
 
   /** Voice session start time supplied by the gateway. */
   get voiceStartedAt() {
-    const started = this['~data'].voice_start_time;
+    const started = this[' data'].voice_start_time;
     return started ? new Date(started * 1000) : undefined;
   }
 
@@ -28,7 +28,7 @@ export class GuildVoiceChannel extends GuildVoicedChannel<ChannelType.GuildVoice
   async setStatus(status: string | null, reason?: string) {
     const body: RESTPutAPIChannelVoiceStatusJSONBody = { status };
     await this.client.rest.put(Routes.channelVoiceStatus(this.id), { body, reason });
-    return this['~copy']()['~patch']({ status });
+    return this[' copy']()[' patch']({ status });
   }
 
   /**

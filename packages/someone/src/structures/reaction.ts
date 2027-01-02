@@ -20,7 +20,7 @@ export class Reaction extends Base<APIReaction> {
 
   /** Emoji ID, or the character itself for a Unicode emoji. */
   get id() {
-    const { id, name } = this['~data'].emoji;
+    const { id, name } = this[' data'].emoji;
     return id ?? name ?? '';
   }
   override toString() {
@@ -28,27 +28,27 @@ export class Reaction extends Base<APIReaction> {
   }
 
   get count() {
-    return this['~data'].count;
+    return this[' data'].count;
   }
 
   /** Whether the bot reacted with this emoji. */
   get me() {
-    return this['~data'].me;
+    return this[' data'].me;
   }
 
   /** Number of normal reactions and super reactions, which Discord calls burst reactions. */
   get countDetails() {
-    return Payload.read(this['~data'].count_details);
+    return Payload.read(this[' data'].count_details);
   }
 
   /** Whether the bot super reacted with this emoji. */
   get meBurst() {
-    return this['~data'].me_burst;
+    return this[' data'].me_burst;
   }
 
   /** Hex colours of the super reaction. */
   get burstColors() {
-    return this['~data'].burst_colors;
+    return this[' data'].burst_colors;
   }
 
   /**

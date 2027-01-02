@@ -14,5 +14,5 @@ export namespace DateRequirement {
  */
 export class DateRequirement extends BaseRequirement<DateRequirement.Type, Date> {
   readonly type =
-    this['~data'].type ?? ApplicationRoleConnectionMetadataType.DatetimeLessThanOrEqual;
+    this[' data'].type ?? ApplicationRoleConnectionMetadataType.DatetimeLessThanOrEqual;
 }

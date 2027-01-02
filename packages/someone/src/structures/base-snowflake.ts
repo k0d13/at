@@ -5,7 +5,7 @@ import { Base } from './base.js';
 /** A Discord resource whose snowflake ID encodes its creation time. */
 export abstract class BaseSnowflake<Data extends { id: Snowflake }> extends Base<Data> {
   get id(): Snowflake {
-    return this['~data'].id;
+    return this[' data'].id;
   }
 
   get createdAt() {

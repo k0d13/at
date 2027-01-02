@@ -37,7 +37,7 @@ export namespace SelectMenu {
   }
 
   /** Overrides accepted by `with`. Custom choices must have values from the class's own list. */
-  export type OptionsFor<Self extends SelectMenu> = Self['~options'] &
+  export type OptionsFor<Self extends SelectMenu> = Self[' options'] &
     (Self extends { choices: infer Choices extends readonly Choice.Data[] }
       ? {
           choices?: readonly Choice.Data<Choice.Value<Choices>>[];
@@ -70,7 +70,7 @@ export abstract class SelectMenu<
   Options extends SelectMenu.Options = SelectMenu.Options,
 > extends BaseAction {
   // Carries the option type for `with` without adding a runtime field
-  declare readonly '~options': Options;
+  declare readonly ' options': Options;
   abstract readonly type: APISelectMenuComponent['type'];
 
   /** Placeholder text shown before selection. Limited to 150 characters. */
@@ -92,8 +92,8 @@ export abstract class SelectMenu<
     ...[state, options]: BaseAction.With<Self, SelectMenu.OptionsFor<Self>>
   ): BaseAction.Sent<Extract<APISelectMenuComponent, { type: Self['type'] }>> {
     const menu = new this();
-    const data = menu['~write'](menu['~customId'](state), options ?? {});
-    return menu['~send'](data as Payload.Write<any>);
+    const data = menu[' write'](menu[' customId'](state), options ?? {});
+    return menu[' send'](data as Payload.Write<any>);
   }
 
   /** Handles the selected values and the state encoded in the menu. */
@@ -103,13 +103,13 @@ export abstract class SelectMenu<
     state: Record<string, unknown>,
   ): unknown;
 
-  async '~handle'(interaction: MessageComponentInteraction) {
-    const state = this['~state'](interaction.customId);
-    const values = Selected['~read'](this.type, interaction.values, interaction.resolved);
+  async ' handle'(interaction: MessageComponentInteraction) {
+    const state = this[' state'](interaction.customId);
+    const values = Selected[' read'](this.type, interaction.values, interaction.resolved);
     await this.run(interaction, values as Value[], state);
   }
 
-  '~write'(customId: string, options: Options) {
+  ' write'(customId: string, options: Options) {
     const { type, placeholder, minValues, maxValues } = this;
     const { selected, ...rest } = options as Options & {
       selected?: Selected.Some<Selected.Resolvable>;
@@ -121,7 +121,7 @@ export abstract class SelectMenu<
       minValues,
       maxValues,
       ...rest,
-      ...(selected !== undefined && { defaultValues: Selected['~write'](type, selected) }),
+      ...(selected !== undefined && { defaultValues: Selected[' write'](type, selected) }),
       customId,
     } as Payload.Body<APISelectMenuComponent>;
   }

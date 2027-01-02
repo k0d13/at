@@ -18,7 +18,7 @@ export class PartialBan<Data extends PartialBan.Data = PartialBan.Data> extends 
   constructor(client: Client, data: Data, guild: PartialGuild) {
     super(client, data);
     this.guild = guild;
-    this.user = client.users['~cache'].add(data.user);
+    this.user = client.users[' cache'].add(data.user);
   }
 
   get id() {
@@ -29,7 +29,7 @@ export class PartialBan<Data extends PartialBan.Data = PartialBan.Data> extends 
   }
 
   get reason(): Data['reason'] {
-    return this['~data'].reason;
+    return this[' data'].reason;
   }
 
   override complete(): this is Ban {
@@ -61,7 +61,7 @@ export class Ban extends PartialBan<APIBan> {
   override async fetch() {
     const data = await this.client.api.guilds //
       .getMemberBan(this.guild.id, this.id);
-    this['~patch'](data);
+    this[' patch'](data);
     return this;
   }
 }

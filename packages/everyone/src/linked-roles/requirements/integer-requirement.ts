@@ -16,5 +16,5 @@ export namespace IntegerRequirement {
  */
 export class IntegerRequirement extends BaseRequirement<IntegerRequirement.Type, number> {
   readonly type =
-    this['~data'].type ?? ApplicationRoleConnectionMetadataType.IntegerGreaterThanOrEqual;
+    this[' data'].type ?? ApplicationRoleConnectionMetadataType.IntegerGreaterThanOrEqual;
 }

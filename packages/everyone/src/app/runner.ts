@@ -35,18 +35,18 @@ export class Runner {
 
       const { command, middlewares } = handler;
       // Dispatch already matched the interaction type to the command
-      const run = () => command['~handle'](interaction as never);
+      const run = () => command[' handle'](interaction as never);
       await this.#runUsed(interaction, command, middlewares, run);
     } else if (interaction.isAutocomplete()) {
       const command = this.#registry.findCommand(interaction)?.command;
       if (!(command instanceof Command)) return;
 
-      await this.run({ interaction }, () => command['~autocomplete'](interaction));
+      await this.run({ interaction }, () => command[' autocomplete'](interaction));
     } else if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
       const action = this.#registry.findAction(interaction);
       if (!action) return;
 
-      const run = () => action['~handle'](interaction);
+      const run = () => action[' handle'](interaction);
       await this.#runUsed(interaction, action, action.middlewares, run);
     }
   }

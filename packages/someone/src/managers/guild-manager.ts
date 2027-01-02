@@ -37,19 +37,19 @@ export namespace GuildManager {
 
 /** Guilds accessible to the client. */
 export class GuildManager extends BaseManager {
-  readonly '~cache': Cache<Guild>;
+  readonly ' cache': Cache<Guild>;
 
   constructor(client: Client) {
     super(client);
-    this['~cache'] = new Cache({
-      limit: this.client['~limits'].guilds,
+    this[' cache'] = new Cache({
+      limit: this.client[' limits'].guilds,
       idOf: (data) => data.id,
       create: (data) => new Guild(client, data),
       // Channels and messages have caches of their own, even when the guild is not cached
       onRemove: (id) => {
-        client.channels['~cache'].removeIn(id);
-        for (const message of client['~messages'].entries.values())
-          if (message.guildId === id) client['~messages'].remove(message.id);
+        client.channels[' cache'].removeIn(id);
+        for (const message of client[' messages'].entries.values())
+          if (message.guildId === id) client[' messages'].remove(message.id);
       },
     });
   }
@@ -59,42 +59,42 @@ export class GuildManager extends BaseManager {
    * entry least recently received from Discord.
    */
   get cache() {
-    return this['~cache'].entries;
+    return this[' cache'].entries;
   }
 
   // Include guilds represented only by cached channels
-  '~knownIds'() {
-    return new Set([...this.cache.keys(), ...this.client.channels['~cache'].groupIds()]);
+  ' knownIds'() {
+    return new Set([...this.cache.keys(), ...this.client.channels[' cache'].groupIds()]);
   }
 
   // Copy the snapshot so later cache updates cannot affect an in-progress save
-  '~save'(id: Snowflake): GuildManager.Saved {
+  ' save'(id: Snowflake): GuildManager.Saved {
     const { channels } = this.client;
     const guild = this.cache.get(id);
 
     return {
-      guild: guild && { ...guild['~data'] },
-      roles: guild?.roles.cache.map((role) => ({ ...role['~data'] })) ?? [],
-      members: guild?.members.cache.map((member) => ({ ...member['~data'] })) ?? [],
-      voiceStates: guild?.voiceStates.cache.map((state) => ({ ...state['~data'] })) ?? [],
-      presences: guild?.presences.cache.map((presence) => ({ ...presence['~data'] })) ?? [],
-      channels: channels['~cache']
+      guild: guild && { ...guild[' data'] },
+      roles: guild?.roles.cache.map((role) => ({ ...role[' data'] })) ?? [],
+      members: guild?.members.cache.map((member) => ({ ...member[' data'] })) ?? [],
+      voiceStates: guild?.voiceStates.cache.map((state) => ({ ...state[' data'] })) ?? [],
+      presences: guild?.presences.cache.map((presence) => ({ ...presence[' data'] })) ?? [],
+      channels: channels[' cache']
         .in(id)
-        .map((channel) => ({ ...channel['~data'] }) as Channel.Data),
+        .map((channel) => ({ ...channel[' data'] }) as Channel.Data),
     };
   }
 
-  '~load'({ guild: data, roles, members, voiceStates, presences, channels }: GuildManager.Saved) {
-    const guild = data && this['~cache'].add(data);
-    guild?.roles['~cache'].replace(roles);
-    guild?.members['~cache'].replace(members);
-    guild?.voiceStates['~cache'].replace(voiceStates);
-    guild?.presences['~cache'].replace(presences);
-    for (const channel of channels) this.client.channels['~cache'].add(channel);
+  ' load'({ guild: data, roles, members, voiceStates, presences, channels }: GuildManager.Saved) {
+    const guild = data && this[' cache'].add(data);
+    guild?.roles[' cache'].replace(roles);
+    guild?.members[' cache'].replace(members);
+    guild?.voiceStates[' cache'].replace(voiceStates);
+    guild?.presences[' cache'].replace(presences);
+    for (const channel of channels) this.client.channels[' cache'].add(channel);
   }
 
   // Prefer the cached guild and fall back to a partial guild
-  '~get'(data: PartialGuild.Data): Guild | PartialGuild {
+  ' get'(data: PartialGuild.Data): Guild | PartialGuild {
     return this.cache.get(data.id) ?? new PartialGuild(this.client, data);
   }
 
@@ -108,9 +108,9 @@ export class GuildManager extends BaseManager {
   ) {
     const { guilds, users } = this.client.api;
     if (typeof target === 'string' || target instanceof PartialGuild) {
-      const id = Base['~resolveId'](target);
+      const id = Base[' resolveId'](target);
       const cached = force || withCounts ? undefined : this.cache.get(id);
-      return cached ?? this['~cache'].add(await guilds.get(id, { with_counts: withCounts }));
+      return cached ?? this[' cache'].add(await guilds.get(id, { with_counts: withCounts }));
     }
 
     const { withCounts: counts, ...query } = target;
@@ -121,8 +121,8 @@ export class GuildManager extends BaseManager {
         if (!guild) return [data.id, new PartialGuild(this.client, data)];
         // The list is partial. Only update fields specific to the current user and requested counts
         const { owner, permissions, approximate_member_count, approximate_presence_count } = data;
-        guild['~patch']({ owner, permissions });
-        if (counts) guild['~patch']({ approximate_member_count, approximate_presence_count });
+        guild[' patch']({ owner, permissions });
+        if (counts) guild[' patch']({ approximate_member_count, approximate_presence_count });
         return [data.id, guild];
       }),
     );
@@ -133,7 +133,7 @@ export class GuildManager extends BaseManager {
    * guilds listed in Discovery.
    */
   async fetchPreview(resolvable: Guild.Resolvable) {
-    const data = await this.client.api.guilds.getPreview(Base['~resolveId'](resolvable));
+    const data = await this.client.api.guilds.getPreview(Base[' resolveId'](resolvable));
     return new PartialGuild(this.client, data);
   }
 }

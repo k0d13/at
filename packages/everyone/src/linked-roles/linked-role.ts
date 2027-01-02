@@ -53,7 +53,7 @@ export abstract class LinkedRole {
   /** Returns the linked role metadata for Discord registration. */
   toJSON(): APIApplicationRoleConnectionMetadata[] {
     return Object.entries(this.requirements).map(([key, requirement]) =>
-      Payload.write<APIApplicationRoleConnectionMetadata>(requirement['~write'](this.#key(key))),
+      Payload.write<APIApplicationRoleConnectionMetadata>(requirement[' write'](this.#key(key))),
     );
   }
 

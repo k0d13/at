@@ -16,13 +16,13 @@ export abstract class MessageCommand extends BaseCommand {
   readonly type = ApplicationCommandType.Message;
 
   toJSON(): RESTPostAPIContextMenuApplicationCommandsJSONBody {
-    return { type: this.type, name: this.name, ...this['~settings'] };
+    return { type: this.type, name: this.name, ...this[' settings'] };
   }
 
   /** Handles the command with the selected message. */
   abstract run(interaction: MessageCommandInteraction, message: Message): unknown;
 
-  async '~handle'(interaction: MessageCommandInteraction) {
+  async ' handle'(interaction: MessageCommandInteraction) {
     await this.run(interaction, interaction.targetMessage);
   }
 }

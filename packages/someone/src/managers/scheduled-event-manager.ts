@@ -29,7 +29,7 @@ export class ScheduledEventManager extends BaseManager {
     const { guilds } = this.client.api;
     const query = { with_user_count: true };
     if (event !== undefined) {
-      const id = Base['~resolveId'](event);
+      const id = Base[' resolveId'](event);
       const data = await guilds.getScheduledEvent(this.#guild.id, id, query);
       return new ScheduledEvent(this.client, data);
     }
@@ -46,7 +46,7 @@ export class ScheduledEventManager extends BaseManager {
     const { withMember, ...page } = options;
     const interested = await this.client.api.guilds.getScheduledEventUsers(
       this.#guild.id,
-      Base['~resolveId'](event),
+      Base[' resolveId'](event),
       { ...page, with_member: withMember },
     );
     const users = new Collection<Snowflake, User>();
@@ -57,7 +57,7 @@ export class ScheduledEventManager extends BaseManager {
         members.set(user.id, entry);
         users.set(user.id, entry.user);
       } else {
-        users.set(user.id, this.client.users['~cache'].add(user));
+        users.set(user.id, this.client.users[' cache'].add(user));
       }
     }
     return { users, members };
@@ -87,14 +87,14 @@ export class ScheduledEventManager extends BaseManager {
   ) {
     const body = Payload.write<RESTPatchAPIGuildScheduledEventJSONBody>(options);
     const data = await this.client.api.guilds //
-      .editScheduledEvent(this.#guild.id, Base['~resolveId'](event), body, { reason });
+      .editScheduledEvent(this.#guild.id, Base[' resolveId'](event), body, { reason });
     // Discord omits the interested user count here
-    return new ScheduledEvent(this.client, { ...Base['~resolveData'](event), ...data });
+    return new ScheduledEvent(this.client, { ...Base[' resolveData'](event), ...data });
   }
 
   /** Deletes a scheduled event. */
   async delete(event: ScheduledEvent.Resolvable, reason?: string) {
     await this.client.api.guilds //
-      .deleteScheduledEvent(this.#guild.id, Base['~resolveId'](event), { reason });
+      .deleteScheduledEvent(this.#guild.id, Base[' resolveId'](event), { reason });
   }
 }
